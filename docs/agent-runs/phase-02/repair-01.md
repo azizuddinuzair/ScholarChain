@@ -39,3 +39,12 @@ new dated header "Attempt 2". Create review-report.md as usual. The work order b
 In attempt 1 the orchestrator converted the HTML escapes `-&gt;` and `&gt;` from the agent
 notification back to `->` and `>` when writing agent-report.md. No other changes were made to the
 report text.
+
+
+
+
+## Rerun evidence
+Attempt 2 (fresh session, prompt.md unchanged): build-engineer STATUS COMPLETE; java -version
+17.0.21 (Corretto), sbt 1.12.15; sbt Test/compile [success]; sbt check exit 0; marker created
+by markTestRun (agent-report.md, "Attempt 2"). code-reviewer: APPROVE (review-report.md, first
+section).

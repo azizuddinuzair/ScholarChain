@@ -1,6 +1,10 @@
 # Phase 2 human gate
 
-Date: 2026-11-12. Human architect: Uzair Azizuddin.
+Date: 2026-11-12. Human architect and ratifier: Uzair Azizuddin.
+Owning agent: build-engineer. Reviewer: code-reviewer (read-only).
+
+## Decision
+ACCEPTED.
 
 ## Reviewed
 - Work order: prompt.md (attempts 1 and 2, unchanged).
@@ -129,5 +133,45 @@ Claude Code 2.1.322; WSL2 Ubuntu 26.04. Target platform: EMR emr-spark-8.1.0.
 7. With zero test sources, the marker records "tests passed" after zero tests. The marker is never
    test evidence; reports carry the observed sbt check output.
 
-## Accepted commit
-See commit.txt.
+
+## Supplementary evidence files
+Human-run deterministic output, recorded under README rule 2 and cited above:
+sbt-check-human.log, packagejobs-human.log, probe-07-report.md (build-engineer probe report,
+verbatim).
+
+## Ratification statement
+I, Uzair Azizuddin, reviewed the Phase 2 work order, both build-engineer reports, both
+code-reviewer reports, the build files listed under Accepted, and the human-run evidence above.
+I accept the Phase 2 build and repository skeleton with the human decisions and remaining risks
+recorded in this file. After this ratification, project/Versions.scala passes to
+dependency-updater.
+
+
+
+## Addendum (2026-11-12, after commit 8d6c519): README-required fields
+Added after the Phase 2 commit to meet docs/agent-runs/README.md. Append-only; no earlier text in
+this file was changed, and no accepted artifact changed.
+
+Owning agent: build-engineer. Reviewer: code-reviewer (read-only).
+Human architect and ratifier: Uzair Azizuddin.
+
+### Decision
+ACCEPTED. Accepted commit: 8d6c5193e574282e0178552d0f33c77137fff91a.
+
+### Supplementary evidence files
+Human-run deterministic output, recorded under README rule 2 and cited above:
+sbt-check-human.log, packagejobs-human.log, probe-07-report.md (build-engineer probe report,
+verbatim).
+
+### Record corrections
+- commit.txt was first committed in a multi-line format. It was rewritten to the README format
+  (the full hash on one line); the original remains in Git history.
+- repair-01.md and repair-02.md received appended "findings and owners" and "rerun evidence"
+  sections to meet the README's repair-record fields.
+
+### Ratification statement
+I, Uzair Azizuddin, reviewed the Phase 2 work order, both build-engineer reports, both
+code-reviewer reports, the build files listed under Accepted, and the human-run evidence above.
+I accept the Phase 2 build and repository skeleton at commit
+8d6c5193e574282e0178552d0f33c77137fff91a, with the human decisions and remaining risks recorded
+in this file. After this ratification, project/Versions.scala passes to dependency-updater.
