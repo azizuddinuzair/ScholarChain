@@ -1,0 +1,16 @@
+# Normalize text to LF in the repository (WSL2 and Windows checkouts).
+* text=auto eol=lf
+
+*.sh text eol=lf
+*.scala text eol=lf
+*.sbt text eol=lf
+*.java text eol=lf
+*.tf text eol=lf
+
+*.jar binary
+*.gz binary
+*.zip binary
+*.parquet binary
+*.png binary
+*.jpg binary
+*.pdf binary

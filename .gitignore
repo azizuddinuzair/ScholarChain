@@ -1,0 +1,45 @@
+# Claude Code: personal settings are human-owned and never committed (decision 9).
+.claude/settings.local.json
+# Test marker written only by the sbt markTestRun task (decision 21).
+.claude/.last-test-run
+
+# sbt and Scala build output
+target/
+project/target/
+project/project/
+.bsp/
+.metals/
+.bloop/
+metals.sbt
+
+# IDEs and editors
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Local environment and secret material (never committed)
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+secrets/
+
+# Terraform local state, plugins, variable files, and plan files
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfvars
+!*.tfvars.example
+*.tfplan
+tfplan
+
+# Local dataset download areas. Provisional: dataset-engineer fixes the exact paths in Phase 3.
+# Downloaded dumps (including *.xml.gz) are ignored only inside these areas; there is no global
+# *.xml.gz rule, so committed samples (for example under datasets/samples/) stay tracked.
+datasets/raw/
+datasets/downloads/

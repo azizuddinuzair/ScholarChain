@@ -1,0 +1,17 @@
+== sbt packageJobs (Scala 3.3.7)
+[info] Jar hash: a3a7205086141c937cef90eafea709a265d17582
+[success] Total time: 3 s, completed Nov 12, 2026, 11:36:43 AM
+[info] 7 file(s) merged using strategy 'Discard' (Run the task at debug level to see the details)
+[info] Built: /home/rezas/ScholarChain/modules/spark/target/scala-3.3.7/scholarchain-spark-0.1.0.jar
+[info] Jar hash: 56bb259bf9e59b064a23f0f600a43c02fb85313a
+[success] Total time: 1 s, completed Nov 12, 2026, 11:36:44 AM
+== modules/hadoop/target/scala-3.3.7/scholarchain-hadoop-0.1.0.jar
+-rw-r--r-- 1 rezas rezas 8640321 Nov 12 11:36 modules/hadoop/target/scala-3.3.7/scholarchain-hadoop-0.1.0.jar
+scala/collection classes (scala-library): 1171
+scala/runtime/LazyVals (scala3-library):  8
+Spark/Hadoop/AWS classes:                 0
+== modules/spark/target/scala-3.3.7/scholarchain-spark-0.1.0.jar
+-rw-r--r-- 1 rezas rezas 2654354 Nov 12 11:36 modules/spark/target/scala-3.3.7/scholarchain-spark-0.1.0.jar
+scala/collection classes (scala-library): 0
+scala/runtime/LazyVals (scala3-library):  8
+Spark/Hadoop/AWS classes:                 0

@@ -1,0 +1,19 @@
+[info] welcome to sbt 1.12.15 (Amazon.com Inc. Java 17.0.21)
+[info] loading settings for project scholarchain-build from plugins.sbt...
+[info] loading project definition from /home/rezas/ScholarChain/project
+[info] loading settings for project root from build.sbt...
+[info] resolving key references (10230 settings) ...
+[info] set current project to scholarchain (in build file:/home/rezas/ScholarChain/)
+[success] Total time: 0 s, completed Nov 12, 2026, 11:19:32 AM
+[info] scalafmt: Checking 5 Scala sources (/home/rezas/ScholarChain)...
+[info] scalafmt: Checking 2 Scala sources (/home/rezas/ScholarChain)...
+[success] Total time: 3 s, completed Nov 12, 2026, 11:19:36 AM
+[success] Total time: 1 s, completed Nov 12, 2026, 11:19:37 AM
+[success] Total time: 1 s, completed Nov 12, 2026, 11:19:38 AM
+[info] verifyHadoopClasspath: entityResolution/Compile classpath has 9 entries, 0 forbidden
+[info] verifyHadoopClasspath: entityResolution/Runtime classpath has 10 entries, 0 forbidden
+[info] verifyHadoopClasspath: hadoop/Compile classpath has 16 entries, 0 forbidden
+[info] verifyHadoopClasspath: hadoop/Runtime classpath has 11 entries, 0 forbidden
+[info] verifyHadoopClasspath: OK (no AWS SDK, hadoop-aws, or LLM client libraries)
+[info] markTestRun: updated /home/rezas/ScholarChain/.claude/.last-test-run
+[success] Total time: 0 s, completed Nov 12, 2026, 11:19:38 AM

@@ -1,0 +1,6 @@
+-Xms512m
+-Xmx2g
+-Xss4m
+-XX:ReservedCodeCacheSize=256m
+-XX:+UseG1GC
+-Dfile.encoding=UTF-8
