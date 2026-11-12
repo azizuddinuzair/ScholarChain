@@ -19,3 +19,8 @@ Decisions to apply:
 12. Phase records: the orchestrator may write agent-report.md, review-report.md, and test-report.md under docs/agent-runs/phase-NN/. It must never write prompt.md, human-gate.md, commit.txt, or repair-NN.md, which are human-owned.
 
 Remove these items from the unresolved-paths section of docs/agents.md and record them as ratified decisions. Then rerun validate-agent-files.sh, the guard self-tests, and the collision, orphan, and one-writer audits. Report the diff, validation output, and any remaining open items. Stop.]
+
+
+
+## Result
+factory-engineer inspected the files and found none of the 12 decisions applied, then applied all 12. validate-agent-files.sh: RESULT: PASS. 62 hook test cases passed. Collision, orphan, and one-writer audits passed. Open items (dependency handling after Phase 2, docker/**, unassigned prompts/evaluation/config paths, empty-directory rule) routed to repair-03. Verbatim report not archived; summary recorded by the human from the session output.

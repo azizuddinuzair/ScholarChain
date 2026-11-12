@@ -20,3 +20,9 @@ m3. releases/** new-files-only, deploy-engineer shell writes, and append-only ph
 m6. MCP server images and packages will be pinned to exact versions when a server is first enabled; all servers are currently disabled.
 
 Then: rerun validate-agent-files.sh and show its full output. Rerun the guard and protect-constitution test cases and add cases covering every FIX item above (pipe sample JSON; never execute the dangerous command). Show exit codes. Report the diff, all results, and any item you could not implement with the reason. Stop.
+
+
+
+
+## Result
+COMPLETE. Full factory-engineer report in agent-report.md. Validator PASS; 127/127 hook cases and 13/13 extra cases passed. Followed by restart and post-ratification probes (see human-gate.md).

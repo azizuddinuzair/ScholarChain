@@ -17,3 +17,7 @@ Decisions to apply:
 12. Phase records: the orchestrator may write agent-report.md, review-report.md, and test-report.md under docs/agent-runs/phase-NN/. It must never write prompt.md, human-gate.md, commit.txt, or repair-NN.md, which are human-owned.
 
 Remove these items from the unresolved-paths section of docs/agents.md and record them as ratified decisions. Then rerun validate-agent-files.sh, the guard self-tests, and the collision, orphan, and one-writer audits. Report the diff, validation output, and any remaining open items. Stop.
+
+
+## Result
+Interrupted before completion (session ended). Later inspection confirmed no edits were left behind. Rerun as repair-02.
