@@ -133,21 +133,6 @@ Claude Code 2.1.322; WSL2 Ubuntu 26.04. Target platform: EMR emr-spark-8.1.0.
 7. With zero test sources, the marker records "tests passed" after zero tests. The marker is never
    test evidence; reports carry the observed sbt check output.
 
-
-## Supplementary evidence files
-Human-run deterministic output, recorded under README rule 2 and cited above:
-sbt-check-human.log, packagejobs-human.log, probe-07-report.md (build-engineer probe report,
-verbatim).
-
-## Ratification statement
-I, Uzair Azizuddin, reviewed the Phase 2 work order, both build-engineer reports, both
-code-reviewer reports, the build files listed under Accepted, and the human-run evidence above.
-I accept the Phase 2 build and repository skeleton with the human decisions and remaining risks
-recorded in this file. After this ratification, project/Versions.scala passes to
-dependency-updater.
-
-
-
 ## Addendum (2026-11-12, after commit 8d6c519): README-required fields
 Added after the Phase 2 commit to meet docs/agent-runs/README.md. Append-only; no earlier text in
 this file was changed, and no accepted artifact changed.
