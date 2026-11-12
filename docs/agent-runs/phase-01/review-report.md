@@ -188,6 +188,22 @@ BLOCKED-ON OWNER: none. The repairs belong to `factory-engineer` and need human 
 BLOCKED-ON EVIDENCE: none
 NEXT GATE: The orchestrator sends C1 and M1-M7 plus m1-m6 to `factory-engineer` in a human-authored `repair-04.md`; m7 and the M5 ownership choice go to the human. Then rerun `bash .claude/hooks/validate-agent-files.sh` and the bypass probes, and run a fresh `code-reviewer` pass with the observed output attached. Ratify only once no critical or major finding remains.
 
+
+
+## code-reviewer: Phase 1 review after repair-05 (repair-05.md, step 2), summary
+
+Verbatim report not archived; summary recorded by the human from the orchestrator's session output.
+Verdict: REQUEST_CHANGES. One major, three minor; all owned by factory-engineer.
+- F1 (major): jq on the allow list, and the guard checked env/$ENV only in the first command segment, so brace forms
+  (jq -n '{a:env}', jq -n '{x:$ENV.HOME}') printed the environment without a prompt. The orchestrator confirmed by piping
+  JSON into the hook: brace forms ALLOWED; (env), "\(env)", and bare env BLOCKED.
+- F2 (minor): docs/agents.md decision 17 still described the factory-engineer.md gap that the human's manual edit had closed.
+- F3 (minor): factory-engineer.md description omitted the new paths and docs/agent-runs/README.md; globs used /* instead of /**.
+- F4 (minor): deploy.md prerequisite 3 referenced a gate defined later in the file.
+Confirmed resolved: repair-05 changes; C1, M2, M3, M5, and most minor findings from the first review.
+Accepted risks unchanged: M1, M6, M7, m3, m6. Routed to repair-06.
+
+
 ## code-reviewer: Phase 1 repair round 6 (repair-06.md)
 
 I recommend APPROVE. F1 through F4 are fixed in the actual files. I found no critical or major finding: one minor documentation finding, one residual risk, and one claim I could not verify.
