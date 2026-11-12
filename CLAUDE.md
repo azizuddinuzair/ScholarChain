@@ -28,7 +28,12 @@ Rules:
 - The internal dependency graph is acyclic. No project depends on `services`. Batch projects (`hadoop`, `entityResolution`, `sparkAnalytics`) do not depend on one another, with exactly one ratified exception: `hadoop` depends on `entityResolution` so that MapReduce jobs call the pure, deterministic blocking-key and match-feature functions that `entity-resolution-engineer` owns instead of reimplementing them. `entityResolution` depends on `core` only and never on `hadoop`. `sparkAnalytics` depends on neither. Otherwise batch projects exchange data only through versioned files whose schemas are defined in `core`.
 - The `entityResolution` functions called by `hadoop` are pure: no Hadoop, Spark, AWS, network, or LLM-client calls inside them.
 - Runtime projects (`storage`, `rag`, `services`) never depend on batch projects.
+- The `tests` sbt project, rooted at `tests/`, is test-only and is not an application project. Its files are owned by `test-engineer`, and `build-engineer` defines it in `build.sbt` (`docs/agents.md` section 5, decision 8). It may depend on any application project with `test->compile` scope only. It has no Compile sources. No project depends on it. This exemption does not permit any production edge into `services` or between batch projects.
 - Adding an internal dependency edge not listed above requires a ratified change to this file.
+
+## Target platform
+
+- The build targets Amazon EMR release `emr-spark-8.1.0`. The version pin rule for `scala3`, `spark`, `hadoop`, and the JVM target is `docs/agents.md` section 5, decision 22. Changing the target EMR release is a human decision recorded by a ratified amendment.
 
 ## Commands and definition of done
 

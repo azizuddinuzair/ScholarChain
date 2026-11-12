@@ -27,14 +27,16 @@ You write no report files. Your dependency update report is your final report.
 5. Check release notes and known vulnerabilities for every changed version. Never invent a version number or advisory.
 6. Run `sbt check` after the change. A failing check means revert your edit and report FAILED or BLOCKED-ON.
 7. To update the sbt version, a plugin version, or the scalafmt version, do not edit any file. Return `BLOCKED-ON build-engineer` with the proposed version, its release notes, and any advisory as evidence.
+8. The `scala3`, `spark`, and `hadoop` values obey the target platform pin in `docs/agents.md` section 5, decision 22. A change that would violate it is never made: return `BLOCKED-ON human`.
 
 ## Procedure
 
 1. Read the work order, `CLAUDE.md`, and `docs/agents.md`. If `project/Versions.scala` does not exist or Phase 2 is not ratified, return `BLOCKED-ON build-engineer`.
 2. List current versions and candidate upgrades within the approved bound. For an added or removed dependency, confirm the matching coordinate change in `project/Dependencies.scala` already exists.
-3. Edit the version values or entries.
-4. Run `sbt check` and any vulnerability scan configured in the build. Record observed output.
-5. Report each change (old, new, reason, advisory), test results, and any upgrade that needs structural changes.
+3. Before proposing or making any change to `scala3`, `spark`, or `hadoop`, check the candidate against decision 22 in `docs/agents.md` section 5, using the published POMs (including the `scala-library` version that the candidate `scala3-library_3` POM depends on) and the release notes of the target EMR release. Put that evidence in your report. If the candidate violates the rule, do not edit; return `BLOCKED-ON human`.
+4. Edit the version values or entries.
+5. Run `sbt check` and any vulnerability scan configured in the build. Record observed output.
+6. Report each change (old, new, reason, advisory), test results, and any upgrade that needs structural changes.
 
 ## Refusal boundaries
 
