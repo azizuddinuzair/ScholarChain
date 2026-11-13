@@ -16,6 +16,11 @@ object Dependencies {
   // Logging implementation for runtime projects.
   val logbackClassic: ModuleID = "ch.qos.logback" % "logback-classic" % Versions.logback
 
+  // Typesafe Config (HOCON configuration with environment-variable overrides; Phase 3 human
+  // decision). Wired into core in Compile scope as typesafeConfig(Versions.typesafeConfig).
+  // No version literal here.
+  def typesafeConfig(version: String): ModuleID = "com.typesafe" % "config" % version
+
   // Shaded Hadoop client (Hadoop Java API). Supplied by the EMR cluster at run time.
   val hadoopClientApi: ModuleID = "org.apache.hadoop" % "hadoop-client-api" % Versions.hadoop
   val hadoopClientRuntime: ModuleID =
@@ -30,7 +35,14 @@ object Dependencies {
 
   // ---- Scoped groups -----------------------------------------------------------------------
 
-  val testFramework: Seq[ModuleID] = Seq(munit % Test)
+  // Decision 22, Test configuration only (Phase 3 repair 01, m8). munit 1.3.6 and munit-diff
+  // 1.3.6 depend on scala3-library_3 3.3.8 (which brings scala-library 2.13.18); unexcluded, that
+  // evicts the compiler pin (Versions.scala3) on every Test classpath. The exclusion applies to
+  // this Test-scoped edge only, so Test classpaths get scala3-library_3 from scalaVersion, and a
+  // Compile or Runtime library that pulls a different scala3-library_3 is not corrected: it
+  // fails verifyPlatformPin.
+  val testFramework: Seq[ModuleID] =
+    Seq((munit % Test).exclude("org.scala-lang", "scala3-library_3"))
 
   val hadoopProvided: Seq[ModuleID] =
     Seq(hadoopClientApi, hadoopClientRuntime).map(_ % Provided)
@@ -46,7 +58,7 @@ object Dependencies {
 
   // ---- Module wiring -----------------------------------------------------------------------
 
-  val core: Seq[ModuleID] = Seq(upickle) ++ testFramework
+  val core: Seq[ModuleID] = Seq(upickle, typesafeConfig(Versions.typesafeConfig)) ++ testFramework
 
   // Pure blocking-key and match-feature functions; no Hadoop, Spark, AWS, or LLM client here.
   val entityResolution: Seq[ModuleID] = testFramework

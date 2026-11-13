@@ -1,0 +1,334 @@
+package scholarchain.core.ids
+
+import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
+import java.util.Locale
+
+import scholarchain.core.model.*
+import scholarchain.core.validation.ValidationError
+import scholarchain.core.validation.ValidationError.*
+
+/** Deterministic hashing used by every hashed stable ID.
+  *
+  * `hash(tag, c1, ..., cn)` is the lowercase hex SHA-256 (java.security.MessageDigest) of
+  * `frame(tag) ++ frame(c1) ++ ... ++ frame(cn)`, where `frame(s)` is the 4-byte big-endian length
+  * of the UTF-8 bytes of `s` followed by those bytes. Length framing makes the encoding unambiguous
+  * (no separator can collide with content). The tag separates ID kinds. No input is a clock, a
+  * random value, or a process-specific value. No step depends on the JVM default locale: every case
+  * conversion in stable-ID code uses `Locale.ROOT`, and hex encoding uses no `String.format`.
+  */
+object StableHash:
+  def hash(tag: String, components: Seq[String]): String =
+    val digest = MessageDigest.getInstance("SHA-256")
+    (tag +: components).foreach { c =>
+      val bytes = c.getBytes(StandardCharsets.UTF_8)
+      val n = bytes.length
+      digest.update(Array((n >>> 24).toByte, (n >>> 16).toByte, (n >>> 8).toByte, n.toByte))
+      digest.update(bytes)
+    }
+    toHex(digest.digest())
+
+  /** Lowercase hex SHA-256 of the UTF-8 bytes of `text`, with no framing. */
+  def plainSha256(text: String): String =
+    toHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)))
+
+  private val HexDigits = "0123456789abcdef"
+
+  private def toHex(bytes: Array[Byte]): String =
+    val sb = new StringBuilder(bytes.length * 2)
+    bytes.foreach { b =>
+      sb.append(HexDigits.charAt((b >>> 4) & 0x0f))
+      sb.append(HexDigits.charAt(b & 0x0f))
+    }
+    sb.toString
+
+/** Regular expressions for every stable-ID form. */
+object IdFormats:
+  private val Hex64 = "[0-9a-f]{64}"
+  val DoiWorkId = raw"doi:10\.\d{4,9}/\S+".r
+  val ArxivWorkId = raw"arxiv:(\d{4}\.\d{4,5}|[a-z\-]+(\.[A-Z]{2})?/\d{7})".r
+  val DblpWorkId = raw"dblp:[A-Za-z0-9][A-Za-z0-9_\-.'+:]*(/[A-Za-z0-9_\-.'+:]+)+".r
+  val OpenAlexWorkId = raw"openalex:W\d+".r
+  val OrcidResearcherId = raw"orcid:\d{4}-\d{4}-\d{4}-\d{3}[\dX]".r
+  val OpenAlexResearcherId = raw"openalex:A\d+".r
+  val IdentityVersion = "[a-z0-9][a-z0-9.\\-]*"
+  val ScholarChainResearcherId = s"sc:researcher:$IdentityVersion:$Hex64".r
+  val NamespacedId = raw"[a-z][a-z0-9\-]*:\S+".r
+  val TextHashForm = s"sha256:$Hex64".r
+
+  /** Runtime-local token IDs (query IDs, claim IDs): no whitespace, bounded alphabet. */
+  val Token = raw"[A-Za-z0-9][A-Za-z0-9._:\-]*".r
+
+  def hashed(kind: String): scala.util.matching.Regex = s"sc:$kind:$Hex64".r
+
+  val MentionIdForm = hashed("mention")
+  val CoauthorEdgeIdForm = hashed("coauthor-edge")
+  val ChunkIdForm = hashed("chunk")
+  val GraphEdgeIdForm = hashed("graph-edge")
+  val EvidenceIdForm = hashed("evidence")
+  val EvidenceBundleIdForm = hashed("evidence-bundle")
+  val RunIdForm = hashed("run")
+
+  def isWorkId(s: String): Boolean =
+    DoiWorkId.matches(s) || ArxivWorkId.matches(s) || DblpWorkId.matches(s) ||
+      OpenAlexWorkId.matches(s)
+
+  def isResearcherId(s: String): Boolean =
+    (OrcidResearcherId.matches(s) && Orcid.checksumValid(s.stripPrefix("orcid:"))) ||
+      OpenAlexResearcherId.matches(s) || ScholarChainResearcherId.matches(s)
+
+  /** Any stable entity ID that can be a graph node: work, researcher, mention, chunk, or another
+    * namespaced entity ID (venue, institution, topic).
+    */
+  def isEntityId(s: String): Boolean = isWorkId(s) || isResearcherId(s) || NamespacedId.matches(s)
+
+/** ORCID iD checks (ISO 7064 MOD 11-2 check character). */
+object Orcid:
+  private val Form = raw"\d{4}-\d{4}-\d{4}-\d{3}[\dX]".r
+
+  def checksumValid(orcid: String): Boolean =
+    Form.matches(orcid) && {
+      val digits = orcid.filter(_ != '-')
+      val total = digits.take(15).foldLeft(0)((acc, ch) => (acc + (ch - '0')) * 2)
+      val result = (12 - total % 11) % 11
+      val expected = if result == 10 then 'X' else ('0' + result).toChar
+      digits(15) == expected
+    }
+
+  /** Accepts `0000-...`, `orcid:0000-...`, or an `https://orcid.org/` URL. */
+  def normalize(raw: String): Either[ValidationError, String] =
+    val bare = raw.trim
+      .stripPrefix("https://orcid.org/")
+      .stripPrefix("http://orcid.org/")
+      .stripPrefix("orcid:")
+      .toUpperCase(Locale.ROOT)
+    if checksumValid(bare) then Right(bare)
+    else Left(MalformedStableId("orcid", raw, "ORCID iD with a valid check character"))
+
+/** Work IDs: `<namespace>:<authoritative source ID>`, never hashed, never time-dependent.
+  *
+  *   - `doi:<doi>`: DOI without resolver prefix, lowercased with `Locale.ROOT` (DOIs are
+  *     case-insensitive; the root locale keeps `I` -> `i` on every JVM, including Turkish ones).
+  *   - `arxiv:<id>`: arXiv identifier without version suffix.
+  *   - `dblp:<key>`: DBLP record key, verbatim.
+  *   - `openalex:W<digits>`: OpenAlex work ID without URL prefix.
+  */
+object WorkId:
+  def of(namespace: WorkNamespace, sourceId: String): Either[ValidationError, String] =
+    val raw = sourceId.trim
+    val candidate = namespace match
+      case WorkNamespace.DOI =>
+        val lower = raw.toLowerCase(Locale.ROOT)
+        val bare = Seq(
+          "https://doi.org/",
+          "http://doi.org/",
+          "https://dx.doi.org/",
+          "http://dx.doi.org/",
+          "doi:"
+        ).foldLeft(lower)((s, p) => s.stripPrefix(p))
+        s"doi:$bare"
+      case WorkNamespace.ARXIV =>
+        s"arxiv:${raw.stripPrefix("arXiv:").stripPrefix("arxiv:").replaceAll("v\\d+$", "")}"
+      case WorkNamespace.DBLP     => s"dblp:$raw"
+      case WorkNamespace.OPENALEX =>
+        s"openalex:${raw.stripPrefix("https://openalex.org/").toUpperCase(Locale.ROOT)}"
+    if IdFormats.isWorkId(candidate) && candidate.startsWith(namespace.prefix + ":") then
+      Right(candidate)
+    else Left(MalformedStableId("workId", sourceId, s"${namespace.prefix} work identifier"))
+
+  /** Chooses the authoritative work ID among the identifiers a source record carries, in the fixed
+    * order DOI, arXiv, DBLP key, OpenAlex ID (cross-source identifiers first, so the same work read
+    * from different datasets gets the same ID). A present but malformed identifier is an error,
+    * never silently skipped.
+    */
+  def authoritative(
+      doi: Option[String],
+      arxivId: Option[String],
+      dblpKey: Option[String],
+      openAlexId: Option[String]
+  ): Either[ValidationError, String] =
+    val ordered = Seq(
+      WorkNamespace.DOI -> doi,
+      WorkNamespace.ARXIV -> arxivId,
+      WorkNamespace.DBLP -> dblpKey,
+      WorkNamespace.OPENALEX -> openAlexId
+    )
+    ordered.collectFirst { case (ns, Some(v)) if v.trim.nonEmpty => of(ns, v) } match
+      case Some(result) => result
+      case None         => Left(BlankField("workId (no DOI, arXiv ID, DBLP key, or OpenAlex ID)"))
+
+/** Researcher IDs.
+  *
+  *   - `orcid:<iD>` when an ORCID iD has been validated by the entity-resolution policy.
+  *   - `openalex:A<digits>` when an OpenAlex author ID has been validated by that policy.
+  *   - otherwise `sc:researcher:<identityVersion>:<hash>`, with `hash =
+  *     StableHash.hash("scholarchain:researcher-identity", Seq(identityVersion, anchor))`. The
+  *     anchor is a deterministic, timestamp-free key chosen by the entity-resolution policy (for
+  *     example a DBLP person key or the smallest member mention ID of the identity cluster).
+  */
+object ResearcherId:
+  def fromOrcid(orcid: String): Either[ValidationError, String] =
+    Orcid.normalize(orcid).map(o => s"orcid:$o")
+
+  def fromOpenAlex(authorId: String): Either[ValidationError, String] =
+    val id =
+      s"openalex:${authorId.trim.stripPrefix("https://openalex.org/").toUpperCase(Locale.ROOT)}"
+    if IdFormats.OpenAlexResearcherId.matches(id) then Right(id)
+    else Left(MalformedStableId("researcherId", authorId, "OpenAlex author ID (A<digits>)"))
+
+  def scholarChainIdentity(
+      identityVersion: String,
+      anchor: String
+  ): Either[ValidationError, String] =
+    if !identityVersion.matches(IdFormats.IdentityVersion) then
+      Left(MalformedStableId("identityVersion", identityVersion, "identity version"))
+    else if anchor.trim.isEmpty then Left(BlankField("anchor"))
+    else
+      val h = StableHash.hash("scholarchain:researcher-identity", Seq(identityVersion, anchor))
+      Right(s"sc:researcher:$identityVersion:$h")
+
+/** Author mention IDs: `sc:mention:<hash>`, `hash = StableHash.hash("scholarchain:mention",
+  * Seq(source.toString, sourceRecordId, position.toString))`.
+  */
+object MentionId:
+  def of(source: SourceType, sourceRecordId: String, position: Int): String =
+    "sc:mention:" + StableHash.hash(
+      "scholarchain:mention",
+      Seq(source.toString, sourceRecordId, position.toString)
+    )
+
+/** Coauthor edge IDs: `sc:coauthor-edge:<hash>`, `hash = StableHash.hash("scholarchain:coauthor-
+  * edge", Seq(a, b, window.startYear, window.endYear, policyVersion))` where `(a, b)` is the
+  * canonical ordering of the two researcher IDs ([[CanonicalPair]]). Argument order does not change
+  * the ID; self-pairs are rejected.
+  */
+object CoauthorEdgeId:
+  def of(
+      researcher1: String,
+      researcher2: String,
+      window: TimeWindow,
+      policyVersion: String
+  ): Either[ValidationError, String] =
+    for
+      pair <- CanonicalPair.of(researcher1, researcher2)
+      _ <-
+        if window.startYear > window.endYear then
+          Left(InvalidTimeWindow("window", window.startYear, window.endYear))
+        else Right(())
+      _ <- if policyVersion.trim.isEmpty then Left(BlankField("policyVersion")) else Right(())
+    yield "sc:coauthor-edge:" + StableHash.hash(
+      "scholarchain:coauthor-edge",
+      Seq(pair._1, pair._2, window.startYear.toString, window.endYear.toString, policyVersion)
+    )
+
+/** Text hashes: `sha256:<lowercase hex SHA-256 of the UTF-8 text>` (no framing). */
+object TextHash:
+  def of(text: String): String = "sha256:" + StableHash.plainSha256(text)
+
+/** Chunk or profile IDs: `sc:chunk:<hash>`, `hash = StableHash.hash("scholarchain:chunk",
+  * Seq(entityId, sourceVersion, documentType, ordinal or "", textHash))`, where `textHash =
+  * TextHash.of(text)`.
+  */
+object ChunkId:
+  def of(
+      entityId: String,
+      sourceVersion: String,
+      documentType: String,
+      ordinal: Option[Int],
+      text: String
+  ): String =
+    "sc:chunk:" + StableHash.hash(
+      "scholarchain:chunk",
+      Seq(entityId, sourceVersion, documentType, ordinal.fold("")(_.toString), TextHash.of(text))
+    )
+
+/** Graph edge IDs: `sc:graph-edge:<hash>`, `hash = StableHash.hash("scholarchain:graph-edge",
+  * Seq(edgeType, e1, e2, policyVersion, n, s1, ..., sn))`. For undirected edge types `(e1, e2)` is
+  * the canonical order of the endpoints; for directed types it is `(fromId, toId)`. `s1..sn` are
+  * the distinct source-evidence IDs sorted ascending, so evidence order does not change the ID.
+  */
+object GraphEdgeId:
+  def of(
+      edgeType: EdgeType,
+      fromId: String,
+      toId: String,
+      policyVersion: String,
+      sourceEvidence: Seq[String]
+  ): Either[ValidationError, String] =
+    val endpoints =
+      if edgeType.undirected then CanonicalPair.of(fromId, toId)
+      else if fromId == toId then Left(SelfPair("endpoints", fromId))
+      else Right((fromId, toId))
+    endpoints.map { case (e1, e2) =>
+      val evidence = sourceEvidence.distinct.sorted
+      "sc:graph-edge:" + StableHash.hash(
+        "scholarchain:graph-edge",
+        Seq(edgeType.toString, e1, e2, policyVersion, evidence.size.toString) ++ evidence
+      )
+    }
+
+/** Evidence IDs: `sc:evidence:<hash>`, `hash = StableHash.hash("scholarchain:evidence",
+  * Seq(evidenceType, sourceVersion, contentHash, n, subject1, ..., subjectn))`. Subject order is
+  * kept, because a path's order is part of its meaning.
+  */
+object EvidenceId:
+  def of(
+      evidenceType: EvidenceType,
+      subjectIds: Seq[String],
+      sourceVersion: String,
+      contentHash: String
+  ): String =
+    "sc:evidence:" + StableHash.hash(
+      "scholarchain:evidence",
+      Seq(evidenceType.toString, sourceVersion, contentHash, subjectIds.size.toString) ++
+        subjectIds
+    )
+
+/** Evidence bundle IDs: `sc:evidence-bundle:<hash>`, `hash =
+  * StableHash.hash("scholarchain:evidence-bundle", Seq(queryId, n, e1, ..., en))` over the distinct
+  * evidence IDs sorted ascending.
+  */
+object EvidenceBundleId:
+  def of(queryId: String, evidenceIds: Seq[String]): String =
+    val ids = evidenceIds.distinct.sorted
+    "sc:evidence-bundle:" + StableHash.hash(
+      "scholarchain:evidence-bundle",
+      Seq(queryId, ids.size.toString) ++ ids
+    )
+
+/** Run IDs: `sc:run:<hash>`, computed from the run content and an explicit attempt number, and
+  * nothing else: `hash = StableHash.hash("scholarchain:run", Seq(schemaVersion, pipeline,
+  * codeVersion, configHash, attempt) ++ map(inputSnapshots) ++ map(policyVersions) ++
+  * map(parameters))`, where `map(m) = Seq(m.size) ++ (entries sorted by key, each as key then
+  * value)`. No clock, random value, or host value is an input.
+  *
+  * The attempt number is a required parameter with no default, so no caller can silently reuse an
+  * earlier run ID by forgetting it. Core never allocates attempts: the Phase 13 automation scripts
+  * (infra-engineer) allocate the attempt number (the next unused number for the same run content)
+  * and passes it to the job, which records it in [[RunManifest.attempt]]. A deliberate re-execution
+  * with identical inputs therefore gets a new run ID.
+  */
+object RunId:
+  /** @param inputs
+    *   run content (every [[RunManifest]] field except `runId` and `attempt`).
+    * @param attempt
+    *   attempt number allocated by the Phase 13 automation scripts (infra-engineer); must be >= 1.
+    */
+  def of(inputs: RunInputs, attempt: Int): Either[ValidationError, String] =
+    if attempt < 1 then Left(InvalidField("attempt", "must be >= 1"))
+    else
+      def map(m: Map[String, String]): Seq[String] =
+        m.size.toString +: m.toSeq.sortBy(_._1).flatMap((k, v) => Seq(k, v))
+      Right(
+        "sc:run:" + StableHash.hash(
+          "scholarchain:run",
+          Seq(
+            inputs.schemaVersion,
+            inputs.pipeline,
+            inputs.codeVersion,
+            inputs.configHash,
+            attempt.toString
+          ) ++ map(inputs.inputSnapshots) ++ map(inputs.policyVersions) ++
+            map(inputs.parameters)
+        )
+      )

@@ -1,0 +1,389 @@
+# ScholarChain dataset manifest. Owner: dataset-engineer (docs/agents.md section 3).
+# Validate with: bash datasets/scripts/validate-manifest.sh
+#
+# Every upstream fact below was fetched from the official source named beside it. The
+# Phase 3 repair 01 rerun re-fetched every source on 2026-11-13 between 03:03Z and
+# 03:05Z (UTC); quotes, URLs, and fetch times are in the repair 01 step 1 report.
+# Phase 3 repair 02 step 1 fetched the dblp README.txt and .md5 file, the ORCID Public
+# Data File Use Policy, the figshare article metadata, the two Crossref pages, and the
+# OpenAlex snapshot page again on 2026-11-13 between 04:16Z and 04:17Z (UTC) and checked
+# the quotations from them against the fetched text; those carry the repair 02 time.
+# Facts about samples were re-checked offline against the committed sample files.
+# Values that could not be verified start with "UNVERIFIED:". Every --full path is
+# untested in Phase 3: no --full command has been run, with or without --confirm.
+# Strict YAML subset (read by datasets/scripts/lib/validate_manifest.py without PyYAML):
+# block mappings and sequences, double-quoted or plain scalars, full-line comments only.
+# s3_raw_prefix values are templates: {raw_bucket} is filled by infrastructure, never here.
+manifest_version: "1.1.0"
+manifest_date: "2026-11-13"
+datasets:
+  dblp:
+    name: "DBLP computer science bibliography, monthly XML snapshot release"
+    purpose: "Seed dataset: computer science publication records with DBLP keys, titles, ordered author sequences, years, venues, record types, and electronic-edition links (including DOIs). Source of author mentions and publication teams for the coauthorship graph."
+    required: true
+    owning_agent: "dataset-engineer"
+    official_source:
+      landing_page: "https://dblp.org/xml/"
+      release_collection: "https://doi.org/10.4230/dblp.xml"
+      release_doi: "https://doi.org/10.4230/dblp.xml.2026-11-01"
+      download_url: "https://drops.dagstuhl.de/storage/artifacts/dblp/xml/2026/dblp-2026-11-01.xml.gz"
+      checksum_url: "https://drops.dagstuhl.de/storage/artifacts/dblp/xml/2026/dblp-2026-11-01.xml.gz.md5"
+      dtd_doi: "https://doi.org/10.4230/dblp.xml.dtd.2023-06-28"
+      dtd_url: "https://drops.dagstuhl.de/storage/artifacts/dblp/xml/2023/dblp-2023-06-28.dtd"
+      documentation:
+        - "https://dblp.org/xml/README.txt"
+        - "https://drops.dagstuhl.de/entities/artifact/10.4230/dblp.xml.2026-11-01"
+        - "https://drops.dagstuhl.de/entities/artifact/10.4230/dblp.xml.dtd.2023-06-28"
+    license:
+      name: "CC0 1.0 Universal (secondary: ODC-BY 1.0)"
+      url: "https://creativecommons.org/publicdomain/zero/1.0/"
+      reuse_terms: "dblp README.txt ('dblp - Legal Information', 'Version of November 22nd, 2019'): the metadata 'is released under the CC0 1.0 Public Domain Dedication license. That is, you are free to copy, distribute, use, modify, transform, build upon, and produce derived works from our data, even for commercial purposes, all without asking permission. Of course, we are always happy if you provide a link to us as the source of the data.' and 'all metadata is also released under Open Data Commons ODC-BY 1.0 license as a secondary license'. The DROPS artifact pages for the 2026-11-01 release and the 2023-06-28 DTD both state 'Creative Commons Zero v1.0 Universal'."
+      terms_source: "https://dblp.org/xml/README.txt ; https://drops.dagstuhl.de/entities/artifact/10.4230/dblp.xml.2026-11-01 ; https://drops.dagstuhl.de/entities/artifact/10.4230/dblp.xml.dtd.2023-06-28 (fetched 2026-11-13T03:03Z UTC; README.txt fetched again and the quotations re-checked 2026-11-13T04:17Z UTC)"
+    snapshot:
+      snapshot_date: "2026-11-01"
+      version: "dblp 'Monthly Snapshot XML Release of November 2026' (DOI 10.4230/dblp.xml.2026-11-01, DROPS 'Publication Date: 2026-11-01')"
+      retrieval_date: "2026-11-13"
+      notes: "The rolling file https://dblp.org/xml/dblp.xml.gz is not used because it is not pinned to a release DOI; the pinned monthly release is reproducible by DOI."
+    retrieval:
+      script: "datasets/scripts/fetch-dblp-sample.sh"
+      sample_command: "bash datasets/scripts/fetch-dblp-sample.sh --max-records 120 --scan-bytes 16777216 --out datasets/samples/dblp"
+      full_command: "bash datasets/scripts/fetch-dblp-sample.sh --full --confirm   (untested in Phase 3; human-approved work order required; --full alone prints the size and exits; no total time limit unless SC_FULL_MAX_TIME is set; a rerun resumes a partial download)"
+      local_paths:
+        - "datasets/downloads/dblp/release-2026-11-01/ (range-read prefix and DTD)"
+        - "datasets/downloads/dblp/sample/ (default sample output)"
+        - "datasets/raw/dblp/snapshot_date=2026-11-01/ (full release, only with --full --confirm; untested in Phase 3)"
+    format:
+      file_format: "XML (single document, root element dblp, encoding ISO-8859-1, DOCTYPE dblp SYSTEM dblp.dtd; character entities defined in the DTD)"
+      compression: "gzip (.xml.gz), single stream"
+    size:
+      expected: "1.03 GB compressed (DROPS artifact page: 'Filesize: 1.03 GB')"
+      observed: "1116142729 bytes compressed (HTTP Content-Length of the release file, HEAD request 2026-11-13T03:03Z UTC). The sample run read only the first 16777216 bytes, which hold 154515 complete records (re-counted offline from the cached prefix). Full uncompressed size UNVERIFIED: not downloaded."
+    s3_raw_prefix: "s3://{raw_bucket}/raw/dblp/snapshot_date=2026-11-01/"
+    integrity:
+      upstream_checksum: "MD5 18ad5db59592406ec74289975c4b44cb for dblp-2026-11-01.xml.gz (published .md5 file content '18ad5db59592406ec74289975c4b44cb  dblp-2026-11-01.xml.gz', checksum_url fetched 2026-11-13T04:17Z UTC, and DROPS page 'MD5 Sum'). DTD dblp-2023-06-28.dtd MD5 96e4283e71886dec2173718957293648 (DROPS page 'MD5 Sum'; the committed dblp.dtd has this MD5)."
+      sha256: "UNVERIFIED: upstream publishes MD5 only; the full-download path (untested in Phase 3) computes and stores dblp-2026-11-01.xml.gz.sha256 after verifying the MD5"
+      etag_policy: "Observed on the release URL (HEAD 2026-11-13T03:03Z UTC): ETag '4286fc89-65f5b814192e5', Last-Modified 'Tue, 03 Nov 2026 09:01:15 GMT', Content-Length 1116142729. The ETag is recorded for change detection only and is not treated as a content hash. The MD5 is authoritative."
+      sample_checksums: "SHA-256 per sample file under samples below; checked by datasets/scripts/validate-manifest.sh"
+    schema_version: "dblp DTD release 2023-06-28 (DOI 10.4230/dblp.xml.dtd.2023-06-28), listed under 'Schema' on the 2026-11-01 release page"
+    subset_rule: "Sample: HTTP Range read of the first 16777216 compressed bytes of the pinned release; complete top-level records only; deterministic selection of at most 120 records: (1) the 3 publication records (article, inproceedings, incollection, book) with the most authors plus the data record with the most authors, (2) the first 20 records of any type, (3) further publication records with at least 2 authors and a DOI, round-robin over record types and venue streams. Records are byte-for-byte copies in document order. Integrated functional run (later phase): UNVERIFIED: subset rule for at least 100,000 works is not yet chosen."
+    incremental_update_strategy: "Pin one monthly release per pipeline run (snapshot_date partition in S3). To update, add a new monthly release DOI, rerun the full download into a new snapshot_date partition, and reprocess. UNVERIFIED: no record-level change feed was found on the pages fetched, so differences are derived by comparing DBLP keys and the mdate attribute (defined in the DTD) across releases."
+    linkage_fields:
+      - "dblp_key (record key attribute, e.g. conf/igarss/KrischRBPRWHKDS21)"
+      - "doi (from ee elements of the form https://doi.org/10.x/..., case-insensitive)"
+      - "normalized_title"
+      - "author_sequence (ordered author elements; some names carry a 4-digit suffix, as observed in the sample, e.g. 'Manish Singh 0001'; UNVERIFIED: the suffix's meaning (homonym disambiguation) was not sourced from a page fetched)"
+      - "author orcid attribute (when present)"
+      - "year"
+      - "venue (booktitle or journal)"
+    privacy:
+      - "Contains names of researchers and, for some author elements, ORCID iDs. Names are public bibliographic facts but still personal data; use only for scholarly analysis and never infer sensitive attributes."
+      - "The DTD defines no email or affiliation element. The free-text note element (type attribute unrestricted) could carry such text; the committed sample contains none."
+    limitations:
+      - "A matching author name is not sufficient evidence of author identity."
+      - "The sample comes from the start of the file, not a random draw: it contains incollection, inproceedings, book, and data records but no article record with two or more authors."
+      - "data records (research data) can have hundreds of authors (397 in the sample); later phases must decide whether they count as publications."
+      - "Some records have no author element (11 encyclopedia entries in the sample)."
+      - "Entity references (for example &eacute;) require the DTD to parse; the sample ships the DTD as dblp.dtd beside the XML."
+      - "dblp README.txt: 'it cannot be precluded that there are flaws, errors, inconsitencies, and missing entries in the provided data'."
+    validation_commands:
+      - "bash datasets/scripts/validate-manifest.sh"
+      - "gzip -t datasets/raw/dblp/snapshot_date=2026-11-01/dblp-2026-11-01.xml.gz   (after a full download; untested in Phase 3)"
+      - "(cd datasets/raw/dblp/snapshot_date=2026-11-01 && sha256sum -c dblp-2026-11-01.xml.gz.sha256)   (after a full download; untested in Phase 3)"
+    samples:
+      - path: "datasets/samples/dblp/dblp-2026-11-01-sample.xml"
+        sha256: "a0a78a6fe2e250971c8784bbd70be143ee51b1d35d717a873b128f1875a06d25"
+        bytes: 88178
+        records: 120
+        description: "120 records: 51 incollection, 36 inproceedings, 32 book, 1 data; 101 with at least 2 authors; all with a DOI; 52 with orcid attributes; largest publication team conf/igarss/GlieseKRABBBBBBCCCCCCCCCDDEEFFGGHHHH23 (62 authors, DOI 10.1109/IGARSS52108.2023.10281729, also present in the OpenAlex and Crossref samples); largest team data/12/OliverTaylorLTFWKZNLVGR26 (397 authors)."
+      - path: "datasets/samples/dblp/dblp.dtd"
+        sha256: "03ec35cb34a4227572a0e89da407b06b6e44a6cc23e19cabc3b49b702a5f897d"
+        bytes: 13134
+        records: "not applicable (DTD)"
+        description: "Copy of dblp-2023-06-28.dtd (MD5 96e4283e71886dec2173718957293648, equal to the DROPS page), named dblp.dtd so the sample's DOCTYPE resolves."
+
+  openalex:
+    name: "OpenAlex"
+    purpose: "Enrichment: canonical work and author candidates, institutions, topics, source (venue) records, ORCID and DOI identifiers, and citation counts used for researcher identity resolution and topic or institution context."
+    required: true
+    owning_agent: "dataset-engineer"
+    official_source:
+      landing_page: "https://help.openalex.org/tutorials/download-the-snapshot/"
+      snapshot_docs: "https://help.openalex.org/access/snapshot/"
+      bucket: "s3://openalex (HTTPS https://openalex.s3.amazonaws.com/, read without credentials; the tutorial's sync example uses --no-sign-request)"
+      works_manifest_url: "https://openalex.s3.amazonaws.com/data/jsonl/works/manifest.json"
+      api_base: "https://api.openalex.org"
+      documentation:
+        - "https://help.openalex.org/access/snapshot/"
+        - "https://help.openalex.org/tutorials/download-the-snapshot/"
+        - "https://help.openalex.org/api/authentication/"
+        - "https://openalex.s3.amazonaws.com/RELEASE_NOTES.txt"
+        - "https://openalex.s3.amazonaws.com/LICENSE.txt"
+    license:
+      name: "CC0 1.0 Universal"
+      url: "https://creativecommons.org/publicdomain/zero/1.0/"
+      reuse_terms: "The snapshot bucket root LICENSE.txt is the 'Creative Commons Legal Code / CC0 1.0 Universal' text. API responses are treated as the same data under the same terms: UNVERIFIED: no separate API data-license statement was fetched."
+      terms_source: "https://openalex.s3.amazonaws.com/LICENSE.txt (fetched 2026-11-13T03:03Z UTC)"
+    snapshot:
+      snapshot_date: "2026-10-14"
+      version: "OpenAlex standard-format snapshot release 2026-10-14 (manifest.json 'date': '2026-10-14'; RELEASE_NOTES.txt 'RELEASE 2026-10-14')"
+      retrieval_date: "2026-11-13"
+      notes: "API-sourced sample records are live data, newer than the pinned snapshot (updated_date values up to 2026-11-10 in the linked works sample and 2026-11-12 in the author sample). RELEASE_NOTES.txt states 'Public releases land on the second Wednesday of January, April, July and October (UTC).' The same file also lists releases dated 2026-09-23 and 2026-06-25, which do not follow that rule, so the cadence is not relied on."
+    retrieval:
+      script: "datasets/scripts/fetch-openalex-sample.sh"
+      sample_command: "bash datasets/scripts/fetch-openalex-sample.sh --max-records 8 --out datasets/samples/openalex"
+      full_command: "bash datasets/scripts/fetch-openalex-sample.sh --full --entity works --confirm   (untested in Phase 3; human-approved work order required; --full alone prints the size and exits; every part is checked against the manifest content_length and with gzip -t, its SHA-256 is recorded in SHA256SUMS, no total time limit unless SC_FULL_MAX_TIME is set, and a rerun resumes a partial part)"
+      local_paths:
+        - "datasets/downloads/openalex/snapshot-2026-10-14/ (entity manifest and one bounded part file)"
+        - "datasets/downloads/openalex/dblp-sample-dois.tsv"
+        - "datasets/downloads/openalex/sample/ (default sample output)"
+        - "datasets/raw/openalex/snapshot_date=2026-10-14/<entity>/ (full entity, only with --full --confirm; untested in Phase 3)"
+    format:
+      file_format: "JSON Lines, one entity per line (snapshot); JSON (REST API). A Parquet copy of the snapshot also exists under /data/parquet/ and is not used."
+      compression: "gzip (.gz part files 'of up to 400,000 records each', partitioned by updated_date)"
+    size:
+      expected: "help.openalex.org/access/snapshot/: 'As of the September 2026 release, each format holds about 626 million records', JSON Lines '~745 GB (works alone: ~615 GB)'."
+      observed: "Snapshot 2026-10-14 manifests (fetched 2026-11-13T03:03Z to 03:04Z UTC): data/jsonl/manifest.json meta record_count 586176148, content_length 755513952946; works manifest record_count 464765485, content_length 675298563638, 1898 files; authors manifest record_count 101066311, content_length 74121890690, 517 files. The sample run downloaded one 224592-byte part file (489 records per manifest). The documented 626 million records differs from the 586176148 in the 2026-10-14 manifest (unresolved; reported)."
+    s3_raw_prefix: "s3://{raw_bucket}/raw/openalex/snapshot_date=2026-10-14/"
+    integrity:
+      upstream_checksum: "UNVERIFIED: no file checksums were found in the snapshot; manifest.json records content_length and record_count per part file"
+      etag_policy: "Each downloaded part file's size must equal the manifest content_length and it must pass gzip -t: enforced for the one sample part by the sample path, and for every part by the --full path (untested in Phase 3), which also records SHA-256 in SHA256SUMS. The S3 ETag is recorded for change detection only and is not treated as a content hash (example, HEAD 2026-11-13T03:03Z UTC: updated_date=2016-06-24/part_0000.gz ETag '5a9dae0b74c245ee8eeb8f2b53b71135', Content-Length 224592)."
+      sample_checksums: "SHA-256 per sample file under samples below; checked by datasets/scripts/validate-manifest.sh"
+    schema_version: "UNVERIFIED: no OpenAlex schema version number was found on the pages fetched; the snapshot release date 2026-10-14 identifies the schema state (works fields observed in the samples include id, doi, ids, authorships with author.orcid and raw_orcid, primary_location, updated_date)."
+    subset_rule: "Sample: (1) first 8 records of the first part file listed in the 2026-10-14 works manifest (data/jsonl/works/updated_date=2016-06-24/part_0000.gz); (2) works fetched from the REST API by DOI for up to 8 DOIs from the DBLP sample, large-team records first; (3) up to 8 author records for ORCID-bearing authorships of those works, field-minimised to the retained fields listed under privacy. abstract_inverted_index is removed from works. Pipeline subset: UNVERIFIED: not yet chosen (candidate: works whose DOI occurs in the DBLP subset, plus their authors)."
+    incremental_update_strategy: "Snapshot page (https://help.openalex.org/access/snapshot/, fetched 2026-11-13T04:17Z UTC): records are 'partitioned by updated_date' in part files 'of up to 400,000 records each. This is what makes incremental updates cheap'. Download only new updated_date partitions listed in a newer manifest.json and apply the works deletion log data/jsonl/works/deleted_ids.csv.gz (tutorial tree: 'works deletion log (gzip CSV)'). The tutorial warns that syncing into an older copy without --delete gives 'duplicate entities that have moved between partitions', so each release lands in its own snapshot_date prefix."
+    linkage_fields:
+      - "doi (https://doi.org/ form; lower-case in the samples)"
+      - "openalex_work_id (W...)"
+      - "openalex_author_id (A...)"
+      - "orcid (authorships[].author.orcid, authorships[].raw_orcid, author.orcid, author.ids.orcid)"
+      - "title / display_name"
+      - "authorships[].author_position and raw_author_name"
+      - "publication_year"
+      - "primary_location.source (venue)"
+    privacy:
+      - "Author entities hold names, alternative names, ORCID iDs, and affiliation histories of identifiable people. Use for scholarly identity resolution only."
+      - "Privacy minimisation (Phase 3 human decision 3 and repair 01 ruling): the committed author sample keeps only these fields: id, ids, orcid, observed_orcids, display_name, display_name_alternatives, full_name, raw_author_names, affiliations, last_known_institutions, works_count, works_api_url, updated_date. All other author fields (including topics, concepts, citation metrics, and awards) are removed. Enforced by datasets/scripts/lib/api_tool.py AUTHOR_KEEP and validate-manifest.sh check 9."
+      - "The author sample is therefore a field-minimised extract, not complete OpenAlex author records."
+    limitations:
+      - "OpenAlex author clusters are machine-generated; RELEASE_NOTES.txt records 'cleaned up authors: multi-phase splits of overmerged profiles + ORCID-collision merges' (2026-04-29) and 'continued cleanup of overmerged authors' (2026-05-22), so author IDs are candidates, not ground truth."
+      - "API records are newer than the pinned snapshot; the linked sample does not reproduce exactly on rerun."
+      - "abstract_inverted_index is stripped from committed works samples (redistribution caution and size)."
+      - "Keyless API use: 10 requests per second ('No API key 10'); a free key 'raises your daily budget 10x' and 'is required for cursor paging past the first page' (help.openalex.org/api/authentication/)."
+    validation_commands:
+      - "bash datasets/scripts/validate-manifest.sh"
+      - "gzip -t datasets/raw/openalex/snapshot_date=2026-10-14/works/updated_date=*/part_*.gz   (after a full download; untested in Phase 3)"
+      - "(cd datasets/raw/openalex/snapshot_date=2026-10-14/works && for d in updated_date=*; do (cd \"$d\" && sha256sum -c SHA256SUMS); done)   (after a full download; untested in Phase 3)"
+    samples:
+      - path: "datasets/samples/openalex/works-snapshot-2026-10-14-head.jsonl"
+        sha256: "d31ece4828218cd41c48db918b673f9f03cbe5454c6aa5b669b0bc8218320354"
+        bytes: 57340
+        records: 8
+        description: "First 8 works of snapshot part updated_date=2016-06-24/part_0000.gz (2026-10-14 release), abstract_inverted_index removed."
+      - path: "datasets/samples/openalex/works-linked-dblp.jsonl"
+        sha256: "e442612205ee53433fddf7147c98c43595d3a1c3d69f43beffa5e4391f7aa94a"
+        bytes: 211714
+        records: 8
+        description: "OpenAlex works for 8 DBLP-sample DOIs (3 IGARSS conference papers with 62, 47, and 46 authorships; 5 Springer Nature book-chapter or reference-entry records), fetched from the API on 2026-11-13 UTC, abstract_inverted_index removed."
+      - path: "datasets/samples/openalex/authors-linked-dblp.jsonl"
+        sha256: "9be7cc61a2530a57248023fd8d731638d43cd8c6adc881cc6eb3b48015a39017"
+        bytes: 28408
+        records: 8
+        description: "Field-minimised extract: 8 OpenAlex author records with ORCID iDs for authorships of the linked works (API, 2026-11-13 UTC), reduced to the retained fields listed under privacy."
+
+  orcid:
+    name: "ORCID Public Data File"
+    purpose: "Enrichment: strong researcher identity evidence from ORCID iDs, names, other names, external identifiers, public employment and education affiliations, and work identifiers (DOIs)."
+    required: true
+    owning_agent: "dataset-engineer"
+    official_source:
+      landing_page: "https://info.orcid.org/documentation/integration-guide/working-with-bulk-data/"
+      release_page: "https://orcid.figshare.com/articles/dataset/ORCID_Public_Data_File_2026/34697766"
+      release_doi: "https://doi.org/10.23640/07243.34697766.v1"
+      summaries_download_url: "https://ndownloader.figshare.com/files/70342863"
+      metadata_api: "https://api.figshare.com/v2/articles/34697766"
+      documentation:
+        - "https://info.orcid.org/documentation/integration-guide/working-with-bulk-data/"
+        - "https://info.orcid.org/public-data-file-use-policy/"
+        - "https://info.orcid.org/what-is-orcid/services/public-api/"
+    license:
+      name: "CC0 1.0 Universal, with ORCID community norms"
+      url: "https://creativecommons.org/publicdomain/zero/1.0/"
+      reuse_terms: "Public Data File Use Policy: 'The Public Data File is available under a Creative Commons CC0 1.0 Universal public domain dedication.' 'ORCID can only waive rights that it owns; therefore, (i) the waiver does not apply to resources that are listed by links in an ORCID record, for example, journal articles, and (ii) the underlying data elements remain subject to any rights of the individuals featured, including rights of privacy and publicity.' Requested community norms: 'give attribution to ORCID as the source of the Public Data File and link back to this page'; 'Do not modify any data so as to make it false, incomplete, defamatory, or misleading.'; 'do not use email to send junk mail, chain mail, spam, pyramid schemes, or other unsolicited bulk mail'. 'the CC0 waiver does not apply to use of the ORCID, Inc. name, the ORCID® service mark, and other ORCID marks and logos.' The figshare article metadata states license 'CC0'. Committed samples are field-minimised extracts and are labelled as such (datasets/samples/orcid/README.md) so they are not presented as complete records."
+      terms_source: "https://info.orcid.org/public-data-file-use-policy/ ; https://api.figshare.com/v2/articles/34697766 (fetched 2026-11-13T03:03Z UTC; both fetched again and every quotation above re-checked 2026-11-13T04:16Z UTC)"
+    snapshot:
+      snapshot_date: "2026-10-13"
+      version: "ORCID Public Data File 2026 (files ORCID_2026_10_*), figshare published_date 2026-10-22T08:03:59Z; description: public data 'as of October 13, 2026'"
+      retrieval_date: "2026-11-13"
+      notes: "figshare description: 'ORCID publishes this file once per year'."
+    retrieval:
+      script: "datasets/scripts/fetch-orcid-sample.sh"
+      sample_command: "bash datasets/scripts/fetch-orcid-sample.sh --max-records 10 --scan-bytes 1048576 --out datasets/samples/orcid"
+      full_command: "bash datasets/scripts/fetch-orcid-sample.sh --full --confirm   (untested in Phase 3; summaries file only; human-approved work order required; --full alone prints sizes and exits; no total time limit unless SC_FULL_MAX_TIME is set; a rerun resumes a partial download; the figshare MD5 is verified)"
+      local_paths:
+        - "datasets/downloads/orcid/release-2026_10/ (range-read prefix)"
+        - "datasets/downloads/orcid/figshare-34697766.json (with --full; untested in Phase 3)"
+        - "datasets/downloads/orcid/sample/ (default sample output)"
+        - "datasets/raw/orcid/snapshot_date=2026-10-13/ (full summaries file, only with --full --confirm; untested in Phase 3)"
+    format:
+      file_format: "XML, one record summary per file; archive members observed in the cached prefix are ORCID_2026_10_summaries/<last 3 characters of iD>/<iD>.xml. Activities files: '[checksum]/[3 digits checksum]/[iD]/[activity type]/[iD]_[activity_type]_[putcode].xml' (figshare description)."
+      compression: "tar.gz (gzip-compressed tar archives): 1 summaries file and 11 activities files"
+    size:
+      expected: "figshare description: summaries 'Uncompressed size: 919.19 GB'; activities 'Total uncompressed size: 4,466 GB'."
+      observed: "figshare API file sizes: ORCID_2026_10_summaries.tar.gz 57290954546 bytes; 11 activities files 233667817966 bytes in total; all 12 files 290958772512 bytes. The sample run read only the first 1048576 bytes of the summaries file."
+    s3_raw_prefix: "s3://{raw_bucket}/raw/orcid/snapshot_date=2026-10-13/"
+    integrity:
+      upstream_checksum: "figshare computed_md5 (equal to supplied_md5 for every file): ORCID_2026_10_summaries.tar.gz a55a16fe0b292bda03cc6016546c8984; activities_0 b4408eaed823afbd42d6a800b01c821c; activities_1 17fd95ff1cd557902e219e6e5e1c3f9c; activities_2 21c7be85e944d8a0a9580e29c617cdaa; activities_3 c350088e3653d51ff7f39467bf338bb1; activities_4 483d5a5c63bc5ec8f8bf88d0d92e41bd; activities_5 99ebd6b33c5d6ed39cbd62fae7550c89; activities_6 87a4b05d567436110b01b916a8c119fa; activities_7 378338721f5d913cb231a0fee0bb114e; activities_8 3d14bdda9e5ebb8c94b0701c99c9bb7f; activities_9 54f6739ed5de832fc32b79df6a39daf6; activities_X ba665d7d3471ac873d1d7b4ed93d3a1f"
+      etag_policy: "The figshare download URL answers HTTP 302 with a redirect to an S3 URL (HEAD 2026-11-13T03:03Z UTC); ETag is not used. The figshare MD5 is authoritative; the full-download path (untested in Phase 3) verifies it."
+      sample_checksums: "SHA-256 per sample file under samples below; checked by datasets/scripts/validate-manifest.sh"
+    schema_version: "UNVERIFIED: summary XML files carry ORCID namespaces (http://www.orcid.org/ns/record and others) but no version attribute; the bulk-data page says to see the ORCID GitHub repository for the 'XSD required to interpret the files', which was not fetched"
+    subset_rule: "Sample: HTTP Range read of the first 1048576 bytes of ORCID_2026_10_summaries.tar.gz; archive order; .xml summaries only; skip summaries containing a public email element; skip summaries over 65536 bytes; keep the first 10; then field-minimise each record summary to the retained elements listed under privacy (error documents are kept byte-for-byte). Pipeline subset: UNVERIFIED: not yet chosen (candidate: summaries for ORCID iDs that appear in DBLP orcid attributes or OpenAlex authorships)."
+    incremental_update_strategy: "Annual file only. Replace the whole snapshot yearly in a new snapshot_date prefix. Record-level freshness between releases would need the ORCID Public API, whose page describes registering for 'public API credentials'; it is not used."
+    linkage_fields:
+      - "orcid_id (common:orcid-identifier path, four groups of four characters, the last of which may be X)"
+      - "given_names and family_name (personal-details)"
+      - "other_names"
+      - "person-level external identifiers (external-identifier:external-identifiers; empty in all committed samples, so their types are not observed)"
+      - "work summaries external-ids of type doi"
+      - "employment and education organization names (public only)"
+    privacy:
+      - "Records describe identifiable living people. The Public Data File Use Policy says 'the underlying data elements remain subject to any rights of the individuals featured, including rights of privacy and publicity'."
+      - "Privacy minimisation (Phase 3 human decision 3 and repair 01 ruling): committed samples keep only common:orcid-identifier; under person:person, person:name, other-name:other-names, and external-identifier:external-identifiers; under activities:activities-summary, activities:employments, activities:educations, and activities:works (work summaries); and common:last-modified-date inside those. An organisation's city, region, and country inside an employment or education are part of the affiliation and are kept."
+      - "Removed from committed samples: email addresses, researcher (personal) URLs, the person-level address (country of residence), keywords, biography, history, preferences, and the other affiliation and activity types (distinctions, invited positions, memberships, qualifications, services, fundings, peer reviews, research resources). Enforced by datasets/scripts/lib/orcid_tool.py minimise() and validate-manifest.sh check 9."
+      - "The committed ORCID samples are field-minimised extracts, not complete ORCID records (see datasets/samples/orcid/README.md). Pipeline code must never use emails for contact or as a linkage key."
+      - "figshare description (https://api.figshare.com/v2/articles/34697766, fetched 2026-11-13T04:16Z UTC): the file holds 'all public data in the ORCID Registry associated with an ORCID record that was created or claimed by an individual as of October 13, 2026'; absence of a field is not evidence of absence of an affiliation or work."
+    limitations:
+      - "The sample summaries are the first records in archive order (folder 000) and are not linked to the DBLP sample; DBLP orcid attributes and OpenAlex authorship ORCIDs provide the cross-dataset ORCID linkage for tests."
+      - "Locked records appear as an error document (sample 0000-0001-5029-1000.xml: error:response-code 409, 'The ORCID record is locked.'), not as a record."
+      - "The figshare description gives the summaries path as 'summaries/[3 digits checksum]/[iD].xml', but the archive members observed are ORCID_2026_10_summaries/<3 digits>/<iD>.xml."
+      - "Summaries hold work summaries only; per the figshare description the 11 activities files 'contain the activities for each record including full work data' (233667817966 bytes compressed in total)."
+      - "Annual snapshot: up to about one year stale."
+    validation_commands:
+      - "bash datasets/scripts/validate-manifest.sh"
+      - "(cd datasets/raw/orcid/snapshot_date=2026-10-13 && md5sum -c ORCID_2026_10_summaries.tar.gz.md5)   (after a full download; untested in Phase 3)"
+    samples:
+      - path: "datasets/samples/orcid/README.md"
+        sha256: "799f4ff93987b772eaaf14488e3a121679475bd990f1ee1074e33972e584c2f7"
+        bytes: 2315
+        records: "not applicable (documentation)"
+        description: "Labels the ORCID samples as field-minimised extracts, not complete ORCID records, and lists the retained and removed elements."
+      - path: "datasets/samples/orcid/0000-0001-5001-3000.xml"
+        sha256: "de12c19d879ea17096c56edcb2bdb90d87bc7800c0c9b5dbe95dfac138b9f27e"
+        bytes: 1717
+        records: 1
+        description: "Field-minimised extract of an ORCID record summary (not a complete record)"
+      - path: "datasets/samples/orcid/0000-0001-5002-1000.xml"
+        sha256: "427834ee2590f64a0e7b6d0fce37c47136d563d0a6ee378052ddc2769523307d"
+        bytes: 3585
+        records: 1
+        description: "Field-minimised extract of an ORCID record summary (not a complete record)"
+      - path: "datasets/samples/orcid/0000-0001-5013-6000.xml"
+        sha256: "58c08be343ed9cbabcd784e88e5a4a0421c5db4c6c96ac220a69b929626d85d0"
+        bytes: 2806
+        records: 1
+        description: "Field-minimised extract of an ORCID record summary (not a complete record)"
+      - path: "datasets/samples/orcid/0000-0001-5018-7000.xml"
+        sha256: "c1e434d9a71ab40f5028daf2d0ae0e12e4772c424e6cb707f240f33381812d25"
+        bytes: 7099
+        records: 1
+        description: "Field-minimised extract of an ORCID record summary (not a complete record)"
+      - path: "datasets/samples/orcid/0000-0001-5022-4000.xml"
+        sha256: "5a7af404a63102b59feba48559f6814abda6e3392685a95da869861b72c127f9"
+        bytes: 1726
+        records: 1
+        description: "Field-minimised extract of an ORCID record summary (not a complete record)"
+      - path: "datasets/samples/orcid/0000-0001-5023-2000.xml"
+        sha256: "dc12da27f0e41edeeca719c4842e03730103bd26c0782e330b7f76ad5660a0e6"
+        bytes: 11250
+        records: 1
+        description: "Field-minimised extract of an ORCID record summary (not a complete record)"
+      - path: "datasets/samples/orcid/0000-0001-5029-1000.xml"
+        sha256: "14bb7e5051e1eda737d30463edd3bc74dc279ef848737066a6545cb931270840"
+        bytes: 1996
+        records: 1
+        description: "Locked-record error document (409), unchanged byte-for-byte, kept as a parser edge case; holds no personal fields"
+      - path: "datasets/samples/orcid/0000-0001-5035-5000.xml"
+        sha256: "2d2e452374cca3266b26e35dc0644aca5cd7e7ec00c9d86804406afff16917c7"
+        bytes: 1724
+        records: 1
+        description: "Field-minimised extract of an ORCID record summary (not a complete record)"
+      - path: "datasets/samples/orcid/0000-0001-5037-1000.xml"
+        sha256: "a6311822fb3fa4051755cc9f2e1de3bc11fce9319a90921a841ca2845fb0d19d"
+        bytes: 1716
+        records: 1
+        description: "Field-minimised extract of an ORCID record summary (not a complete record)"
+      - path: "datasets/samples/orcid/0000-0001-5039-8000.xml"
+        sha256: "89a8fa3ae70b828b849c386745f8eb7fcf2c4b6730977acb0d7539652c5c8a9a"
+        bytes: 1714
+        records: 1
+        description: "Field-minimised extract of an ORCID record summary (not a complete record)"
+
+  crossref:
+    name: "Crossref metadata (REST API; annual Public Data File for bulk)"
+    purpose: "Enrichment: DOI-centred work metadata (titles, ordered authors with ORCID and affiliation when deposited, container titles, issued dates, references, funders, licenses) to strengthen work matching."
+    required: true
+    owning_agent: "dataset-engineer"
+    official_source:
+      landing_page: "https://www.crossref.org/services/metadata-retrieval/public-data-file/"
+      bulk_docs: "https://www.crossref.org/documentation/retrieve-metadata/bulk-downloads/"
+      release_doi: "https://doi.org/10.13003/nggf-vt1j (bulk-downloads page: 'The most recent public data file is accessible via Academic Torrents at https://doi.org/10.13003/nggf-vt1j'; resolves to the Academic Torrents page 'March 2026 Public Data File from Crossref')"
+      release_announcement: "https://doi.org/10.64000/7s70g-drz77 (resolves to https://www.crossref.org/blog/2026-public-data-file-now-available/, which displays this DOI)"
+      api_base: "https://api.crossref.org"
+      documentation:
+        - "https://www.crossref.org/documentation/retrieve-metadata/"
+        - "https://www.crossref.org/documentation/retrieve-metadata/rest-api/access-and-authentication/"
+        - "https://www.crossref.org/documentation/retrieve-metadata/rest-api/tips-for-using-the-crossref-rest-api/"
+        - "https://www.crossref.org/documentation/retrieve-metadata/bulk-downloads/"
+    license:
+      name: "Bibliographic metadata, including references: facts, not subject to copyright; Crossref-generated data, Open Funder Registry, and Retraction Watch database: CC0; abstracts: copyright held by publisher or author"
+      url: "https://www.crossref.org/documentation/retrieve-metadata/"
+      reuse_terms: "Crossref retrieve-metadata page, Licensing: 'Almost all of the metadata we hold is reusable without restriction, with the exception of abstracts which are subject to publisher or author copyright. The majority of metadata is considered to be ‘facts’ which are not copyrightable and are thus in the public domain (CC0).' Licence table (Data, Licence): 'Bibliographic metadata, including references', 'Facts, not subject to copyright'; 'Crossref-generated data', 'CC0'; 'Open Funder Registry, Retraction Watch database', 'CC0'; 'Abstracts', 'Copyright held by publisher or author'. Abstracts are therefore removed from committed samples. The Academic Torrents page for the 2026 Public Data File gives its license as 'https://academictorrents.com/nolicensespecified' (no license specified); the Crossref Licensing section above remains the license source."
+      terms_source: "https://www.crossref.org/documentation/retrieve-metadata/ (Licensing section); https://academictorrents.com/details/b5ee0e102689b3e67023dd024694c0f5f124646f (structured-data license field) (fetched 2026-11-13T03:03Z UTC; the retrieve-metadata page fetched again and its quotations re-checked 2026-11-13T04:17Z UTC)"
+    snapshot:
+      snapshot_date: "UNVERIFIED: REST API sample records are live (retrieved 2026-11-13); the public-data-file page says the 2026 file holds 'all Crossref records registered up to and including part of March 2026', but no exact cut-off date was found on the pages fetched"
+      version: "REST API message-version 1.0.0 (sample); bulk: March 2026 Public Data File (DOI 10.13003/nggf-vt1j; announcement page dated '2026 March 17')"
+      retrieval_date: "2026-11-13"
+      notes: "The full Public Data File is not downloaded by any script."
+    retrieval:
+      script: "datasets/scripts/fetch-crossref-sample.sh"
+      sample_command: "bash datasets/scripts/fetch-crossref-sample.sh --max-records 8 --out datasets/samples/crossref"
+      full_command: "Not automated. Official routes: BitTorrent via https://doi.org/10.13003/nggf-vt1j, or the Requester Pays bucket api-snapshots-reqpays-crossref (bulk-downloads page: transfer costs are paid by 'the requester'; access is through 'the AWS CLI or the AWS REST API'). Both need a human decision. The script's --full path only prints this and exits (untested in Phase 3)."
+      local_paths:
+        - "datasets/downloads/crossref/dblp-sample-dois.tsv"
+        - "datasets/downloads/crossref/sample/ (default sample output)"
+    format:
+      file_format: "JSON (REST API, one work message per DOI); Public Data File: 'JSON-lines format' (announcement page)"
+      compression: "none for API responses; Public Data File: the Academic Torrents page states '(35909 files)'; the 49 file names it displays all end in .jsonl.gz (the rest are not shown)"
+    size:
+      expected: "Public Data File 2026: public-data-file page 'this year the file weighs in at 208 GB and contains metadata for 180 million records'; announcement page 'The complete, compressed files are 208 GB' and 'nearly 180 million records'."
+      observed: "UNVERIFIED: the full file was not accessed. The Academic Torrents page displays 'Download 223.05GB' and '(35909 files)', and its structured data gives contentSize 223053729528 bytes, which is 207.7 GiB (computed), consistent with the documented 208 GB if that figure is in GiB. Sample: 8 API records, 120951 bytes."
+    s3_raw_prefix: "s3://{raw_bucket}/raw/crossref/retrieval_date=2026-11-13/"
+    integrity:
+      upstream_checksum: "UNVERIFIED: no checksum for the Public Data File was found on the pages fetched; no API checksums were found"
+      etag_policy: "API responses are not treated as ETag-stable; each run stores the retrieval date, the message-version, and each record's indexed and deposited timestamps (present in all 8 sample records). SHA-256 is computed locally for every stored file."
+      sample_checksums: "SHA-256 per sample file under samples below; checked by datasets/scripts/validate-manifest.sh"
+    schema_version: "REST API message-version 1.0.0 (observed in every sample record)"
+    subset_rule: "Sample: Crossref works for up to 8 DOIs taken from the DBLP sample (large-team records first, then multi-author records in document order), fetched one at a time from /works/{doi}; the abstract field is removed. Pipeline subset: UNVERIFIED: not yet chosen (candidate: DOIs from the DBLP subset via the API, within documented rate limits)."
+    incremental_update_strategy: "Bulk-downloads page (https://www.crossref.org/documentation/retrieve-metadata/bulk-downloads/, fetched 2026-11-13T04:17Z UTC): 'For applications where you want to keep a copy of our metadata records current, use the REST API or OAI-PMH to query for new records at your preferred interval.' Its examples use the filters from-update-date and until-update-date (new or updated records deposited by members) and from-index-date and until-index-date (records with any changes), with rows=1000 and a cursor to retrieve all changed items. Use the annual file as a base and apply such queries; each retrieval lands in its own retrieval_date prefix."
+    linkage_fields:
+      - "doi (message.DOI; lower-case in the samples)"
+      - "title"
+      - "author[] (given, family, sequence; ORCID and affiliation when deposited)"
+      - "issued / published date-parts (year)"
+      - "container-title (venue)"
+      - "type (for example proceedings-article, book-chapter)"
+    privacy:
+      - "Author names, and ORCID iDs and affiliations when deposited, identify people. Use for scholarly matching only."
+    limitations:
+      - "Public-data-file page: 'not all records have the same completeness or quality of metadata'."
+      - "None of the 8 sample records carries author ORCID iDs, although all list authors."
+      - "Abstracts are removed from committed samples because they remain under publisher or author copyright."
+      - "Access-and-authentication page limits: Public pool rate limit 5, concurrency 1; Polite pool 10 and 3; Plus 150 and none. 'we strongly recommend providing a mailto parameter in all requests'."
+      - "API samples are live data and do not reproduce byte-for-byte on rerun."
+    validation_commands:
+      - "bash datasets/scripts/validate-manifest.sh"
+    samples:
+      - path: "datasets/samples/crossref/works-linked-dblp.jsonl"
+        sha256: "d465ae1e813de61e48aca839ccfa0ae9156bda3b0f659977840770a98458230c"
+        bytes: 120951
+        records: 8
+        description: "Crossref works (message-version 1.0.0) for the same 8 DBLP-sample DOIs as the OpenAlex linked sample, including 10.1109/IGARSS52108.2023.10281729 (62 authors); abstract removed; fetched 2026-11-13 UTC (public pool, per the Session B step 1 report)."

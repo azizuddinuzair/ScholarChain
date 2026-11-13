@@ -1,0 +1,58 @@
+{
+  "schemaVersion": "work-v2",
+  "workId": "doi:10.5555/scholarchain.test.0001",
+  "source": "DBLP",
+  "sourceRecordId": "conf/example/Example2023",
+  "title": "An Example Work for Contract Tests",
+  "normalizedTitle": "an example work for contract tests",
+  "year": 2023,
+  "venueId": "dblp-venue:conf/example",
+  "doi": "10.5555/scholarchain.test.0001",
+  "arxivId": null,
+  "publicationType": "inproceedings",
+  "authors": [
+    {
+      "mentionId": "sc:mention:54bb0543c80a83b39a76721b9e996db7ef67d7a8e2a60f6a128681709f323369",
+      "position": 0,
+      "rawName": "Josiah Carberry",
+      "normalizedName": "josiah carberry",
+      "orcid": "0000-0002-1825-0097",
+      "sourceAuthorId": null,
+      "affiliationRaw": null
+    },
+    {
+      "mentionId": "sc:mention:e64425a7a3a2044176c55d5bec641d37454d6e2afefa4e396a54213aafb769df",
+      "position": 1,
+      "rawName": "Example Author One",
+      "normalizedName": "example author one",
+      "orcid": null,
+      "sourceAuthorId": "homepages/example/1",
+      "affiliationRaw": null
+    },
+    {
+      "mentionId": "sc:mention:8c9fd1cffa00aa2502ab0a31fe898e3021c5dc6445b0daa8a3e1237a7161a10f",
+      "position": 2,
+      "rawName": "Example Author Two",
+      "normalizedName": "example author two",
+      "orcid": null,
+      "sourceAuthorId": null,
+      "affiliationRaw": null
+    }
+  ],
+  "topicIds": [],
+  "abstractTextRef": null,
+  "provenance": {
+    "sources": [
+      {
+        "dataset": "DBLP",
+        "sourceRecordId": "conf/example/Example2023",
+        "snapshot": "2026-11-01"
+      }
+    ],
+    "runId": "sc:run:bf9cd6761c921a331f355f02b02fd166fcafbebd6b3421cb3961c845bc8f1d9f",
+    "policyVersion": null,
+    "modelVersion": null,
+    "promptVersion": null,
+    "schemaVersion": "work-v2"
+  }
+}

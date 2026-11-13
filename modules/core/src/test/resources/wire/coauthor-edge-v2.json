@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "coauthor-edge-v2",
+  "edgeId": "sc:coauthor-edge:c82a4a25d2f937dbee6abdf6ce4661d260dc997ee3e910e41351d23775fe50b4",
+  "researcherA": "orcid:0000-0002-1825-0097",
+  "researcherB": "sc:researcher:sc-id-v1:9435783c9590f2849354057bd528ab44f282ee787f2450c0fbf12b9866862ffb",
+  "window": {
+    "startYear": 2021,
+    "endYear": 2025
+  },
+  "jointPublicationCount": 2,
+  "firstCollaborationYear": 2023,
+  "lastCollaborationYear": 2024,
+  "representativeWorkIds": [
+    "doi:10.5555/scholarchain.test.0001",
+    "dblp:conf/example/Example2024"
+  ],
+  "provenance": {
+    "sources": [
+      {
+        "dataset": "DBLP",
+        "sourceRecordId": "sc:coauthor-edge:c82a4a25d2f937dbee6abdf6ce4661d260dc997ee3e910e41351d23775fe50b4",
+        "snapshot": "2026-11-01"
+      }
+    ],
+    "runId": "sc:run:bf9cd6761c921a331f355f02b02fd166fcafbebd6b3421cb3961c845bc8f1d9f",
+    "policyVersion": "graph-v1",
+    "modelVersion": null,
+    "promptVersion": null,
+    "schemaVersion": "coauthor-edge-v2"
+  }
+}

@@ -1,0 +1,209 @@
+package scholarchain.core
+
+import java.util.Locale
+
+import scholarchain.core.TestData.*
+import scholarchain.core.ids.*
+import scholarchain.core.model.*
+import scholarchain.core.validation.ValidationError.*
+
+class StableIdsSuite extends munit.FunSuite:
+
+  test("every hashed ID formula matches its independently computed golden value") {
+    assertEquals(
+      ResearcherId.scholarChainIdentity("sc-id-v1", "dblp:homepages/example/1"),
+      Right(R2)
+    )
+    assertEquals(MentionId.of(SourceType.DBLP, DblpKey, 0), Mention0)
+    assertEquals(MentionId.of(SourceType.DBLP, DblpKey, 1), Mention1)
+    assertEquals(MentionId.of(SourceType.DBLP, DblpKey, 2), Mention2)
+    assertEquals(CoauthorEdgeId.of(R1, R2, Window, GraphPolicy), Right(EdgeId))
+    assertEquals(TextHash.of(ExcerptText), ExcerptHash)
+    assertEquals(ChunkId.of(WorkDoi, Snapshot, "abstract", Some(0), ExcerptText), ChunkIdValue)
+    assertEquals(ChunkId.of(WorkDoi, Snapshot, "abstract", None, ExcerptText), ChunkIdNoOrdinal)
+    assertEquals(
+      EvidenceId.of(EvidenceType.TEXT_CHUNK, Vector(WorkDoi, ChunkIdValue), Snapshot, ExcerptHash),
+      EvidenceIdValue
+    )
+    assertEquals(
+      GraphEdgeId.of(
+        EdgeType.COAUTHORED_WITH,
+        R1,
+        R2,
+        GraphPolicy,
+        Vector(WorkDoi, "dblp:conf/example/Example2023")
+      ),
+      Right(GraphEdgeIdValue)
+    )
+    assertEquals(RunId.of(runInputs, 1), Right(RunIdValue))
+    assertEquals(RunId.of(runInputs, 2), Right(RunIdAttempt2))
+    assertEquals(EvidenceBundleId.of(QueryId, Vector(EvidenceIdValue)), EvidenceBundleIdValue)
+  }
+
+  test("hash framing is unambiguous: moving a boundary between components changes the hash") {
+    assertNotEquals(StableHash.hash("t", Seq("ab", "c")), StableHash.hash("t", Seq("a", "bc")))
+    assertNotEquals(StableHash.hash("t", Seq("a", "")), StableHash.hash("t", Seq("a")))
+    assertNotEquals(StableHash.hash("t1", Seq("a")), StableHash.hash("t2", Seq("a")))
+  }
+
+  test("coauthor edge ID is independent of argument order and depends on window and policy") {
+    assertEquals(CoauthorEdgeId.of(R2, R1, Window, GraphPolicy), Right(EdgeId))
+    assertNotEquals(CoauthorEdgeId.of(R1, R2, TimeWindow(2016, 2020), GraphPolicy), Right(EdgeId))
+    assertNotEquals(CoauthorEdgeId.of(R1, R2, Window, "graph-v2"), Right(EdgeId))
+    assertEquals(CoauthorEdgeId.of(R1, R1, Window, GraphPolicy), Left(SelfPair("pair", R1)))
+    assertEquals(
+      CoauthorEdgeId.of(R1, R2, TimeWindow(2025, 2021), GraphPolicy),
+      Left(InvalidTimeWindow("window", 2025, 2021))
+    )
+  }
+
+  test("graph edge ID: undirected endpoints and evidence order do not matter; direction does") {
+    val ev = Vector(WorkDoi, "dblp:conf/example/Example2023")
+    assertEquals(
+      GraphEdgeId.of(EdgeType.COAUTHORED_WITH, R2, R1, GraphPolicy, ev.reverse),
+      Right(GraphEdgeIdValue)
+    )
+    val forward = GraphEdgeId.of(EdgeType.AUTHORED, R1, WorkDoi, GraphPolicy, ev)
+    val backward = GraphEdgeId.of(EdgeType.AUTHORED, WorkDoi, R1, GraphPolicy, ev)
+    assert(forward.isRight && backward.isRight)
+    assertNotEquals(forward, backward)
+    assertEquals(
+      GraphEdgeId.of(EdgeType.AUTHORED, R1, R1, GraphPolicy, ev),
+      Left(SelfPair("endpoints", R1))
+    )
+  }
+
+  test("run ID depends only on run content and the explicit attempt, not on map order") {
+    val reordered =
+      runInputs.copy(parameters = Map("e" -> "5", "d" -> "4", "c" -> "3", "b" -> "2", "a" -> "1"))
+    val sameContent =
+      reordered.copy(parameters = Map("a" -> "1", "b" -> "2", "c" -> "3", "d" -> "4", "e" -> "5"))
+    assertEquals(RunId.of(reordered, 1), RunId.of(sameContent, 1))
+    assertEquals(RunId.of(runManifest.copy(runId = "other").inputs, 1), Right(RunIdValue))
+    assertNotEquals(RunId.of(runInputs, 2), Right(RunIdValue))
+    assertNotEquals(
+      RunId.of(runInputs.copy(inputSnapshots = Map("dblp" -> "2026-12-01")), 1),
+      Right(RunIdValue)
+    )
+  }
+
+  test("run ID: the attempt is required and must be >= 1; a rerun with a new attempt differs") {
+    assertEquals(RunId.of(runInputs, 0), Left(InvalidField("attempt", "must be >= 1")))
+    assertEquals(RunId.of(runInputs, -1), Left(InvalidField("attempt", "must be >= 1")))
+    assertEquals(RunManifest.create(runInputs, 1), Right(runManifest))
+    val rerun = RunManifest.create(runInputs, 2).toOption.get
+    assertEquals(rerun.attempt, 2)
+    assertNotEquals(rerun.runId, runManifest.runId)
+    assertEquals(rerun.inputs, runManifest.inputs)
+    assert(RunManifest.create(runInputs, 0).isLeft)
+  }
+
+  /** Runs `body` with every default-locale category set to `locale`, then restores them. */
+  private def withDefaultLocale[A](locale: Locale)(body: => A): A =
+    val saved = Locale.getDefault
+    val savedDisplay = Locale.getDefault(Locale.Category.DISPLAY)
+    val savedFormat = Locale.getDefault(Locale.Category.FORMAT)
+    Locale.setDefault(locale)
+    try body
+    finally
+      Locale.setDefault(saved)
+      Locale.setDefault(Locale.Category.DISPLAY, savedDisplay)
+      Locale.setDefault(Locale.Category.FORMAT, savedFormat)
+
+  /** Every stable-ID function on inputs whose case conversion differs under a Turkish locale. */
+  private def idsUnderCurrentLocale(): Vector[Any] = Vector(
+    WorkId.of(WorkNamespace.DOI, "10.1109/IGARSS52108.2023.10281729"),
+    WorkId.of(WorkNamespace.DOI, "https://doi.org/10.5555/SCHOLARCHAIN.TEST.I0001"),
+    WorkId.authoritative(Some("10.1109/IGARSS52108.2023.10281729"), None, None, None),
+    WorkId.of(WorkNamespace.OPENALEX, "https://openalex.org/w4387803281"),
+    WorkId.of(WorkNamespace.ARXIV, "arXiv:2101.00001v3"),
+    WorkId.of(WorkNamespace.DBLP, DblpKey),
+    ResearcherId.fromOrcid("https://orcid.org/0000-0002-1694-233x"),
+    ResearcherId.fromOpenAlex("https://openalex.org/a5023888391"),
+    ResearcherId.scholarChainIdentity("sc-id-v1", "dblp:homepages/example/1"),
+    MentionId.of(SourceType.DBLP, DblpKey, 0),
+    CoauthorEdgeId.of(R1, R2, Window, GraphPolicy),
+    TextHash.of("ISTANBUL Iı İi"),
+    ChunkId.of(WorkDoi, Snapshot, "abstract", Some(0), ExcerptText),
+    EvidenceId.of(EvidenceType.TEXT_CHUNK, Vector(WorkDoi, ChunkIdValue), Snapshot, ExcerptHash),
+    GraphEdgeId.of(EdgeType.COAUTHORED_WITH, R1, R2, GraphPolicy, Vector(WorkDoi)),
+    EvidenceBundleId.of(QueryId, Vector(EvidenceIdValue)),
+    RunId.of(runInputs, 1)
+  )
+
+  test("stable IDs are identical under a Turkish default locale (M2)") {
+    val original = Locale.getDefault
+    val root = withDefaultLocale(Locale.ROOT)(idsUnderCurrentLocale())
+    val turkish = withDefaultLocale(Locale.forLanguageTag("tr-TR"))(idsUnderCurrentLocale())
+    assertEquals(turkish, root)
+    // The reviewer's failure input: dotted capital I must lowercase to ASCII i, never to dotless ı.
+    withDefaultLocale(Locale.forLanguageTag("tr-TR")) {
+      assertEquals(
+        WorkId.of(WorkNamespace.DOI, "10.1109/IGARSS52108.2023.10281729"),
+        Right("doi:10.1109/igarss52108.2023.10281729")
+      )
+      assertEquals(
+        ResearcherId.fromOrcid("0000-0002-1694-233x"),
+        Right("orcid:0000-0002-1694-233X")
+      )
+      assertEquals(RunId.of(runInputs, 1), Right(RunIdValue))
+    }
+    assertEquals(Locale.getDefault, original, "default locale restored")
+  }
+
+  test("ids are deterministic across repeated calls") {
+    val a = (1 to 3).map(_ => ChunkId.of(WorkDoi, Snapshot, "abstract", Some(0), ExcerptText))
+    assertEquals(a.distinct, Vector(ChunkIdValue))
+  }
+
+  test("work IDs: namespace plus normalized authoritative source ID") {
+    assertEquals(
+      WorkId.of(WorkNamespace.DOI, "https://doi.org/10.5555/SCHOLARCHAIN.Test.0001"),
+      Right(WorkDoi)
+    )
+    assertEquals(WorkId.of(WorkNamespace.DOI, "doi:10.5555/scholarchain.test.0001"), Right(WorkDoi))
+    assertEquals(WorkId.of(WorkNamespace.ARXIV, "arXiv:2101.00001v3"), Right("arxiv:2101.00001"))
+    assertEquals(WorkId.of(WorkNamespace.DBLP, DblpKey), Right(s"dblp:$DblpKey"))
+    assertEquals(
+      WorkId.of(WorkNamespace.OPENALEX, "https://openalex.org/W4387803281"),
+      Right("openalex:W4387803281")
+    )
+    assert(WorkId.of(WorkNamespace.DOI, "not-a-doi").isLeft)
+    assert(WorkId.of(WorkNamespace.DBLP, "no slash key").isLeft)
+    assert(WorkId.of(WorkNamespace.OPENALEX, "A123").isLeft)
+  }
+
+  test("authoritative work ID prefers DOI, then arXiv, then DBLP, then OpenAlex") {
+    assertEquals(
+      WorkId.authoritative(Some("10.5555/scholarchain.test.0001"), None, Some(DblpKey), Some("W1")),
+      Right(WorkDoi)
+    )
+    assertEquals(
+      WorkId.authoritative(None, None, Some(DblpKey), Some("W1")),
+      Right(s"dblp:$DblpKey")
+    )
+    assertEquals(WorkId.authoritative(None, None, None, Some("W1")), Right("openalex:W1"))
+    assert(WorkId.authoritative(Some("garbage"), None, Some(DblpKey), None).isLeft)
+    assert(WorkId.authoritative(None, None, None, None).isLeft)
+  }
+
+  test(
+    "researcher IDs: validated ORCID (check character), OpenAlex author, or versioned identity"
+  ) {
+    assertEquals(ResearcherId.fromOrcid("https://orcid.org/0000-0002-1825-0097"), Right(R1))
+    assertEquals(ResearcherId.fromOrcid("0000-0002-1694-233x"), Right("orcid:0000-0002-1694-233X"))
+    assert(ResearcherId.fromOrcid("0000-0002-1825-0098").isLeft)
+    assertEquals(
+      ResearcherId.fromOpenAlex("https://openalex.org/A5023888391"),
+      Right("openalex:A5023888391")
+    )
+    assert(ResearcherId.fromOpenAlex("W1").isLeft)
+    assert(ResearcherId.scholarChainIdentity("Bad Version", "x").isLeft)
+    assertEquals(ResearcherId.scholarChainIdentity("sc-id-v1", " "), Left(BlankField("anchor")))
+    assertNotEquals(
+      ResearcherId.scholarChainIdentity("sc-id-v2", "dblp:homepages/example/1"),
+      Right(R2)
+    )
+    assert(IdFormats.isResearcherId(R1) && IdFormats.isResearcherId(R2))
+    assert(!IdFormats.isResearcherId("orcid:0000-0002-1825-0098"))
+  }

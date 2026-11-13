@@ -34,13 +34,29 @@ lazy val verifyHadoopClasspath =
     "Fails if AWS SDK, hadoop-aws, or LLM client libraries are on the entityResolution or " +
       "hadoop Compile or Runtime classpath."
   )
+lazy val verifyPlatformPin =
+  taskKey[Unit](
+    "Fails if Versions.scala3 is not a 3.3.x patch, or if resolved scala-library, " +
+      "scala3-library_3, Spark, or Hadoop versions break the target platform pin " +
+      "(docs/agents.md section 5, decision 22)."
+  )
+// The Scala 3 version verifyPlatformPin checks; always Versions.scala3 in the build definition.
+// A key (not a literal argument) so that a session-only `set` can prove the 3.3.x rule fails.
+lazy val platformPinScala3 = settingKey[String]("Scala 3 version checked by verifyPlatformPin.")
 lazy val markTestRun =
-  taskKey[Unit]("Runs all tests and verifyHadoopClasspath, then updates .claude/.last-test-run.")
+  taskKey[Unit](
+    "Runs all tests, verifyHadoopClasspath, and verifyPlatformPin, then updates " +
+      ".claude/.last-test-run."
+  )
 lazy val dockerLocalServices = taskKey[String]("Builds the local services container image.")
 
 // Settings shared by every project.
 lazy val commonSettings: Seq[Setting[_]] = Seq(
   Test / testOptions ++= BuildPolicy.awsLiveTestOptions
+  // No dependencyOverrides (Phase 3 repair 01, m8): sbt applies dependencyOverrides to every
+  // configuration, and a `Test /`-scoped override is ignored by update. The Scala 3 library pin
+  // for the Test-only framework lives on its Test edge in project/Dependencies.scala
+  // (testFramework), so Compile and Runtime drift still reaches verifyPlatformPin.
 )
 
 // Projects that are not packaged as fat jars.
@@ -146,8 +162,20 @@ lazy val tests = module("tests", "tests")
     Test / unmanagedResourceDirectories := Nil
   )
 
-lazy val aggregatedProjects: Seq[ProjectReference] =
+lazy val allProjects: Seq[Project] =
   Seq(core, entityResolution, hadoop, sparkAnalytics, storage, rag, services, tests)
+
+lazy val aggregatedProjects: Seq[ProjectReference] = allProjects.map(p => p: ProjectReference)
+
+// A resolved dependency classpath labelled "<project>/<Config>", for verifyPlatformPin.
+def labelledClasspath(p: Project, c: Configuration): Def.Initialize[Task[(String, Classpath)]] =
+  Def.task(s"${p.id}/${c.name}" -> (p / c / dependencyClasspath).value)
+
+// Joins labelled classpath tasks into one task over all of them.
+def joinClasspaths(
+    xs: Seq[Def.Initialize[Task[(String, Classpath)]]]
+): Def.Initialize[Task[Seq[(String, Classpath)]]] =
+  Def.Initialize.join(xs)(_.join)
 
 lazy val root = (project in file("."))
   .aggregate(aggregatedProjects: _*)
@@ -166,12 +194,30 @@ lazy val root = (project in file("."))
         "hadoop/Runtime" -> (hadoop / Runtime / dependencyClasspath).value
       )
     ),
+    platformPinScala3 := Versions.scala3,
+    // Decision 22: resolved scala-library (cluster-facing classpaths), scala3-library_3, Spark,
+    // and Hadoop versions must match the target platform. Policy constants: BuildPolicy.
+    verifyPlatformPin := PlatformPinGuard.verify(
+      streams.value.log,
+      joinClasspaths(
+        Seq(
+          labelledClasspath(hadoop, Runtime),
+          labelledClasspath(sparkAnalytics, Compile),
+          labelledClasspath(sparkAnalytics, Runtime)
+        )
+      ).value,
+      joinClasspaths(
+        allProjects.flatMap(p => Seq(Compile, Runtime, Test).map(c => labelledClasspath(p, c)))
+      ).value,
+      platformPinScala3.value
+    ),
     // Decision 21: the only writer of .claude/.last-test-run. Within the same invocation it runs
-    // every aggregated test (testAll), then verifyHadoopClasspath (ordered after testAll), and
-    // writes the marker only if both succeed. A test failure or a classpath violation fails the
-    // task before the marker is written. Running markTestRun on its own runs the tests too.
+    // every aggregated test (testAll), then verifyHadoopClasspath (ordered after testAll), then
+    // verifyPlatformPin (ordered after verifyHadoopClasspath), and writes the marker only if all
+    // succeed. A test failure, a classpath violation, or a platform pin violation fails the task
+    // before the marker is written. Running markTestRun on its own runs the tests and checks too.
     markTestRun := {
-      val _ = verifyHadoopClasspath.dependsOn(testAll).value
+      val _ = verifyPlatformPin.dependsOn(verifyHadoopClasspath.dependsOn(testAll)).value
       val marker = (ThisBuild / baseDirectory).value / ".claude" / ".last-test-run"
       IO.write(marker, s"tests passed ${java.time.Instant.now()}\n")
       streams.value.log.info(s"markTestRun: updated $marker")
@@ -181,7 +227,7 @@ lazy val root = (project in file("."))
 addCommandAlias("fmt", "; scalafmtAll; scalafmtSbt")
 addCommandAlias(
   "check",
-  "; scalafmtCheckAll; scalafmtSbtCheck; compile; Test/compile; markTestRun"
+  "; scalafmtCheckAll; scalafmtSbtCheck; compile; Test/compile; verifyPlatformPin; markTestRun"
 )
 addCommandAlias("packageJobs", "; hadoop/assembly; sparkAnalytics/assembly")
 addCommandAlias("dockerLocal", "; services/dockerLocalServices")

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "evidence-v1",
+  "evidenceId": "sc:evidence:a5a8613d48e901bde2dc09db662519b15b3f532469c6cbe580ebd99c3dd7cc1b",
+  "evidenceType": "TEXT_CHUNK",
+  "workId": "doi:10.5555/scholarchain.test.0001",
+  "researcherIds": [
+    "orcid:0000-0002-1825-0097"
+  ],
+  "edgeIds": [],
+  "sourceUri": "https://doi.org/10.5555/scholarchain.test.0001",
+  "chunkId": "sc:chunk:8c036c7f4b682cd06f3ef50896dd7ea8d5f27c89020d6a150144c6cc8b514c95",
+  "graphPath": null,
+  "metric": null,
+  "score": 0.842,
+  "text": "Example excerpt for contract tests.",
+  "textHash": "sha256:8c5535f1acae030e7c328e9edca5b9e60f8e19ec29f2e93d61d23c2bb223a627",
+  "provenance": {
+    "sourceDataset": "DBLP",
+    "sourceRecordId": "conf/example/Example2023",
+    "snapshot": "2026-11-01",
+    "runId": "sc:run:bf9cd6761c921a331f355f02b02fd166fcafbebd6b3421cb3961c845bc8f1d9f",
+    "policyVersion": null,
+    "modelVersion": null,
+    "promptVersion": null,
+    "schemaVersion": "evidence-v1"
+  }
+}

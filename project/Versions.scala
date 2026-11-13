@@ -25,4 +25,8 @@ object Versions {
 
   // Logging implementation for runtime projects (Runtime scope only).
   val logback = "1.5.38"
+
+  // HOCON configuration loader (com.typesafe:config), a plain Java library with no dependencies
+  // outside Test scope. Human decision, Phase 3 Session B.
+  val typesafeConfig = "1.4.10"
 }

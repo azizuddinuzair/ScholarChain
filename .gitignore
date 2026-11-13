@@ -12,6 +12,10 @@ project/project/
 .bloop/
 metals.sbt
 
+# Python bytecode caches (for example from datasets/scripts/lib; Phase 3 repair 01)
+__pycache__/
+*.pyc
+
 # IDEs and editors
 .idea/
 .vscode/
@@ -38,7 +42,8 @@ secrets/
 *.tfplan
 tfplan
 
-# Local dataset download areas. Provisional: dataset-engineer fixes the exact paths in Phase 3.
+# Local dataset download areas, exactly as reported by dataset-engineer (Phase 3, step 1):
+# datasets/downloads/{dblp,openalex,orcid,crossref}/... and datasets/raw/<dataset>/snapshot_date=.../
 # Downloaded dumps (including *.xml.gz) are ignored only inside these areas; there is no global
 # *.xml.gz rule, so committed samples (for example under datasets/samples/) stay tracked.
 datasets/raw/

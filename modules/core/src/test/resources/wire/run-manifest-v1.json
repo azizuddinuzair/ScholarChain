@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "run-manifest-v1",
+  "runId": "sc:run:bf9cd6761c921a331f355f02b02fd166fcafbebd6b3421cb3961c845bc8f1d9f",
+  "pipeline": "hadoop-ingest-dblp",
+  "codeVersion": "4812d682ff6843cd813cc9983bf114b5460f31a3",
+  "configHash": "sha256:bb89a169c32b72a61a9202b2791579d2f02d47c58de6a87a47e626134b69fbe5",
+  "inputSnapshots": {
+    "dblp": "2026-11-01"
+  },
+  "policyVersions": {
+    "er": "er-v1"
+  },
+  "parameters": {
+    "sample": "true"
+  },
+  "attempt": 1
+}

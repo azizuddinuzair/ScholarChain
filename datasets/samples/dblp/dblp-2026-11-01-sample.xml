@@ -1,0 +1,1958 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!DOCTYPE dblp SYSTEM "dblp.dtd">
+<dblp>
+<incollection mdate="2017-07-12" key="reference/vision/X14bd" publtype="encyclopedia">
+<title>Curvedness.</title>
+<pages>159</pages>
+<year>2014</year>
+<booktitle>Computer Vision, A Reference Guide</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-31439-6_100117</ee>
+<url>db/reference/vision/vision2014.html#X14bd</url>
+</incollection>
+<incollection mdate="2019-01-09" key="reference/vision/Singh14" publtype="encyclopedia">
+<author>Manish Singh 0001</author>
+<title>Transparency and Translucency.</title>
+<pages>815-819</pages>
+<year>2014</year>
+<booktitle>Computer Vision, A Reference Guide</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-31439-6_559</ee>
+<url>db/reference/vision/vision2014.html#Singh14</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/vision/X14ii" publtype="encyclopedia">
+<title>Surface Orientation Histogram (Discrete Version of EGI).</title>
+<pages>781</pages>
+<year>2014</year>
+<booktitle>Computer Vision, A Reference Guide</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-31439-6_100229</ee>
+<url>db/reference/vision/vision2014.html#X14ii</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/vision/X14m" publtype="encyclopedia">
+<title>Appearance Scanning.</title>
+<pages>36</pages>
+<year>2014</year>
+<booktitle>Computer Vision, A Reference Guide</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-31439-6_100189</ee>
+<url>db/reference/vision/vision2014.html#X14m</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/vision/Wong14" publtype="encyclopedia">
+<author>Tien-Tsin Wong</author>
+<title>Image-Based Lighting.</title>
+<pages>387-390</pages>
+<year>2014</year>
+<booktitle>Computer Vision, A Reference Guide</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-31439-6_14</ee>
+<url>db/reference/vision/vision2014.html#Wong14</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/vision/X14gt" publtype="encyclopedia">
+<title>Radiometric Camera Calibration.</title>
+<pages>658</pages>
+<year>2014</year>
+<booktitle>Computer Vision, A Reference Guide</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-31439-6_100172</ee>
+<url>db/reference/vision/vision2014.html#X14gt</url>
+</incollection>
+<incollection mdate="2018-11-02" key="reference/vision/Pont14b" publtype="encyclopedia">
+<author orcid="0000-0002-9834-9600">Sylvia C. Pont</author>
+<title>Surface Roughness.</title>
+<pages>781-782</pages>
+<year>2014</year>
+<booktitle>Computer Vision, A Reference Guide</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-31439-6_539</ee>
+<url>db/reference/vision/vision2014.html#Pont14b</url>
+</incollection>
+<incollection mdate="2025-09-06" key="reference/vision/Alexander14" publtype="encyclopedia">
+<author orcid="0000-0003-2439-350X">Daniel C. Alexander</author>
+<title>Image Registration.</title>
+<pages>380-385</pages>
+<year>2014</year>
+<booktitle>Computer Vision, A Reference Guide</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-31439-6_194</ee>
+<url>db/reference/vision/vision2014.html#Alexander14</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/vision/Fukui14" publtype="encyclopedia">
+<author>Kazuhiro Fukui</author>
+<title>Subspace Methods.</title>
+<pages>777-781</pages>
+<year>2014</year>
+<booktitle>Computer Vision, A Reference Guide</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-31439-6_708</ee>
+<url>db/reference/vision/vision2014.html#Fukui14</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/vision/X14if" publtype="encyclopedia">
+<title>Structure-from-Motion (SfM).</title>
+<pages>775</pages>
+<year>2014</year>
+<booktitle>Computer Vision, A Reference Guide</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-31439-6_100254</ee>
+<url>db/reference/vision/vision2014.html#X14if</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/vision/X14w" publtype="encyclopedia">
+<title>Body Configuration Recovery.</title>
+<pages>59</pages>
+<year>2014</year>
+<booktitle>Computer Vision, A Reference Guide</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-31439-6_100211</ee>
+<url>db/reference/vision/vision2014.html#X14w</url>
+</incollection>
+<incollection mdate="2020-03-11" key="reference/vision/SrivastavaPKTA14" publtype="encyclopedia">
+<author>Gaurav Srivastava 0004</author>
+<author>Johnny Park</author>
+<author>Avinash C. Kak</author>
+<author>Birgi Tamersoy</author>
+<author>J. K. Aggarwal</author>
+<title>Multi-camera Human Action Recognition.</title>
+<pages>501-511</pages>
+<year>2014</year>
+<booktitle>Computer Vision, A Reference Guide</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-31439-6_776</ee>
+<url>db/reference/vision/vision2014.html#SrivastavaPKTA14</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/vision/Zhang14q" publtype="encyclopedia">
+<author>Zhengyou Zhang</author>
+<title>Iterative Closest Point (ICP).</title>
+<pages>433-434</pages>
+<year>2014</year>
+<booktitle>Computer Vision, A Reference Guide</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-31439-6_179</ee>
+<url>db/reference/vision/vision2014.html#Zhang14q</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/vision/Gall14" publtype="encyclopedia">
+<author>Juergen Gall</author>
+<title>Simulated Annealing.</title>
+<pages>737-741</pages>
+<year>2014</year>
+<booktitle>Computer Vision, A Reference Guide</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-31439-6_680</ee>
+<url>db/reference/vision/vision2014.html#Gall14</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/vision/X14ew" publtype="encyclopedia">
+<title>Multisensor Data Fusion.</title>
+<pages>516</pages>
+<year>2014</year>
+<booktitle>Computer Vision, A Reference Guide</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-31439-6_100091</ee>
+<url>db/reference/vision/vision2014.html#X14ew</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/vision/X14hp" publtype="encyclopedia">
+<title>Semidefinite Optimization.</title>
+<pages>716</pages>
+<year>2014</year>
+<booktitle>Computer Vision, A Reference Guide</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-31439-6_100253</ee>
+<url>db/reference/vision/vision2014.html#X14hp</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/vision/Hartley14" publtype="encyclopedia">
+<author>Richard I. Hartley</author>
+<title>Projective Reconstruction.</title>
+<pages>640-651</pages>
+<year>2014</year>
+<booktitle>Computer Vision, A Reference Guide</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-31439-6_784</ee>
+<url>db/reference/vision/vision2014.html#Hartley14</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/vision/X14au" publtype="encyclopedia">
+<title>Computer Vision.</title>
+<pages>145</pages>
+<year>2014</year>
+<booktitle>Computer Vision, A Reference Guide</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-31439-6_100073</ee>
+<url>db/reference/vision/vision2014.html#X14au</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/vision/X14ay" publtype="encyclopedia">
+<title>Conditional Random Fields.</title>
+<pages>146</pages>
+<year>2014</year>
+<booktitle>Computer Vision, A Reference Guide</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-31439-6_100233</ee>
+<url>db/reference/vision/vision2014.html#X14ay</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/vision/X14je" publtype="encyclopedia">
+<title>Underwater Radiative Transfer Processes.</title>
+<pages>837</pages>
+<year>2014</year>
+<booktitle>Computer Vision, A Reference Guide</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-31439-6_100197</ee>
+<url>db/reference/vision/vision2014.html#X14je</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/cn/CurthoysM14" publtype="encyclopedia">
+<author>Ian S. Curthoys</author>
+<author>Hamish G. MacDougall</author>
+<title>Vestibular Eye Movement Testing.</title>
+<year>2014</year>
+<booktitle>Encyclopedia of Computational Neuroscience</booktitle>
+<ee>https://doi.org/10.1007/978-1-4614-7320-6_734-1</ee>
+<crossref>reference/cn/2014</crossref>
+<url>db/reference/cn/cn2014.html#CurthoysM14</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/crypt/RosenthalS11" publtype="encyclopedia">
+<author>Arnon Rosenthal</author>
+<author>Edward Sciore</author>
+<title>Content-Based and View-Based Access Control.</title>
+<pages>249-253</pages>
+<year>2011</year>
+<booktitle>Encyclopedia of Cryptography and Security (2nd Ed.)</booktitle>
+<ee>https://doi.org/10.1007/978-1-4419-5906-5_695</ee>
+<crossref>reference/crypt/2011</crossref>
+<url>db/reference/crypt/crypt2011.html#RosenthalS11</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/vdt/WithnallS12" publtype="encyclopedia">
+<author>Robert Withnall</author>
+<author>Jack Silver</author>
+<title>Luminescence of Phosphors.</title>
+<pages>1013-1018</pages>
+<year>2012</year>
+<booktitle>Handbook of Visual Display Technology</booktitle>
+<ee>https://doi.org/10.1007/978-3-540-79567-4_67</ee>
+<crossref>reference/vdt/2012</crossref>
+<url>db/reference/vdt/vdt2012.html#WithnallS12</url>
+</incollection>
+<incollection mdate="2026-09-01" key="reference/mc/BaierAFK18">
+<author orcid="0000-0002-5321-9343">Christel Baier</author>
+<author orcid="0000-0003-3856-4576">Luca de Alfaro</author>
+<author>Vojtech Forejt</author>
+<author orcid="0000-0001-9022-7599">Marta Kwiatkowska</author>
+<title>Model Checking Probabilistic Systems.</title>
+<pages>963-999</pages>
+<year>2018</year>
+<booktitle>Handbook of Model Checking</booktitle>
+<ee>https://doi.org/10.1007/978-3-319-10575-8_28</ee>
+<crossref>reference/mc/2018</crossref>
+<url>db/reference/mc/mc2018.html#BaierAFK18</url>
+</incollection>
+<incollection mdate="2018-11-25" key="reference/hfl/SikkelN97">
+<author>Klaas Sikkel</author>
+<author>Anton Nijholt</author>
+<title>Parsing of Context-Free Languages.</title>
+<pages>61-100</pages>
+<year>1997</year>
+<booktitle>Handbook of Formal Languages (2)</booktitle>
+<ee>https://doi.org/10.1007/978-3-662-07675-0_2</ee>
+<crossref>reference/hfl/1997-2</crossref>
+<url>db/reference/hfl/hfl2.html#SikkelN97</url>
+</incollection>
+<incollection mdate="2019-06-02" key="reference/dmkdh/ZhangS10">
+<author>Qingyu Zhang</author>
+<author>Richard S. Segall</author>
+<title>Commercial Data Mining Software.</title>
+<pages>1245-1268</pages>
+<year>2010</year>
+<booktitle>Data Mining and Knowledge Discovery Handbook</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-09823-4_65</ee>
+<ee>https://www.wikidata.org/entity/Q61960198</ee>
+<crossref>reference/dmkdh/2010</crossref>
+<url>db/reference/dmkdh/dmkdh2010.html#ZhangS10</url>
+</incollection>
+<incollection mdate="2022-05-17" key="reference/convergence/QuekEO16" publtype="encyclopedia">
+<author>Francis K. H. Quek</author>
+<author orcid="0000-0001-6568-3373">Yasmine N. El-Glaly</author>
+<author>Francisco Oliveira 0001</author>
+<title>Assistive Technology in Education.</title>
+<pages>973-983</pages>
+<year>2016</year>
+<booktitle>Handbook of Science and Technology Convergence</booktitle>
+<ee>https://doi.org/10.1007/978-3-319-07052-0_25</ee>
+<crossref>reference/convergence/2016</crossref>
+<url>db/reference/convergence/convergence2016.html#QuekEO16</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/tf/PilewskiP11" publtype="encyclopedia">
+<author>Christopher A. Pilewski</author>
+<author>Bonnie A. Goins Pilewski</author>
+<title>Architecture: Secure.</title>
+<year>2011</year>
+<booktitle>Encyclopedia of Information Assurance</booktitle>
+<ee>https://doi.org/10.1081/E-EIA-120046755</ee>
+<crossref>reference/tf/2011eia</crossref>
+<url>db/reference/tf/eia2011.html#PilewskiP11</url>
+</incollection>
+<incollection mdate="2026-06-21" key="reference/ml/QuadriantoB17" publtype="encyclopedia">
+<author>Novi Quadrianto</author>
+<author orcid="0000-0001-9292-1015">Wray L. Buntine</author>
+<title>Linear Discriminant.</title>
+<pages>745-747</pages>
+<year>2017</year>
+<booktitle>Encyclopedia of Machine Learning and Data Mining</booktitle>
+<ee>https://doi.org/10.1007/978-1-4899-7687-1_480</ee>
+<crossref>reference/ml/2017</crossref>
+<url>db/reference/ml/ml2017.html#QuadriantoB17</url>
+</incollection>
+<incollection mdate="2023-03-13" key="reference/icsec/CipressoS10">
+<author>Teodoro Cipresso</author>
+<author>Mark Stamp 0001</author>
+<title>Software Reverse Engineering.</title>
+<pages>659-696</pages>
+<year>2010</year>
+<booktitle>Handbook of Information and Communication Security</booktitle>
+<ee>https://doi.org/10.1007/978-3-642-04117-4_31</ee>
+<crossref>reference/icsec/2010</crossref>
+<url>db/reference/icsec/icsec2010.html#CipressoS10</url>
+</incollection>
+<incollection mdate="2025-08-25" key="reference/med/DuraoBXDL13" publtype="encyclopedia">
+<author>Frederico Ara&uacute;jo Dur&atilde;o</author>
+<author>Karunakar Bayyapu</author>
+<author>Guandong Xu</author>
+<author orcid="0000-0003-1842-9131">Peter Dolog</author>
+<author>Ricardo Lage</author>
+<title>Medical Information Retrieval Enhanced with User's Query Expanded with Tag-Neighbors.</title>
+<pages>17-40</pages>
+<year>2013</year>
+<booktitle>Handbook of Medical and Healthcare Technologies</booktitle>
+<ee>https://doi.org/10.1007/978-1-4614-8495-0_2</ee>
+<crossref>reference/med/2013</crossref>
+<url>db/reference/med/med2013.html#DuraoBXDL13</url>
+</incollection>
+<incollection mdate="2018-11-24" key="reference/algo/NikolenkoK16" publtype="encyclopedia">
+<author>Sergey I. Nikolenko</author>
+<author orcid="0000-0001-5384-1899">Kirill Kogan</author>
+<title>Single and Multiple Buffer Processing.</title>
+<pages>1988-1994</pages>
+<year>2016</year>
+<booktitle>Encyclopedia of Algorithms</booktitle>
+<ee>https://doi.org/10.1007/978-1-4939-2864-4_535</ee>
+<ee>https://www.wikidata.org/entity/Q58452120</ee>
+<url>db/reference/algo/algo2016.html#NikolenkoK16</url>
+</incollection>
+<incollection mdate="2020-04-17" key="reference/ap/ZhangW02">
+<author>Shu Zhang</author>
+<author>Ming Wang</author>
+<title>Server Classifications.</title>
+<pages>57-69</pages>
+<year>2002</year>
+<booktitle>Encyclopedia of Information Systems</booktitle>
+<ee>https://doi.org/10.1016/b0-12-227240-4/00157-x</ee>
+<crossref>reference/ap/2002is</crossref>
+<url>db/reference/ap/is2002.html#ZhangW02</url>
+</incollection>
+<incollection mdate="2024-08-04" key="reference/crc/RenaudBCB09" publtype="encyclopedia">
+<author>Patrice Renaud</author>
+<author orcid="0000-0002-5995-340X">St&eacute;phane Bouchard</author>
+<author>Sylvain Chartier</author>
+<author>Marie-Pierre Bonin</author>
+<title>Cybertherapy, Cyberpsychology, and the Use of Virtual Reality in Mental Health.</title>
+<pages>1-13</pages>
+<year>2009</year>
+<booktitle>The Universal Access Handbook</booktitle>
+<ee>https://doi.org/10.1201/9781420064995-c52</ee>
+<crossref>reference/crc/2009ua</crossref>
+<url>db/reference/crc/ua2009.html#RenaudBCB09</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/cg/GolombK04" publtype="encyclopedia">
+<author>Solomon W. Golomb</author>
+<author>David A. Klarner</author>
+<title>Polyominoes.</title>
+<pages>331-352</pages>
+<year>2004</year>
+<booktitle>Handbook of Discrete and Computational Geometry, 2nd Ed.</booktitle>
+<ee>https://doi.org/10.1201/9781420035315.ch15</ee>
+<crossref>reference/cg/2004</crossref>
+<url>db/reference/cg/dcg2004.html#GolombK04</url>
+</incollection>
+<incollection mdate="2017-05-16" key="reference/spatial/KontchakovKWZ07">
+<author>Roman Kontchakov</author>
+<author>Agi Kurucz</author>
+<author>Frank Wolter</author>
+<author>Michael Zakharyaschev</author>
+<title>Spatial Logic + Temporal Logic = ?.</title>
+<pages>497-564</pages>
+<year>2007</year>
+<booktitle>Handbook of Spatial Logics</booktitle>
+<ee>https://doi.org/10.1007/978-1-4020-5587-4_9</ee>
+<crossref>reference/spatial/2007</crossref>
+<url>db/reference/spatial/spatial2007.html#KontchakovKWZ07</url>
+</incollection>
+<incollection mdate="2017-05-16" key="reference/npe/FretwellK11">
+<author>Rod J. Fretwell</author>
+<author>Demetres D. Kouvatsos</author>
+<title>Modelling LRD and SRD Traffic with the Batch Renewal Process: Review of Results and Open Issues.</title>
+<pages>141-173</pages>
+<year>2011</year>
+<booktitle>Network Performance Engineering</booktitle>
+<ee>https://doi.org/10.1007/978-3-642-02742-0_7</ee>
+<crossref>reference/npe/2011</crossref>
+<url>db/reference/npe/npe2011.html#FretwellK11</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/bio/KomatsuN09" publtype="encyclopedia">
+<author>Naohisa Komatsu</author>
+<author>Manabu Nakano</author>
+<title>Embedded Systems.</title>
+<pages>255-259</pages>
+<year>2009</year>
+<booktitle>Encyclopedia of Biometrics</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-73003-5_287</ee>
+<crossref>reference/bio/2009</crossref>
+<url>db/reference/bio/e.html#KomatsuN09</url>
+</incollection>
+<incollection mdate="2020-09-29" key="reference/wiley/ZhangKC08">
+<author>Kang Zhang 0001</author>
+<author>Jun Kong</author>
+<author>Jiannong Cao 0001</author>
+<title>Visual Software Engineering.</title>
+<year>2008</year>
+<booktitle>Wiley Encyclopedia of Computer Science and Engineering</booktitle>
+<ee>https://doi.org/10.1002/9780470050118.ecse406</ee>
+<crossref>reference/wiley/2008</crossref>
+<url>db/reference/wiley/wiley2008.html#ZhangKC08</url>
+</incollection>
+<incollection mdate="2017-12-21" key="reference/industrie/TrenkleF17">
+<author>Andreas Trenkle</author>
+<author>Kai Furmans</author>
+<title>Der Mensch als Teil von Industrie 4.0: Interaktionsmechanismen bei autonomen Materialflusssystemen.</title>
+<pages>45-59</pages>
+<year>2017</year>
+<booktitle>Handbuch Industrie 4.0 (3)</booktitle>
+<ee>https://doi.org/10.1007/978-3-662-53251-5_5</ee>
+<crossref>reference/industrie/2017-3</crossref>
+<url>db/reference/industrie/hi2017-3.html#TrenkleF17</url>
+</incollection>
+<incollection mdate="2017-05-16" key="reference/assisted/PavelCD12">
+<author>Dana Pavel</author>
+<author>Vic Callaghan</author>
+<author>Anind K. Dey</author>
+<title>Supporting Wellbeing Through Improving Interactions and Understanding in Self-Monitoring Systems.</title>
+<pages>408-433</pages>
+<year>2012</year>
+<booktitle>Handbook of Ambient Assisted Living</booktitle>
+<ee>https://doi.org/10.3233/978-1-60750-837-3-408</ee>
+<crossref>reference/assisted/2012</crossref>
+<url>db/reference/assisted/assisted2012.html#PavelCD12</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/sp/BronsteinB15" publtype="encyclopedia">
+<author>Alexander M. Bronstein</author>
+<author>Michael M. Bronstein</author>
+<title>Manifold Intrinsic Similarity.</title>
+<pages>1859-1908</pages>
+<year>2015</year>
+<booktitle>Handbook of Mathematical Methods in Imaging</booktitle>
+<ee>https://doi.org/10.1007/978-1-4939-0790-8_57</ee>
+<crossref>reference/sp/2015mmi</crossref>
+<url>db/reference/sp/mmi2015.html#BronsteinB15</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/opt/JiaI09" publtype="encyclopedia">
+<author>Zhenya Jia</author>
+<author>Marianthi G. Ierapetritou</author>
+<title>Gasoline Blending and Distribution Scheduling: An MILP Model.</title>
+<pages>1113-1127</pages>
+<year>2009</year>
+<booktitle>Encyclopedia of Optimization</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-74759-0_195</ee>
+<crossref>reference/opt/2009</crossref>
+<url>db/reference/opt/opt2009.html#JiaI09</url>
+</incollection>
+<incollection mdate="2024-10-06" key="reference/bioinf/MalikBM19" publtype="encyclopedia">
+<author orcid="0000-0002-3453-6001">Adeel Malik</author>
+<author>Mohammad H. Baig</author>
+<author>Balachandran Manavalan</author>
+<title>Protein-Carbohydrate Interactions.</title>
+<pages>666-677</pages>
+<year>2019</year>
+<booktitle>Encyclopedia of Bioinformatics and Computational Biology (3)</booktitle>
+<ee>https://doi.org/10.1016/b978-0-12-809633-8.20661-4</ee>
+<crossref>reference/bioinf/2019-3</crossref>
+<url>db/reference/bioinf/ebcb2019-3.html#MalikBM19</url>
+</incollection>
+<incollection mdate="2019-02-17" key="reference/snam/VidalM18" publtype="encyclopedia">
+<author>Gerard Vidal</author>
+<author>Juan L. Moreno</author>
+<title>Cryptography and Communications Privacy: An Introduction.</title>
+<year>2018</year>
+<booktitle>Encyclopedia of Social Network Analysis and Mining. 2nd Ed.</booktitle>
+<ee>https://doi.org/10.1007/978-1-4939-7131-2_110179</ee>
+<crossref>reference/snam/2018</crossref>
+<url>db/reference/snam/snam2018.html#VidalM18</url>
+</incollection>
+<incollection mdate="2023-12-08" key="reference/genetic/VahdatMMHZ15" publtype="encyclopedia">
+<author>Ali Vahdat</author>
+<author>Jillian Morgan</author>
+<author>Andrew R. McIntyre</author>
+<author orcid="0000-0002-1521-0671">Malcolm I. Heywood</author>
+<author orcid="0000-0003-2796-7265">Nur Zincir-Heywood</author>
+<title>Evolving GP Classifiers for Streaming Data Tasks with Concept Change and Label Budgets: A Benchmarking Study.</title>
+<pages>451-480</pages>
+<year>2015</year>
+<booktitle>Handbook of Genetic Programming Applications</booktitle>
+<ee>https://doi.org/10.1007/978-3-319-20883-1_18</ee>
+<crossref>reference/genetic/2015</crossref>
+<url>db/reference/genetic/genetic2015.html#VahdatMMHZ15</url>
+</incollection>
+<incollection mdate="2025-03-03" key="reference/forensics/ZhouSM10">
+<author>Bo Zhou 0001</author>
+<author orcid="0000-0002-3766-7808">Qi Shi 0001</author>
+<author>Madjid Merabti</author>
+<title>A Novel Intrusion Detection System for Smart Space.</title>
+<pages>307-333</pages>
+<year>2010</year>
+<booktitle>Handbook of Research on Computational Forensics, Digital Crime, and Investigation</booktitle>
+<ee>https://doi.org/10.4018/978-1-60566-836-9.ch013</ee>
+<crossref>reference/forensics/2010</crossref>
+<url>db/reference/forensics/forensics2010.html#ZhouSM10</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/mm/LiM08" publtype="encyclopedia">
+<author>Mingjing Li</author>
+<author>Wei-Ying Ma</author>
+<title>Image Search Engine.</title>
+<pages>335-337</pages>
+<year>2008</year>
+<booktitle>Encyclopedia of Multimedia</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-78414-4_81</ee>
+<crossref>reference/mm/2008</crossref>
+<url>db/reference/mm/mm2008.html#LiM08</url>
+</incollection>
+<incollection mdate="2022-10-02" key="reference/edu/MutudiNI20">
+<author orcid="0000-0002-4794-9673">Maria Mutudi</author>
+<author>Monica Nehemia</author>
+<author>Tiko Iyamu</author>
+<title>Qualitative Methods: Lesson for Information Systems Researchers.</title>
+<pages>1-8</pages>
+<year>2020</year>
+<booktitle>Encyclopedia of Education and Information Technologies</booktitle>
+<ee>https://doi.org/10.1007/978-3-319-60013-0_186-1</ee>
+<crossref>reference/edu/2020</crossref>
+<url>db/reference/edu/edu2020.html#MutudiNI20</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/sc/BoscainP15" publtype="encyclopedia">
+<author>Ugo V. Boscain</author>
+<author>Benedetto Piccoli</author>
+<title>Synthesis Theory in Optimal Control.</title>
+<year>2015</year>
+<booktitle>Encyclopedia of Systems and Control</booktitle>
+<ee>https://doi.org/10.1007/978-1-4471-5102-9_50-1</ee>
+<crossref>reference/sc/2015</crossref>
+<url>db/reference/sc/sc2015.html#BoscainP15</url>
+</incollection>
+<incollection mdate="2022-12-07" key="reference/rsh/ManouselisDVHK11">
+<author>Nikos Manouselis</author>
+<author orcid="0000-0001-8407-5314">Hendrik Drachsler</author>
+<author>Riina Vuorikari</author>
+<author>Hans G. K. Hummel</author>
+<author>Rob Koper</author>
+<title>Recommender Systems in Technology Enhanced Learning.</title>
+<pages>387-415</pages>
+<year>2011</year>
+<booktitle>Recommender Systems Handbook</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-85820-3_12</ee>
+<crossref>reference/rsh/2011</crossref>
+<url>db/reference/rsh/rsh2011.html#ManouselisDVHK11</url>
+</incollection>
+<data mdate="2026-10-15" key="data/12/OliverTaylorLTFWKZNLVGR26" publtype="version">
+<author>Aaron Oliver-Taylor</author>
+<author>Adam Li</author>
+<author orcid="0000-0002-2850-1419">Adam G. Thomas</author>
+<author orcid="0000-0003-1247-1283">Adeen Flinker</author>
+<author orcid="0000-0003-2917-3450">Adina S. Wagner</author>
+<author orcid="0000-0001-7283-271X">Agah Karakuzu</author>
+<author orcid="0000-0002-1395-9005">Agnese Zazio</author>
+<author orcid="0000-0001-8960-1934">Aki Nikolaidis</author>
+<author orcid="0000-0002-8688-581X">Alberto Lazari</author>
+<author orcid="0000-0001-9062-3778">Alejandro de la Vega</author>
+<author orcid="0000-0002-7784-2041">Alessio Giacomel</author>
+<author orcid="0000-0003-3868-7453">Alexander Rockhill</author>
+<author>Alexander Jones</author>
+<author orcid="0000-0001-6557-5866">Alexander Li Cohen</author>
+<author orcid="0000-0002-2852-8363">Alexander von Lautz</author>
+<author orcid="0000-0003-0381-7334">Alexandre D'Astous</author>
+<author orcid="0000-0001-9791-4404">Alexandre Gramfort</author>
+<author orcid="0000-0002-7661-686X">Alexandre Hutton</author>
+<author orcid="0000-0003-1603-8049">Alexandre Routier</author>
+<author orcid="0000-0001-5160-1402">Alexandru Foias</author>
+<author>Ali R. Khan</author>
+<author>Alizee Wickenheiser</author>
+<author orcid="0000-0003-0174-6800">Alyssa Dai</author>
+<author orcid="0000-0002-8354-565X">Amber R. Hopkins</author>
+<author>Ana Fouto</author>
+<author>Anders Eklund 0002</author>
+<author orcid="0000-0002-1856-3413">Andrea Pigorini</author>
+<author>Andrew Hoopes</author>
+<author>Andrew Jahn</author>
+<author>Andrew Janke</author>
+<author orcid="0000-0002-2050-0614">Anibal S&oacute;lon</author>
+<author orcid="0000-0001-6550-4574">Anthony Galassi</author>
+<author orcid="0000-0001-8121-0891">Arianna Sala</author>
+<author orcid="0000-0003-0679-1985">Ariel Rokem</author>
+<author orcid="0000-0003-3798-4923">Arjen Stolk</author>
+<author orcid="0009-0008-5034-7535">Arman Jahanpour</author>
+<author orcid="0000-0002-0799-3557">Arnaud Delorme</author>
+<author>Arnaud Marcoux</author>
+<author orcid="0000-0002-6984-7969">Arshitha Basavaraj</author>
+<author orcid="0000-0001-9130-1092">Ashley G. Gillman</author>
+<author orcid="0000-0002-5756-0223">Athanasia Monika Mowinckel</author>
+<author orcid="0000-0001-8629-4465">Augustijn Vrolijk</author>
+<author>Aysegul Gunduz</author>
+<author orcid="0000-0001-9049-0135">Azeez Adebimpe</author>
+<author orcid="0000-0003-1099-3328">B. Nolan Nichols</author>
+<author orcid="0000-0002-0478-6384">Balint Kincses</author>
+<author orcid="0009-0002-6936-5959">Benjamin Beasley</author>
+<author orcid="0000-0001-5725-6910">Benjamin K. Dichter</author>
+<author orcid="0000-0002-2339-6293">Benjamin Gagl</author>
+<author orcid="0000-0001-5018-7895">Bertrand Thirion</author>
+<author orcid="0009-0006-7727-5100">Boris Cl&eacute;net</author>
+<author orcid="0000-0003-1640-2525">Bradley Voytek</author>
+<author orcid="0000-0001-8378-8136">Brent McPherson</author>
+<author orcid="0000-0002-2621-5574">Brett L. Foster</author>
+<author orcid="0000-0002-2974-1836">Brian A. Wandell</author>
+<author orcid="0000-0002-5310-5549">Brian Nils Lundstrom</author>
+<author orcid="0000-0002-6290-553X">Camille Maumet</author>
+<author orcid="0000-0002-5436-4745">Carlo Miniussi</author>
+<author orcid="0000-0003-1108-031X">Cecile Madjar</author>
+<author>Chlo&eacute; Pasturel</author>
+<author>Chris Benjamin</author>
+<author>Chris Gahnstr&ouml;m</author>
+<author orcid="0000-0002-9420-9301">Chris Holdgraf</author>
+<author orcid="0000-0003-3321-7583">Chris Gorgolewski</author>
+<author orcid="0000-0002-7554-6142">Chris Rorden</author>
+<author>Christian B&uuml;chel</author>
+<author orcid="0000-0001-7037-2449">Horea Christian</author>
+<author orcid="0000-0002-9893-8448">Christine Rogers</author>
+<author orcid="0000-0002-4990-425X">Christophe Phillips</author>
+<author orcid="0000-0002-1466-8357">Christopher G. Schwarz</author>
+<author orcid="0000-0002-0745-5089">Christopher J. Honey</author>
+<author orcid="0000-0002-6533-164X">Christopher J. Markiewicz</author>
+<author orcid="0000-0002-2938-6184">Christopher Lee-Messer</author>
+<author orcid="0000-0001-6217-731X">Clara Moreau</author>
+<author>Clint Hansen</author>
+<author orcid="0000-0002-0829-4790">Cody C. Baker</author>
+<author orcid="0000-0003-4010-4632">Cyril R. Pernet</author>
+<author orcid="0000-0002-9942-676X">Cyrus Eierud</author>
+<author>D. Sturgeon</author>
+<author orcid="0000-0003-4671-0676">Dan Brady</author>
+<author orcid="0000-0003-2279-7447">Dan Levitas</author>
+<author orcid="0000-0001-8420-8252">Dan Lurie</author>
+<author orcid="0000-0001-7261-4042">Daniel A. Handwerker</author>
+<author orcid="0000-0002-7572-3241">Daniel McCloy</author>
+<author>David C. Alsop</author>
+<author orcid="0000-0002-6709-7711">David A. Boas</author>
+<author orcid="0000-0002-3282-2514">David M. Groppe</author>
+<author orcid="0000-0001-5281-5576">David Keator 0001</author>
+<author>David McAlpine</author>
+<author>David Thomas 0002</author>
+<author orcid="0000-0003-1354-4835">Dejan Draschkow</author>
+<author orcid="0000-0001-7346-2669">Desmond J. Oathes</author>
+<author orcid="0000-0001-7518-3110">Dianne K. Patterson</author>
+<author orcid="0000-0002-1242-8990">Dimitri Papadopoulos Orfanos</author>
+<author orcid="0000-0003-0445-3923">Dmitry Petrov</author>
+<author orcid="0000-0002-8683-8909">Dora Hermes</author>
+<author orcid="0000-0003-3282-8083">Dorien Huijser</author>
+<author orcid="0000-0001-8282-2988">Dorota Jarecka</author>
+<author orcid="0000-0002-0610-0155">Douglas N. Greve</author>
+<author>Duncan Macleod</author>
+<author orcid="0000-0003-4540-3551">Dung Truong</author>
+<author orcid="0000-0002-0422-3135">Dustin Moraczewski</author>
+<author orcid="0000-0003-4613-6643">Dylan Nielson</author>
+<author orcid="0000-0001-5546-3561">Eduard Ort</author>
+<author orcid="0000-0003-1137-4983">Eleonora Marcantoni</author>
+<author orcid="0000-0002-1966-3643">Elizabeth Bock</author>
+<author orcid="0000-0003-1358-196X">Elizabeth DuPre</author>
+<author orcid="0000-0002-2343-7761">Elke Warmerdam</author>
+<author>Erdal Karaca</author>
+<author orcid="0000-0001-5512-0083">Eric A. Earl</author>
+<author orcid="0000-0002-5148-4178">Eric Achten</author>
+<author orcid="0000-0001-6115-719X">Eric Bridgeford</author>
+<author orcid="0000-0003-3028-9864">Erin W. Dickie</author>
+<author orcid="0000-0002-3049-0640">Ethan Blackwood</author>
+<author orcid="0000-0001-8795-5472">Eugene P. Duff</author>
+<author orcid="0000-0001-7259-6120">Ezequiel Mikulan</author>
+<author orcid="0000-0003-4087-8259">Federico Raimondo</author>
+<author orcid="0000-0001-8963-7283">Felipe Orihuela-Espina</author>
+<author orcid="0000-0002-9133-5951">Fidel Alfaro-Almagro</author>
+<author orcid="0000-0002-5251-587X">Filip Szczepankiewicz</author>
+<author orcid="0000-0001-8170-8905">Filippo Maria Castelli</author>
+<author orcid="0000-0002-2469-0494">Franco Pestilli</author>
+<author orcid="0000-0002-6533-2909">Franklin W. Feingold</author>
+<author>Fran&ccedil;ois Tadel</author>
+<author orcid="0000-0002-3020-6590">Friederike Breuer</author>
+<author orcid="0000-0001-7272-8576">Gaia Rizzo</author>
+<author orcid="0000-0002-2960-089X">Gang Chen 0008</author>
+<author>Ga&euml;l Varoquaux</author>
+<author orcid="0000-0003-0267-3033">Ghislain Vaillant</author>
+<author orcid="0000-0003-1624-2576">Giacomo Bertazzoli</author>
+<author orcid="0000-0002-3741-0404">Giacomo Guidali</author>
+<author orcid="0000-0003-3077-3904">Giacomo Mazzamuto</author>
+<author orcid="0000-0003-1988-5091">Gilles de Hollander</author>
+<author>Gio Piantoni</author>
+<author>Giovanna Nordio</author>
+<author orcid="0000-0002-3983-0541">Gitte M. Knudsen</author>
+<author>Giulio Castegnaro</author>
+<author orcid="0000-0001-5185-0206">Giuseppe Gallitto</author>
+<author orcid="0000-0001-6923-7645">Graham Searle</author>
+<author orcid="0000-0002-5646-4547">Granville J. Matheson</author>
+<author orcid="0000-0001-8915-496X">Gregory Kiar</author>
+<author orcid="0009-0000-4906-3246">Gregory Noack</author>
+<author orcid="0000-0001-7523-5734">Greydon Gilmore</author>
+<author orcid="0000-0003-0077-7859">Guillaume Flandin</author>
+<author orcid="0000-0001-5872-8924">Guiomar Niso</author>
+<author orcid="0000-0001-9661-2121">Gunnar Schaefer</author>
+<author orcid="0000-0001-5273-0150">Gustav Nilsonne</author>
+<author orcid="0000-0002-1512-2823">Hamish Innes-Brown</author>
+<author orcid="0000-0001-5564-7627">Hanne D. Hansen</author>
+<author orcid="0000-0003-3871-1564">Hanzhang Lu</author>
+<author orcid="0000-0003-4078-2038">Hao-Ting Wang</author>
+<author orcid="0000-0001-7782-7178">Helena Cockx</author>
+<author orcid="0000-0003-0894-0307">Henk Mutsaerts</author>
+<author orcid="0000-0001-7020-8091">Hernando Ombao</author>
+<author orcid="0000-0002-0454-3294">Hugo Boniface</author>
+<author orcid="0000-0002-1652-9297">Ayse Ilkay Isik</author>
+<author orcid="0000-0002-5644-2057">Ilona Lipp</author>
+<author>International Neuroinformatics Coordinating Facility</author>
+<author>Iris I. A. Groen</author>
+<author orcid="0000-0002-4740-0824">Isaac To</author>
+<author orcid="0000-0002-0795-1154">Isla Staden</author>
+<author orcid="0000-0001-6387-5144">Jaap von der Aar</author>
+<author orcid="0000-0002-7611-5598">Jacob Sanz-Robinson</author>
+<author orcid="0000-0002-5544-7577">Jakub Kaczmarzyk</author>
+<author>James Gholam</author>
+<author>James D. Kent</author>
+<author orcid="0000-0003-0923-6610">Jan-Mathijs Schoffelen</author>
+<author orcid="0000-0002-3201-6002">Jan Petr</author>
+<author orcid="0000-0002-8080-6041">Jan Valosek</author>
+<author orcid="0000-0002-9794-749X">Jean-Baptiste Poline</author>
+<author orcid="0000-0003-1943-1591">Jean-Charles Mariani</author>
+<author orcid="0000-0003-3026-021X">Jean-Christophe Houde</author>
+<author orcid="0000-0003-0399-8374">Jean-Dominique Gallezot</author>
+<author orcid="0000-0002-9459-0667">Jean-Philippe Lachaux</author>
+<author orcid="0000-0002-0926-3531">Jeanette Mumford</author>
+<author orcid="0009-0004-4706-0331">Jefferson Casimir</author>
+<author orcid="0000-0001-7580-8934">Jeffrey G. Ojemann</author>
+<author orcid="0000-0001-5212-7052">Jeffrey S. Grethe</author>
+<author>JegouA</author>
+<author orcid="0000-0001-8580-5358">Jelle R. Dalenberg</author>
+<author>Jeremy T. Moreau</author>
+<author orcid="0000-0003-0076-8434">Jessica A. Turner</author>
+<author orcid="0000-0003-0955-2306">Jochem W. Rieger</author>
+<author orcid="0000-0002-8115-6343">John A. Detre</author>
+<author orcid="0000-0001-6810-4461">John Pellman</author>
+<author>John T. Wodder</author>
+<author orcid="0000-0001-9030-2202">Joke Durnez</author>
+<author orcid="0000-0002-9661-1396">Jon Haitz Legarreta Gorrono</author>
+<author orcid="0000-0002-8452-8915">Jonathan C. Lau</author>
+<author orcid="0000-0001-7475-5586">Jonathan Winawer</author>
+<author orcid="0000-0002-4181-0427">Joost P. A. Kuijer</author>
+<author orcid="0000-0002-2445-6075">Jos&eacute; Manuel Saborit</author>
+<author orcid="0000-0001-9086-8484">Joseph Wexler</author>
+<author orcid="0000-0002-0329-824X">Joseph G. Woods</author>
+<author orcid="0000-0002-9986-7477">Julia Sprenger</author>
+<author orcid="0000-0003-1450-6005">Julia-Katharina Pfarr</author>
+<author orcid="0000-0003-3662-9532">Julien Cohen-Adad</author>
+<author orcid="0000-0001-6130-169X">Julio C. Hernandez-Pavon</author>
+<author orcid="0000-0001-8958-0934">Julius Welzel</author>
+<author orcid="0000-0001-6815-7037">J&eacute;r&eacute;mie Fouquet</author>
+<author orcid="0000-0001-6964-4865">Kabilar Gunalan</author>
+<author orcid="0000-0002-6687-6422">Kai J. Miller</author>
+<author orcid="0000-0002-7760-8079">Kangjoo Lee</author>
+<author orcid="0000-0002-7237-0196">Katja Heuer</author>
+<author orcid="0000-0002-7147-5797">Kay Robbins</author>
+<author>Kevin Larcher</author>
+<author orcid="0000-0003-1302-2834">Kimberly L. Ray</author>
+<author orcid="0000-0001-8498-4059">Kirstie J. Whitaker</author>
+<author orcid="0000-0002-3828-9386">Klara Gregorova</author>
+<author orcid="0000-0003-2673-1832">Klaus Gramann</author>
+<author>Kris Thielemans</author>
+<author orcid="0000-0002-1974-4603">Kristofer E. Bouchard</author>
+<author orcid="0000-0003-3686-7645">Kurt Schilling</author>
+<author>Laetitia Fesselier</author>
+<author>Laura &amp; John Arnold Foundation</author>
+<author orcid="0000-0003-4602-1416">Leandro Beltrachini</author>
+<author orcid="0000-0002-8161-3604">Lee Kamentsky</author>
+<author orcid="0000-0002-3300-6877">Lennart Walger</author>
+<author orcid="0000-0003-2966-6888">Lennart Wittkuhn</author>
+<author orcid="0000-0003-0182-2500">Liberty S. Hamilton</author>
+<author orcid="0000-0003-2955-6355">Luca Pollonini</author>
+<author>Luis Hernandez-Garcia</author>
+<author orcid="0000-0002-8320-7298">Luke J. Edwards</author>
+<author orcid="0000-0002-5947-9939">Lyuba Zehl</author>
+<author orcid="0000-0002-3199-9027">Mainak Jas</author>
+<author orcid="0000-0002-0242-0266">Mana Biabani</author>
+<author orcid="0000-0001-5348-270X">Manjari Narayan</author>
+<author orcid="0000-0001-6358-4734">Manuel R. Mercier</author>
+<author orcid="0000-0003-2122-740X">Maqsood Yaqub</author>
+<author orcid="0000-0003-1161-3972">Marc Lalancette</author>
+<author orcid="0000-0002-1203-2670">Marco Castellaro</author>
+<author>Maria Ermolova</author>
+<author orcid="0000-0003-4505-8399">Maria de la Iglesia</author>
+<author orcid="0009-0001-2412-7829">Marie-Eve Picard</author>
+<author orcid="0000-0002-3371-1787">Marie-H&eacute;l&egrave;ne Bourget</author>
+<author orcid="0000-0002-0349-3782">Mark Mikkelsen</author>
+<author orcid="0000-0002-3817-5186">Markus Morawski</author>
+<author orcid="0000-0002-8489-8043">Marta Bortoletto</author>
+<author>Martin Craig</author>
+<author orcid="0000-0003-2131-5688">Martin N&oslash;rgaard</author>
+<author orcid="0000-0003-2040-4005">Martin Szinte</author>
+<author>Martin Wilson</author>
+<author orcid="0000-0003-1594-9617">Martina Bulgari</author>
+<author>Mary Miedema</author>
+<author>Mateusz Pawlik</author>
+<author orcid="0000-0002-7252-7771">Mathias Goncalves</author>
+<author orcid="0000-0002-7726-4456">Mathieu Boudreau</author>
+<author orcid="0000-0003-2828-6031">Mathieu Dugr&eacute;</author>
+<author>Mathieu Guay-Paquet</author>
+<author>Matt Cieslak</author>
+<author>Matt Sanderson</author>
+<author orcid="0009-0008-4462-7194">Matt Stead</author>
+<author orcid="0000-0001-9591-5710">Matteo Tonietto</author>
+<author>Matthias G&uuml;nther</author>
+<author orcid="0000-0001-7034-8959">Matthias van Osch</author>
+<author orcid="0000-0002-2282-6976">Matthieu Chourrout</author>
+<author orcid="0000-0003-3562-0683">Mattia Veronese</author>
+<author orcid="0000-0002-4284-2738">Maureen J. Shader</author>
+<author orcid="0000-0003-0647-172X">Maurice Pasternak</author>
+<author orcid="0000-0001-5481-1659">Max A. van den Boom</author>
+<author orcid="0000-0002-9120-8098">Melanie Ganz-Benjaminsen</author>
+<author orcid="0000-0003-2217-9331">Melissa Kline Struhl</author>
+<author>Michael Chappell</author>
+<author orcid="0000-0002-9536-0185">Michael J. Firbank</author>
+<author>Michael Hanke 0002</author>
+<author>Michael P. Harms</author>
+<author orcid="0000-0003-3532-1210">Michael P. Milham</author>
+<author>Michael P. Notter</author>
+<author orcid="0000-0001-8227-8476">Michael Schirner</author>
+<author orcid="0000-0002-3432-6899">Michelle Wang</author>
+<author orcid="0000-0002-4685-0057">Mika&euml;l Naveau</author>
+<author orcid="0000-0002-4429-8481">Mohammad Torabi 0002</author>
+<author orcid="0000-0002-7120-1075">Monique Denissen</author>
+<author orcid="0000-0001-5042-7422">Murat Bilgel</author>
+<author orcid="0000-0002-0426-3241">Nader Pouratian</author>
+<author orcid="0000-0002-0783-0387">Natalia Petridou</author>
+<author orcid="0000-0001-6038-3996">Natalie Rotstein</author>
+<author>National Institute of Mental Health</author>
+<author orcid="0000-0002-3837-0707">Nell Hardcastle</author>
+<author orcid="0000-0001-9268-4179">Nicholas P. Holmes</author>
+<author>Nicholas Traut</author>
+<author>Nick F. Ramsey</author>
+<author>Nick Guenther</author>
+<author orcid="0000-0003-2463-5134">Nicole C. Swann</author>
+<author orcid="0000-0002-4484-1069">Nigel C. Rogasch</author>
+<author orcid="0000-0001-6073-7141">Nikhil Bhagwat</author>
+<author orcid="0009-0002-0830-3279">Nikita Beliy</author>
+<author orcid="0000-0001-6403-892X">Nima Bigdely Shamlo</author>
+<author>Olivier David 0001</author>
+<author orcid="0000-0003-0044-4632">Orrin Devinsky</author>
+<author orcid="0000-0001-8435-6191">Oscar Esteban 0001</author>
+<author orcid="0000-0002-6752-8518">Pamela LaMontagne</author>
+<author orcid="0000-0003-2913-2261">Parul Sethi</author>
+<author orcid="0000-0001-8546-0134">Patricia Clement</author>
+<author>Patrick Park</author>
+<author orcid="0000-0002-6787-3856">Paul Wighton</author>
+<author orcid="0000-0002-7446-150X">Paule-Joanne Toussaint</author>
+<author orcid="0000-0002-9840-6257">Peer Herholz</author>
+<author orcid="0000-0002-4643-4782">Petra Ritter</author>
+<author orcid="0000-0003-1746-3995">Peyman Najafi</author>
+<author>Pierre Rioux</author>
+<author orcid="0000-0002-4523-2476">Pieter Vandemaele</author>
+<author orcid="0000-0003-4662-0558">Pradeep Reddy Raamana</author>
+<author orcid="0000-0003-2308-6102">Qian Chu</author>
+<author orcid="0000-0002-4950-1303">R. Cameron Craddock</author>
+<author orcid="0000-0003-4509-6969">Reema Gupta</author>
+<author orcid="0000-0002-1535-9767">R&eacute;mi Gau</author>
+<author orcid="0000-0002-0380-4798">Richard H&ouml;chenberger</author>
+<author orcid="0000-0002-0712-2639">Richard N. Henson</author>
+<author orcid="0000-0003-1238-7209">Robert B. Innis</author>
+<author orcid="0000-0003-3636-4642">Robert E. Smith 0002</author>
+<author>Robert Knight</author>
+<author orcid="0000-0002-9585-9939">Robert Luke 0002</author>
+<author orcid="0000-0002-1974-1293">Robert Oostenveld</author>
+<author>Roberto Guidotti</author>
+<author>Roberto Toro</author>
+<author>Rohan Goyal</author>
+<author orcid="0000-0003-3007-1056">Ross W. Blair</author>
+<author orcid="0000-0001-6755-0259">Russell A. Poldrack</author>
+<author>R&eacute;mi Adon</author>
+<author orcid="0000-0002-6613-7347">Samir Das</author>
+<author>Samuel Garcia</author>
+<author orcid="0000-0001-6990-839X">Samuel Guay</author>
+<author orcid="0000-0002-9788-7263">Samuel Le Meur-Diebolt</author>
+<author orcid="0000-0001-7013-5275">Samuel A. Nastase</author>
+<author>Sara Elgayar</author>
+<author orcid="0000-0002-6600-6419">Sasha D'Ambrosio</author>
+<author orcid="0000-0002-5312-6729">Satrajit S. Ghosh</author>
+<author orcid="0000-0002-9048-8438">Scott Makeig</author>
+<author orcid="0000-0001-5504-8579">Sebastian Urchs</author>
+<author orcid="0000-0002-0247-087X">Sein Jeung</author>
+<author orcid="0000-0001-5557-259X">Seyed Yahya Shirazi</author>
+<author>Shashank Bansal</author>
+<author>Shiyu Wang</author>
+<author orcid="0000-0002-7525-0333">Silvia L. Isabella</author>
+<author orcid="0000-0002-8502-4487">Sjoerd B. Vos</author>
+<author orcid="0000-0003-3641-3491">Soichi Hayashi</author>
+<author>Sourav Kulkarni</author>
+<author orcid="0000-0001-8002-0877">Stefan Appelhoff</author>
+<author orcid="0000-0002-3764-3734">Stefanie De Smet</author>
+<author orcid="0000-0002-2553-3327">Stefano Moia</author>
+<author orcid="0000-0001-5265-2447">Stephan Bickel</author>
+<author orcid="0000-0002-8888-1572">Steven L. Meisler</author>
+<author orcid="0009-0005-9611-5877">Suyash Bhogawar</author>
+<author orcid="0000-0002-6762-5713">Sylvain Baillet</author>
+<author orcid="0000-0001-8410-0962">Sylvain Takerkart</author>
+<author orcid="0000-0002-4441-899X">S&eacute;bastien Tourbier</author>
+<author>S&ouml;ren Grothkopp</author>
+<author orcid="0000-0003-3456-9628">Tal Pal Attia</author>
+<author orcid="0000-0002-6558-5113">Tal Yarkoni</author>
+<author orcid="0000-0002-2942-0821">Tam&aacute;s Spis&aacute;k</author>
+<author orcid="0000-0002-3858-4094">Tam&aacute;s J&oacute;zsa</author>
+<author orcid="0000-0002-5932-1584">Taylor Khuhn</author>
+<author orcid="0000-0001-9813-3167">Taylor Salo</author>
+<author orcid="0000-0001-7344-3230">Teon L. Brooks</author>
+<author orcid="0000-0001-9114-2028">Thomas Deffieux</author>
+<author orcid="0000-0002-4516-5103">Thomas E. Nichols</author>
+<author>Thomas Funck</author>
+<author>Thomas Kirk</author>
+<author orcid="0000-0001-8258-0659">Thomas W. Okell</author>
+<author orcid="0000-0003-2015-6590">Thomas Wachtler</author>
+<author orcid="0000-0001-5153-1424">Tibor Auer</author>
+<author orcid="0000-0002-2282-6618">Til Ole Bergmann</author>
+<author orcid="0000-0002-9051-3701">Timo Dickscheid</author>
+<author orcid="0000-0002-0746-3679">Timotheus Berg</author>
+<author orcid="0000-0001-8856-1352">Tobey Betthauser</author>
+<author>Tobias Bengfort</author>
+<author>Tom Hampshire</author>
+<author orcid="0000-0002-1936-5574">Tor D. Wager</author>
+<author orcid="0009-0003-6932-023X">Torsten St&ouml;ter</author>
+<author orcid="0000-0001-8160-3986">Travis Riddle</author>
+<author orcid="0000-0003-2620-5883">Tristan Glatard</author>
+<author>Tyler Collins</author>
+<author orcid="0000-0002-9528-3204">Ulrike Bingel</author>
+<author orcid="0000-0002-4387-3819">Vanessa V. Sochat</author>
+<author>Vasudev Raguram</author>
+<author orcid="0000-0002-0254-4322">Victor H. Souza</author>
+<author orcid="0000-0001-9058-0747">Vince D. Calhoun</author>
+<author orcid="0000-0002-0853-1573">Vittorio Iacovella</author>
+<author orcid="0000-0002-1260-9011">Viviana Siless</author>
+<author orcid="0000-0001-8535-7452">Vladimir Litvak</author>
+<author orcid="0000-0003-3223-9721">Wietske van der Zwaag</author>
+<author orcid="0000-0002-9114-619X">William Clarke</author>
+<author>William Triplett</author>
+<author orcid="0000-0003-1249-1196">Wouter V. Potters</author>
+<author>Xiangrui Li</author>
+<author orcid="0000-0003-3456-2493">Yaroslav O. Halchenko</author>
+<author orcid="0000-0001-8758-9978">Ya&euml;l Balbastre</author>
+<author orcid="0000-0001-5602-5619">Yoni Ashar</author>
+<author>Yuan Wang 0057</author>
+<author>Zachary Michael</author>
+<author orcid="0000-0001-8925-0871">Zhi-De Deng</author>
+<author>ezemikulan</author>
+<author>josator2</author>
+<author>monkeyman192</author>
+<author>patrick-g-h</author>
+<author orcid="0000-0002-8329-7852">&Eacute;tienne Bergeron</author>
+<title>The Brain Imaging Data Structure (BIDS) Specification.</title>
+<publisher>Zenodo</publisher>
+<year>2026</year>
+<month>February</month>
+<ee type="oa">https://doi.org/10.5281/zenodo.17178821</ee>
+<stream>streams/repo/zenodo</stream>
+<rel type="versionOf" uri="https://doi.org/10.5281/zenodo.10175845" label="Version 1.11.0" sort="4">data/11/OliverTaylorLTFWKNLVGRJ24a</rel>
+</data>
+<book mdate="2023-10-26" key="series/synthesis/2015Fitzpatrick">
+<author>Eileen Fitzpatrick</author>
+<author>Joan Bachenko</author>
+<author orcid="0000-0003-1115-899X">Tommaso Fornaciari</author>
+<title>Automatic Detection of Verbal Deception</title>
+<publisher>Morgan &amp; Claypool Publishers</publisher>
+<year>2015</year>
+<series href="db/series/synthesis-hlt/index.html">Synthesis Lectures on Human Language Technologies</series>
+<isbn>978-3-031-01030-9</isbn>
+<isbn>978-3-031-02158-9</isbn>
+<ee>https://doi.org/10.2200/S00656ED1V01Y201507HLT029</ee>
+<ee>https://doi.org/10.1007/978-3-031-02158-9</ee>
+</book>
+<book mdate="2017-06-09" key="series/atlantissc/BergstraM12">
+<author>Jan A. Bergstra</author>
+<author orcid="0000-0002-8725-0197">Cornelis A. Middelburg</author>
+<title>Instruction Sequences for Computer Science.</title>
+<pages>i-xvi, 1-229</pages>
+<publisher>Atlantis Press</publisher>
+<year>2012</year>
+<series href="db/series/atlantissc/index.html">Atlantis Studies in Computing</series>
+<volume>2</volume>
+<isbn>978-94-91216-64-0</isbn>
+<isbn>978-94-91216-65-7</isbn>
+<ee>https://doi.org/10.2991/978-94-91216-65-7</ee>
+</book>
+<book mdate="2017-05-23" key="series/sfsc/2017-353">
+<author>Qian Lei</author>
+<author>Zeshui Xu</author>
+<title>Intuitionistic Fuzzy Calculus</title>
+<publisher>Springer</publisher>
+<year>2017</year>
+<pages>1-165</pages>
+<series href="db/series/sfsc/index.html">Studies in Fuzziness and Soft Computing</series>
+<volume>353</volume>
+<isbn>978-3-319-54147-1</isbn>
+<ee>https://doi.org/10.1007/978-3-319-54148-8</ee>
+</book>
+<book mdate="2017-05-16" key="series/vo/YoonYN09">
+<author>Min Yoon</author>
+<author>Yeboon Yun</author>
+<author>Hirotaka Nakayama</author>
+<title>Sequential Approximate Multiobjective Optimization Using Computational Intelligence.</title>
+<pages>1-183</pages>
+<publisher>Springer</publisher>
+<year>2009</year>
+<series href="db/series/vo/index.html">Vector Optimization</series>
+<isbn>978-3-540-88909-0</isbn>
+<isbn>978-3-540-88910-6</isbn>
+<ee>https://doi.org/10.1007/978-3-540-88910-6</ee>
+</book>
+<book mdate="2017-05-16" key="series/xpert/WietzkeT05">
+<author>Joachim Wietzke</author>
+<author>Manh Tien Tran</author>
+<title>Automotive Embedded Systeme: Effizientes Framework - Vom Design zur Implementierung.</title>
+<pages>1-409</pages>
+<publisher>Springer</publisher>
+<year>2005</year>
+<series href="db/series/xpert/index.html">Xpert.press</series>
+<isbn>978-3-540-24339-7</isbn>
+<isbn>978-3-540-28305-8</isbn>
+<ee>https://doi.org/10.1007/3-540-28305-6</ee>
+</book>
+<book mdate="2026-07-18" key="series/isrl/2015-79">
+<author>Animesh Adhikari</author>
+<author orcid="0000-0001-9095-3873">Jhimli Adhikari</author>
+<title>Advances in Knowledge Discovery in Databases</title>
+<year>2015</year>
+<pages>1-368</pages>
+<publisher>Springer</publisher>
+<series href="db/series/isrl/index.html">Intelligent Systems Reference Library</series>
+<volume>79</volume>
+<isbn>978-3-319-13211-2</isbn>
+<isbn>978-3-319-13212-9</isbn>
+<ee>https://doi.org/10.1007/978-3-319-13212-9</ee>
+</book>
+<book mdate="2023-01-31" key="series/atlantis/GoertzelPG14a">
+<author orcid="0000-0002-2787-3464">Ben Goertzel</author>
+<author>Cassio Pennachin</author>
+<author>Nil Geisweiller</author>
+<title>Engineering General Intelligence, Part 2 - The CogPrime Architecture for Integrative, Embodied AGI</title>
+<year>2014</year>
+<pages>1-548</pages>
+<publisher>Atlantis Press</publisher>
+<series href="db/series/atlantis/index.html">Atlantis Thinking Machines</series>
+<volume>6</volume>
+<isbn>978-94-6239-029-4</isbn>
+<isbn>978-94-6239-030-0</isbn>
+<ee>https://doi.org/10.2991/978-94-6239-030-0</ee>
+</book>
+<book mdate="2017-05-16" key="series/csm/IvancevicJDDM09">
+<author>Tijana T. Ivancevic</author>
+<author>Bojan Jovanovic</author>
+<author>Swetta Djukic</author>
+<author>Milorad Djukic</author>
+<author>Sasa Markovic</author>
+<title>Complex Sports Biodynamics - With Practical Applications in Tennis.</title>
+<pages>1-297</pages>
+<publisher>Springer</publisher>
+<year>2009</year>
+<series href="db/series/csm/index.html">Cognitive Systems Monographs</series>
+<volume>2</volume>
+<isbn>978-3-540-89970-9</isbn>
+<isbn>978-3-540-89971-6</isbn>
+<ee>https://doi.org/10.1007/978-3-540-89971-6</ee>
+</book>
+<book mdate="2024-12-24" key="series/lnns/DixitBKA22">
+<author>Sudhir Dixit 0001</author>
+<author>Vimal Bhatia</author>
+<author orcid="0000-0002-6215-7500">Sanjram Premjit Khanganba</author>
+<author orcid="0000-0001-6149-425X">Anuj Agrawal</author>
+<title>6G: Sustainable Development for Rural and Remote Communities</title>
+<publisher>Springer</publisher>
+<year>2022</year>
+<pages>1-104</pages>
+<series href="db/series/lnns/index.html">Lecture Notes in Networks and Systems</series>
+<volume>416</volume>
+<isbn>978-981-19-0341-0</isbn>
+<ee>https://doi.org/10.1007/978-981-19-0339-7</ee>
+</book>
+<book mdate="2024-05-07" key="series/isc/BoydMS20">
+<author>Colin Boyd</author>
+<author>Anish Mathuria</author>
+<author orcid="0000-0001-9443-3170">Douglas Stebila</author>
+<title>Protocols for Authentication and Key Establishment, Second Edition</title>
+<publisher>Springer</publisher>
+<year>2020</year>
+<pages>1-440</pages>
+<series href="db/series/isc/index.html">Information Security and Cryptography</series>
+<isbn>978-3-662-58145-2</isbn>
+<ee>https://doi.org/10.1007/978-3-662-58146-9</ee>
+</book>
+<book mdate="2019-06-02" key="series/star/MurataK12">
+<author>Satoshi Murata</author>
+<author>Haruhisa Kurokawa</author>
+<title>Self-Organizing Robots</title>
+<volume>77</volume>
+<year>2012</year>
+<pages>1-246</pages>
+<publisher>Springer</publisher>
+<series href="db/series/star/index.html">Springer Tracts in Advanced Robotics</series>
+<ee>https://doi.org/10.1007/978-4-431-54055-7</ee>
+<ee>https://www.wikidata.org/entity/Q60306401</ee>
+<isbn>978-4-431-54054-0</isbn>
+<url>db/series/star/index.html#MurataK12</url>
+</book>
+<book mdate="2020-09-21" key="series/sist/SerdyukovaSSS18">
+<author>Natalia A. Serdyukova</author>
+<author>Vladimir I. Serdyukov</author>
+<title>Algebraic Formalization of Smart Systems - Theory and Practice</title>
+<publisher>Springer</publisher>
+<year>2018</year>
+<pages>1-189</pages>
+<series href="db/series/sist/index.html">Smart Innovation, Systems and Technologies</series>
+<volume>91</volume>
+<isbn>978-3-319-77050-5</isbn>
+<ee>https://doi.org/10.1007/978-3-319-77051-2</ee>
+</book>
+<book mdate="2023-06-02" key="series/music/ZhengM23">
+<author>Linshujie Zheng</author>
+<author>Guerino Mazzola</author>
+<title>Classification of Musical Objects for Analysis and Composition</title>
+<publisher>Springer</publisher>
+<year>2023</year>
+<pages>3-151</pages>
+<series href="db/series/music/index.html">Computational Music Science</series>
+<isbn>978-3-031-30182-7</isbn>
+<ee>https://doi.org/10.1007/978-3-031-30183-4</ee>
+</book>
+<book mdate="2025-03-03" key="series/sbcysec/WangH21">
+<author orcid="0000-0001-9644-4391">Shun-Yung Kevin Wang</author>
+<author>Ming-Li Hsieh</author>
+<title>Digital Robbery - ATM Hacking and Implications</title>
+<publisher>Springer</publisher>
+<year>2021</year>
+<pages>1-53</pages>
+<series href="db/series/sbcysec/index.html">Springer Briefs in Cybersecurity</series>
+<isbn>978-3-030-70705-7</isbn>
+<ee>https://doi.org/10.1007/978-3-030-70706-4</ee>
+</book>
+<book mdate="2017-06-09" key="series/sicia/LimaS96">
+<author orcid="0000-0002-8962-8050">Pedro U. Lima</author>
+<author>George N. Saridis</author>
+<title>Design of Intelligent Control Systems Based on Hierarchical Stochastic Automata</title>
+<publisher>WorldScientific</publisher>
+<year>1996</year>
+<pages>1-168</pages>
+<series href="db/series/sicia/index.html">Series in Intelligent Control and Intelligent Automation</series>
+<volume>2</volume>
+<isbn>978-981-02-2255-0</isbn>
+<isbn>978-981-4500-44-9</isbn>
+<ee>https://doi.org/10.1142/2742</ee>
+</book>
+<book mdate="2017-06-09" key="series/sseke/CapretzC96">
+<author>Luiz Fernando Capretz</author>
+<author orcid="0000-0002-1380-971X">Miriam A. M. Capretz</author>
+<title>Object-Oriented Software: Design and Maintenance</title>
+<publisher>WorldScientific</publisher>
+<year>1996</year>
+<pages>1-288</pages>
+<series href="db/series/sseke/index.html">Series on Software Engineering and Knowledge Engineering</series>
+<volume>6</volume>
+<isbn>978-981-02-2731-9</isbn>
+<isbn>978-981-238-285-6</isbn>
+<ee>https://doi.org/10.1142/3162</ee>
+</book>
+<book mdate="2017-05-31" key="series/txtcs/BalcazarDG95">
+<author>Jos&eacute; L. Balc&aacute;zar</author>
+<author>Josep D&iacute;az</author>
+<author>Joaquim Gabarr&oacute;</author>
+<title>Structural Complexity I, Second Edition</title>
+<publisher>Springer</publisher>
+<year>1995</year>
+<pages>1-210</pages>
+<series href="db/series/txtcs/index.html">Texts in Theoretical Computer Science. An EATCS Series</series>
+<isbn>978-3-642-79237-3</isbn>
+<isbn>978-3-642-79235-9</isbn>
+<isbn>354058384X</isbn>
+<ee>https://doi.org/10.1007/978-3-642-79235-9</ee>
+</book>
+<book mdate="2018-11-14" key="series/ccn/CecilioF14">
+<author orcid="0000-0002-5351-5580">Jos&eacute; Cec&iacute;lio</author>
+<author orcid="0000-0001-6054-637X">Pedro Furtado 0001</author>
+<title>Wireless Sensors in Heterogeneous Networked Systems - Configuration and Operation Middleware</title>
+<year>2014</year>
+<pages>1-126</pages>
+<publisher>Springer</publisher>
+<series href="db/series/ccn/index.html">Computer Communications and Networks</series>
+<isbn>978-3-319-09279-9</isbn>
+<isbn>978-3-319-09280-5</isbn>
+<ee>https://doi.org/10.1007/978-3-319-09280-5</ee>
+<ee>https://www.wikidata.org/entity/Q58209169</ee>
+</book>
+<book mdate="2018-11-02" key="series/sapere/DellantonioP17">
+<author>Sara Dellantonio</author>
+<author orcid="0000-0002-5892-6928">Luigi Pastore</author>
+<title>Internal Perception - The Role of Bodily Information in Concepts and Word Mastery</title>
+<publisher>Springer</publisher>
+<year>2017</year>
+<pages>1-357</pages>
+<series href="db/series/sapere/index.html">Studies in Applied Philosophy, Epistemology and Rational Ethics</series>
+<volume>40</volume>
+<isbn>978-3-662-55761-7</isbn>
+<ee>https://doi.org/10.1007/978-3-662-55763-1</ee>
+</book>
+<inproceedings mdate="2023-09-30" key="series/sapere/BerkeleyR13">
+<author>Istvan S. N. Berkeley</author>
+<author orcid="0000-0002-4414-6920">Claiborne Rice</author>
+<title>Machine Mentality?</title>
+<pages>1-15</pages>
+<year>2011</year>
+<booktitle>PT-AI</booktitle>
+<ee>https://doi.org/10.1007/978-3-642-31674-6_1</ee>
+<crossref>series/sapere/2013-5</crossref>
+<url>db/series/sapere/sapere5.html#BerkeleyR13</url>
+</inproceedings>
+<inproceedings mdate="2025-09-06" key="series/sapere/NasutoB13">
+<author orcid="0000-0001-9414-9049">Slawomir J. Nasuto</author>
+<author>John Mark Bishop</author>
+<title>Of (Zombie) Mice and Animats.</title>
+<pages>85-106</pages>
+<year>2011</year>
+<booktitle>PT-AI</booktitle>
+<ee>https://doi.org/10.1007/978-3-642-31674-6_7</ee>
+<crossref>series/sapere/2013-5</crossref>
+<url>db/series/sapere/sapere5.html#NasutoB13</url>
+</inproceedings>
+<book mdate="2020-09-05" key="series/ssw/LehmannV14">
+<author orcid="0000-0001-9108-4278">Jens Lehmann 0001</author>
+<author>Johanna V&ouml;lker</author>
+<title>Perspectives on Ontology Learning</title>
+<publisher>IOS Press</publisher>
+<year>2014</year>
+<pages>1-281</pages>
+<series href="db/series/ssw/index.html">Studies on the Semantic Web</series>
+<volume>18</volume>
+<isbn>978-1-61499-378-0</isbn>
+<isbn>978-1-61499-379-7</isbn>
+<ee>https://doi.org/10.3233/978-1-61499-379-7-i</ee>
+</book>
+<book mdate="2025-03-03" key="series/ais/Al-ShaerR16">
+<author>Ehab Al-Shaer</author>
+<author orcid="0000-0002-2963-7430">Mohammad Ashiqur Rahman</author>
+<title>Security and Resiliency Analytics for Smart Grids - Static and Dynamic Approaches</title>
+<publisher>Springer</publisher>
+<year>2016</year>
+<pages>3-134</pages>
+<series href="db/series/ais/index.html">Advances in Information Security</series>
+<volume>67</volume>
+<isbn>978-3-319-32870-6</isbn>
+<isbn>978-3-319-32871-3</isbn>
+<ee>https://doi.org/10.1007/978-3-319-32871-3</ee>
+</book>
+<book mdate="2026-03-26" key="series/smpai/TangLYM00">
+<author>Yuan Yan Tang</author>
+<author>Jiming Liu 0001</author>
+<author>Lihua Yang 0001</author>
+<author>Hong Ma 0001</author>
+<title>Wavelet Theory and Its Application to Pattern Recognition</title>
+<publisher>WorldScientific</publisher>
+<year>2000</year>
+<pages>1-300</pages>
+<series href="db/series/smpai/index.html">Series in Machine Perception and Artificial Intelligence</series>
+<volume>36</volume>
+<isbn>978-981-02-3819-3</isbn>
+<isbn>978-981-4495-16-5</isbn>
+<ee>https://doi.org/10.1142/4053</ee>
+</book>
+<book mdate="2020-02-04" key="series/lncse/TveitoL16">
+<author>Aslak Tveito</author>
+<author>Glenn T. Lines</author>
+<title>Computing Characterizations of Drugs for Ion Channels and Receptors Using Markov Models</title>
+<publisher>Springer</publisher>
+<year>2016</year>
+<pages>1-255</pages>
+<series href="db/series/lncse/index.html">Lecture Notes in Computational Science and Engineering</series>
+<volume>111</volume>
+<isbn>978-3-319-30029-0</isbn>
+<isbn>978-3-319-30030-6</isbn>
+<ee type="oa">https://doi.org/10.1007/978-3-319-30030-6</ee>
+</book>
+<book mdate="2026-07-10" key="series/hci/JewittPMYA20">
+<author orcid="0000-0002-2971-984X">Carey Jewitt</author>
+<author orcid="0000-0002-5092-1663">Sara Price</author>
+<author>Kerstin Leder Mackley</author>
+<author>Nikoleta Yiannoutsou</author>
+<author orcid="0000-0001-7108-6225">Douglas Atkinson</author>
+<title>Interdisciplinary Insights for Digital Touch Communication</title>
+<publisher>Springer</publisher>
+<year>2020</year>
+<pages>1-131</pages>
+<series href="db/series/hci/index.html">Human-Computer Interaction Series</series>
+<isbn>978-3-030-24566-5</isbn>
+<ee type="oa">https://doi.org/10.1007/978-3-030-24564-1</ee>
+</book>
+<book mdate="2017-05-16" key="series/utcs/VrajitoruK14">
+<author>Dana Vrajitoru</author>
+<author>William Knight</author>
+<title>Practical Analysis of Algorithms</title>
+<year>2014</year>
+<pages>1-462</pages>
+<publisher>Springer</publisher>
+<series href="db/series/utcs/index.html">Undergraduate Topics in Computer Science</series>
+<isbn>978-3-319-09887-6</isbn>
+<isbn>978-3-319-09888-3</isbn>
+<ee>https://doi.org/10.1007/978-3-319-09888-3</ee>
+</book>
+<book mdate="2018-11-14" key="series/irs/WilkinsonAFSTZ98">
+<author orcid="0000-0002-4192-1522">Ross Wilkinson</author>
+<author>Timothy Arnold-Moore</author>
+<author>Michael Fuller</author>
+<author>Ron Sacks-Davis</author>
+<author>James A. Thom</author>
+<author>Justin Zobel</author>
+<title>Document Computing - Technologies for Managing Electronic Document Collections</title>
+<publisher>Kluwer</publisher>
+<year>1998</year>
+<pages>1-205</pages>
+<series href="db/series/irs/index.html">The Kluwer International Series on Information Retrieval</series>
+<volume>5</volume>
+<isbn>978-1-4613-7250-9</isbn>
+<isbn>978-1-4615-4957-4</isbn>
+<ee>https://doi.org/10.1007/978-1-4615-4957-4</ee>
+<ee>https://www.wikidata.org/entity/Q57724342</ee>
+</book>
+<book mdate="2023-09-30" key="series/icas/GanaiG07">
+<author>Malay K. Ganai</author>
+<author orcid="0000-0001-6676-9400">Aarti Gupta</author>
+<title>SAT-Based Scalable Formal Verification Solutions</title>
+<publisher>Springer</publisher>
+<series href="db/series/icas/index.html">Series on Integrated Circuits and Systems</series>
+<year>2007</year>
+<pages>1-326</pages>
+<isbn>978-0-387-69166-4</isbn>
+<isbn>978-0-387-69167-1</isbn>
+<ee>https://doi.org/10.1007/978-0-387-69167-1</ee>
+</book>
+<book mdate="2024-02-05" key="series/ncs/PillayQ18">
+<author>Nelishia Pillay</author>
+<author orcid="0000-0001-8318-7509">Rong Qu</author>
+<title>Hyper-Heuristics: Theory and Applications</title>
+<publisher>Springer</publisher>
+<year>2018</year>
+<pages>3-101</pages>
+<series href="db/series/ncs/index.html">Natural Computing Series</series>
+<isbn>978-3-319-96513-0</isbn>
+<ee>https://doi.org/10.1007/978-3-319-96514-7</ee>
+</book>
+<book mdate="2017-05-16" key="series/eatcs/FulopV98">
+<author>Zolt&aacute;n F&uuml;l&ouml;p 0001</author>
+<author>Heiko Vogler</author>
+<title>Syntax-Directed Semantics - Formal Models Based on Tree Transducers</title>
+<year>1998</year>
+<pages>I-X, 1-273</pages>
+<publisher>Springer</publisher>
+<series href="db/series/eatcs/index.html">Monographs in Theoretical Computer Science. An EATCS Series</series>
+<isbn>978-3-642-72250-9</isbn>
+<isbn>978-3-642-72248-6</isbn>
+<ee>https://doi.org/10.1007/978-3-642-72248-6</ee>
+</book>
+<book mdate="2017-05-16" key="series/amast/DeursenHK96">
+<author>Arie van Deursen</author>
+<author>Jan Heering</author>
+<author>Paul Klint</author>
+<title>Language Prototyping: An Algebraic Specification Approach</title>
+<publisher>World Scientific</publisher>
+<year>1996</year>
+<pages>1-376</pages>
+<series href="db/series/amast/index.html">AMAST Series in Computing</series>
+<volume>5</volume>
+<isbn>978-981-02-2732-6</isbn>
+<isbn>978-981-4498-73-9</isbn>
+<ee>https://doi.org/10.1142/3163</ee>
+</book>
+<book mdate="2024-03-04" key="series/wn/LiuS24">
+<author>Dongxiao Liu</author>
+<author>Xuemin (Sherman) Shen</author>
+<title>Blockchain-Based Data Security in Heterogeneous Communications Networks</title>
+<publisher>Springer</publisher>
+<year>2024</year>
+<pages>1-189</pages>
+<series href="db/series/wn/index.html">Wireless Networks</series>
+<isbn>978-3-031-52476-9</isbn>
+<ee>https://doi.org/10.1007/978-3-031-52477-6</ee>
+</book>
+<book mdate="2017-06-09" key="series/tanlp/RieserL11">
+<author>Verena Rieser</author>
+<author orcid="0000-0001-9497-4743">Oliver Lemon</author>
+<title>Reinforcement Learning for Adaptive Dialogue Systems - A Data-driven Methodology for Dialogue Management and Natural Language Generation</title>
+<year>2011</year>
+<pages>1-253</pages>
+<publisher>Springer</publisher>
+<series href="db/series/tanlp/index.html">Theory and Applications of Natural Language Processing</series>
+<isbn>978-3-642-24941-9</isbn>
+<isbn>978-3-642-24942-6</isbn>
+<ee>https://doi.org/10.1007/978-3-642-24942-6</ee>
+</book>
+<inproceedings mdate="2023-06-26" key="series/sci/MizunoL15">
+<author orcid="0000-0001-8061-7657">Osamu Mizuno</author>
+<author>Junwei Liang 0002</author>
+<title>Does a Code Review Tool Evolve as the Developer Intended?</title>
+<pages>59-74</pages>
+<year>2014</year>
+<booktitle>Software Engineering Research, Management and Applications</booktitle>
+<ee>https://doi.org/10.1007/978-3-319-11265-7_5</ee>
+<crossref>series/sci/2015-578</crossref>
+<url>db/series/sci/sci578.html#MizunoL15</url>
+</inproceedings>
+<inproceedings mdate="2017-05-16" key="series/sci/GayB13">
+<author>Dominique Gay</author>
+<author>Marc Boull&eacute;</author>
+<title>A Bayesian Criterion for Evaluating the Robustness of Classification Rules in Binary Data Sets.</title>
+<pages>3-21</pages>
+<year>2011</year>
+<booktitle>EGC (best of volume)</booktitle>
+<ee>https://doi.org/10.1007/978-3-642-35855-5_1</ee>
+<crossref>series/sci/2013-471</crossref>
+<url>db/series/sci/sci471.html#GayB13</url>
+</inproceedings>
+<inproceedings mdate="2018-11-06" key="conf/dac/NewtonRMSB00">
+<author>A. Richard Newton</author>
+<author>Walden C. Rhines</author>
+<author>S&uuml;nke Mehrgardt</author>
+<author>Henry Samueli</author>
+<author>Tudor Brown</author>
+<title>Embedded systems design in the new millennium (panel session).</title>
+<pages>338-339</pages>
+<year>2000</year>
+<crossref>conf/dac/2000</crossref>
+<booktitle>DAC</booktitle>
+<ee>https://doi.org/10.1145/337292.337434</ee>
+<url>db/conf/dac/dac2000.html#NewtonRMSB00</url>
+</inproceedings>
+<inproceedings mdate="2026-10-31" key="conf/dac/GuoXJLHYZZS26">
+<author>Feng Guo</author>
+<author>Yueyue Xi</author>
+<author>Jingyu Jia</author>
+<author>Jiawei Liu 0006</author>
+<author>Tianshu Hou</author>
+<author>Yuyang Ye 0001</author>
+<author>Jianwang Zhai</author>
+<author>Kang Zhao</author>
+<author>Chuan Shi 0001</author>
+<title>GEMIR: Graph-Based Joint Modeling of Electromigration and IR Drop for Power Grid.</title>
+<pages>136:1-136:7</pages>
+<year>2026</year>
+<booktitle>DAC</booktitle>
+<ee>https://doi.org/10.1145/3770743.3803897</ee>
+<crossref>conf/dac/2026</crossref>
+<url>db/conf/dac/dac2026.html#GuoXJLHYZZS26</url>
+</inproceedings>
+<inproceedings mdate="2018-11-02" key="conf/psl/LausserSK11">
+<author>Ludwig Lausser</author>
+<author>Florian Schmid</author>
+<author orcid="0000-0002-4759-5254">Hans A. Kestler</author>
+<title>On the Utility of Partially Labeled Data for Classification of Microarray Data.</title>
+<pages>96-109</pages>
+<year>2011</year>
+<booktitle>PSL</booktitle>
+<ee>https://doi.org/10.1007/978-3-642-28258-4_11</ee>
+<crossref>conf/psl/2011</crossref>
+<url>db/conf/psl/psl2011.html#LausserSK11</url>
+</inproceedings>
+<inproceedings mdate="2020-06-15" key="conf/igarss/HeuzeA18">
+<author orcid="0000-0002-8850-5868">C&eacute;line Heuz&eacute;</author>
+<author>Wiebke Aldenhoff</author>
+<title>Near-Real Time Detection of the Re-Opening of the Weddell Polynya, Antarctica, from Spaceborne Infrared Imagery.</title>
+<pages>5613-5616</pages>
+<year>2018</year>
+<booktitle>IGARSS</booktitle>
+<ee>https://doi.org/10.1109/IGARSS.2018.8518219</ee>
+<crossref>conf/igarss/2018</crossref>
+<url>db/conf/igarss/igarss2018.html#HeuzeA18</url>
+</inproceedings>
+<inproceedings mdate="2026-07-18" key="conf/igarss/HadjimitsisTMNDKPMMNTME24">
+<author>Diofantos G. Hadjimitsis</author>
+<author>Kyriacos Themistocleous</author>
+<author orcid="0000-0002-3853-5065">Silas C. Michaelides</author>
+<author>Kyriacos Neocleous</author>
+<author>Chris Danezis</author>
+<author>Nicholas Kyriakides</author>
+<author>Christiana Papoutsa</author>
+<author>Christodoulos Mettas</author>
+<author>Rodanthi-Elisabeth Mamouri</author>
+<author>Argyro Nisantzi</author>
+<author>Marios Tzouvaras</author>
+<author>Michalis Mavrovouniotes</author>
+<author>Marinos Eliades</author>
+<author orcid="0000-0002-3009-2407">Konstantinos Fragkos</author>
+<author>Dante Abate</author>
+<author orcid="0000-0001-7058-4302">Ioannis Varvaris</author>
+<author>Konstantinos Panayiotou</author>
+<author>Zampela Pittaki</author>
+<author>Evagoras Evagorou</author>
+<author>Josephine Kountouri</author>
+<author>Georgios Leventis</author>
+<author>Christos Theocharides</author>
+<author>Andreas Anayiotos</author>
+<author>Kyriaki Fotiou</author>
+<author>Thomaida Polydorou</author>
+<author>Christiana Filippou</author>
+<author>Despina Makri</author>
+<author>Elegtheria Kalogerou</author>
+<author>Georgia Charalampous</author>
+<author orcid="0000-0001-5266-0930">Dragos Ene</author>
+<author>Maria N. Anastasiadou</author>
+<author orcid="0000-0003-2974-8832">Maria Prodromou</author>
+<author>Eleni Loulli</author>
+<author>George Melillos</author>
+<author>Andreas Christofe</author>
+<author orcid="0000-0002-1678-1556">Stelios Neophytides</author>
+<author>Nikos Christoforou</author>
+<author>Haris Kontoes</author>
+<author orcid="0009-0001-2157-1350">Mariza Kaskara</author>
+<author>Gunter Schreier</author>
+<author>Thomas Krauss</author>
+<author>Albert Ansmann</author>
+<author>George Komodsromos</author>
+<author>Stelios Tzortzis</author>
+<author>Stelios Kazadzis</author>
+<author>Panayiotis Philimis</author>
+<title>Emerging Prospects in Earth Observation for Cyprus and the Eastern Mediterranean, Middle East and North Africa (EMMENA) Region Through the Eratosthenes Centre of Excellence and Excelsior H2020 Teaming Project.</title>
+<pages>2863-2866</pages>
+<year>2024</year>
+<booktitle>IGARSS</booktitle>
+<ee>https://doi.org/10.1109/IGARSS53475.2024.10641172</ee>
+<crossref>conf/igarss/2024</crossref>
+<url>db/conf/igarss/igarss2024.html#HadjimitsisTMNDKPMMNTME24</url>
+<stream>streams/conf/igarss</stream>
+</inproceedings>
+<inproceedings mdate="2024-10-06" key="conf/igarss/KrischRBPRWHKDS21">
+<author>Isabell Krisch</author>
+<author>Oliver Reitebuch</author>
+<author>Jonas von Bismarck</author>
+<author>Tommaso Parrinello</author>
+<author>Michael Rennie</author>
+<author>Fabian Weiler</author>
+<author>Dorit Huber</author>
+<author>Jos de Kloe</author>
+<author>Alain Dabas</author>
+<author>Anne Grete Straume-Lindner</author>
+<author orcid="0000-0002-4871-1720">Saleh Abdalla</author>
+<author>Stefano Aprile</author>
+<author>Sebastian Bley</author>
+<author>Fabio Bracci</author>
+<author>Simone Bucci</author>
+<author>Massimo Cardaci</author>
+<author>Werner Damman</author>
+<author>Dave Donovan</author>
+<author>Frithjof Ehlers</author>
+<author>Fr&eacute;d&eacute;ric Fabre</author>
+<author>Peggy Fischer</author>
+<author>Thomas Flament</author>
+<author>Giacomo Gostinicchi</author>
+<author>Lars Isaksen</author>
+<author>Sebastian Jupin-Langlois</author>
+<author>Thomas Kanitz</author>
+<author>Adrien Lacour</author>
+<author>Marta De Laurentis</author>
+<author>Christian Lemmerz</author>
+<author>Oliver Lux</author>
+<author>Uwe Marksteiner</author>
+<author>Gert-Jan Marseille</author>
+<author orcid="0000-0002-2664-8054">Nafiseh Masoumzadeh</author>
+<author orcid="0000-0001-8526-2429">Markus Meringer</author>
+<author>Sander Niemeijer</author>
+<author>Ines Nikolaus</author>
+<author>Gaetan Perron</author>
+<author>Bas J. Pijnacker Hordijk</author>
+<author>Katja Reissig</author>
+<author>Matic Savli</author>
+<author>Karsten Schmidt</author>
+<author>Ad Stoffelen</author>
+<author>Dimitri Trapon</author>
+<author>Michael Vaughan</author>
+<author>Marcella Veneziani</author>
+<author>Cristiano De Vincenti</author>
+<author>Benjamin Witschas</author>
+<title>The Aeolus Data Innovation and Science Cluster.</title>
+<pages>759-762</pages>
+<year>2021</year>
+<booktitle>IGARSS</booktitle>
+<ee>https://doi.org/10.1109/IGARSS47720.2021.9553634</ee>
+<crossref>conf/igarss/2021</crossref>
+<url>db/conf/igarss/igarss2021.html#KrischRBPRWHKDS21</url>
+</inproceedings>
+<inproceedings mdate="2024-09-30" key="conf/igarss/GlieseKRABBBBBBCCCCCCCCCDDEEFFGGHHHH23">
+<author>Ulrik Gliese</author>
+<author>David Kubalak</author>
+<author>Zakk Rhodes</author>
+<author>Craig R. Auletti</author>
+<author>Sachidananda R. Babu</author>
+<author>Branimir Blagojevic</author>
+<author>Kasey Boggs</author>
+<author>Robert Bousquet</author>
+<author>Gregory Bredthauer</author>
+<author>Gary L. Brown</author>
+<author>Nga T. Cao</author>
+<author>Thomas L. Capon</author>
+<author>James Champagne</author>
+<author>Leland H. Chemerys</author>
+<author>Felix N. Chi</author>
+<author>Brian L. Clemons</author>
+<author>James Cook</author>
+<author>William B. Cook</author>
+<author>Nicholas P. Costen</author>
+<author>Kevin R. Dahya</author>
+<author>Paul V. Dizon</author>
+<author>Roy Esplin</author>
+<author>Robert Estep</author>
+<author>Ali Feizi</author>
+<author>Steven H. Feng</author>
+<author>Eric T. Gorman</author>
+<author>Jeffrey Guzek</author>
+<author>O. A. Haddad</author>
+<author>Claef F. Hakun</author>
+<author>Locksley B. Haynes</author>
+<author>Michael J. Hersh</author>
+<author>Carrie S. Hill</author>
+<author>David G. Holliday</author>
+<author>Luis Ramos-Izquierdo</author>
+<author>Kim S. Jepsen</author>
+<author>Emily Kan</author>
+<author>Bradford P. Kercheval</author>
+<author>Saman Kholdebarin</author>
+<author>Joseph J. Knuble</author>
+<author>Anh T. La</author>
+<author>Erik D. Laurila</author>
+<author>Michael R. Lin</author>
+<author>Wei Lu</author>
+<author>Albert J. Mariano</author>
+<author>Lane A. Meier</author>
+<author>Gerhard Meister</author>
+<author>Bryan Monosmith</author>
+<author>David Mott</author>
+<author>Michael M. Mulloney</author>
+<author>Quang V. Nguyen</author>
+<author>Thomas J. Nolan</author>
+<author>Matthew A. Owens</author>
+<author>James Peterson</author>
+<author>Manuel A. Quijada</author>
+<author>Knute A. Ray</author>
+<author>Kenneth Squire</author>
+<author>Christopher P. Stull</author>
+<author>Joe Thomes</author>
+<author>Eugene Waluschka</author>
+<author>Yiting Wen</author>
+<author>Mark E. Wilson</author>
+<author>Jeremy Werdell</author>
+<title>Optical and Detector Design of the Ocean Color Instrument for the NASA Pace Mission.</title>
+<pages>1337-1340</pages>
+<year>2023</year>
+<booktitle>IGARSS</booktitle>
+<ee>https://doi.org/10.1109/IGARSS52108.2023.10281729</ee>
+<crossref>conf/igarss/2023</crossref>
+<url>db/conf/igarss/igarss2023.html#GlieseKRABBBBBBCCCCCCCCCDDEEFFGGHHHH23</url>
+</inproceedings>
+<inproceedings mdate="2021-08-22" key="conf/africom/PereiraMRAM17">
+<author>Andr&eacute; Pereira 0004</author>
+<author>Pedro Madureira</author>
+<author orcid="0000-0002-1834-0420">Carlos Resende</author>
+<author>Pedro Almeida</author>
+<author orcid="0000-0002-4310-2379">Waldir Moreira</author>
+<title>SV4D Architecture: Building Sustainable Villages for Developing Countries.</title>
+<pages>99-108</pages>
+<year>2017</year>
+<booktitle>AFRICOMM</booktitle>
+<ee>https://doi.org/10.1007/978-3-319-98827-6_8</ee>
+<crossref>conf/africom/2017</crossref>
+<url>db/conf/africom/africom2017.html#PereiraMRAM17</url>
+</inproceedings>
+<inproceedings mdate="2023-09-30" key="conf/clrimg/LenzBH03">
+<author orcid="0000-0001-7557-4904">Reiner Lenz</author>
+<author orcid="0000-0002-5537-6430">Thanh Hai Bui</author>
+<author orcid="0000-0002-6457-7568">Javier Hern&aacute;ndez-Andr&eacute;s</author>
+<title>One-parameter subgroups and the chromaticity properties of time-changing illumination spectra.</title>
+<pages>237-248</pages>
+<year>2003</year>
+<booktitle>Color Imaging: Processing, Hardcopy, and Applications</booktitle>
+<ee>https://doi.org/10.1117/12.472025</ee>
+<crossref>conf/clrimg/2003</crossref>
+<url>db/conf/clrimg/clrimg2003.html#LenzBH03</url>
+</inproceedings>
+<inproceedings mdate="2023-09-30" key="conf/icpm/LiZA21">
+<author>Chiao-Yun Li</author>
+<author>Sebastiaan J. van Zelst</author>
+<author orcid="0000-0002-0955-6940">Wil M. P. van der Aalst</author>
+<title>An Activity Instance Based Hierarchical Framework for Event Abstraction.</title>
+<pages>160-167</pages>
+<year>2021</year>
+<booktitle>ICPM</booktitle>
+<ee>https://doi.org/10.1109/ICPM53251.2021.9576868</ee>
+<crossref>conf/icpm/2021</crossref>
+<url>db/conf/icpm/icpm2021.html#LiZA21</url>
+</inproceedings>
+<inproceedings mdate="2023-05-17" key="conf/acai3/PedreschiDMPC21">
+<author orcid="0000-0003-4801-3225">Dino Pedreschi</author>
+<author orcid="0000-0002-5103-8127">Frank Dignum</author>
+<author orcid="0000-0002-7692-8134">Virginia Morini</author>
+<author orcid="0000-0001-8106-7677">Valentina Pansanella</author>
+<author orcid="0000-0003-2263-7654">Giuliano Cornacchia</author>
+<title>Towards a Social Artificial Intelligence.</title>
+<pages>415-428</pages>
+<year>2021</year>
+<booktitle>ACAI</booktitle>
+<ee>https://doi.org/10.1007/978-3-031-24349-3_21</ee>
+<crossref>conf/acai3/2021</crossref>
+<url>db/conf/acai3/acai2021.html#PedreschiDMPC21</url>
+</inproceedings>
+<inproceedings mdate="2021-10-14" key="conf/hotswup/GiuffridaT09">
+<author orcid="0000-0002-8329-5929">Cristiano Giuffrida</author>
+<author orcid="0000-0002-9547-801X">Andrew S. Tanenbaum</author>
+<title>Cooperative Update: A New Model for Dependable Live Update.</title>
+<year>2009</year>
+<booktitle>HotSWUp</booktitle>
+<ee>https://doi.org/10.1145/1656437.1656439</ee>
+<crossref>conf/hotswup/2009</crossref>
+<url>db/conf/hotswup/hotswup2009.html#GiuffridaT09</url>
+</inproceedings>
+<inproceedings mdate="2017-05-22" key="conf/e2dc/JanacekSN13">
+<author>Stefan Janacek</author>
+<author>Gunnar Schomaker</author>
+<author>Wolfgang Nebel</author>
+<title>Data Center Smart Grid Integration Considering Renewable Energies and Waste Heat Usage.</title>
+<pages>99-109</pages>
+<year>2013</year>
+<booktitle>E2DC</booktitle>
+<ee>https://doi.org/10.1007/978-3-642-55149-9_8</ee>
+<crossref>conf/e2dc/2013</crossref>
+<url>db/conf/e2dc/e2dc2013.html#JanacekSN13</url>
+</inproceedings>
+<inproceedings mdate="2026-09-09" key="conf/secitc/ZamfiroiuOFA25">
+<author orcid="0000-0002-4931-1251">Alin Zamfiroiu</author>
+<author orcid="0009-0000-7743-3726">George Orzanescu</author>
+<author orcid="0009-0008-1798-716X">Joe Francom</author>
+<author orcid="0000-0001-5283-0426">Noaman Syed Ali</author>
+<title>Machine Learning-Based Web Application Firewalls for SQL Injection and XSS Prevention.</title>
+<booktitle>SecITC</booktitle>
+<year>2025</year>
+<pages>232-245</pages>
+<crossref>conf/secitc/2025</crossref>
+<ee>https://doi.org/10.1007/978-3-032-17443-7_14</ee>
+<url>db/conf/secitc/secitc2025.html#ZamfiroiuOFA25</url>
+<stream>streams/conf/secitc</stream>
+</inproceedings>
+<inproceedings mdate="2021-02-08" key="conf/hlt/Mackute-VaroneckieneK14">
+<author>Ausra Mackute-Varoneckiene</author>
+<author orcid="0000-0001-8509-420X">Tomas Krilavicius</author>
+<title>Empirical Study on Unsupervised Feature Selection for Document Clustering.</title>
+<pages>107-110</pages>
+<year>2014</year>
+<booktitle>Baltic HLT</booktitle>
+<ee type="oa">https://doi.org/10.3233/978-1-61499-442-8-107</ee>
+<crossref>conf/hlt/2014baltic</crossref>
+<url>db/conf/hlt/baltic2014.html#Mackute-VaroneckieneK14</url>
+</inproceedings>
+<inproceedings mdate="2026-07-18" key="conf/wcnc/LeiZSXZZ15">
+<author>Yan Lei 0004</author>
+<author>Gang Zhu</author>
+<author>Chao Shen 0004</author>
+<author>Shengfeng Xu</author>
+<author>Ning Zhang 0007</author>
+<author>Zhangdui Zhong</author>
+<title>Resource allocation for on-demand multimedia services in high-speed railway wireless networks.</title>
+<pages>1781-1786</pages>
+<year>2015</year>
+<booktitle>WCNC</booktitle>
+<ee>https://doi.org/10.1109/WCNC.2015.7127738</ee>
+<crossref>conf/wcnc/2015</crossref>
+<url>db/conf/wcnc/wcnc2015.html#LeiZSXZZ15</url>
+</inproceedings>
+<inproceedings mdate="2019-01-30" key="conf/ised/AnandRKS14">
+<author>Rajesh Mangalore Anand</author>
+<author>Soujanya Ravula</author>
+<author>M. A. Kalpashree</author>
+<author>Soumya Satavisa</author>
+<title>Automated Physical Verification of I/O Pads in Full-Custom Environment.</title>
+<pages>203-205</pages>
+<year>2014</year>
+<booktitle>ISED</booktitle>
+<ee>https://doi.org/10.1109/ISED.2014.49</ee>
+<crossref>conf/ised/2014</crossref>
+<url>db/conf/ised/ised2014.html#AnandRKS14</url>
+</inproceedings>
+<inproceedings mdate="2018-11-06" key="conf/infoseccd/MurphyM13">
+<author>Diane R. Murphy</author>
+<author>Richard H. Murphy</author>
+<title>Teaching Cybersecurity: Protecting the Business Environment.</title>
+<pages>88-93</pages>
+<year>2013</year>
+<booktitle>InfoSecCD</booktitle>
+<ee>https://doi.org/10.1145/2528908.2528913</ee>
+<crossref>conf/infoseccd/2013</crossref>
+<url>db/conf/infoseccd/infoseccd2013.html#MurphyM13</url>
+</inproceedings>
+<inproceedings mdate="2018-11-06" key="conf/sigir/LiangDT05">
+<author>Shao Fen Liang</author>
+<author>Siobhan Devlin</author>
+<author>John Tait</author>
+<title>Using query term order for result summarisation.</title>
+<pages>629-630</pages>
+<year>2005</year>
+<crossref>conf/sigir/2005</crossref>
+<booktitle>SIGIR</booktitle>
+<ee>https://doi.org/10.1145/1076034.1076162</ee>
+<url>db/conf/sigir/sigir2005.html#LiangDT05</url>
+</inproceedings>
+<inproceedings mdate="2023-08-28" key="conf/aclevents/AguilarBMDSSE14">
+<author>Jacqueline Aguilar</author>
+<author>Charley Beller</author>
+<author>Paul McNamee</author>
+<author>Benjamin Van Durme</author>
+<author>Stephanie M. Strassel</author>
+<author>Zhiyi Song</author>
+<author>Joe Ellis</author>
+<title>A Comparison of the Events and Relations Across ACE, ERE, TAC-KBP, and FrameNet Annotation Standards.</title>
+<pages>45-53</pages>
+<year>2014</year>
+<booktitle>EVENTS@ACL</booktitle>
+<ee>https://doi.org/10.3115/v1/W14-2907</ee>
+<ee>https://www.wikidata.org/entity/Q119959057</ee>
+<crossref>conf/aclevents/2014</crossref>
+<url>db/conf/aclevents/aclevents2014.html#AguilarBMDSSE14</url>
+</inproceedings>
+<inproceedings mdate="2025-09-25" key="conf/bdc/LiuZYES18">
+<author>Chao Liu 0015</author>
+<author>Qi Zhao 0012</author>
+<author orcid="0000-0003-3374-093X">Bai Yan</author>
+<author orcid="0000-0003-0836-6122">Saber M. Elsayed</author>
+<author orcid="0000-0002-1363-2774">Ruhul A. Sarker</author>
+<title>An Improved Multi-Objective Evolutionary Approach for Clustering High-Dimensional Data.</title>
+<pages>184-190</pages>
+<year>2018</year>
+<booktitle>BDCAT</booktitle>
+<ee>https://doi.org/10.1109/BDCAT.2018.00030</ee>
+<ee>https://doi.ieeecomputersociety.org/10.1109/BDCAT.2018.00030</ee>
+<crossref>conf/bdc/2018</crossref>
+<url>db/conf/bdc/bdcat2018.html#LiuZYES18</url>
+</inproceedings>
+<inproceedings mdate="2017-05-19" key="conf/xps/GuckenbiehlMNS99">
+<author>Thomas Guckenbiehl</author>
+<author>Heiko Milde</author>
+<author>Bernd Neumann</author>
+<author>Peter Struss</author>
+<title>Meeting Re-use Requirements of Real-Life Diagnosis Applications.</title>
+<pages>90-100</pages>
+<year>1999</year>
+<crossref>conf/xps/1999</crossref>
+<booktitle>XPS</booktitle>
+<url>db/conf/xps/xps1999.html#GuckenbiehlMNS99</url>
+<ee>https://doi.org/10.1007/10703016_5</ee>
+</inproceedings>
+<inproceedings mdate="2021-07-30" key="conf/eurocode/MabogunjeF90">
+<author>A. O. Mabogunje</author>
+<author>Patrick Guy Farrell</author>
+<title>Construction of unequal error protection codes.</title>
+<pages>87-93</pages>
+<year>1990</year>
+<crossref>conf/eurocode/1990</crossref>
+<booktitle>EUROCODE</booktitle>
+<url>db/conf/eurocode/eurocode1990.html#MabogunjeF90</url>
+<ee>https://doi.org/10.1007/3-540-54303-1_121</ee>
+</inproceedings>
+<inproceedings mdate="2019-09-25" key="conf/foci/KacprzykZ11">
+<author orcid="0000-0003-4187-5877">Janusz Kacprzyk</author>
+<author orcid="0000-0002-6642-0927">Slawomir Zadrozny</author>
+<title>Affect, judgment and decision making: Some inspirations for bipolar querying.</title>
+<pages>130-137</pages>
+<year>2011</year>
+<booktitle>FOCI</booktitle>
+<ee>https://doi.org/10.1109/FOCI.2011.5949480</ee>
+<crossref>conf/foci/2011</crossref>
+<url>db/conf/foci/foci2011.html#KacprzykZ11</url>
+</inproceedings>
+<inproceedings mdate="2025-01-19" key="conf/cpss/ZakariyyaKA22">
+<author orcid="0000-0002-7983-1848">Idris Zakariyya</author>
+<author orcid="0000-0001-6430-9558">Harsha K. Kalutarage</author>
+<author orcid="0000-0002-1146-1860">M. Omar Al-Kadri</author>
+<title>Robust, Effective and Resource Efficient Deep Neural Network for Intrusion Detection in IoT Networks.</title>
+<pages>41-51</pages>
+<year>2022</year>
+<booktitle>CPSS@AsiaCCS</booktitle>
+<ee>https://doi.org/10.1145/3494107.3522772</ee>
+<ee>https://www.wikidata.org/entity/Q130976795</ee>
+<crossref>conf/cpss/2022</crossref>
+<url>db/conf/cpss/cpss2022.html#ZakariyyaKA22</url>
+</inproceedings>
+<inproceedings mdate="2017-05-19" key="conf/eci/FloryK78">
+<author>Andr&eacute; Flory</author>
+<author>Jacques Kouloumdjian</author>
+<title>A model for the description of the information system dynamics.</title>
+<pages>307-318</pages>
+<year>1978</year>
+<crossref>conf/eci/1978</crossref>
+<booktitle>ECI</booktitle>
+<url>db/conf/eci/eci1978.html#FloryK78</url>
+<ee>https://doi.org/10.1007/3-540-08934-9_85</ee>
+</inproceedings>
+<inproceedings mdate="2023-03-24" key="conf/artcom/ShanmugasundramZY09">
+<author>R. Shanmugasundram</author>
+<author>K. Muhammed Zakariah</author>
+<author>N. Yadaiah</author>
+<title>Low-Cost High Performance Brushless DC Motor Drive for Speed Control Applications.</title>
+<pages>456-460</pages>
+<year>2009</year>
+<booktitle>ARTCom</booktitle>
+<ee>https://doi.org/10.1109/ARTCom.2009.66</ee>
+<ee>https://doi.ieeecomputersociety.org/10.1109/ARTCom.2009.66</ee>
+<crossref>conf/artcom/2009</crossref>
+<url>db/conf/artcom/artcom2009.html#ShanmugasundramZY09</url>
+</inproceedings>
+<inproceedings mdate="2026-03-05" key="conf/dff/PiernoGAB25">
+<author orcid="0000-0002-6279-9212">Andrea Di Pierno</author>
+<author orcid="0000-0001-8315-351X">Luca Guarnera</author>
+<author orcid="0000-0002-4819-5340">Dario Allegra</author>
+<author orcid="0000-0001-6127-2470">Sebastiano Battiato</author>
+<title>Towards Reliable Audio Deepfake Attribution and Model Recognition: A Multi-Level Autoencoder-Based Framework.</title>
+<pages>101-109</pages>
+<year>2025</year>
+<booktitle>DFF@MM</booktitle>
+<ee>https://doi.org/10.1145/3746265.3759668</ee>
+<crossref>conf/dff/2025</crossref>
+<url>db/conf/dff/dff2025.html#PiernoGAB25</url>
+</inproceedings>
+<inproceedings mdate="2022-12-07" key="conf/dgmm/ComicZLBA21">
+<author>Lidija Comic</author>
+<author>Rita Zrour</author>
+<author>Ga&euml;lle Largeteau-Skapin</author>
+<author orcid="0000-0002-5372-7890">Ranita Biswas</author>
+<author>Eric Andres</author>
+<title>Body Centered Cubic Grid - Coordinate System and Discrete Analytical Plane Definition.</title>
+<pages>152-163</pages>
+<year>2021</year>
+<booktitle>DGMM</booktitle>
+<ee>https://doi.org/10.1007/978-3-030-76657-3_10</ee>
+<crossref>conf/dgmm/2021</crossref>
+<url>db/conf/dgmm/dgmm2021.html#ComicZLBA21</url>
+</inproceedings>
+<inproceedings mdate="2018-10-15" key="conf/adhs/AltetNMO03">
+<author>Olivier Altet</author>
+<author>C&eacute;dric Nouillant</author>
+<author>Xavier Moreau</author>
+<author>Alain Oustaloup</author>
+<title>Modelling of Hydractive CRONE Suspension as a Hybrid System.</title>
+<pages>63-67</pages>
+<year>2003</year>
+<booktitle>ADHS</booktitle>
+<ee>https://doi.org/10.1016/S1474-6670(17)36408-X</ee>
+<crossref>conf/adhs/2003</crossref>
+<url>db/conf/adhs/adhs2003.html#AltetNMO03</url>
+</inproceedings>
+<inproceedings mdate="2023-05-17" key="conf/sysint/CapineriBDB22">
+<author orcid="0000-0003-4432-3197">Lorenzo Capineri</author>
+<author orcid="0000-0003-4180-7284">Andrea Bulletti</author>
+<author>Cosimo Damiani</author>
+<author>Luca Bergamaschi</author>
+<title>A Sensing System for Defects Detection in Reinforced Aluminium Panels by Ultrasonic Guided Waves Sensors.</title>
+<pages>331-339</pages>
+<year>2022</year>
+<booktitle>SYSINT</booktitle>
+<ee>https://doi.org/10.1007/978-3-031-16281-7_32</ee>
+<crossref>conf/sysint/2022</crossref>
+<url>db/conf/sysint/sysint2022.html#CapineriBDB22</url>
+</inproceedings>
+<inproceedings mdate="2021-08-06" key="conf/acllaw/DunietzLC15">
+<author>Jesse Dunietz</author>
+<author>Lori S. Levin</author>
+<author>Jaime G. Carbonell</author>
+<title>Annotating Causal Language Using Corpus Lexicography of Constructions.</title>
+<pages>188-196</pages>
+<year>2015</year>
+<booktitle>LAW@NAACL-HLT</booktitle>
+<ee type="oa">https://doi.org/10.3115/v1/w15-1622</ee>
+<ee type="oa">https://aclanthology.org/W15-1622/</ee>
+<crossref>conf/acllaw/2015</crossref>
+<url>db/conf/acllaw/law2015.html#DunietzLC15</url>
+</inproceedings>
+</dblp>
