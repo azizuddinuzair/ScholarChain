@@ -11,6 +11,14 @@ package scholarchain.core.wire
   *     values. Every record that carries provenance moved to v2 (EvidenceBundle also embeds
   *     EvidenceItem). QueryPlan, AnswerClaim, AnswerResponse, and RunManifest carry no provenance
   *     and stay at v1.
+  *   - Phase 4 step 3d (repair 03): mention-level contracts for the pipeline before entity
+  *     resolution. New records at v1: AuthorPaperRecord (`author-paper-v1`), MentionTeam
+  *     (`mention-team-v1`), MentionPairCandidate (`mention-pair-candidate-v1`), SourceAuthorProfile
+  *     (`source-author-profile-v1`), WorkText (`work-text-v1`), and RejectRecord (`reject-v1`, no
+  *     provenance). MatchCandidate moved to v3: it added typed endpoint kinds `sourceKind` and
+  *     `targetKind` (MatchRefKind), so mentions and source author profiles can be candidates;
+  *     `match-candidate-v1` and `match-candidate-v2` are retired. The researcher-level records are
+  *     unchanged.
   *
   * Old-version policy: reject, never migrate. Decoding a payload whose `schemaVersion` is not the
   * current version fails with `UnsupportedSchemaVersion` before the record is read. Every v1 data
@@ -28,7 +36,7 @@ object SchemaVersions:
   val Venue = "venue-v2"
   val Institution = "institution-v2"
   val Topic = "topic-v2"
-  val MatchCandidate = "match-candidate-v2"
+  val MatchCandidate = "match-candidate-v3"
   val MatchDecision = "match-decision-v2"
   val GraphNode = "graph-node-v2"
   val GraphEdge = "graph-edge-v2"
@@ -38,6 +46,12 @@ object SchemaVersions:
   val AnswerClaim = "answer-claim-v1"
   val AnswerResponse = "answer-response-v1"
   val RunManifest = "run-manifest-v1"
+  val AuthorPaper = "author-paper-v1"
+  val MentionTeam = "mention-team-v1"
+  val MentionPairCandidate = "mention-pair-candidate-v1"
+  val SourceAuthorProfile = "source-author-profile-v1"
+  val WorkText = "work-text-v1"
+  val Reject = "reject-v1"
 
   val all: Vector[String] = Vector(
     Work,
@@ -59,11 +73,18 @@ object SchemaVersions:
     QueryPlan,
     AnswerClaim,
     AnswerResponse,
-    RunManifest
+    RunManifest,
+    AuthorPaper,
+    MentionTeam,
+    MentionPairCandidate,
+    SourceAuthorProfile,
+    WorkText,
+    Reject
   )
 
   /** Retired versions, by record type's current version. Payloads with these versions are rejected
-    * (see the old-version policy above); the list exists so tests can prove it.
+    * (see the old-version policy above); the list exists so tests can prove it. Records that are
+    * still at v1 have no retired versions and no entry.
     */
   val retired: Map[String, Set[String]] =
     Vector(
@@ -77,13 +98,13 @@ object SchemaVersions:
       Venue,
       Institution,
       Topic,
-      MatchCandidate,
       MatchDecision,
       GraphNode,
       GraphEdge,
       EvidenceItem,
       EvidenceBundle
-    ).map(v => v -> Set(v.stripSuffix("-v2") + "-v1")).toMap
+    ).map(v => v -> Set(v.stripSuffix("-v2") + "-v1")).toMap +
+      (MatchCandidate -> Set("match-candidate-v1", "match-candidate-v2"))
 
   /** Versions accepted when reading a record whose current version is `current`. Every record type
     * accepts only its current version.

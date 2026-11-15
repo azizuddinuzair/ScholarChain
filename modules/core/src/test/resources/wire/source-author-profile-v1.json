@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "source-author-profile-v1",
+  "profileId": "sc:source-author-profile:ab13e1eaffee72c5bc2b882f49d44d5ad7a6b90365d268ff3248cd2a22311ed0",
+  "sourceType": "ORCID",
+  "sourceAuthorId": "0000-0002-1825-0097",
+  "displayName": "Josiah Carberry",
+  "givenNames": "Josiah",
+  "familyName": "Carberry",
+  "nameVariants": [
+    "J. S. Carberry"
+  ],
+  "orcid": "0000-0002-1825-0097",
+  "openAlexAuthorId": null,
+  "affiliations": [
+    {
+      "kind": "EMPLOYMENT",
+      "organizationName": "Example Institution",
+      "institutionId": "ror:example-institution",
+      "department": "Department of Example Studies",
+      "role": "Professor",
+      "startYear": 2015,
+      "endYear": null
+    },
+    {
+      "kind": "EDUCATION",
+      "organizationName": "Example University",
+      "institutionId": null,
+      "department": null,
+      "role": "PhD",
+      "startYear": 2008,
+      "endYear": 2013
+    }
+  ],
+  "externalIds": [
+    {
+      "idType": "Scopus Author ID",
+      "value": "0000000001"
+    }
+  ],
+  "provenance": {
+    "sources": [
+      {
+        "dataset": "ORCID",
+        "sourceRecordId": "0000-0002-1825-0097",
+        "snapshot": "2026-10-13"
+      }
+    ],
+    "runId": "sc:run:bf9cd6761c921a331f355f02b02fd166fcafbebd6b3421cb3961c845bc8f1d9f",
+    "policyVersion": null,
+    "modelVersion": null,
+    "promptVersion": null,
+    "schemaVersion": "source-author-profile-v1"
+  }
+}

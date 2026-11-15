@@ -13,9 +13,13 @@
 #
 #   python3 -I modules/core/src/test/resources/golden/ids.py \
 #       --write-fixtures modules/core/src/test/resources/wire
-#       also (re)writes the current frozen wire examples (the *-v2.json files and
-#       run-manifest-v1.json). The retired *-v1.json data-record fixtures are never rewritten:
-#       they are frozen old-version payloads that WireSuite proves are rejected.
+#       also (re)writes the current frozen wire examples (the current *-v2.json files,
+#       run-manifest-v1.json, match-candidate-v3.json, and the Phase 4 mention-level v1 records:
+#       author-paper, mention-team, mention-pair-candidate, source-author-profile, work-text,
+#       reject). The retired data-record fixtures (work-v1.json, coauthor-edge-v1.json,
+#       researcher-metrics-v1.json, match-decision-v1.json, evidence-v1.json,
+#       match-candidate-v2.json) are never rewritten: they are frozen old-version payloads that
+#       WireSuite proves are rejected.
 #
 # Formulas (see StableIds.scala):
 #   hash(tag, c1..cn) = lowercase hex SHA-256 of frame(tag) ++ frame(c1) ++ ... ++ frame(cn),
@@ -117,6 +121,26 @@ GRAPH_EDGE = "sc:graph-edge:" + h("scholarchain:graph-edge",
                                   sorted(["dblp:conf/example/Example2023", WORK_DOI]))
 BUNDLE = "sc:evidence-bundle:" + h("scholarchain:evidence-bundle", [QUERY_ID, "1", EVIDENCE])
 
+# ---- Phase 4 step 3d: mention-level contracts ---------------------------------------------------
+DBLP_KEY_2024 = "conf/example/Example2024"
+MENTION_2024_0 = "sc:mention:" + h("scholarchain:mention", ["DBLP", DBLP_KEY_2024, "0"])
+ORCID_ID = "0000-0002-1825-0097"
+OPENALEX_AUTHOR = "A5023888391"
+PROFILE_ORCID = "sc:source-author-profile:" + h("scholarchain:source-author-profile",
+                                                ["ORCID", ORCID_ID])
+PROFILE_OPENALEX = "sc:source-author-profile:" + h("scholarchain:source-author-profile",
+                                                   ["OPENALEX", OPENALEX_AUTHOR])
+OPENALEX_WORK_RECORD = "W1000001"
+ABSTRACT = "An example abstract for contract tests."
+ABSTRACT_HASH = "sha256:" + plain(ABSTRACT)
+WORK_TEXT_ID = "sc:work-text:" + h("scholarchain:work-text",
+                                   [WORK_DOI, "ABSTRACT", "OPENALEX", OPENALEX_WORK_RECORD,
+                                    ABSTRACT_HASH])
+REJECT_RAW = "<inproceedings key=\"conf/example/Broken2023\"><author>Example</author>"
+REJECT_RAW_HASH = "sha256:" + plain(REJECT_RAW)
+# Mention-to-mention candidate across two works, stored in canonical order.
+CANDIDATE_PAIR = sorted([MENTIONS[0], MENTION_2024_0])
+
 
 def source_ref(dataset, record_id, snapshot):
     return {"dataset": dataset, "sourceRecordId": record_id, "snapshot": snapshot}
@@ -209,7 +233,72 @@ def fixtures():
         "policyVersions": RUN_INPUTS["policyVersions"], "parameters": RUN_INPUTS["parameters"],
         "attempt": 1,
     }
+    author_paper = {
+        "schemaVersion": "author-paper-v1", "mentionId": MENTIONS[1], "workId": WORK_DOI,
+        "authorPosition": 1, "rawName": "Example Author One",
+        "normalizedName": "example author one", "year": 2023, "teamSize": 3, "orcid": None,
+        "sourceAuthorId": "homepages/example/1", "affiliationRaw": None,
+        "provenance": prov("author-paper-v1"),
+    }
+    team = {
+        "schemaVersion": "mention-team-v1", "workId": WORK_DOI, "year": 2023,
+        "mentionIds": MENTIONS, "teamSize": 3, "provenance": prov("mention-team-v1"),
+    }
+    # Canonical order: MENTIONS[2] < MENTIONS[1], so positionA (2) > positionB (1).
+    assert MENTIONS[2] < MENTIONS[1]
+    pair = {
+        "schemaVersion": "mention-pair-candidate-v1", "workId": WORK_DOI, "year": 2023,
+        "teamSize": 3, "mentionA": MENTIONS[2], "positionA": 2, "mentionB": MENTIONS[1],
+        "positionB": 1, "provenance": prov("mention-pair-candidate-v1"),
+    }
+    profile = {
+        "schemaVersion": "source-author-profile-v1", "profileId": PROFILE_ORCID,
+        "sourceType": "ORCID", "sourceAuthorId": ORCID_ID, "displayName": "Josiah Carberry",
+        "givenNames": "Josiah", "familyName": "Carberry", "nameVariants": ["J. S. Carberry"],
+        "orcid": ORCID_ID, "openAlexAuthorId": None,
+        "affiliations": [
+            {"kind": "EMPLOYMENT", "organizationName": "Example Institution",
+             "institutionId": "ror:example-institution",
+             "department": "Department of Example Studies", "role": "Professor",
+             "startYear": 2015, "endYear": None},
+            {"kind": "EDUCATION", "organizationName": "Example University",
+             "institutionId": None, "department": None, "role": "PhD",
+             "startYear": 2008, "endYear": 2013},
+        ],
+        "externalIds": [{"idType": "Scopus Author ID", "value": "0000000001"}],
+        "provenance": prov("source-author-profile-v1",
+                           sources=[source_ref("ORCID", ORCID_ID, ORCID_SNAPSHOT)]),
+    }
+    work_text = {
+        "schemaVersion": "work-text-v1", "workTextId": WORK_TEXT_ID, "workId": WORK_DOI,
+        "textType": "ABSTRACT", "text": ABSTRACT, "textHash": ABSTRACT_HASH,
+        "sourceType": "OPENALEX", "sourceRecordId": OPENALEX_WORK_RECORD, "reuseAllowed": False,
+        "reuseBasis": "synthetic contract-test value; no reuse decision recorded",
+        "provenance": prov("work-text-v1",
+                           sources=[source_ref("OPENALEX", OPENALEX_WORK_RECORD, SNAPSHOT)]),
+    }
+    reject = {
+        "schemaVersion": "reject-v1", "stageId": "J01-dblp-works", "sourceType": "DBLP",
+        "sourceRecordKey": "conf/example/Broken2023", "inputName": "dblp-sample.xml",
+        "byteOffset": 1048576, "reasonCode": "MISSING_REQUIRED_FIELD",
+        "detail": "title is missing", "excerpt": REJECT_RAW[:48], "rawHash": REJECT_RAW_HASH,
+        "runId": RUN_ID, "snapshot": SNAPSHOT,
+    }
+    candidate = {
+        "schemaVersion": "match-candidate-v3", "entityKind": "RESEARCHER",
+        "sourceKind": "MENTION", "sourceId": CANDIDATE_PAIR[0], "targetKind": "MENTION",
+        "targetId": CANDIDATE_PAIR[1], "blockingKey": "RN|carberry|j",
+        "features": {"nameSimilarity": 0.97}, "score": 0.8,
+        "provenance": prov("match-candidate-v3", "er-v1"),
+    }
     return {
+        "author-paper-v1.json": author_paper,
+        "mention-team-v1.json": team,
+        "mention-pair-candidate-v1.json": pair,
+        "source-author-profile-v1.json": profile,
+        "work-text-v1.json": work_text,
+        "reject-v1.json": reject,
+        "match-candidate-v3.json": candidate,
         "work-v2.json": work,
         "canonical-researcher-v2.json": researcher,
         "coauthor-edge-v2.json": edge,
@@ -236,6 +325,13 @@ def main(argv):
     print("EvidenceIdValue", EVIDENCE)
     print("GraphEdgeIdValue", GRAPH_EDGE)
     print("EvidenceBundleId", BUNDLE)
+    print("Mention2024_0", MENTION_2024_0)
+    print("ProfileOrcid", PROFILE_ORCID)
+    print("ProfileOpenAlex", PROFILE_OPENALEX)
+    print("AbstractHash", ABSTRACT_HASH)
+    print("WorkTextIdValue", WORK_TEXT_ID)
+    print("RejectRawHash", REJECT_RAW_HASH)
+    print("CandidatePair", CANDIDATE_PAIR)
     # M2: locale-independent DOI lowercasing (the reviewer's Turkish-locale failure input).
     print("doiWorkId(10.1109/IGARSS52108.2023.10281729)",
           doi_work_id("10.1109/IGARSS52108.2023.10281729"))

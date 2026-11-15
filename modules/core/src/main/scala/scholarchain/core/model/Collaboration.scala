@@ -91,8 +91,24 @@ final case class ResearcherMetrics(
     provenance: Provenance
 ) derives ReadWriter
 
-/** A candidate link produced by blocking, before a decision.
+/** A candidate link produced by blocking, before a decision (match-candidate-v3).
   *
+  * v3 adds typed endpoint references (`sourceKind`, `targetKind`), so a candidate can link a
+  * mention to another mention or to a source author profile before any researcher ID exists (Phase
+  * 4 J06). Allowed kinds by `entityKind` (validated):
+  *   - WORK: source WORK or SOURCE_RECORD; target WORK.
+  *   - RESEARCHER: source MENTION, SOURCE_AUTHOR_PROFILE, RESEARCHER, or SOURCE_RECORD; target
+  *     MENTION, SOURCE_AUTHOR_PROFILE, or RESEARCHER.
+  *   - VENUE: source VENUE or SOURCE_RECORD; target VENUE.
+  *   - INSTITUTION: source INSTITUTION or SOURCE_RECORD; target INSTITUTION.
+  *
+  * A MENTION-to-MENTION or SOURCE_AUTHOR_PROFILE-to-SOURCE_AUTHOR_PROFILE candidate is undirected
+  * and stored in canonical order (`sourceId < targetId`, see `CanonicalPair`).
+  *
+  * @param sourceKind
+  *   typed reference kind of `sourceId`.
+  * @param targetKind
+  *   typed reference kind of `targetId`; never SOURCE_RECORD.
   * @param score
   *   blocking or similarity confidence in [0, 1].
   */
@@ -100,7 +116,9 @@ final case class ResearcherMetrics(
 final case class MatchCandidate(
     schemaVersion: String,
     entityKind: MatchEntityKind,
+    sourceKind: MatchRefKind,
     sourceId: String,
+    targetKind: MatchRefKind,
     targetId: String,
     blockingKey: String,
     features: Map[String, Double],

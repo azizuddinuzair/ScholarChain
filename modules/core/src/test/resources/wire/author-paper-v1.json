@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "author-paper-v1",
+  "mentionId": "sc:mention:e64425a7a3a2044176c55d5bec641d37454d6e2afefa4e396a54213aafb769df",
+  "workId": "doi:10.5555/scholarchain.test.0001",
+  "authorPosition": 1,
+  "rawName": "Example Author One",
+  "normalizedName": "example author one",
+  "year": 2023,
+  "teamSize": 3,
+  "orcid": null,
+  "sourceAuthorId": "homepages/example/1",
+  "affiliationRaw": null,
+  "provenance": {
+    "sources": [
+      {
+        "dataset": "DBLP",
+        "sourceRecordId": "conf/example/Example2023",
+        "snapshot": "2026-11-01"
+      }
+    ],
+    "runId": "sc:run:bf9cd6761c921a331f355f02b02fd166fcafbebd6b3421cb3961c845bc8f1d9f",
+    "policyVersion": null,
+    "modelVersion": null,
+    "promptVersion": null,
+    "schemaVersion": "author-paper-v1"
+  }
+}

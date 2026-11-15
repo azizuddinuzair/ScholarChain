@@ -75,6 +75,26 @@ object WireContract:
     WireContract("AnswerResponse", SchemaVersions.AnswerResponse, false, Validators.answerResponse)
   given WireContract[RunManifest] =
     WireContract("RunManifest", SchemaVersions.RunManifest, false, Validators.runManifest)
+  given WireContract[AuthorPaperRecord] =
+    WireContract("AuthorPaperRecord", SchemaVersions.AuthorPaper, true, Validators.authorPaper)
+  given WireContract[MentionTeam] =
+    WireContract("MentionTeam", SchemaVersions.MentionTeam, true, Validators.mentionTeam)
+  given WireContract[MentionPairCandidate] = WireContract(
+    "MentionPairCandidate",
+    SchemaVersions.MentionPairCandidate,
+    true,
+    Validators.mentionPairCandidate
+  )
+  given WireContract[SourceAuthorProfile] = WireContract(
+    "SourceAuthorProfile",
+    SchemaVersions.SourceAuthorProfile,
+    true,
+    Validators.sourceAuthorProfile
+  )
+  given WireContract[WorkText] =
+    WireContract("WorkText", SchemaVersions.WorkText, true, Validators.workText)
+  given WireContract[RejectRecord] =
+    WireContract("RejectRecord", SchemaVersions.Reject, false, Validators.reject)
 
 /** Validated JSON encoding and decoding for wire records. Decoding checks, in order: the text is a
   * JSON object; `schemaVersion` is present and supported; `provenance` is present (for records that

@@ -1,0 +1,192 @@
+[info] welcome to sbt 1.12.15 (Amazon.com Inc. Java 17.0.21)
+[info] loading settings for project scholarchain-build from plugins.sbt...
+[info] loading project definition from /home/rezas/ScholarChain/project
+[info] loading settings for project root from build.sbt...
+[info] resolving key references (10236 settings) ...
+[info] set current project to scholarchain (in build file:/home/rezas/ScholarChain/)
+[success] Total time: 13 s, completed Nov 15, 2026, 2:08:38 PM
+[info] scalafmt: Checking 19 Scala sources (/home/rezas/ScholarChain/modules/hadoop)...
+[info] scalafmt: Checking 9 Scala sources (/home/rezas/ScholarChain/modules/hadoop)...
+[info] scalafmt: Checking 11 Scala sources (/home/rezas/ScholarChain/tests)...
+[info] scalafmt: Checking 15 Scala sources (/home/rezas/ScholarChain/modules/core)...
+[info] scalafmt: Checking 10 Scala sources (/home/rezas/ScholarChain/modules/entity-resolution)...
+[info] scalafmt: Checking 7 Scala sources (/home/rezas/ScholarChain/modules/core)...
+[info] scalafmt: Checking 11 Scala sources (/home/rezas/ScholarChain/modules/entity-resolution)...
+[success] Total time: 4 s, completed Nov 15, 2026, 2:08:43 PM
+[info] scalafmt: Checking 6 Scala sources (/home/rezas/ScholarChain)...
+[info] scalafmt: Checking 2 Scala sources (/home/rezas/ScholarChain)...
+[success] Total time: 0 s, completed Nov 15, 2026, 2:08:43 PM
+[info] compiling 15 Scala sources to /home/rezas/ScholarChain/modules/core/target/scala-3.3.7/classes ...
+[info] done compiling
+[info] compiling 10 Scala sources to /home/rezas/ScholarChain/modules/entity-resolution/target/scala-3.3.7/classes ...
+[info] done compiling
+[info] compiling 19 Scala sources to /home/rezas/ScholarChain/modules/hadoop/target/scala-3.3.7/classes ...
+[info] done compiling
+[success] Total time: 34 s, completed Nov 15, 2026, 2:09:17 PM
+[info] compiling 7 Scala sources to /home/rezas/ScholarChain/modules/core/target/scala-3.3.7/test-classes ...
+[info] compiling 11 Scala sources to /home/rezas/ScholarChain/modules/entity-resolution/target/scala-3.3.7/test-classes ...
+[info] compiling 9 Scala sources to /home/rezas/ScholarChain/modules/hadoop/target/scala-3.3.7/test-classes ...
+[info] compiling 11 Scala sources to /home/rezas/ScholarChain/tests/target/scala-3.3.7/test-classes ...
+[info] done compiling
+[info] done compiling
+[info] done compiling
+[info] done compiling
+[success] Total time: 4 s, completed Nov 15, 2026, 2:09:20 PM
+[info] verifyPlatformPin: OK (24 classpaths; Versions.scala3 3.3.7 is a 3.3.x patch; scala3-library_3 3.3.7; scala-library <= 2.13.17 on cluster-facing classpaths; Spark 4.1.x <= 4.1.1; Hadoop 3.4.x <= 3.4.2)
+[success] Total time: 0 s, completed Nov 15, 2026, 2:09:20 PM
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+Test run [36mscholarchain.hadoop.teams.PairExpansionSuite[0m started
+[32mscholarchain.hadoop.teams.PairExpansionSuite[0m: finished [90m0.305s[0m
+Test run [36mscholarchain.hadoop.teams.PairExpansionSuite[0m finished: 0 failed, 0 ignored, 7 total [90m0.327s[0m
+Test run [36mscholarchain.hadoop.common.KeysAndPartitionsSuite[0m started
+[32mscholarchain.hadoop.common.KeysAndPartitionsSuite[0m: finished [90m0.357s[0m
+Test run [36mscholarchain.hadoop.common.KeysAndPartitionsSuite[0m finished: 0 failed, 0 ignored, 8 total [90m0.357s[0m
+Test run [36mscholarchain.hadoop.dblp.DblpExtractSuite[0m started
+[32mscholarchain.hadoop.dblp.DblpExtractSuite[0m: finished [90m0.43s[0m
+Test run [36mscholarchain.hadoop.dblp.DblpExtractSuite[0m finished: 0 failed, 0 ignored, 11 total [90m0.446s[0m
+Test run [36mscholarchain.hadoop.sources.SourceNormalizersSuite[0m started
+[32mscholarchain.hadoop.sources.SourceNormalizersSuite[0m: finished [90m0.788s[0m
+Test run [36mscholarchain.hadoop.sources.SourceNormalizersSuite[0m finished: 0 failed, 0 ignored, 8 total [90m0.804s[0m
+Test run [36mscholarchain.entityresolution.blocking.BlockingKeysSuite[0m started
+[32mscholarchain.entityresolution.blocking.BlockingKeysSuite[0m: finished [90m0.265s[0m
+Test run [36mscholarchain.entityresolution.blocking.BlockingKeysSuite[0m finished: 0 failed, 0 ignored, 11 total [90m0.293s[0m
+Test run [36mscholarchain.entityresolution.PuritySuite[0m started
+[32mscholarchain.entityresolution.PuritySuite[0m: finished [90m0.07s[0m
+Test run [36mscholarchain.entityresolution.PuritySuite[0m finished: 0 failed, 0 ignored, 5 total [90m0.071s[0m
+Test run [36mscholarchain.entityresolution.ids.IdentifiersSuite[0m started
+[32mscholarchain.entityresolution.ids.IdentifiersSuite[0m: finished [90m0.024s[0m
+Test run [36mscholarchain.entityresolution.ids.IdentifiersSuite[0m finished: 0 failed, 0 ignored, 9 total [90m0.025s[0m
+Test run [36mscholarchain.entityresolution.DeterminismSuite[0m started
+[32mscholarchain.entityresolution.DeterminismSuite[0m: finished [90m0.214s[0m
+Test run [36mscholarchain.entityresolution.DeterminismSuite[0m finished: 0 failed, 0 ignored, 3 total [90m0.214s[0m
+Test run [36mscholarchain.entityresolution.text.TextNormalizationSuite[0m started
+[32mscholarchain.entityresolution.text.TextNormalizationSuite[0m: finished [90m0.017s[0m
+Test run [36mscholarchain.entityresolution.text.TextNormalizationSuite[0m finished: 0 failed, 0 ignored, 9 total [90m0.018s[0m
+Test run [36mscholarchain.entityresolution.blocking.BlockSplitterSuite[0m started
+[32mscholarchain.entityresolution.blocking.BlockSplitterSuite[0m: finished [90m0.099s[0m
+Test run [36mscholarchain.entityresolution.blocking.BlockSplitterSuite[0m finished: 0 failed, 0 ignored, 9 total [90m0.099s[0m
+Test run [36mscholarchain.entityresolution.names.NamesSuite[0m started
+[32mscholarchain.entityresolution.names.NamesSuite[0m: finished [90m0.025s[0m
+Test run [36mscholarchain.entityresolution.names.NamesSuite[0m finished: 0 failed, 0 ignored, 11 total [90m0.026s[0m
+Test run [36mscholarchain.entityresolution.features.MatchFeaturesSuite[0m started
+[32mscholarchain.entityresolution.features.MatchFeaturesSuite[0m: finished [90m0.065s[0m
+Test run [36mscholarchain.entityresolution.features.MatchFeaturesSuite[0m finished: 0 failed, 0 ignored, 14 total [90m0.065s[0m
+Test run [36mscholarchain.entityresolution.blocking.BlockingPolicySuite[0m started
+[32mscholarchain.entityresolution.blocking.BlockingPolicySuite[0m: finished [90m0.017s[0m
+Test run [36mscholarchain.entityresolution.blocking.BlockingPolicySuite[0m finished: 0 failed, 0 ignored, 4 total [90m0.018s[0m
+Test run [36mscholarchain.entityresolution.titles.TitlesSuite[0m started
+[32mscholarchain.entityresolution.titles.TitlesSuite[0m: finished [90m0.018s[0m
+Test run [36mscholarchain.entityresolution.titles.TitlesSuite[0m finished: 0 failed, 0 ignored, 9 total [90m0.018s[0m
+Test run [36mscholarchain.core.StableIdsSuite[0m started
+[32mscholarchain.core.StableIdsSuite[0m: finished [90m0.425s[0m
+Test run [36mscholarchain.core.StableIdsSuite[0m finished: 0 failed, 0 ignored, 13 total [90m0.449s[0m
+Test run [36mscholarchain.core.MentionContractsSuite[0m started
+[32mscholarchain.core.MentionContractsSuite[0m: finished [90m0.194s[0m
+Test run [36mscholarchain.core.MentionContractsSuite[0m finished: 0 failed, 0 ignored, 24 total [90m0.195s[0m
+Test run [36mscholarchain.core.ValidationSuite[0m started
+[32mscholarchain.core.ValidationSuite[0m: finished [90m0.124s[0m
+Test run [36mscholarchain.core.ValidationSuite[0m finished: 0 failed, 0 ignored, 24 total [90m0.125s[0m
+Test run [36mscholarchain.core.WireSuite[0m started
+[32mscholarchain.core.WireSuite[0m: finished [90m0.342s[0m
+Test run [36mscholarchain.core.WireSuite[0m finished: 0 failed, 0 ignored, 34 total [90m0.343s[0m
+Test run [36mscholarchain.core.ConfigLoaderSuite[0m started
+[32mscholarchain.core.ConfigLoaderSuite[0m: finished [90m0.756s[0m
+Test run [36mscholarchain.core.ConfigLoaderSuite[0m finished: 0 failed, 0 ignored, 42 total [90m0.756s[0m
+Test run [36mscholarchain.core.CanonicalPairSuite[0m started
+[32mscholarchain.core.CanonicalPairSuite[0m: finished [90m0.002s[0m
+Test run [36mscholarchain.core.CanonicalPairSuite[0m finished: 0 failed, 0 ignored, 4 total [90m0.003s[0m
+WARNING: Using incubator modules: jdk.incubator.vector
+SLF4J(W): Class path contains multiple SLF4J providers.
+SLF4J(W): Found provider [org.apache.logging.slf4j.SLF4JServiceProvider@50a7424c]
+SLF4J(W): Found provider [ch.qos.logback.classic.spi.LogbackServiceProvider@4beff5ca]
+SLF4J(W): See https://www.slf4j.org/codes.html#multiple_bindings for an explanation.
+SLF4J(I): Actual provider is of type [org.apache.logging.slf4j.SLF4JServiceProvider@50a7424c]
+Test run [36mscholarchain.hadoop.common.RejectsSuite[0m started
+[32mscholarchain.hadoop.common.RejectsSuite[0m: finished [90m17.673s[0m
+Test run [36mscholarchain.hadoop.common.RejectsSuite[0m finished: 0 failed, 0 ignored, 10 total [90m17.69s[0m
+Test run [36mscholarchain.hadoop.dblp.DblpReaderSuite[0m started
+[32mscholarchain.hadoop.dblp.DblpReaderSuite[0m: finished [90m18.117s[0m
+Test run [36mscholarchain.hadoop.dblp.DblpReaderSuite[0m finished: 0 failed, 0 ignored, 12 total [90m18.133s[0m
+J01 lexical.xml max split none: 1 input splits
+J01 split-size check lexical.xml: whole file
+  J01-dblp-extract/raw-refs/raw-ref-v1                              1         5 a95465ea1482cd1934ab066916476080de3e7c56adc6cdf3cd1f964a2818b484
+  J01-dblp-extract/rejects/reject-v1                                1         2 2c08b3db61835f436a3fdb1759db93db94877747bacf3183bdca50898e0a7ad6
+  J01-dblp-extract/works/work-v2                                    1         5 14dc8f56190184d44952b97bc1773952ba4529792c3448e213383288e6ccaf09
+J01 lexical.xml max split 13: 8 input splits
+J01 split-size check lexical.xml: max split 13 bytes, mismatches 0, map input records 7
+J01 lexical.xml max split 61: 8 input splits
+J01 split-size check lexical.xml: max split 61 bytes, mismatches 0, map input records 7
+J01 lexical.xml max split 257: 5 input splits
+J01 split-size check lexical.xml: max split 257 bytes, mismatches 0, map input records 7
+J01 dblp-2026-11-01-sample.xml max split none: 1 input splits
+J01 split-size check dblp-2026-11-01-sample.xml: whole file
+  J01-dblp-extract/raw-refs/raw-ref-v1                              1       119 0e754c73230e8250bb66b6619215b29729dbc24a0f2f48b16c814ec886c1f6c0
+  J01-dblp-extract/rejects/reject-v1                                1         1 93c414b777eebd59596388cf5cd9a03147412db1cc6957558fc0cc4f70853218
+  J01-dblp-extract/venues/venue-v2                                  1        62 a897f02898eff09f6abc360fe77dd07ee80400df2aa3bf76cc3c9a65337895a9
+  J01-dblp-extract/works/work-v2                                    1       119 e5b20174520267b8578a586b7804255ceb1464337279fab8100125663de5246a
+J01 dblp-2026-11-01-sample.xml max split 1000: 62 input splits
+J01 split-size check dblp-2026-11-01-sample.xml: max split 1000 bytes, mismatches 0, map input records 120
+J01 dblp-2026-11-01-sample.xml max split 7919: 10 input splits
+J01 split-size check dblp-2026-11-01-sample.xml: max split 7919 bytes, mismatches 0, map input records 120
+Test run [36mscholarchain.tests.adversarial.UnicodeAdversarialSuite[0m started
+[32mscholarchain.tests.adversarial.UnicodeAdversarialSuite[0m: finished [90m60.24s[0m
+Test run [36mscholarchain.tests.adversarial.UnicodeAdversarialSuite[0m finished: 0 failed, 0 ignored, 19 total [90m60.311s[0m
+J01 dblp-2026-11-01-sample.xml max split 30000: 3 input splits
+J01 split-size check dblp-2026-11-01-sample.xml: max split 30000 bytes, mismatches 0, map input records 120
+J01 lexical.xml max split 61: 8 input splits
+Test run [36mscholarchain.hadoop.PipelineSuite[0m started
+[32mscholarchain.hadoop.PipelineSuite[0m: finished [90m122.61s[0m
+Test run [36mscholarchain.hadoop.PipelineSuite[0m finished: 0 failed, 0 ignored, 12 total [90m122.625s[0m
+Test run [36mscholarchain.tests.adversarial.DblpAdversarialXmlSuite[0m started
+[32mscholarchain.tests.adversarial.DblpAdversarialXmlSuite[0m: finished [90m80.816s[0m
+Test run [36mscholarchain.tests.adversarial.DblpAdversarialXmlSuite[0m finished: 0 failed, 0 ignored, 14 total [90m80.821s[0m
+[Fatal Error] :2:10: DOCTYPE is disallowed when the feature "http://apache.org/xml/features/disallow-doctype-decl" set to true.
+[Fatal Error] :2:257: The element type "unclosed" must be terminated by the matching end-tag "</unclosed>".
+[Fatal Error] :1:1: Premature end of file.
+Test run [36mscholarchain.tests.adversarial.MalformedSourceInputsSuite[0m started
+[32mscholarchain.tests.adversarial.MalformedSourceInputsSuite[0m: finished [90m11.057s[0m
+Test run [36mscholarchain.tests.adversarial.MalformedSourceInputsSuite[0m finished: 0 failed, 0 ignored, 2 total [90m11.059s[0m
+Test run [36mscholarchain.hadoop.JobsIntegrationSuite[0m started
+[32mscholarchain.hadoop.JobsIntegrationSuite[0m: finished [90m159.495s[0m
+Test run [36mscholarchain.hadoop.JobsIntegrationSuite[0m finished: 0 failed, 0 ignored, 13 total [90m159.508s[0m
+[info] Passed: Total 81, Failed 0, Errors 0, Passed 81
+Test run [36mscholarchain.tests.adversarial.GiantTeamSuite[0m started
+[32mscholarchain.tests.adversarial.GiantTeamSuite[0m: finished [90m32.469s[0m
+Test run [36mscholarchain.tests.adversarial.GiantTeamSuite[0m finished: 0 failed, 0 ignored, 2 total [90m32.47s[0m
+Test run [36mscholarchain.tests.adversarial.DuplicateIdsSuite[0m started
+[32mscholarchain.tests.adversarial.DuplicateIdsSuite[0m: finished [90m26.151s[0m
+Test run [36mscholarchain.tests.adversarial.DuplicateIdsSuite[0m finished: 0 failed, 0 ignored, 1 total [90m26.151s[0m
+Test run [36mscholarchain.tests.adversarial.UnparseableKeysSuite[0m started
+[32mscholarchain.tests.adversarial.UnparseableKeysSuite[0m: finished [90m15.852s[0m
+Test run [36mscholarchain.tests.adversarial.UnparseableKeysSuite[0m finished: 0 failed, 0 ignored, 4 total [90m15.853s[0m
+[Fatal Error] :1:91: XML document structures must start and end within the same entity.
+[Fatal Error] :1:91: XML document structures must start and end within the same entity.
+[Fatal Error] :1:91: XML document structures must start and end within the same entity.
+[Fatal Error] :1:91: XML document structures must start and end within the same entity.
+[Fatal Error] :1:91: XML document structures must start and end within the same entity.
+[Fatal Error] :1:91: XML document structures must start and end within the same entity.
+Test run [36mscholarchain.tests.adversarial.RepeatedRunsSuite[0m started
+[32mscholarchain.tests.adversarial.RepeatedRunsSuite[0m: finished [90m282.519s[0m
+Test run [36mscholarchain.tests.adversarial.RepeatedRunsSuite[0m finished: 0 failed, 0 ignored, 4 total [90m282.52s[0m
+Test run [36mscholarchain.tests.adversarial.CoauthorFeatureAbsenceSuite[0m started
+[32mscholarchain.tests.adversarial.CoauthorFeatureAbsenceSuite[0m: finished [90m15.57s[0m
+Test run [36mscholarchain.tests.adversarial.CoauthorFeatureAbsenceSuite[0m finished: 0 failed, 0 ignored, 1 total [90m15.57s[0m
+Test run [36mscholarchain.tests.adversarial.MissingFieldsSuite[0m started
+[32mscholarchain.tests.adversarial.MissingFieldsSuite[0m: finished [90m5.191s[0m
+Test run [36mscholarchain.tests.adversarial.MissingFieldsSuite[0m finished: 0 failed, 0 ignored, 8 total [90m5.191s[0m
+Test run [36mscholarchain.tests.adversarial.CommonNameOversizeSuite[0m started
+[32mscholarchain.tests.adversarial.CommonNameOversizeSuite[0m: finished [90m25.816s[0m
+Test run [36mscholarchain.tests.adversarial.CommonNameOversizeSuite[0m finished: 0 failed, 0 ignored, 5 total [90m25.816s[0m
+[info] Passed: Total 141, Failed 0, Errors 0, Passed 141
+[info] Passed: Total 60, Failed 0, Errors 0, Passed 60
+[info] Passed: Total 84, Failed 0, Errors 0, Passed 84
+[info] verifyHadoopClasspath: entityResolution/Compile classpath has 10 entries, 0 forbidden
+[info] verifyHadoopClasspath: entityResolution/Runtime classpath has 11 entries, 0 forbidden
+[info] verifyHadoopClasspath: hadoop/Compile classpath has 17 entries, 0 forbidden
+[info] verifyHadoopClasspath: hadoop/Runtime classpath has 12 entries, 0 forbidden
+[info] verifyHadoopClasspath: OK (no AWS SDK, hadoop-aws, or LLM client libraries)
+[info] verifyPlatformPin: OK (24 classpaths; Versions.scala3 3.3.7 is a 3.3.x patch; scala3-library_3 3.3.7; scala-library <= 2.13.17 on cluster-facing classpaths; Spark 4.1.x <= 4.1.1; Hadoop 3.4.x <= 3.4.2)
+[info] markTestRun: updated /home/rezas/ScholarChain/.claude/.last-test-run
+[success] Total time: 564 s (0:09:24.0), completed Nov 15, 2026, 2:18:44 PM

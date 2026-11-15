@@ -237,12 +237,204 @@ object TestData:
   val matchCandidate: MatchCandidate = MatchCandidate(
     SchemaVersions.MatchCandidate,
     MatchEntityKind.RESEARCHER,
+    MatchRefKind.MENTION,
     Mention0,
+    MatchRefKind.RESEARCHER,
     R1,
     "carberry|j",
     Map("nameSimilarity" -> 0.97),
     0.8,
     prov(SchemaVersions.MatchCandidate, Some("er-v1"))
+  )
+
+  // ---- Phase 4 step 3d: mention-level contracts ----------------------------------------------
+
+  val DblpKey2024 = "conf/example/Example2024"
+  val OrcidId = "0000-0002-1825-0097"
+  val OpenAlexAuthor = "A5023888391"
+  val OpenAlexWorkRecord = "W1000001"
+  val AbstractText = "An example abstract for contract tests."
+  val RejectRaw = "<inproceedings key=\"conf/example/Broken2023\"><author>Example</author>"
+
+  // GOLDEN
+  val Mention2024_0 =
+    "sc:mention:eee0406c9325d194e7934a334a3e07734295696760acf0f4257cad350cb8ee03"
+  val ProfileOrcid =
+    "sc:source-author-profile:ab13e1eaffee72c5bc2b882f49d44d5ad7a6b90365d268ff3248cd2a22311ed0"
+  val ProfileOpenAlex =
+    "sc:source-author-profile:9ce796048b122bc273ddf18794f4efa5c9f35426feeafadd197eee588644796f"
+  val AbstractHash = "sha256:508c700417b777de18134f3054c2d3dff818067bc06323a2679e29fe9a78bda0"
+  val WorkTextIdValue =
+    "sc:work-text:a4cf3fe43eb7f2b20fef0bd33f70c13c02ca7a9974a52048ea2e7eb82ef98ac6"
+  val RejectRawHash = "sha256:29e5692ac039763f4f13ec95f4a4bfca394a366719271cc529f8c8aa37f1a166"
+
+  /** J06 sample: a mention-to-mention candidate across two works, in canonical order. */
+  val mentionMatchCandidate: MatchCandidate = MatchCandidate(
+    SchemaVersions.MatchCandidate,
+    MatchEntityKind.RESEARCHER,
+    MatchRefKind.MENTION,
+    Mention0,
+    MatchRefKind.MENTION,
+    Mention2024_0,
+    "RN|carberry|j",
+    Map("nameSimilarity" -> 0.97),
+    0.8,
+    prov(SchemaVersions.MatchCandidate, Some("er-v1"))
+  )
+
+  /** A mention-to-source-author-profile candidate (J04 style). */
+  val profileMatchCandidate: MatchCandidate = mentionMatchCandidate.copy(
+    targetKind = MatchRefKind.SOURCE_AUTHOR_PROFILE,
+    targetId = ProfileOrcid,
+    blockingKey = "RO|0000-0002-1825-0097"
+  )
+
+  val authorPaper: AuthorPaperRecord = AuthorPaperRecord(
+    SchemaVersions.AuthorPaper,
+    Mention1,
+    WorkDoi,
+    1,
+    "Example Author One",
+    "example author one",
+    Some(2023),
+    3,
+    None,
+    Some("homepages/example/1"),
+    None,
+    prov(SchemaVersions.AuthorPaper)
+  )
+
+  val mentionTeam: MentionTeam = MentionTeam(
+    SchemaVersions.MentionTeam,
+    WorkDoi,
+    Some(2023),
+    Vector(Mention0, Mention1, Mention2),
+    3,
+    prov(SchemaVersions.MentionTeam)
+  )
+
+  /** Mention2 < Mention1 lexicographically, so positionA (2) is larger than positionB (1). */
+  val mentionPair: MentionPairCandidate = MentionPairCandidate(
+    SchemaVersions.MentionPairCandidate,
+    WorkDoi,
+    Some(2023),
+    3,
+    Mention2,
+    2,
+    Mention1,
+    1,
+    prov(SchemaVersions.MentionPairCandidate)
+  )
+
+  val orcidProfile: SourceAuthorProfile = SourceAuthorProfile(
+    SchemaVersions.SourceAuthorProfile,
+    ProfileOrcid,
+    SourceType.ORCID,
+    OrcidId,
+    Some("Josiah Carberry"),
+    Some("Josiah"),
+    Some("Carberry"),
+    Vector("J. S. Carberry"),
+    Some(OrcidId),
+    None,
+    Vector(
+      ProfileAffiliation(
+        AffiliationKind.EMPLOYMENT,
+        "Example Institution",
+        Some("ror:example-institution"),
+        Some("Department of Example Studies"),
+        Some("Professor"),
+        Some(2015),
+        None
+      ),
+      ProfileAffiliation(
+        AffiliationKind.EDUCATION,
+        "Example University",
+        None,
+        None,
+        Some("PhD"),
+        Some(2008),
+        Some(2013)
+      )
+    ),
+    Vector(ExternalId("Scopus Author ID", "0000000001")),
+    Provenance(
+      Vector(SourceRef(SourceType.ORCID, OrcidId, OrcidSnapshot)),
+      RunIdValue,
+      None,
+      None,
+      None,
+      SchemaVersions.SourceAuthorProfile
+    )
+  )
+
+  val openAlexProfile: SourceAuthorProfile = SourceAuthorProfile(
+    SchemaVersions.SourceAuthorProfile,
+    ProfileOpenAlex,
+    SourceType.OPENALEX,
+    OpenAlexAuthor,
+    Some("Josiah Carberry"),
+    None,
+    None,
+    Vector.empty,
+    Some(OrcidId),
+    Some(OpenAlexAuthor),
+    Vector(
+      ProfileAffiliation(
+        AffiliationKind.UNSPECIFIED,
+        "Example Institution",
+        Some("ror:example-institution"),
+        None,
+        None,
+        None,
+        None
+      )
+    ),
+    Vector.empty,
+    Provenance(
+      Vector(SourceRef(SourceType.OPENALEX, OpenAlexAuthor, Snapshot)),
+      RunIdValue,
+      None,
+      None,
+      None,
+      SchemaVersions.SourceAuthorProfile
+    )
+  )
+
+  val workText: WorkText = WorkText(
+    SchemaVersions.WorkText,
+    WorkTextIdValue,
+    WorkDoi,
+    WorkTextType.ABSTRACT,
+    AbstractText,
+    AbstractHash,
+    SourceType.OPENALEX,
+    OpenAlexWorkRecord,
+    false,
+    "synthetic contract-test value; no reuse decision recorded",
+    Provenance(
+      Vector(SourceRef(SourceType.OPENALEX, OpenAlexWorkRecord, Snapshot)),
+      RunIdValue,
+      None,
+      None,
+      None,
+      SchemaVersions.WorkText
+    )
+  )
+
+  val reject: RejectRecord = RejectRecord(
+    SchemaVersions.Reject,
+    "J01-dblp-works",
+    SourceType.DBLP,
+    Some("conf/example/Broken2023"),
+    Some("dblp-sample.xml"),
+    Some(1048576L),
+    RejectReason.MISSING_REQUIRED_FIELD,
+    "title is missing",
+    Some(RejectRaw.take(48)),
+    Some(RejectRawHash),
+    RunIdValue,
+    Snapshot
   )
 
   val matchDecision: MatchDecision = MatchDecision(

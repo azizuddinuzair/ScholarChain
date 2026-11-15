@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!DOCTYPE dblp SYSTEM "dblp.dtd">
+<dblp>
+<article mdate="2020-01-01" key="journals/tst/AlphaGD20">
+<author orcid="0000-0002-1825-0097">Jos&eacute; Alpha</author>
+<author>Beta Gamma 0001</author>
+<author>Carla Delta</author>
+<title>A <i>Study</i> of
+  Multiline   Titles.</title>
+<year>2020</year>
+<journal>Test Journal</journal>
+<ee>https://doi.org/10.5555/TEST.0001</ee>
+<url>db/journals/tst/tst1.html#AlphaGD20</url>
+</article><inproceedings mdate="2021-01-01" key="conf/tst/Solo21">
+<author>Solo Author</author>
+<title>Single Author Paper.</title>
+<year>2021</year>
+<booktitle>TST</booktitle>
+</inproceedings>
+<inproceedings mdate="2022-01-01" key="conf/tst/WangWZ22">
+<author>Wei Wang</author>
+<author>Wei Wang</author>
+<author orcid="0000-0002-1825-009X">Li Zhang</author>
+<title>Repeated Authors on One Paper.</title>
+<year>2022</year>
+<booktitle>TST</booktitle>
+<ee type="oa">https://arxiv.org/abs/2201.00001</ee>
+</inproceedings>
+<www mdate="2020-01-01" key="homepages/00/0000">
+<author>Some Person</author>
+<title>Home Page</title>
+</www>
+<proceedings mdate="2021-01-01" key="conf/tst/2021">
+<editor>Ed Itor</editor>
+<title>Proceedings of TST 2021</title>
+<year>2021</year>
+</proceedings>
+<incollection mdate="2017-07-12" key="reference/tst/NoAuthors14" publtype="encyclopedia">
+<title>An Encyclopedia Entry.</title>
+<year>2014</year>
+<booktitle>Test Encyclopedia</booktitle>
+</incollection>
+<article mdate="2020-01-01" key="journals/tst/BadYear">
+<author>Year Problem</author>
+<title>Bad Year.</title>
+<year>20x1</year>
+</article>
+<article mdate="2020-01-01" key="journals/tst/NoTitle">
+<author>Title Problem</author>
+<year>2020</year>
+</article>
+<article mdate="2020-01-01" key="journals/tst/BadEntity">
+<author>Ent&bogus;ity Problem</author>
+<title>Undeclared Entity.</title>
+<year>2020</year>
+</article>
+<inproceedings mdate="2021-01-02" key="conf/tst/Solo21">
+<author>Solo Author</author>
+<title>Single Author Paper (second copy).</title>
+<year>2021</year>
+<booktitle>TST</booktitle>
+</inproceedings>
+<article mdate="2023-01-01" key="journals/tst/Team23">
+<author>Ann One</author>
+<author>Bob Two</author>
+<author>Cid Three</author>
+<author>Dee Four</author>
+<author>Eve Five</author>
+<title>A Five Author Team: Sub<sub>2</sub> and Sup<sup>3</sup>.</title>
+<year>2023</year>
+<journal>Test Journal</journal>
+<ee>https://doi.org/10.5555/TEST.0005</ee>
+</article>
+<article mdate="2024-01-01" key="journals/tst/Trunc24">
+<author>Cut Off</author>
+<title>This record is cut

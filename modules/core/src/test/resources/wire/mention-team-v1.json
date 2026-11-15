@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "mention-team-v1",
+  "workId": "doi:10.5555/scholarchain.test.0001",
+  "year": 2023,
+  "mentionIds": [
+    "sc:mention:54bb0543c80a83b39a76721b9e996db7ef67d7a8e2a60f6a128681709f323369",
+    "sc:mention:e64425a7a3a2044176c55d5bec641d37454d6e2afefa4e396a54213aafb769df",
+    "sc:mention:8c9fd1cffa00aa2502ab0a31fe898e3021c5dc6445b0daa8a3e1237a7161a10f"
+  ],
+  "teamSize": 3,
+  "provenance": {
+    "sources": [
+      {
+        "dataset": "DBLP",
+        "sourceRecordId": "conf/example/Example2023",
+        "snapshot": "2026-11-01"
+      }
+    ],
+    "runId": "sc:run:bf9cd6761c921a331f355f02b02fd166fcafbebd6b3421cb3961c845bc8f1d9f",
+    "policyVersion": null,
+    "modelVersion": null,
+    "promptVersion": null,
+    "schemaVersion": "mention-team-v1"
+  }
+}

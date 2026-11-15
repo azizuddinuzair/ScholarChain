@@ -6,6 +6,7 @@ import scholarchain.core.TestData.*
 import scholarchain.core.ids.*
 import scholarchain.core.model.*
 import scholarchain.core.validation.ValidationError.*
+import scholarchain.core.validation.Validators
 
 class StableIdsSuite extends munit.FunSuite:
 
@@ -128,7 +129,11 @@ class StableIdsSuite extends munit.FunSuite:
     EvidenceId.of(EvidenceType.TEXT_CHUNK, Vector(WorkDoi, ChunkIdValue), Snapshot, ExcerptHash),
     GraphEdgeId.of(EdgeType.COAUTHORED_WITH, R1, R2, GraphPolicy, Vector(WorkDoi)),
     EvidenceBundleId.of(QueryId, Vector(EvidenceIdValue)),
-    RunId.of(runInputs, 1)
+    RunId.of(runInputs, 1),
+    // Phase 4 step 3d IDs (normalization uppercases with Locale.ROOT).
+    SourceAuthorProfileId.of(SourceType.ORCID, "0000-0002-1694-233x"),
+    SourceAuthorProfileId.of(SourceType.OPENALEX, "https://openalex.org/a5023888391"),
+    WorkTextId.of(WorkDoi, WorkTextType.ABSTRACT, SourceType.OPENALEX, "W1", TextHash.of("Iı İi"))
   )
 
   test("stable IDs are identical under a Turkish default locale (M2)") {
@@ -147,6 +152,10 @@ class StableIdsSuite extends munit.FunSuite:
         Right("orcid:0000-0002-1694-233X")
       )
       assertEquals(RunId.of(runInputs, 1), Right(RunIdValue))
+      assertEquals(
+        SourceAuthorProfileId.of(SourceType.OPENALEX, "https://openalex.org/a5023888391"),
+        Right(ProfileOpenAlex)
+      )
     }
     assertEquals(Locale.getDefault, original, "default locale restored")
   }
@@ -171,6 +180,80 @@ class StableIdsSuite extends munit.FunSuite:
     assert(WorkId.of(WorkNamespace.DOI, "not-a-doi").isLeft)
     assert(WorkId.of(WorkNamespace.DBLP, "no slash key").isLeft)
     assert(WorkId.of(WorkNamespace.OPENALEX, "A123").isLeft)
+  }
+
+  /** The character with code point `c`, as a string (supplementary code points included). */
+  private def cp(c: Int): String = new String(Character.toChars(c))
+
+  /** Unicode whitespace, control, and format characters a DOI work ID must never contain (D1).
+    * Written as code points so that the source shows exactly which character each case tests.
+    */
+  private val ForbiddenDoiCodePoints: Vector[(String, Int)] = Vector(
+    "EM SPACE U+2003" -> 0x2003,
+    "NO-BREAK SPACE U+00A0" -> 0x00a0,
+    "CHARACTER TABULATION U+0009" -> 0x0009,
+    "ZERO WIDTH SPACE U+200B" -> 0x200b,
+    "SPACE U+0020" -> 0x0020,
+    "LINE FEED U+000A" -> 0x000a,
+    "CARRIAGE RETURN U+000D" -> 0x000d,
+    "LINE TABULATION U+000B" -> 0x000b,
+    "FORM FEED U+000C" -> 0x000c,
+    "NULL U+0000" -> 0x0000,
+    "INFORMATION SEPARATOR ONE U+001F" -> 0x001f,
+    "DELETE U+007F" -> 0x007f,
+    "NEXT LINE U+0085" -> 0x0085,
+    "SOFT HYPHEN U+00AD" -> 0x00ad,
+    "OGHAM SPACE MARK U+1680" -> 0x1680,
+    "MONGOLIAN VOWEL SEPARATOR U+180E" -> 0x180e,
+    "EN QUAD U+2000" -> 0x2000,
+    "HAIR SPACE U+200A" -> 0x200a,
+    "ZERO WIDTH NON-JOINER U+200C" -> 0x200c,
+    "ZERO WIDTH JOINER U+200D" -> 0x200d,
+    "LEFT-TO-RIGHT MARK U+200E" -> 0x200e,
+    "LINE SEPARATOR U+2028" -> 0x2028,
+    "PARAGRAPH SEPARATOR U+2029" -> 0x2029,
+    "RIGHT-TO-LEFT OVERRIDE U+202E" -> 0x202e,
+    "NARROW NO-BREAK SPACE U+202F" -> 0x202f,
+    "MEDIUM MATHEMATICAL SPACE U+205F" -> 0x205f,
+    "WORD JOINER U+2060" -> 0x2060,
+    "IDEOGRAPHIC SPACE U+3000" -> 0x3000,
+    "ZERO WIDTH NO-BREAK SPACE U+FEFF" -> 0xfeff,
+    "LANGUAGE TAG U+E0001" -> 0xe0001
+  )
+
+  test("DOI work IDs reject every Unicode whitespace, control, and format character (D1)") {
+    ForbiddenDoiCodePoints.foreach { (name, c) =>
+      val ch = cp(c)
+      Vector(s"doi:10.5555/uni${ch}space", s"doi:10.5555/end$ch", s"doi:10.5555/$ch").foreach {
+        id =>
+          assert(!IdFormats.DoiWorkId.matches(id), s"$name accepted by DoiWorkId")
+          assert(!IdFormats.isWorkId(id), s"$name accepted by isWorkId")
+          val errors = Validators.work(work.copy(workId = id))
+          assert(
+            errors.contains(MalformedStableId("workId", id, "work ID")),
+            s"$name accepted by Validators.work: $errors"
+          )
+      }
+      // The reviewer's failure input: a DBLP ee URL with the character inside the DOI suffix.
+      val ee = s"https://doi.org/10.5555/uni${ch}space"
+      assert(WorkId.of(WorkNamespace.DOI, ee).isLeft, s"$name accepted by WorkId.of")
+      assert(
+        WorkId.authoritative(Some(ee), None, Some(DblpKey), None).isLeft,
+        s"$name accepted by WorkId.authoritative"
+      )
+    }
+  }
+
+  test("DOI work IDs accept printable non-ASCII suffix characters, reject unpaired surrogates") {
+    Vector(
+      s"doi:10.5555/caf${cp(0xe9)}",
+      "doi:10.5555/a<b>;c(d)",
+      s"doi:10.1000/${cp(0x65e5)}${cp(0x672c)}",
+      s"doi:10.5555/math${cp(0x1d400)}"
+    ).foreach(id => assert(IdFormats.isWorkId(id), id))
+    val unpaired = "doi:10.5555/a" + 0xd800.toChar + "b"
+    assert(!IdFormats.isWorkId(unpaired), "unpaired high surrogate accepted")
+    assert(!IdFormats.isWorkId("doi:10.5555/a" + 0xdc00.toChar), "unpaired low surrogate accepted")
   }
 
   test("authoritative work ID prefers DOI, then arXiv, then DBLP, then OpenAlex") {

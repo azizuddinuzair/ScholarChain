@@ -191,3 +191,221 @@ Verify every candidate finding against the actual files before reporting it. Che
 4. **Nothing else changed.** No widened tool, ownership, or autonomy. Every floor invariant is intact. The validator and hook-test output is observed, not just claimed.
 
 For each finding give severity, file and line, failure input, impact, and owning agent. Return APPROVE or REQUEST_CHANGES within the report contract. Do not edit any file.
+
+
+---
+
+## Session B: raw ingestion and Hadoop MapReduce
+
+Session A (amendment 5) is ratified at `305bdb6a125b076109d6c020cae0d38f28084ecf`, and Claude Code has been restarted since.
+
+Human decisions for Session B:
+1. **Local-only.**
+   - No AWS calls, no EMR cluster, and no S3 writes in Phase 4.
+   - infra-engineer writes the bounded EMR smoke-run script with dry-run as its only mode.
+   - The real cluster smoke test (MapReduce on `emr-spark-8.1.0`, with EMR 7.x as the fallback for MapReduce only, and the check of whether EMR ships its own Typesafe Config) runs in Phase 12.
+2. **Ownership (decision 2).**
+   - entity-resolution-engineer writes the v1 pure blocking-key and match-feature functions first.
+   - hadoop-engineer's blocking and candidate jobs call those functions and never reimplement them.
+   - Phase 5 extends the functions.
+3. **Local run input.** The local bounded pipeline runs on the DBLP 16 MB prefix that dataset-engineer already downloaded: `datasets/downloads/dblp/release-2026-11-01/dblp-2026-11-01.xml.gz.prefix-16777216`, about 154,515 complete records. Read it in place, with the committed DTD `datasets/samples/dblp/dblp.dtd`. Its truncated final record is an expected reject. OpenAlex, ORCID, and Crossref run on their committed samples under `datasets/samples/`.
+
+### Orchestrator instructions
+
+You are the orchestrator for Phase 4, Session B. Do not perform specialist work inline. Follow the orchestrator protocol in `docs/agents.md` section 1 and the guard and edit rules in `CLAUDE.md`.
+
+Run steps 1 to 6 in order, each to completion before the next starts. After each step, append that agent's complete final report, verbatim, using the Edit or Write tool only:
+- steps 1 to 5 go to `docs/agent-runs/phase-04/agent-report.md`, under `Session B step N: <agent> final report, <date>`;
+- step 6 goes to `docs/agent-runs/phase-04/review-report.md`, under `Session B: code-reviewer final report, <date>`.
+
+Append below the Session A content. Never overwrite it.
+
+**Handoffs:**
+- **Planned handoffs.** A step whose NEXT GATE names the next step's agent continues to that step.
+- **Pre-authorized handoff in step 3, used at most once.** If hadoop-engineer returns `BLOCKED-ON build-engineer` for a build change (a test or runtime dependency, an assembly main class, or a build setting):
+  1. Run build-engineer with hadoop-engineer's evidence.
+  2. If build-engineer returns `BLOCKED-ON dependency-updater` for a version entry, run dependency-updater. Decision 22 applies.
+  3. Rerun hadoop-engineer in a fresh context with all three reports.
+
+  Append each report under `Session B step 3a`, `3b`, or `3c`.
+- **Any other block.** Stop on any other `BLOCKED-ON`, or on `FAILED`. Write that report first, then present it.
+
+When step 6 finishes, present:
+- every STATUS line and the verdict;
+- findings by owner;
+- the final observed `sbt check`;
+- the local pipeline counters;
+- MANUAL ACTION REQUIRED.
+
+Then stop. You never commit, push, or touch `.claude/.last-test-run`.
+
+---
+
+### STEP 1: ENTITY-RESOLUTION-ENGINEER
+
+Use the entity-resolution-engineer agent to write the v1 pure functions in `modules/entity-resolution` that the Phase 4 MapReduce jobs will call.
+
+The functions must be pure and deterministic:
+- no Hadoop, Spark, AWS, network, LLM, clock, or random calls (`CLAUDE.md`);
+- depend on `core` only;
+- locale-independent (`Locale.ROOT`; see the Phase 3 M2 finding).
+
+Write:
+1. **Name normalization.** Unicode NFKD, diacritic folding, punctuation and whitespace, initials, name order (`Last, First` and `First Last`), DBLP disambiguation suffixes such as ` 0001`, and title normalization (markup, case, punctuation).
+2. **Identifier normalization** for DOI, arXiv, ORCID (checksum-validated), and OpenAlex IDs. Reuse the `core` stable-ID functions; do not duplicate them.
+3. **Blocking keys** for researchers (normalized last name plus first initial, with coauthor-context and affiliation variants) and works (normalized title prefix plus year, with venue variants).
+   - Blocking keys carry a policy version.
+   - Define a bounded-block policy: a maximum block size, ordered fallback keys that are more specific, and the action for a block that is still oversize (split by fallback key, then emit an oversize marker and counter instead of a giant group).
+4. **Match features.** Deterministic features for a pair of records within a block: name similarity, title similarity, year difference, shared venue, coauthor overlap, affiliation overlap, and exact-identifier agreement or conflict. The output is a feature vector that the caller turns into a `core` MatchCandidate.
+5. **Configuration parameters.** Do not edit `config/**`. In your report, list every threshold or limit these functions need from configuration: name, meaning, unit, proposed PROVISIONAL default, and validation range. At least: max block size, fallback-key order, and policy version.
+
+MUnit tests under `modules/entity-resolution/src/test/**`:
+- Each function, including Unicode, diacritics, Turkish locale, initials, name order, DBLP suffixes, and DOI prefixes.
+- Determinism.
+- The oversize-block policy on a synthetic common-name block.
+
+Run `sbt check` last and quote it verbatim. Report:
+- function signatures;
+- the blocking-key formulas and policy version;
+- the oversize policy;
+- the feature definitions;
+- the configuration-parameter list for step 2.
+
+NEXT GATE: domain-engineer (step 2).
+
+### STEP 2: DOMAIN-ENGINEER
+
+Use the domain-engineer agent to add configuration for Phase 4. The orchestrator pastes the step 1 report in full below.
+
+Add to `config/scholarchain.conf`, to the `ConfigLoader` typed model, and to `ConfigKeys`, in the same style as the existing keys (`${?ENV}` overrides, PROVISIONAL defaults, validation ranges, actionable errors):
+1. Every parameter in step 1's configuration-parameter list.
+2. These pipeline parameters:
+   - giant-team threshold: the author count above which a work is counted as an oversize team and its pair expansion is reported;
+   - maximum pair expansion per work;
+   - number of reducers per job: one default plus optional per-job overrides;
+   - intermediate compression codec;
+   - DBLP record types to retain;
+   - local pipeline input and output roots. The output root defaults to a path under `target/`.
+
+Add tests: defaults load, environment overrides work, out-of-range values are rejected, and missing required values name their variable. Bump the config schema version if the file layout changes, and update the frozen config fixtures if any exist.
+
+Run `sbt check` last and quote it verbatim. Report the new keys, environment variables, defaults, and ranges.
+
+NEXT GATE: hadoop-engineer (step 3).
+
+### STEP 3: HADOOP-ENGINEER
+
+Use the hadoop-engineer agent to implement the ScholarChain Hadoop MapReduce pipeline in `modules/hadoop`. The orchestrator pastes the step 1 and step 2 reports in full below.
+
+Implement the course spec's Phase 4 work order (jobs 1 to 7), following its "Detailed Hadoop requirements" section and the recommended job chain J01 to J09:
+
+| Job | Name | What it does |
+|---|---|---|
+| J01 | DblpExtractJob | An XML input format that synchronizes on complete top-level records and never splits a record. It resolves entities with the committed DTD and handles multiline titles, Unicode, missing optional fields, and repeated authors. It emits WorkRecord and AuthorMention. |
+| J02 | SourceNormalizeJob | One normalizer each for OpenAlex, ORCID, and Crossref, mapping into the `core` contracts without losing source IDs. It preserves author identifiers, affiliations, topic identifiers, abstracts when present, and work identifiers. |
+| J03 | ExactIdentifierIndexJob | Builds the exact-identifier indexes. |
+| J04 | ExactIdentifierJoinJob | Joins the indexes, with duplicate and conflict counters. |
+| J05 | BlockingKeyJob | Builds bounded blocks, calling the step 1 functions. Oversize policy from step 2 config. |
+| J06 | CandidateJoinJob | Emits MatchCandidate feature records, calling the step 1 functions. |
+| J07 | PublicationTeamJob | Publication-team and author-paper records. |
+| J08 | CoauthorPairExpansionJob | Exactly n*(n-1)/2 canonical-ordered pairs per work, with work ID, year, author position, and provenance. It counts and reports giant teams. |
+| J09 | GraphCandidateExportJob | Partitioned Spark-ready files. |
+
+**Required:**
+- **Real MapReduce jobs** (Mapper, Reducer, Job, InputFormat, Partitioner), executed through Hadoop's local job runner. These must not be collection operations made to look like MapReduce.
+- **The hadoop dependency edge.** Every call into `entityResolution` uses only its pure functions. `verifyHadoopClasspath` and `verifyPlatformPin` keep passing.
+- **Counters.** Hadoop counters for input, accepted, rejected, duplicate, conflict, oversize block, oversize author team, emitted pair, missing key, and schema failure records.
+- **Reject outputs.** Malformed or unsupported records go to versioned reject outputs. The truncated final DBLP record is one of these.
+- **Partitioning.** An explicit partition strategy per job, with reducer counts from config.
+- **Output paths.** Idempotent output paths containing the run ID and dataset snapshot, under the configured local output root, which is in `target/` by default. Document the S3 prefix template for Phase 12, but write nothing to S3.
+- **Hygiene.** No mutable shared state across tasks. Compressed intermediate outputs. Deterministic outputs for deterministic inputs.
+- **The local bounded pipeline.** A documented `sbt` entry point, for example `sbt "hadoop/runMain ..."`, that runs J01 to J09 on the decision 3 inputs.
+- **Determinism evidence.** Run the pipeline twice with the same inputs and show equivalent logical output: per-output sorted record digests match.
+- **Job contracts document.** Write `modules/hadoop/JOBS.md`. For every job it documents input format, input key and value, mapper output key and value, combiner, partitioner, reducer input and output, counter names, reject conditions, expected reducers, S3 input and output prefix templates, compression codec, idempotency rule, and test fixture.
+- **Tests.**
+  - Unit tests for the parsers, pair generation (hand-checkable papers with 1, 2, 3, and larger author lists), normalizers, and key functions.
+  - Local-runner integration tests for at least J01, J07, and J08 on fixtures.
+  - Fixtures go under `modules/hadoop/src/test/resources/`.
+- **Build changes.** If you need a dependency or build change, return `BLOCKED-ON build-engineer` with the exact coordinates and the reason. Do not edit build files.
+
+Run `sbt check` last, then the local bounded pipeline twice. Quote all three verbatim (the pipeline output may be trimmed to the counter blocks and summary). Report:
+- the job graph;
+- mapper and reducer key-value contracts;
+- partition counts;
+- counters per job;
+- reject counts with examples;
+- output paths;
+- maximum observed team size;
+- largest pair expansion;
+- largest observed blocking group;
+- the determinism evidence.
+
+NEXT GATE: test-engineer (step 4).
+
+### STEP 4: TEST-ENGINEER
+
+Use the test-engineer agent to add adversarial tests under `tests/**`. Remember that the `tests` project depends on application projects test->compile only. The orchestrator pastes the step 3 report in full below.
+
+Required cases:
+- **Adversarial XML:** entity declarations, an undefined entity, CDATA, nested markup in titles, and records split across the input-format boundary.
+- **Unicode:** combining characters, right-to-left text, and the Turkish dotted and dotless i.
+- **Missing fields:** missing optional fields and missing required fields.
+- **Duplicate IDs:** duplicate DBLP keys and duplicate DOIs across sources.
+- **Common names:** a common-name block that exceeds the max block size and triggers the oversize policy.
+- **Giant teams:** a giant team above the giant-team threshold, checking the counter and the exact pair count n*(n-1)/2.
+- **Malformed inputs:** malformed JSON lines for each external source, which must reach the reject output.
+- **Repeated runs:** equivalent output across repeated runs.
+
+Do not edit application code. If a case exposes a defect, keep the test, mark it with the MUnit `.fail` modifier and a comment naming the owner, and report it. Run `sbt check` last and quote it verbatim with test counts.
+
+NEXT GATE: infra-engineer (step 5).
+
+### STEP 5: INFRA-ENGINEER
+
+Use the infra-engineer agent to write the bounded EMR smoke-run script, dry-run only. The orchestrator pastes the step 3 report in full below.
+
+Write `scripts/emr-smoke-run.sh`:
+- bash strict mode;
+- **dry-run is the only mode in Phase 4.** It prints the exact commands a later approved phase would run:
+  - an EMR `emr-spark-8.1.0` cluster definition with bounded capacity, tags, an auto-termination timeout, and logs to an S3 prefix template;
+  - steps that run `packageJobs` jars on a bounded input;
+  - the EMR 7.x MapReduce-only fallback;
+  - a check for a cluster-provided Typesafe Config;
+  - teardown;
+- the dry-run output includes an itemized cost estimate with each assumption stated, or `UNVERIFIED` where a price was not fetched;
+- it makes no AWS CLI call of any kind, mutating or read-only, and reads no credentials;
+- parameters come from environment-variable names only;
+- a header comment says that execution requires a later human-approved phase (12 or 14) with budget alarms.
+
+Run `bash -n` and a dry run, and quote both.
+
+NEXT GATE: code-reviewer (step 6).
+
+### STEP 6: CODE-REVIEWER
+
+Use the code-reviewer agent to perform an adversarial read-only review of every Session B change. The orchestrator pastes the step 1 to 5 reports (and 3a to 3c if they ran) in full below.
+
+Verify every candidate finding against the actual files before reporting it. Check:
+1. **Spec Phase 4 gate.**
+   - At least two real MapReduce jobs execute, and none is a collection operation made to look like MapReduce.
+   - The DBLP parser handles record boundaries correctly.
+   - Pair generation passes hand-checkable papers with 1, 2, 3, and larger author lists.
+   - Counters and reject outputs are visible.
+   - Repeated runs produce equivalent logical output.
+   - Sample results carry provenance.
+   - The adversarial cases exist.
+2. **Ownership and purity.**
+   - The blocking and feature logic lives only in `modules/entity-resolution` and is pure.
+   - hadoop-engineer does not reimplement it.
+   - No new LLM, AWS, or network dependency reaches the hadoop classpath.
+3. **Configuration.** No hardcoded thresholds, reducer counts, codecs, or paths. The step 2 keys are validated.
+4. **Correctness.**
+   - Pairs are canonical-ordered, with exact counts.
+   - The oversize-block and giant-team policies actually bound the reducer groups.
+   - Output paths are idempotent and include the run ID and snapshot.
+   - There is no mutable shared state across tasks.
+5. **JOBS.md** is complete for every job and matches the code.
+6. **The EMR script** makes no AWS call, reads no credentials, is dry-run only, and its cost estimate states its assumptions.
+7. **Process.** No guard workaround, edits made with Edit or Write only, ownership respected, `sbt check` and pipeline output quoted verbatim.
+
+For each finding give severity, file and line, failure input, impact, and owner. Return APPROVE or REQUEST_CHANGES. Do not edit any file.

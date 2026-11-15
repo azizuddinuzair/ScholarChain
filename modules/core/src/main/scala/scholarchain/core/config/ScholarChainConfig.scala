@@ -38,7 +38,74 @@ final case class EntityResolutionConfig(
     acceptThreshold: Double,
     rejectThreshold: Double,
     llmBandMin: Double,
-    llmBandMax: Double
+    llmBandMax: Double,
+    blocking: BlockingConfig
+)
+
+/** Bounded-blocking parameters for `scholarchain.entityresolution.blocking.BlockingPolicy.of`.
+  * Ranges are checked at load (see [[ConfigRanges]]). The fallback orders are blocking key type
+  * names, checked here for syntax and duplicates only; pass `order.mkString(",")` to
+  * `BlockingPolicy.parseOrder`, which checks that each names a refinement type of the right kind.
+  */
+final case class BlockingConfig(
+    maxBlockSize: Int,
+    maxSplitInputSize: Int,
+    researcherFallbackOrder: Vector[String],
+    workFallbackOrder: Vector[String],
+    titlePrefixTokens: Int,
+    maxCoauthorSegments: Int
+)
+
+/** Intermediate-output compression codec names accepted in configuration. */
+enum CompressionCodecName(val configName: String):
+  case DEFLATE extends CompressionCodecName("deflate")
+  case GZIP extends CompressionCodecName("gzip")
+  case BZIP2 extends CompressionCodecName("bzip2")
+  case SNAPPY extends CompressionCodecName("snappy")
+
+object CompressionCodecName:
+  def fromConfigName(name: String): Option[CompressionCodecName] =
+    values.find(_.configName == name)
+
+/** Reducer counts: `default` for every job, unless `overrides` names the job. Job names are checked
+  * for syntax only; the batch module checks that each names one of its jobs.
+  */
+final case class ReducerConfig(default: Int, overrides: Map[String, Int]):
+  def forJob(jobName: String): Int = overrides.getOrElse(jobName, default)
+
+/** Local bounded-run settings.
+  *
+  * @param inputRoot
+  *   input root, as written (relative to the working directory, or absolute).
+  * @param outputRoot
+  *   output root, as written; never equal to, inside, or containing `inputRoot` (checked at load).
+  * @param maxTasks
+  *   largest number of map tasks, and separately of reduce tasks, the local (in-process) job runner
+  *   runs at once; in [[ConfigRanges.LocalMaxTasks]].
+  */
+final case class LocalPipelineConfig(inputRoot: String, outputRoot: String, maxTasks: Int)
+
+/** Batch pipeline parameters.
+  *
+  * @param giantTeamThreshold
+  *   a work with more authors than this is an oversize author team (counted and reported).
+  * @param maxPairExpansionPerWork
+  *   largest number of candidate pairs, `n * (n - 1) / 2`, one work may expand into; at least
+  *   `giantTeamThreshold * (giantTeamThreshold - 1) / 2` (checked at load).
+  * @param dblpRecordTypes
+  *   retained DBLP top-level record types, in configured order, distinct, non-empty.
+  * @param dblpMaxRecordBytes
+  *   largest DBLP top-level record, in bytes, that the reader accepts; in
+  *   [[ConfigRanges.DblpMaxRecordBytes]].
+  */
+final case class PipelineConfig(
+    giantTeamThreshold: Int,
+    maxPairExpansionPerWork: Long,
+    reducers: ReducerConfig,
+    intermediateCompressionCodec: CompressionCodecName,
+    dblpRecordTypes: Vector[String],
+    dblpMaxRecordBytes: Int,
+    local: LocalPipelineConfig
 )
 
 /** Graph windows and community and bridge algorithm parameters. */
@@ -88,6 +155,7 @@ final case class ScholarChainConfig(
     s3Vectors: S3VectorsConfig,
     identity: IdentityConfig,
     entityResolution: EntityResolutionConfig,
+    pipeline: PipelineConfig,
     graph: GraphConfig,
     retrieval: RetrievalConfig,
     models: ModelsConfig,

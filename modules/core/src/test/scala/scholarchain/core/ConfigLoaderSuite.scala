@@ -61,7 +61,7 @@ class ConfigLoaderSuite extends munit.FunSuite:
 
   test("loads config/scholarchain.conf defaults plus required environment values") {
     val c = loaded(requiredEnv)
-    assertEquals(c.configVersion, "config-v1")
+    assertEquals(c.configVersion, "config-v2")
     assertEquals(c.storage.rawBucket, "test-raw")
     assertEquals(c.models.synthesisModel, "test-synthesis")
     assertEquals(c.entityResolution.acceptThreshold, 0.93)
@@ -113,6 +113,22 @@ class ConfigLoaderSuite extends munit.FunSuite:
     "SCHOLARCHAIN_ER_REJECT_THRESHOLD" -> "0.2",
     "SCHOLARCHAIN_ER_LLM_BAND_MIN" -> "0.5",
     "SCHOLARCHAIN_ER_LLM_BAND_MAX" -> "0.8",
+    "SCHOLARCHAIN_ER_MAX_BLOCK_SIZE" -> "50",
+    "SCHOLARCHAIN_ER_MAX_SPLIT_INPUT_SIZE" -> "5000",
+    "SCHOLARCHAIN_ER_RESEARCHER_FALLBACK_ORDER" -> "RESEARCHER_AFFILIATION",
+    "SCHOLARCHAIN_ER_WORK_FALLBACK_ORDER" -> "NONE",
+    "SCHOLARCHAIN_ER_TITLE_PREFIX_TOKENS" -> "3",
+    "SCHOLARCHAIN_ER_MAX_COAUTHOR_SEGMENTS" -> "5",
+    "SCHOLARCHAIN_PIPELINE_GIANT_TEAM_THRESHOLD" -> "50",
+    "SCHOLARCHAIN_PIPELINE_MAX_PAIR_EXPANSION_PER_WORK" -> "2000",
+    "SCHOLARCHAIN_PIPELINE_DEFAULT_REDUCERS" -> "2",
+    "SCHOLARCHAIN_PIPELINE_REDUCER_OVERRIDES" -> "blocking=8, pairs=16",
+    "SCHOLARCHAIN_PIPELINE_INTERMEDIATE_CODEC" -> "gzip",
+    "SCHOLARCHAIN_PIPELINE_DBLP_RECORD_TYPES" -> "article,inproceedings",
+    "SCHOLARCHAIN_PIPELINE_DBLP_MAX_RECORD_BYTES" -> "1048576",
+    "SCHOLARCHAIN_PIPELINE_LOCAL_INPUT_ROOT" -> "datasets/samples",
+    "SCHOLARCHAIN_PIPELINE_LOCAL_OUTPUT_ROOT" -> "target/test-out",
+    "SCHOLARCHAIN_PIPELINE_LOCAL_MAX_TASKS" -> "3",
     "SCHOLARCHAIN_GRAPH_POLICY_VERSION" -> "graph-x",
     "SCHOLARCHAIN_GRAPH_WINDOWS" -> "2010-2014,2015-2019",
     "SCHOLARCHAIN_COMMUNITY_ALGORITHM" -> "algo-c",
@@ -131,7 +147,7 @@ class ConfigLoaderSuite extends munit.FunSuite:
   )
 
   private val fullExpected = ScholarChainConfig(
-    "config-v1",
+    "config-v2",
     ApplicationConfig("test-env", "test-region"),
     StorageConfig("test-raw", "test-curated", "test-graph", "test-rag"),
     NeptuneConfig("test-neptune", 9999, 1234L),
@@ -145,7 +161,23 @@ class ConfigLoaderSuite extends munit.FunSuite:
       "topic-institution-summary-v1"
     ),
     IdentityConfig("sc-id-v1"),
-    EntityResolutionConfig("er-x", 0.9, 0.2, 0.5, 0.8),
+    EntityResolutionConfig(
+      "er-x",
+      0.9,
+      0.2,
+      0.5,
+      0.8,
+      BlockingConfig(50, 5000, Vector("RESEARCHER_AFFILIATION"), Vector.empty, 3, 5)
+    ),
+    PipelineConfig(
+      50,
+      2000L,
+      ReducerConfig(2, Map("blocking" -> 8, "pairs" -> 16)),
+      CompressionCodecName.GZIP,
+      Vector("article", "inproceedings"),
+      1048576,
+      LocalPipelineConfig("datasets/samples", "target/test-out", 3)
+    ),
     GraphConfig(
       "graph-x",
       Vector(TimeWindow(2010, 2014), TimeWindow(2015, 2019)),
@@ -209,16 +241,20 @@ class ConfigLoaderSuite extends munit.FunSuite:
     assertEquals(wrongType.map(_.envVar), Vector(Some("SCHOLARCHAIN_NEPTUNE_PORT")))
   }
 
-  tempDir.test("an unsupported configVersion is rejected") { dir =>
-    val f = write(
-      dir,
-      "v2.conf",
-      s"""include file("${defaultsFile.toString.replace("\\", "\\\\")}")
-                                     |scholarchain.configVersion = "config-v2"
-                                     |""".stripMargin
-    )
-    val errors = errorsFor(requiredEnv + ("SCHOLARCHAIN_CONFIG_FILE" -> f.toString))
-    assertEquals(errors.map(_.path), Vector("scholarchain.configVersion"))
+  tempDir.test("an unsupported configVersion is rejected, including the old config-v1 layout") {
+    dir =>
+      Vector("config-v99", "config-v1").foreach { version =>
+        val f = write(
+          dir,
+          s"$version.conf",
+          s"""include file("${defaultsFile.toString.replace("\\", "\\\\")}")
+             |scholarchain.configVersion = "$version"
+             |""".stripMargin
+        )
+        val errors = errorsFor(requiredEnv + ("SCHOLARCHAIN_CONFIG_FILE" -> f.toString))
+        assertEquals(errors.map(_.path), Vector("scholarchain.configVersion"), version)
+        assert(errors.head.message.contains("config-v2"), errors)
+      }
   }
 
   tempDir.test("the process environment is never consulted, only the injected map") { dir =>
@@ -419,6 +455,299 @@ class ConfigLoaderSuite extends munit.FunSuite:
     val errors = errorsFor(requiredEnv + ("SCHOLARCHAIN_RAW_BUCKET" -> ""))
     assertEquals(errors.map(_.envVar), Vector(Some("SCHOLARCHAIN_RAW_BUCKET")))
     assert(errors.head.message.contains("is missing (required)"), errors)
+  }
+
+  // ---- Phase 4: entity-resolution blocking and batch pipeline parameters (config-v2) ----
+
+  private val phase4Keys: Vector[ConfigKey] = Vector(
+    ConfigKeys.ErMaxBlockSize,
+    ConfigKeys.ErMaxSplitInputSize,
+    ConfigKeys.ErResearcherFallbackOrder,
+    ConfigKeys.ErWorkFallbackOrder,
+    ConfigKeys.ErTitlePrefixTokens,
+    ConfigKeys.ErMaxCoauthorSegments,
+    ConfigKeys.GiantTeamThreshold,
+    ConfigKeys.MaxPairExpansionPerWork,
+    ConfigKeys.DefaultReducers,
+    ConfigKeys.ReducerOverrides,
+    ConfigKeys.IntermediateCompressionCodec,
+    ConfigKeys.DblpRecordTypes,
+    ConfigKeys.DblpMaxRecordBytes,
+    ConfigKeys.LocalInputRoot,
+    ConfigKeys.LocalOutputRoot,
+    ConfigKeys.LocalMaxTasks
+  )
+
+  /** Asserts that `env` fails with errors only for `envVar`, and returns the messages. */
+  private def onlyErrorsFor(envVar: String, env: Map[String, String]): Vector[String] =
+    val errors = errorsFor(env)
+    assertEquals(errors.map(_.envVar).distinct, Vector(Some(envVar)), errors)
+    errors.map(_.message)
+
+  test("blocking and pipeline defaults load from config/scholarchain.conf") {
+    val c = loaded(requiredEnv)
+    assertEquals(
+      c.entityResolution.blocking,
+      BlockingConfig(
+        200,
+        20000,
+        Vector("RESEARCHER_COAUTHOR", "RESEARCHER_AFFILIATION"),
+        Vector("WORK_FULL_TITLE", "WORK_VENUE"),
+        4,
+        8
+      )
+    )
+    assertEquals(
+      c.pipeline,
+      PipelineConfig(
+        100,
+        499500L,
+        ReducerConfig(4, Map.empty),
+        CompressionCodecName.SNAPPY,
+        Vector("article", "inproceedings", "incollection", "book", "phdthesis", "mastersthesis"),
+        16 * 1024 * 1024,
+        LocalPipelineConfig("datasets", "target/scholarchain-local", 2)
+      )
+    )
+    assertEquals(c.pipeline.dblpMaxRecordBytes, 16777216, "16 MiB (ruling 7)")
+    assertEquals(c.pipeline.local.maxTasks, 2, "ruling 4")
+    assert(c.pipeline.local.outputRoot.startsWith("target/"))
+    assertEquals(c.pipeline.reducers.forJob("blocking"), 4)
+  }
+
+  test("every Phase 4 key has an environment variable, and environment values override") {
+    phase4Keys.foreach(k => assert(k.envVar.isDefined, k))
+    assert(phase4Keys.forall(ConfigKeys.all.contains))
+    val c = loaded(fullEnv)
+    assertEquals(c.entityResolution.blocking, fullExpected.entityResolution.blocking)
+    assertEquals(c.pipeline, fullExpected.pipeline)
+    assertEquals(c.pipeline.reducers.forJob("pairs"), 16)
+    assertEquals(c.pipeline.reducers.forJob("extract"), 2)
+  }
+
+  test("an empty fallback order is written NONE in the environment, or empty in a file") {
+    val viaEnv = loaded(requiredEnv + ("SCHOLARCHAIN_ER_RESEARCHER_FALLBACK_ORDER" -> " NONE "))
+    assertEquals(viaEnv.entityResolution.blocking.researcherFallbackOrder, Vector.empty)
+    // A blank environment value counts as unset: the file default applies.
+    val blank = loaded(requiredEnv + ("SCHOLARCHAIN_ER_WORK_FALLBACK_ORDER" -> "  "))
+    assertEquals(
+      blank.entityResolution.blocking.workFallbackOrder,
+      Vector("WORK_FULL_TITLE", "WORK_VENUE")
+    )
+  }
+
+  tempDir.test("an empty fallback order and empty reducer overrides load from a file") { dir =>
+    val f = write(
+      dir,
+      "empty.conf",
+      s"""$defaultsInclude
+         |scholarchain.entityResolution.blocking.workFallbackOrder = ""
+         |scholarchain.pipeline.reducers.overrides = ""
+         |""".stripMargin
+    )
+    val c = loaded(requiredEnv + ("SCHOLARCHAIN_CONFIG_FILE" -> f.toString))
+    assertEquals(c.entityResolution.blocking.workFallbackOrder, Vector.empty)
+    assertEquals(c.pipeline.reducers.overrides, Map.empty)
+  }
+
+  test("out-of-range blocking values are rejected and name their variable") {
+    Vector(
+      "SCHOLARCHAIN_ER_MAX_BLOCK_SIZE" -> "1",
+      "SCHOLARCHAIN_ER_MAX_BLOCK_SIZE" -> "100001",
+      "SCHOLARCHAIN_ER_MAX_SPLIT_INPUT_SIZE" -> "199", // below maxBlockSize (200)
+      "SCHOLARCHAIN_ER_MAX_SPLIT_INPUT_SIZE" -> "10000001",
+      "SCHOLARCHAIN_ER_TITLE_PREFIX_TOKENS" -> "0",
+      "SCHOLARCHAIN_ER_TITLE_PREFIX_TOKENS" -> "21",
+      "SCHOLARCHAIN_ER_MAX_COAUTHOR_SEGMENTS" -> "0",
+      "SCHOLARCHAIN_ER_MAX_COAUTHOR_SEGMENTS" -> "65",
+      "SCHOLARCHAIN_ER_MAX_BLOCK_SIZE" -> "many"
+    ).foreach { (name, value) =>
+      val messages = onlyErrorsFor(name, requiredEnv + (name -> value))
+      assert(messages.forall(_.contains(s"Set environment variable $name")), messages)
+      // Short values ("1", "21") occur inside range text; check only distinctive values.
+      if value.length >= 3 then
+        assert(!messages.exists(_.contains(value)), s"$name echoed its value: $messages")
+    }
+    // Boundaries are accepted.
+    val edge = loaded(
+      requiredEnv ++ Map(
+        "SCHOLARCHAIN_ER_MAX_BLOCK_SIZE" -> "100000",
+        "SCHOLARCHAIN_ER_MAX_SPLIT_INPUT_SIZE" -> "100000",
+        "SCHOLARCHAIN_ER_TITLE_PREFIX_TOKENS" -> "20",
+        "SCHOLARCHAIN_ER_MAX_COAUTHOR_SEGMENTS" -> "1"
+      )
+    )
+    assertEquals(edge.entityResolution.blocking.maxSplitInputSize, 100000)
+  }
+
+  test("malformed or duplicated fallback orders are rejected") {
+    Vector(
+      "RESEARCHER_COAUTHOR,RESEARCHER_COAUTHOR",
+      "researcher_coauthor",
+      "RESEARCHER_COAUTHOR,,RESEARCHER_AFFILIATION",
+      "NONE,RESEARCHER_COAUTHOR",
+      "RESEARCHER COAUTHOR",
+      "RESEARCHER_COAUTHOR,"
+    ).foreach { value =>
+      val name = "SCHOLARCHAIN_ER_RESEARCHER_FALLBACK_ORDER"
+      val messages = onlyErrorsFor(name, requiredEnv + (name -> value))
+      assertEquals(messages.size, 1, s"$value: $messages")
+    }
+  }
+
+  test("an entity-resolution policy version that is not a version token is rejected") {
+    Vector("ER V1", "Er-v1", "-er").foreach { value =>
+      onlyErrorsFor(
+        "SCHOLARCHAIN_ER_POLICY_VERSION",
+        requiredEnv + ("SCHOLARCHAIN_ER_POLICY_VERSION" -> value)
+      )
+    }
+  }
+
+  test("out-of-range pipeline values are rejected and name their variable") {
+    Vector(
+      "SCHOLARCHAIN_PIPELINE_GIANT_TEAM_THRESHOLD" -> "1",
+      "SCHOLARCHAIN_PIPELINE_GIANT_TEAM_THRESHOLD" -> "100001",
+      "SCHOLARCHAIN_PIPELINE_MAX_PAIR_EXPANSION_PER_WORK" -> "0",
+      "SCHOLARCHAIN_PIPELINE_MAX_PAIR_EXPANSION_PER_WORK" -> "1000000000001",
+      // Below 100 * 99 / 2 = 4950: a work that is not an oversize team could not expand fully.
+      "SCHOLARCHAIN_PIPELINE_MAX_PAIR_EXPANSION_PER_WORK" -> "4949",
+      "SCHOLARCHAIN_PIPELINE_DEFAULT_REDUCERS" -> "0",
+      "SCHOLARCHAIN_PIPELINE_DEFAULT_REDUCERS" -> "10001",
+      "SCHOLARCHAIN_PIPELINE_INTERMEDIATE_CODEC" -> "none",
+      "SCHOLARCHAIN_PIPELINE_INTERMEDIATE_CODEC" -> "Snappy",
+      "SCHOLARCHAIN_PIPELINE_INTERMEDIATE_CODEC" -> "zstd"
+    ).foreach { (name, value) =>
+      val messages = onlyErrorsFor(name, requiredEnv + (name -> value))
+      assert(messages.forall(_.contains(s"Set environment variable $name")), messages)
+    }
+    val exact = loaded(
+      requiredEnv + ("SCHOLARCHAIN_PIPELINE_MAX_PAIR_EXPANSION_PER_WORK" -> "4950")
+    )
+    assertEquals(exact.pipeline.maxPairExpansionPerWork, 4950L)
+    Vector("deflate", "gzip", "bzip2", "snappy").foreach { codec =>
+      val c = loaded(requiredEnv + ("SCHOLARCHAIN_PIPELINE_INTERMEDIATE_CODEC" -> codec))
+      assertEquals(c.pipeline.intermediateCompressionCodec.configName, codec)
+    }
+  }
+
+  test("raising the giant-team threshold also requires a larger pair expansion bound") {
+    val name = "SCHOLARCHAIN_PIPELINE_MAX_PAIR_EXPANSION_PER_WORK"
+    // 1001 * 1000 / 2 = 500500 > default 499500
+    val messages =
+      onlyErrorsFor(name, requiredEnv + ("SCHOLARCHAIN_PIPELINE_GIANT_TEAM_THRESHOLD" -> "1001"))
+    assert(messages.exists(_.contains("giantTeamThreshold * (giantTeamThreshold - 1) / 2")))
+  }
+
+  test("malformed, duplicated, or out-of-range reducer overrides are rejected") {
+    val name = "SCHOLARCHAIN_PIPELINE_REDUCER_OVERRIDES"
+    Vector(
+      "blocking",
+      "blocking=",
+      "blocking=8,",
+      "Blocking=8",
+      "blocking=8,blocking=9",
+      "blocking=0",
+      "blocking=10001",
+      "blocking=-1",
+      "a b=3"
+    ).foreach { value =>
+      val messages = onlyErrorsFor(name, requiredEnv + (name -> value))
+      assertEquals(messages.size, 1, s"$value: $messages")
+    }
+  }
+
+  test("DBLP record types must be distinct DTD top-level elements, at least one") {
+    val name = "SCHOLARCHAIN_PIPELINE_DBLP_RECORD_TYPES"
+    Vector("article,article", "article,thesis", "Article", "article,,book", ",", "article,")
+      .foreach { value =>
+        onlyErrorsFor(name, requiredEnv + (name -> value))
+      }
+    val all = loaded(requiredEnv + (name -> ConfigRanges.DblpTopLevelElements.mkString(",")))
+    assertEquals(all.pipeline.dblpRecordTypes, ConfigRanges.DblpTopLevelElements)
+  }
+
+  test("every DBLP top-level element in ConfigRanges appears in the committed DTD") {
+    val dtd = new String(
+      Files.readAllBytes(repoRoot.resolve("datasets/samples/dblp/dblp.dtd")),
+      StandardCharsets.UTF_8
+    )
+    val model = raw"<!ELEMENT\s+dblp\s+\(([^)]*)\)".r
+      .findFirstMatchIn(dtd)
+      .map(_.group(1).split('|').map(_.trim).toVector)
+      .getOrElse(fail("<!ELEMENT dblp (...)> not found in dblp.dtd"))
+    assertEquals(model, ConfigRanges.DblpTopLevelElements)
+  }
+
+  test("the DBLP per-record byte limit is in [1 KiB, 1 GiB] and names its variable (ruling 7)") {
+    val name = "SCHOLARCHAIN_PIPELINE_DBLP_MAX_RECORD_BYTES"
+    assertEquals(ConfigKeys.DblpMaxRecordBytes.path, "scholarchain.pipeline.dblp.maxRecordBytes")
+    assertEquals(ConfigKeys.DblpMaxRecordBytes.envVar, Some(name))
+    Vector("1023", "0", "-1", "1073741825", "2147483648", "16MiB", "lots").foreach { value =>
+      val messages = onlyErrorsFor(name, requiredEnv + (name -> value))
+      assert(messages.forall(_.contains(s"Set environment variable $name")), s"$value: $messages")
+      if value.length >= 3 && value != "1023" then
+        assert(!messages.exists(_.contains(value)), s"$name echoed its value: $messages")
+    }
+    Vector("1024" -> 1024, "1073741824" -> 1073741824, "33554432" -> 33554432).foreach {
+      (value, expected) =>
+        assertEquals(loaded(requiredEnv + (name -> value)).pipeline.dblpMaxRecordBytes, expected)
+    }
+    // A blank value counts as unset: the 16 MiB file default applies.
+    assertEquals(loaded(requiredEnv + (name -> " ")).pipeline.dblpMaxRecordBytes, 16777216)
+  }
+
+  test("the local-runner task maximum is in [1, 256] and names its variable (ruling 4)") {
+    val name = "SCHOLARCHAIN_PIPELINE_LOCAL_MAX_TASKS"
+    assertEquals(ConfigKeys.LocalMaxTasks.path, "scholarchain.pipeline.local.maxTasks")
+    assertEquals(ConfigKeys.LocalMaxTasks.envVar, Some(name))
+    Vector("0", "-1", "257", "two").foreach { value =>
+      val messages = onlyErrorsFor(name, requiredEnv + (name -> value))
+      assert(messages.forall(_.contains(s"Set environment variable $name")), s"$value: $messages")
+    }
+    Vector("1" -> 1, "256" -> 256, "8" -> 8).foreach { (value, expected) =>
+      assertEquals(loaded(requiredEnv + (name -> value)).pipeline.local.maxTasks, expected)
+    }
+    assertEquals(loaded(requiredEnv + (name -> "")).pipeline.local.maxTasks, 2)
+  }
+
+  test("the local output root must not equal, lie inside, or contain the input root") {
+    val name = "SCHOLARCHAIN_PIPELINE_LOCAL_OUTPUT_ROOT"
+    Vector("datasets", "datasets/out", "./datasets/../datasets/x", ".", repoRoot.toString)
+      .foreach { value =>
+        val messages = onlyErrorsFor(name, requiredEnv + (name -> value))
+        assert(messages.exists(_.contains("must not equal, lie inside, or contain")), messages)
+      }
+    val ok = loaded(
+      requiredEnv ++ Map(
+        "SCHOLARCHAIN_PIPELINE_LOCAL_INPUT_ROOT" -> "datasets/samples",
+        name -> "target/x"
+      )
+    )
+    assertEquals(ok.pipeline.local, LocalPipelineConfig("datasets/samples", "target/x", 2))
+    // A sibling whose name merely starts with the input root's name is not inside it.
+    assertEquals(
+      loaded(requiredEnv + (name -> "datasets-out")).pipeline.local.outputRoot,
+      "datasets-out"
+    )
+  }
+
+  tempDir.test("a missing Phase 4 value fails and names its environment variable") { dir =>
+    val nulls = phase4Keys.map(k => s"${k.path} = null").mkString("\n")
+    val f = write(dir, "nulls.conf", s"$defaultsInclude\n$nulls\n")
+    val errors = errorsFor(requiredEnv + ("SCHOLARCHAIN_CONFIG_FILE" -> f.toString))
+    assertEquals(errors.map(_.envVar), phase4Keys.map(_.envVar))
+    errors.zip(phase4Keys).foreach { (e, k) =>
+      assert(e.message.contains("is missing (required)"), e)
+      assert(e.message.contains(s"Set environment variable ${k.envVar.get}"), e)
+      assert(e.message.contains(k.path), e)
+    }
+    // Each variable alone repairs its key.
+    val repaired = loaded(
+      requiredEnv ++ fullEnv.filter((n, _) => phase4Keys.flatMap(_.envVar).contains(n)) +
+        ("SCHOLARCHAIN_CONFIG_FILE" -> f.toString)
+    )
+    assertEquals(repaired.pipeline, fullExpected.pipeline)
   }
 
   test("config/local-placeholders.conf loads without any secret or real value") {

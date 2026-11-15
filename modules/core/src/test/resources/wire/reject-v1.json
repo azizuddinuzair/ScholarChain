@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "reject-v1",
+  "stageId": "J01-dblp-works",
+  "sourceType": "DBLP",
+  "sourceRecordKey": "conf/example/Broken2023",
+  "inputName": "dblp-sample.xml",
+  "byteOffset": 1048576,
+  "reasonCode": "MISSING_REQUIRED_FIELD",
+  "detail": "title is missing",
+  "excerpt": "<inproceedings key=\"conf/example/Broken2023\"><au",
+  "rawHash": "sha256:29e5692ac039763f4f13ec95f4a4bfca394a366719271cc529f8c8aa37f1a166",
+  "runId": "sc:run:bf9cd6761c921a331f355f02b02fd166fcafbebd6b3421cb3961c845bc8f1d9f",
+  "snapshot": "2026-11-01"
+}

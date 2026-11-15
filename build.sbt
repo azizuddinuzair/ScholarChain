@@ -77,12 +77,23 @@ lazy val jobAssemblySettings: Seq[Setting[_]] = Seq(
 def module(id: String, dir: String): Project =
   Project(id, file(dir)).settings(commonSettings)
 
+// core tests change the JVM default locale (Turkish-locale cases). core and entityResolution
+// tests run in their own forked JVMs, isolated from other projects' suites, and their suites run
+// one at a time (Phase 4 repair 03, step 3e; repair 04, ruling 2).
 lazy val core = module("core", "modules/core")
-  .settings(libraryDependencies ++= Dependencies.core)
+  .settings(
+    libraryDependencies ++= Dependencies.core,
+    Test / fork := true,
+    Test / parallelExecution := false
+  )
 
 lazy val entityResolution = module("entityResolution", "modules/entity-resolution")
   .dependsOn(core)
-  .settings(libraryDependencies ++= Dependencies.entityResolution)
+  .settings(
+    libraryDependencies ++= Dependencies.entityResolution,
+    Test / fork := true,
+    Test / parallelExecution := false
+  )
 
 lazy val hadoop = module("hadoop", "modules/hadoop")
   .dependsOn(core, entityResolution)

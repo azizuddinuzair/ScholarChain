@@ -52,6 +52,160 @@ class WireSuite extends munit.FunSuite:
     roundTrip(answerClaim)
     roundTrip(answerResponse)
     roundTrip(runManifest)
+    roundTrip(mentionMatchCandidate)
+    roundTrip(profileMatchCandidate)
+    roundTrip(authorPaper)
+    roundTrip(mentionTeam)
+    roundTrip(mentionPair)
+    roundTrip(orcidProfile)
+    roundTrip(openAlexProfile)
+    roundTrip(workText)
+    roundTrip(reject)
+  }
+
+  test("frozen wire example: AuthorPaperRecord (author-paper-v1)")(
+    frozen("author-paper-v1.json", authorPaper)
+  )
+  test("frozen wire example: MentionTeam (mention-team-v1)")(
+    frozen("mention-team-v1.json", mentionTeam)
+  )
+  test("frozen wire example: MentionPairCandidate (mention-pair-candidate-v1)")(
+    frozen("mention-pair-candidate-v1.json", mentionPair)
+  )
+  test("frozen wire example: SourceAuthorProfile (source-author-profile-v1)")(
+    frozen("source-author-profile-v1.json", orcidProfile)
+  )
+  test("frozen wire example: WorkText (work-text-v1)")(frozen("work-text-v1.json", workText))
+  test("frozen wire example: RejectRecord (reject-v1, no provenance)")(
+    frozen("reject-v1.json", reject)
+  )
+  test("frozen wire example: mention-to-mention MatchCandidate (match-candidate-v3)")(
+    frozen("match-candidate-v3.json", mentionMatchCandidate)
+  )
+
+  test("old-version payloads: a frozen match-candidate-v2 example is rejected, not migrated") {
+    rejectedAsRetired[MatchCandidate]("match-candidate-v2.json", "match-candidate-v2")
+    assertEquals(
+      SchemaVersions.retired(SchemaVersions.MatchCandidate),
+      Set("match-candidate-v1", "match-candidate-v2")
+    )
+    // The v2 shape relabelled as v3 lacks sourceKind and targetKind, so it is malformed.
+    val obj = ujson.read(fixture("match-candidate-v2.json"))
+    obj("schemaVersion") = SchemaVersions.MatchCandidate
+    obj("provenance")("schemaVersion") = SchemaVersions.MatchCandidate
+    Wire.decode[MatchCandidate](ujson.write(obj)) match
+      case Left(Vector(MalformedJson("MatchCandidate", _))) => ()
+      case other => fail(s"expected MalformedJson: $other")
+  }
+
+  test("mention-level records: decoding rejects missing provenance and unsupported versions") {
+    assertEquals(
+      Wire.decode[MentionTeam](withoutField(fixture("mention-team-v1.json"), "provenance")),
+      Left(Vector(MissingProvenance("MentionTeam")))
+    )
+    assertEquals(
+      Wire.decode[AuthorPaperRecord](
+        withField(fixture("author-paper-v1.json"), "provenance", ujson.Null)
+      ),
+      Left(Vector(MissingProvenance("AuthorPaperRecord")))
+    )
+    assertEquals(
+      Wire.decode[MentionPairCandidate](
+        withField(fixture("mention-pair-candidate-v1.json"), "schemaVersion", "mention-pair-v0")
+      ),
+      Left(
+        Vector(
+          UnsupportedSchemaVersion(
+            "MentionPairCandidate",
+            "mention-pair-v0",
+            Set("mention-pair-candidate-v1")
+          )
+        )
+      )
+    )
+    assertEquals(
+      Wire.decode[RejectRecord](withField(fixture("reject-v1.json"), "schemaVersion", "reject-v2")),
+      Left(Vector(UnsupportedSchemaVersion("RejectRecord", "reject-v2", Set("reject-v1"))))
+    )
+    assertEquals(
+      Wire.decode[WorkText](withoutField(fixture("work-text-v1.json"), "schemaVersion")),
+      Left(Vector(MissingSchemaVersion("WorkText")))
+    )
+  }
+
+  test(
+    "mention-level records: a researcher ID field or identity outcome is not part of the shape"
+  ) {
+    def malformed(r: Either[Vector[ValidationError], ?]): Boolean = r match
+      case Left(Vector(MalformedJson(_, _))) => true
+      case _                                 => false
+    assert(
+      malformed(
+        Wire.decode[AuthorPaperRecord](
+          withField(fixture("author-paper-v1.json"), "researcherId", R1)
+        )
+      )
+    )
+    assert(
+      malformed(
+        Wire.decode[SourceAuthorProfile](
+          withField(fixture("source-author-profile-v1.json"), "identityStatus", "ACCEPTED")
+        )
+      )
+    )
+    // A reject carries no provenance field at all.
+    assert(
+      malformed(
+        Wire.decode[RejectRecord](
+          withField(
+            fixture("reject-v1.json"),
+            "provenance",
+            ujson.read(fixture("work-v2.json"))("provenance")
+          )
+        )
+      )
+    )
+  }
+
+  test("decoding runs mention-level validation: a swapped mention pair is rejected") {
+    val obj = ujson.read(fixture("mention-pair-candidate-v1.json"))
+    obj("mentionA") = Mention1
+    obj("positionA") = 1
+    obj("mentionB") = Mention2
+    obj("positionB") = 2
+    val result = Wire.decode[MentionPairCandidate](ujson.write(obj))
+    assertEquals(
+      result,
+      Left(Vector(NonCanonicalPairOrder("mentionA/mentionB", Mention1, Mention2)))
+    )
+  }
+
+  test("decoding preserves mention order in a team; a reordered team is rejected") {
+    val obj = ujson.read(fixture("mention-team-v1.json"))
+    assertEquals(obj("mentionIds").arr.map(_.str).toVector, Vector(Mention0, Mention1, Mention2))
+    obj("mentionIds") = ujson.Arr(Mention0, Mention2, Mention1)
+    val result = Wire.decode[MentionTeam](ujson.write(obj))
+    assert(
+      result.left.exists(_.exists {
+        case StableIdMismatch("mentionIds[1]", Mention2, Mention1) => true
+        case _                                                     => false
+      }),
+      result
+    )
+  }
+
+  test("new enum values are written as their exact case names") {
+    val c = ujson.read(Wire.encode(profileMatchCandidate).toOption.get)
+    assertEquals(c("sourceKind").str, "MENTION")
+    assertEquals(c("targetKind").str, "SOURCE_AUTHOR_PROFILE")
+    val r = ujson.read(Wire.encode(reject).toOption.get)
+    assertEquals(r("reasonCode").str, "MISSING_REQUIRED_FIELD")
+    assertEquals(r("sourceType").str, "DBLP")
+    val t = ujson.read(Wire.encode(workText).toOption.get)
+    assertEquals(t("textType").str, "ABSTRACT")
+    val p = ujson.read(Wire.encode(orcidProfile).toOption.get)
+    assertEquals(p("affiliations")(0)("kind").str, "EMPLOYMENT")
+    assertEquals(p("affiliations")(1)("kind").str, "EDUCATION")
   }
 
   test("frozen wire example: WorkRecord (work-v2)")(frozen("work-v2.json", work))
@@ -227,8 +381,29 @@ class WireSuite extends munit.FunSuite:
       summon[WireContract[EvidenceBundle]]
     )
     withProvenance.foreach { c =>
-      assert(c.hasProvenance && c.schemaVersion.endsWith("-v2"), c.recordType)
+      // MatchCandidate moved on to v3 (typed endpoint kinds, Phase 4 step 3d).
+      val expectedSuffix = if c.recordType == "MatchCandidate" then "-v3" else "-v2"
+      assert(c.hasProvenance && c.schemaVersion.endsWith(expectedSuffix), c.recordType)
       assertEquals(c.supportedVersions, Set(c.schemaVersion), c.recordType)
     }
     assertEquals(SchemaVersions.retired.keySet, withProvenance.map(_.schemaVersion).toSet)
+    assertEquals(summon[WireContract[MatchCandidate]].schemaVersion, "match-candidate-v3")
+  }
+
+  test("mention-level schema versions: each new record type has its own v1 version") {
+    val expected = Vector(
+      (summon[WireContract[AuthorPaperRecord]], "author-paper-v1", true),
+      (summon[WireContract[MentionTeam]], "mention-team-v1", true),
+      (summon[WireContract[MentionPairCandidate]], "mention-pair-candidate-v1", true),
+      (summon[WireContract[SourceAuthorProfile]], "source-author-profile-v1", true),
+      (summon[WireContract[WorkText]], "work-text-v1", true),
+      (summon[WireContract[RejectRecord]], "reject-v1", false)
+    )
+    expected.foreach { (c, version, hasProvenance) =>
+      assertEquals(c.schemaVersion, version, c.recordType)
+      assertEquals(c.hasProvenance, hasProvenance, c.recordType)
+      assertEquals(c.supportedVersions, Set(version), c.recordType)
+      assert(SchemaVersions.all.contains(version), version)
+      assert(!SchemaVersions.retired.contains(version), version)
+    }
   }

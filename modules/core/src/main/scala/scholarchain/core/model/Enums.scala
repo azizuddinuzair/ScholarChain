@@ -18,6 +18,71 @@ enum MatchOutcome derives ReadWriter:
 enum MatchEntityKind derives ReadWriter:
   case WORK, RESEARCHER, VENUE, INSTITUTION
 
+/** Typed reference kind of a [[MatchCandidate]] endpoint (match-candidate-v3). Each kind fixes the
+  * ID form its endpoint must have:
+  *   - WORK: a work ID (`WorkId`).
+  *   - RESEARCHER: a resolved researcher ID (`ResearcherId`).
+  *   - VENUE, INSTITUTION: a namespaced entity ID.
+  *   - MENTION: an author mention ID, `sc:mention:<64 hex>` (`MentionId`), before resolution.
+  *   - SOURCE_AUTHOR_PROFILE: a source author profile ID, `sc:source-author-profile:<64 hex>`
+  *     (`SourceAuthorProfileId`), an ORCID or OpenAlex author record that is not an identity
+  *     outcome.
+  *   - SOURCE_RECORD: a non-blank source record key (source endpoints only).
+  */
+enum MatchRefKind derives ReadWriter:
+  case WORK, RESEARCHER, VENUE, INSTITUTION, MENTION, SOURCE_AUTHOR_PROFILE, SOURCE_RECORD
+
+/** Kind of an affiliation listed on a [[SourceAuthorProfile]]. UNSPECIFIED is for sources that do
+  * not say whether an affiliation is an employment or an education (for example OpenAlex author
+  * affiliations).
+  */
+enum AffiliationKind derives ReadWriter:
+  case EMPLOYMENT, EDUCATION, UNSPECIFIED
+
+/** Kind of text a [[WorkText]] record carries. */
+enum WorkTextType derives ReadWriter:
+  case ABSTRACT
+
+/** Reason a pipeline stage rejected a source record ([[RejectRecord]]). */
+enum RejectReason derives ReadWriter:
+  /** The record is not well-formed XML (or the XML parser failed on it). */
+  case MALFORMED_XML
+
+  /** The record is not well-formed JSON. */
+  case MALFORMED_JSON
+
+  /** The bytes are not valid in the declared character encoding. */
+  case ENCODING_ERROR
+
+  /** The record type is not one the stage reads (for example a DBLP `www` record in a works job).
+    */
+  case UNSUPPORTED_RECORD_TYPE
+
+  /** A field the stage requires is missing or blank. */
+  case MISSING_REQUIRED_FIELD
+
+  /** An identifier is present but malformed (for example an ORCID iD with a bad check character).
+    */
+  case INVALID_IDENTIFIER
+
+  /** The year is missing where required, or is not a four-digit year. */
+  case INVALID_YEAR
+
+  /** No DOI, arXiv ID, DBLP key, or OpenAlex ID yields a work ID. */
+  case NO_AUTHORITATIVE_WORK_ID
+
+  /** A work record lists no authors. */
+  case NO_AUTHORS
+
+  /** The record repeats a key already read in the same input. */
+  case DUPLICATE_RECORD
+
+  /** The record exceeds the stage's configured size limit. */
+  case RECORD_TOO_LARGE
+
+  /** The record was parsed, but the core record built from it failed core validation. */
+  case CONTRACT_VALIDATION_FAILED
+
 /** Kind of evidence an [[EvidenceItem]] carries. */
 enum EvidenceType derives ReadWriter:
   case SOURCE_RECORD, COAUTHOR_EDGE, GRAPH_PATH, METRIC, MATCH_DECISION, TEXT_CHUNK, COMMUNITY,

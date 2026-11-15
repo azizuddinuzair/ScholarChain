@@ -15,7 +15,7 @@ object ConfigKeys:
   val DefaultConfigFile = "config/scholarchain.conf"
 
   /** Config file schema versions this loader understands. */
-  val SupportedConfigVersions: Set[String] = Set("config-v1")
+  val SupportedConfigVersions: Set[String] = Set("config-v2")
 
   private def k(path: String, env: String) = ConfigKey(s"scholarchain.$path", Some(env))
   private def fileOnly(path: String) = ConfigKey(s"scholarchain.$path", None)
@@ -51,6 +51,35 @@ object ConfigKeys:
   val ErRejectThreshold = k("entityResolution.rejectThreshold", "SCHOLARCHAIN_ER_REJECT_THRESHOLD")
   val ErLlmBandMin = k("entityResolution.llmBandMin", "SCHOLARCHAIN_ER_LLM_BAND_MIN")
   val ErLlmBandMax = k("entityResolution.llmBandMax", "SCHOLARCHAIN_ER_LLM_BAND_MAX")
+  val ErMaxBlockSize = k("entityResolution.blocking.maxBlockSize", "SCHOLARCHAIN_ER_MAX_BLOCK_SIZE")
+  val ErMaxSplitInputSize =
+    k("entityResolution.blocking.maxSplitInputSize", "SCHOLARCHAIN_ER_MAX_SPLIT_INPUT_SIZE")
+  val ErResearcherFallbackOrder = k(
+    "entityResolution.blocking.researcherFallbackOrder",
+    "SCHOLARCHAIN_ER_RESEARCHER_FALLBACK_ORDER"
+  )
+  val ErWorkFallbackOrder =
+    k("entityResolution.blocking.workFallbackOrder", "SCHOLARCHAIN_ER_WORK_FALLBACK_ORDER")
+  val ErTitlePrefixTokens =
+    k("entityResolution.blocking.titlePrefixTokens", "SCHOLARCHAIN_ER_TITLE_PREFIX_TOKENS")
+  val ErMaxCoauthorSegments =
+    k("entityResolution.blocking.maxCoauthorSegments", "SCHOLARCHAIN_ER_MAX_COAUTHOR_SEGMENTS")
+
+  val GiantTeamThreshold =
+    k("pipeline.giantTeamThreshold", "SCHOLARCHAIN_PIPELINE_GIANT_TEAM_THRESHOLD")
+  val MaxPairExpansionPerWork =
+    k("pipeline.maxPairExpansionPerWork", "SCHOLARCHAIN_PIPELINE_MAX_PAIR_EXPANSION_PER_WORK")
+  val DefaultReducers = k("pipeline.reducers.default", "SCHOLARCHAIN_PIPELINE_DEFAULT_REDUCERS")
+  val ReducerOverrides =
+    k("pipeline.reducers.overrides", "SCHOLARCHAIN_PIPELINE_REDUCER_OVERRIDES")
+  val IntermediateCompressionCodec =
+    k("pipeline.intermediateCompressionCodec", "SCHOLARCHAIN_PIPELINE_INTERMEDIATE_CODEC")
+  val DblpRecordTypes = k("pipeline.dblp.recordTypes", "SCHOLARCHAIN_PIPELINE_DBLP_RECORD_TYPES")
+  val DblpMaxRecordBytes =
+    k("pipeline.dblp.maxRecordBytes", "SCHOLARCHAIN_PIPELINE_DBLP_MAX_RECORD_BYTES")
+  val LocalInputRoot = k("pipeline.local.inputRoot", "SCHOLARCHAIN_PIPELINE_LOCAL_INPUT_ROOT")
+  val LocalOutputRoot = k("pipeline.local.outputRoot", "SCHOLARCHAIN_PIPELINE_LOCAL_OUTPUT_ROOT")
+  val LocalMaxTasks = k("pipeline.local.maxTasks", "SCHOLARCHAIN_PIPELINE_LOCAL_MAX_TASKS")
 
   val GraphPolicyVersion = k("graph.policyVersion", "SCHOLARCHAIN_GRAPH_POLICY_VERSION")
   val GraphWindows = k("graph.windows", "SCHOLARCHAIN_GRAPH_WINDOWS")
@@ -107,6 +136,22 @@ object ConfigKeys:
     ErRejectThreshold,
     ErLlmBandMin,
     ErLlmBandMax,
+    ErMaxBlockSize,
+    ErMaxSplitInputSize,
+    ErResearcherFallbackOrder,
+    ErWorkFallbackOrder,
+    ErTitlePrefixTokens,
+    ErMaxCoauthorSegments,
+    GiantTeamThreshold,
+    MaxPairExpansionPerWork,
+    DefaultReducers,
+    ReducerOverrides,
+    IntermediateCompressionCodec,
+    DblpRecordTypes,
+    DblpMaxRecordBytes,
+    LocalInputRoot,
+    LocalOutputRoot,
+    LocalMaxTasks,
     GraphPolicyVersion,
     GraphWindows,
     MaxRepresentativeWorkIds,
@@ -132,3 +177,49 @@ object ConfigKeys:
 
   /** Every overriding environment variable, plus the file selector. */
   def environmentVariables: Vector[String] = ConfigFileEnvVar +: all.flatMap(_.envVar)
+
+/** Validation ranges and allowed values the loader enforces. These are bounds on what a
+  * configuration may say, not defaults; defaults live only in the versioned HOCON files.
+  */
+object ConfigRanges:
+  /** Same bounds as `scholarchain.entityresolution.blocking.BlockingPolicy`. */
+  val MaxBlockSize: Range.Inclusive = 2 to 100000
+  val MaxSplitInputSizeUpperBound: Int = 10000000
+  val TitlePrefixTokens: Range.Inclusive = 1 to 20
+  val MaxCoauthorSegments: Range.Inclusive = 1 to 64
+
+  val GiantTeamThreshold: Range.Inclusive = 2 to 100000
+  val MaxPairExpansionPerWorkMin: Long = 1L
+  val MaxPairExpansionPerWorkMax: Long = 1000000000000L
+  val Reducers: Range.Inclusive = 1 to 10000
+
+  /** Bytes in one DBLP top-level record: 1 KiB to 1 GiB. The upper bound keeps one record well
+    * inside a JVM array and a task heap; the lower bound keeps every ordinary record readable.
+    */
+  val DblpMaxRecordBytes: Range.Inclusive = 1024 to (1 << 30)
+
+  /** Concurrent map tasks, and separately reduce tasks, of the local (in-process) job runner. */
+  val LocalMaxTasks: Range.Inclusive = 1 to 256
+
+  /** Written alone, means an empty fallback order (a blank environment value counts as unset). */
+  val NoFallback = "NONE"
+
+  /** Syntax of a blocking key type name; membership is checked by `BlockingPolicy.parseOrder`. */
+  val FallbackTypeName = "[A-Z][A-Z0-9_]*"
+
+  /** Syntax of a job name in `pipeline.reducers.overrides`. */
+  val JobName = "[a-z][a-z0-9\\-]*"
+
+  /** Top-level element names of the `<dblp>` content model in `datasets/samples/dblp/dblp.dtd`. */
+  val DblpTopLevelElements: Vector[String] = Vector(
+    "article",
+    "inproceedings",
+    "proceedings",
+    "book",
+    "incollection",
+    "phdthesis",
+    "mastersthesis",
+    "www",
+    "person",
+    "data"
+  )

@@ -45,7 +45,16 @@ object StableHash:
 /** Regular expressions for every stable-ID form. */
 object IdFormats:
   private val Hex64 = "[0-9a-f]{64}"
-  val DoiWorkId = raw"doi:10\.\d{4,9}/\S+".r
+
+  /** One code point allowed in a DOI suffix: anything except Unicode whitespace (the Unicode
+    * `White_Space` property and the separator categories Zs, Zl, Zp, such as U+00A0, U+2003,
+    * U+3000), control characters (Cc, such as tab, line feed, U+0085), format characters (Cf, such
+    * as U+200B, U+200D, U+2060, U+FEFF, U+00AD), and unpaired surrogates (Cs). Java's `\S` without
+    * `UNICODE_CHARACTER_CLASS` excludes only ASCII whitespace, so it is not used here (finding D1).
+    */
+  val DoiSuffixChar = raw"[^\p{IsWhite_Space}\p{Z}\p{Cc}\p{Cf}\p{Cs}]"
+
+  val DoiWorkId = raw"doi:10\.\d{4,9}/$DoiSuffixChar+".r
   val ArxivWorkId = raw"arxiv:(\d{4}\.\d{4,5}|[a-z\-]+(\.[A-Z]{2})?/\d{7})".r
   val DblpWorkId = raw"dblp:[A-Za-z0-9][A-Za-z0-9_\-.'+:]*(/[A-Za-z0-9_\-.'+:]+)+".r
   val OpenAlexWorkId = raw"openalex:W\d+".r
@@ -68,6 +77,8 @@ object IdFormats:
   val EvidenceIdForm = hashed("evidence")
   val EvidenceBundleIdForm = hashed("evidence-bundle")
   val RunIdForm = hashed("run")
+  val SourceAuthorProfileIdForm = hashed("source-author-profile")
+  val WorkTextIdForm = hashed("work-text")
 
   def isWorkId(s: String): Boolean =
     DoiWorkId.matches(s) || ArxivWorkId.matches(s) || DblpWorkId.matches(s) ||
@@ -195,6 +206,54 @@ object MentionId:
     "sc:mention:" + StableHash.hash(
       "scholarchain:mention",
       Seq(source.toString, sourceRecordId, position.toString)
+    )
+
+/** Source author profile IDs: `sc:source-author-profile:<hash>`, `hash =
+  * StableHash.hash("scholarchain:source-author-profile", Seq(sourceType.toString, id))`, where `id`
+  * is the normalized source author ID ([[SourceAuthorProfileId.normalize]]): for ORCID the bare iD
+  * with a valid check character (`0000-0002-1825-0097`, `X` uppercased with `Locale.ROOT`); for
+  * OpenAlex `A<digits>` (URL prefix removed, uppercased with `Locale.ROOT`). Only ORCID and
+  * OpenAlex author records are profiles. No snapshot or clock is an input, so the same author
+  * record keeps its ID across snapshots. A profile ID is never a researcher ID: it names source
+  * data, not an identity outcome.
+  */
+object SourceAuthorProfileId:
+  def normalize(sourceType: SourceType, sourceAuthorId: String): Either[ValidationError, String] =
+    sourceType match
+      case SourceType.ORCID    => Orcid.normalize(sourceAuthorId)
+      case SourceType.OPENALEX =>
+        val id = sourceAuthorId.trim.stripPrefix("https://openalex.org/").toUpperCase(Locale.ROOT)
+        if raw"A\d+".r.matches(id) then Right(id)
+        else
+          Left(
+            MalformedStableId("sourceAuthorId", sourceAuthorId, "OpenAlex author ID (A<digits>)")
+          )
+      case other =>
+        Left(InvalidField("sourceType", s"$other author records are not source author profiles"))
+
+  def of(sourceType: SourceType, sourceAuthorId: String): Either[ValidationError, String] =
+    normalize(sourceType, sourceAuthorId).map(id =>
+      "sc:source-author-profile:" + StableHash.hash(
+        "scholarchain:source-author-profile",
+        Seq(sourceType.toString, id)
+      )
+    )
+
+/** Work text IDs: `sc:work-text:<hash>`, `hash = StableHash.hash("scholarchain:work-text",
+  * Seq(workId, textType.toString, sourceType.toString, sourceRecordId, textHash))`, where `textHash
+  * = TextHash.of(text)`. The ID is content-addressed: changed text gets a new ID.
+  */
+object WorkTextId:
+  def of(
+      workId: String,
+      textType: WorkTextType,
+      sourceType: SourceType,
+      sourceRecordId: String,
+      textHash: String
+  ): String =
+    "sc:work-text:" + StableHash.hash(
+      "scholarchain:work-text",
+      Seq(workId, textType.toString, sourceType.toString, sourceRecordId, textHash)
     )
 
 /** Coauthor edge IDs: `sc:coauthor-edge:<hash>`, `hash = StableHash.hash("scholarchain:coauthor-

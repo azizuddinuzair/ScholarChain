@@ -67,3 +67,111 @@ Owning agent: factory-engineer. Reviewer: code-reviewer (read-only). Permission 
 ### Session A decision
 ACCEPTED. Amendment 5 is ratified and takes effect after the session restart that follows its
 commit.
+
+### Session A post-restart verification (2026-11-14)
+Session A commit: 305bdb6a125b076109d6c020cae0d38f28084ecf (pushed). After the restart, run by the human:
+- bash .claude/hooks/test-hooks.sh: RESULT: 304 passed, 0 failed, 304 total
+- bash .claude/hooks/validate-agent-files.sh: RESULT: PASS
+
+## Session B: ingestion and Hadoop MapReduce (2026-11-14 to 2026-11-15)
+
+Owning agents: entity-resolution-engineer, domain-engineer, hadoop-engineer, test-engineer,
+infra-engineer, build-engineer. Reviewer: code-reviewer (read-only).
+Permission mode: accept-edits. File edits were auto-approved; shell commands prompted unless
+pre-approved by the human-owned, gitignored .claude/settings.local.json (read-only and local
+commands: bash -n, the dry run, chmod +x of the script, git status/diff/log, ls, find, wc,
+sha256sum, zcat, gzip -t, diff, sort). Every ratified ask rule stayed active; hooks active.
+
+### Reviewed
+- prompt.md (Session B); repair-03.md and repair-04.md, with their human rulings.
+- agent-report.md: Session B steps 1, 2, 3, 3d, 3e, 3f, 4, 5; repair 04 steps 1-6b.
+- review-report.md: Session B (REQUEST_CHANGES: 7 major, 12 minor); repair 04 (APPROVE).
+- Human-run evidence: pipeline-human.log (attempt 4; counters identical to the agents'
+  attempts), sbt-check-human.log (sbt clean check, 366 passed), and the fresh-clone check
+  (recorded below).
+
+### Gate checklist (docs/course-spec.md, Phase 4)
+- At least two real MapReduce jobs execute: all nine, J01-J09, run on Hadoop's local job runner.
+- The DBLP parser handles record boundaries: comments, CDATA, self-closing records, and
+  whitespace in end tags are fixed. J01 output is identical across seven split sizes.
+- Pair generation passes hand-checkable papers; pairs are canonical-ordered, with exactly
+  n*(n-1)/2 per work.
+- Counters and reject outputs are visible: RejectRecord in core; no job aborts on one bad input.
+- Repeated runs give equivalent logical output: identical counters across attempts 1, 2, and 4;
+  digests differ only in the run ID text; a rerun into an existing output is refused (ruling 10).
+- Sample results carry provenance.
+- The adversarial suites pass: XML, Unicode (including grapheme-safe truncation), missing
+  fields, duplicates, common-name blocks, giant teams, malformed JSON, and repeated runs.
+- Code review: APPROVE (repair 04).
+
+### Human decisions
+1. Phase 4 is local-only. The EMR smoke-run script is dry-run only. The real cluster smoke test
+   (emr-spark-8.1.0 MapReduce, the EMR 7.x fallback, and a check for a cluster-provided Typesafe
+   Config) is in Phase 12.
+2. entity-resolution-engineer owns the v1 pure blocking-key and match-feature functions; the
+   jobs call them (decision 2).
+3. Local run input: the DBLP 16 MB prefix (154,516 records) plus the committed samples.
+4. Mention-level contracts (repair 03): MentionPairCandidate, AuthorPaperRecord, MentionTeam,
+   mention and source-profile MatchCandidate targets, SourceAuthorProfile, RejectRecord, and
+   WorkText. Researcher-level records are unchanged for Phase 5 onwards.
+5. Repair 04 rulings 1-10 and the during-run rulings, recorded in repair-04.md: .fail-test
+   conversion after each fixing step; RepeatedRunsSuite rewritten for ruling 10; rawHash
+   attempt-independent; feature set bumped to mf-v2; hadoop tests assert the feature-set
+   constant, not a literal; grapheme-safe truncation fixed rather than carried.
+6. Accepted: the duplicate-DOI v1 rule, the reject excerpt contract constants, J06 volume for
+   local runs, the build.sbt comment rewrite, and the chmod +x mode change.
+
+### Incidents
+- Step 3f: hadoop-engineer changed a test with sed and removed its own spike file with rm
+  (edit rule; minor).
+- Repair 04 Q1: earlier temporary mutation edits were not tool-attributed; recorded as
+  unverified. All later ones name the Edit tool.
+- Orchestrator: condensed one pasted sbt listing (step 6 work order). Full reports archived.
+- Compliant BLOCKED-ON stops: step 3 (core contracts), repair 04 steps 1, 2, 4, 4a, 4b, 4c, 6,
+  and 6a. Each was resolved by a recorded ruling.
+
+### Carried to Phase 5 (explicit work-order items)
+- hadoop-engineer: H1 unclosed attribute quote; H2 unknown top-level element counter; H3
+  rawHash over the full record; H4 mutation proofs for the J03/J05 reject paths; H5 a missing
+  record-limit key fails loudly; Q1 a nesting-depth limit, so deep records are rejected rather
+  than crashing; Q4 the duplicate-DOI rule keeps the smallest key among records with authors.
+- domain-engineer: D2 integer config keys reject fractions; Q2 NamespacedId rejects Unicode
+  whitespace; D1-new MatchCandidate.score tells a missing feature from a real zero (with
+  entity-resolution-engineer); a dedicated feature-set version field on MatchCandidate
+  (Provenance.modelVersion will hold the LLM model).
+- test-engineer: T1 stale DEFECT comments.
+- build-engineer: fork the hadoop Test/run (hadoop / Test / run / fork := true). Under unforked
+  Test/runMain, sbt deletes its temporary bg-jobs jar copies before Hadoop's JVM-exit shutdown
+  hook runs, so a NoSuchFileException is printed after [success]; it is harmless. Seen in
+  pipeline-human.log (attempt 4).
+- infra-engineer (Phase 13): Q3, a dependency fingerprint in the run manifest.
+
+### Remaining risks
+- The Phase 3 risks carry forward: Spark on Scala 3, an unproven MapReduce run on
+  emr-spark-8.1.0, unshaded Typesafe Config, and strict-decoding cost.
+- The KNOWN-GAP hook forms (amendment 5) rely on the shell-command prompt; never use auto mode.
+- J06 volume at scale is unmeasured until Phase 5 tunes block size and Phase 12 runs on EMR.
+- pipeline-human.log ends with the post-success shutdown-hook stack trace (line 280, after
+  [success] on line 279). Its counters match the agents' attempts exactly (J01 123621/31055,
+  J06 4958158, J07 111765/11696, J08 745495, J09 1359852).
+- Never run two sbt commands at once in this repository; they share target/.
+
+### Effort
+- Phase 3: about 5 h 40 min wall clock (2026-11-12); token count not recorded.
+- Phase 4 Session A (amendment 5, two repair rounds): 2026-11-13 to 2026-11-14.
+- Phase 4 Session B: 3.4 h and about 1.7M tokens (to the first review).
+- Phase 4 repair 04: 2026-11-14 23:20 to 2026-11-15 14:07, including unattended overnight time;
+  token count not recorded.
+
+## Phase decision
+ACCEPTED.
+
+## Ratification statement
+I, Uzair Azizuddin, reviewed the Phase 4 work orders, every agent and reviewer report in both
+sessions and all repair rounds, the human rulings, and my own human-run evidence. I accept the
+Phase 4 ingestion and MapReduce pipeline, mention-level contracts, configuration, adversarial
+tests, and dry-run EMR script, with the decisions, incidents, carried items, and remaining
+risks recorded in this file. Amendment 5 was ratified in Session A.
+
+## Accepted commit
+See commit.txt.

@@ -1,0 +1,314 @@
+[info] welcome to sbt 1.12.15 (Amazon.com Inc. Java 17.0.21)
+[info] loading settings for project scholarchain-build from plugins.sbt...
+[info] loading project definition from /home/rezas/ScholarChain/project
+[info] loading settings for project root from build.sbt...
+[info] resolving key references (10236 settings) ...
+[info] set current project to scholarchain (in build file:/home/rezas/ScholarChain/)
+[info] running scholarchain.hadoop.pipeline.LocalBoundedPipeline --attempt 4 --code-version 305bdb6-uncommitted --dblp 2026-11-01=downloads/dblp/release-2026-11-01/dblp-2026-11-01.xml.gz.prefix-16777216 --dtd samples/dblp/dblp.dtd --openalex-works 2026-10-14=samples/openalex/works-snapshot-2026-10-14-head.jsonl --openalex-works api-2026-11-13=samples/openalex/works-linked-dblp.jsonl --openalex-authors api-2026-11-13=samples/openalex/authors-linked-dblp.jsonl --crossref-works api-2026-11-13=samples/crossref/works-linked-dblp.jsonl --orcid 2026-10-13=samples/orcid
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+run ID: sc:run:ec452e921f36d05be59247f2a155ff9ec3333b85f8089dbdfe07f678ef2a705c
+code digest: sha256:b164ee8b28cb2c79faf72fa673200bc0942c3ad96d213a0d3dc08e71e3cbab8a
+run root: /home/rezas/ScholarChain/target/scholarchain-local/snapshot=dblp-2026-11-01/run=ec452e921f36d05be59247f2a155ff9ec3333b85f8089dbdfe07f678ef2a705c
+J01-dblp-extract: done in 16s (4 outputs digested)
+J02-source-normalize: done in 5s (5 outputs digested)
+J03-exact-index: done in 10s (1 outputs digested)
+J04-exact-join: done in 21s (2 outputs digested)
+J05-blocking: done in 16s (2 outputs digested)
+J06-candidates: done in 168s (1 outputs digested)
+J07-teams: done in 16s (3 outputs digested)
+J08-pairs: done in 11s (1 outputs digested)
+J09-graph-export: done in 43s (8 outputs digested)
+==== ScholarChain local bounded pipeline ====
+run ID: sc:run:ec452e921f36d05be59247f2a155ff9ec3333b85f8089dbdfe07f678ef2a705c
+attempt: 4  code version label: 305bdb6-uncommitted  config hash: sha256:fe72c39d6c50c1c804bb218608db1324bfc497c53db2948b774e1cdbfca68c58
+code digest (core, entityResolution, hadoop classes): sha256:b164ee8b28cb2c79faf72fa673200bc0942c3ad96d213a0d3dc08e71e3cbab8a
+run output manifest: /home/rezas/ScholarChain/target/scholarchain-local/snapshot=dblp-2026-11-01/run=ec452e921f36d05be59247f2a155ff9ec3333b85f8089dbdfe07f678ef2a705c/run-outputs.json sha256 065de658a49cb107fe1a770fd594d017d4371d4c4639cc779373214291188c4e
+input snapshots: crossref-works:samples/crossref/works-linked-dblp.jsonl=api-2026-11-13, dblp:downloads/dblp/release-2026-11-01/dblp-2026-11-01.xml.gz.prefix-16777216=2026-11-01, openalex-authors:samples/openalex/authors-linked-dblp.jsonl=api-2026-11-13, openalex-works:samples/openalex/works-linked-dblp.jsonl=api-2026-11-13, openalex-works:samples/openalex/works-snapshot-2026-10-14-head.jsonl=2026-10-14, orcid:samples/orcid=2026-10-13
+run root: /home/rezas/ScholarChain/target/scholarchain-local/snapshot=dblp-2026-11-01/run=ec452e921f36d05be59247f2a155ff9ec3333b85f8089dbdfe07f678ef2a705c
+intermediate and output codec: snappy
+==== counters per job ====
+  [J01-dblp-extract] reducers=4 (run in this invocation)
+    INPUT_RECORDS                154516
+    ACCEPTED_RECORDS             123621
+    REJECTED_RECORDS             31055
+    DUPLICATE_RECORDS            0
+    CONFLICT_RECORDS             0
+    OVERSIZE_BLOCKS              0
+    OVERSIZE_AUTHOR_TEAMS        0
+    EMITTED_PAIRS                0
+    MISSING_KEY_RECORDS          0
+    SCHEMA_FAILURE_RECORDS       1
+    detail.RECORD_TYPE_article                      3
+    detail.RECORD_TYPE_book                         4719
+    detail.RECORD_TYPE_data                         30631
+    detail.RECORD_TYPE_incollection                 44814
+    detail.RECORD_TYPE_inproceedings                73918
+    detail.RECORD_TYPE_mastersthesis                6
+    detail.RECORD_TYPE_phdthesis                    3
+    detail.RECORD_TYPE_proceedings                  422
+    detail.REJECT_CONTRACT_VALIDATION_FAILED        1
+    detail.REJECT_MALFORMED_XML                     1
+    detail.REJECT_UNSUPPORTED_RECORD_TYPE           31053
+    detail.TRUNCATED_RECORDS                        1
+    detail.VENUE_NAME_VARIANTS                      1368
+    task.MAP_INPUT_RECORDS                        154516
+    task.MAP_OUTPUT_RECORDS                       243182
+    task.COMBINE_INPUT_RECORDS                    368200
+    task.COMBINE_OUTPUT_RECORDS                   250007
+    task.REDUCE_INPUT_GROUPS                      123621
+    task.REDUCE_INPUT_RECORDS                     124989
+  [J02-source-normalize] reducers=4 (run in this invocation)
+    INPUT_RECORDS                42
+    ACCEPTED_RECORDS             203
+    REJECTED_RECORDS             1
+    DUPLICATE_RECORDS            0
+    CONFLICT_RECORDS             0
+    OVERSIZE_BLOCKS              0
+    OVERSIZE_AUTHOR_TEAMS        0
+    EMITTED_PAIRS                0
+    MISSING_KEY_RECORDS          0
+    SCHEMA_FAILURE_RECORDS       0
+    detail.ENTITY_REPEATS_MERGED                    256
+    detail.INPUT_crossref-works                     8
+    detail.INPUT_openalex-authors                   8
+    detail.INPUT_openalex-works                     16
+    detail.INPUT_orcid                              10
+    detail.REJECT_UNSUPPORTED_RECORD_TYPE           1
+    task.MAP_INPUT_RECORDS                        42
+    task.MAP_OUTPUT_RECORDS                       459
+    task.COMBINE_INPUT_RECORDS                    0
+    task.COMBINE_OUTPUT_RECORDS                   0
+    task.REDUCE_INPUT_GROUPS                      203
+    task.REDUCE_INPUT_RECORDS                     459
+  [J03-exact-index] reducers=4 (run in this invocation)
+    INPUT_RECORDS                123502
+    ACCEPTED_RECORDS             12034
+    REJECTED_RECORDS             0
+    DUPLICATE_RECORDS            1
+    CONFLICT_RECORDS             0
+    OVERSIZE_BLOCKS              0
+    OVERSIZE_AUTHOR_TEAMS        0
+    EMITTED_PAIRS                0
+    MISSING_KEY_RECORDS          4356
+    SCHEMA_FAILURE_RECORDS       0
+    detail.MENTIONS_WITHOUT_EXACT_ID                298523
+    detail.MENTIONS_WITH_EXACT_ID                   80595
+    detail.SINGLETON_KEYS                           143315
+    task.MAP_INPUT_RECORDS                        123502
+    task.MAP_OUTPUT_RECORDS                       199836
+    task.COMBINE_INPUT_RECORDS                    0
+    task.COMBINE_OUTPUT_RECORDS                   0
+    task.REDUCE_INPUT_GROUPS                      155349
+    task.REDUCE_INPUT_RECORDS                     199836
+  [J04-exact-join] reducers=4 (run in this invocation)
+    INPUT_RECORDS                12034
+    ACCEPTED_RECORDS             396667
+    REJECTED_RECORDS             0
+    DUPLICATE_RECORDS            0
+    CONFLICT_RECORDS             1
+    OVERSIZE_BLOCKS              1
+    OVERSIZE_AUTHOR_TEAMS        0
+    EMITTED_PAIRS                396667
+    MISSING_KEY_RECORDS          0
+    SCHEMA_FAILURE_RECORDS       0
+    detail.PAIR_FOUND_IN_SEVERAL_BLOCKS             7
+    task.MAP_INPUT_RECORDS                        12034
+    task.MAP_OUTPUT_RECORDS                       396675
+    task.COMBINE_INPUT_RECORDS                    396675
+    task.COMBINE_OUTPUT_RECORDS                   396674
+    task.REDUCE_INPUT_GROUPS                      396667
+    task.REDUCE_INPUT_RECORDS                     396674
+  [J05-blocking] reducers=4 (run in this invocation)
+    INPUT_RECORDS                123502
+    ACCEPTED_RECORDS             72438
+    REJECTED_RECORDS             0
+    DUPLICATE_RECORDS            0
+    CONFLICT_RECORDS             0
+    OVERSIZE_BLOCKS              0
+    OVERSIZE_AUTHOR_TEAMS        0
+    EMITTED_PAIRS                0
+    MISSING_KEY_RECORDS          0
+    SCHEMA_FAILURE_RECORDS       0
+    detail.BLOCK_SPLITS                             106
+    detail.OVERSIZE_MEMBER_SLOTS                    0
+    detail.SINGLETON_BLOCKS                         226366
+    task.MAP_INPUT_RECORDS                        123502
+    task.MAP_OUTPUT_RECORDS                       502620
+    task.COMBINE_INPUT_RECORDS                    0
+    task.COMBINE_OUTPUT_RECORDS                   0
+    task.REDUCE_INPUT_GROUPS                      224342
+    task.REDUCE_INPUT_RECORDS                     502620
+  [J06-candidates] reducers=4 (run in this invocation)
+    INPUT_RECORDS                72438
+    ACCEPTED_RECORDS             4958158
+    REJECTED_RECORDS             0
+    DUPLICATE_RECORDS            0
+    CONFLICT_RECORDS             102020
+    OVERSIZE_BLOCKS              0
+    OVERSIZE_AUTHOR_TEAMS        0
+    EMITTED_PAIRS                4958158
+    MISSING_KEY_RECORDS          0
+    SCHEMA_FAILURE_RECORDS       0
+    task.MAP_INPUT_RECORDS                        72438
+    task.MAP_OUTPUT_RECORDS                       5092952
+    task.COMBINE_INPUT_RECORDS                    10074694
+    task.COMBINE_OUTPUT_RECORDS                   9939900
+    task.REDUCE_INPUT_GROUPS                      4958158
+    task.REDUCE_INPUT_RECORDS                     4958158
+  [J07-teams] reducers=4 (run in this invocation)
+    INPUT_RECORDS                123461
+    ACCEPTED_RECORDS             111765
+    REJECTED_RECORDS             11696
+    DUPLICATE_RECORDS            1
+    CONFLICT_RECORDS             0
+    OVERSIZE_BLOCKS              0
+    OVERSIZE_AUTHOR_TEAMS        0
+    EMITTED_PAIRS                0
+    MISSING_KEY_RECORDS          0
+    SCHEMA_FAILURE_RECORDS       0
+    detail.AUTHOR_PAPER_RECORDS                     378768
+    detail.RAW_REF_RECORDS                          123461
+    detail.REJECT_DUPLICATE_RECORD                  1
+    detail.REJECT_NO_AUTHORS                        11695
+    task.MAP_INPUT_RECORDS                        246922
+    task.MAP_OUTPUT_RECORDS                       513925
+    task.COMBINE_INPUT_RECORDS                    0
+    task.COMBINE_OUTPUT_RECORDS                   0
+    task.REDUCE_INPUT_GROUPS                      123460
+    task.REDUCE_INPUT_RECORDS                     513925
+  [J08-pairs] reducers=4 (run in this invocation)
+    INPUT_RECORDS                111765
+    ACCEPTED_RECORDS             745495
+    REJECTED_RECORDS             0
+    DUPLICATE_RECORDS            0
+    CONFLICT_RECORDS             0
+    OVERSIZE_BLOCKS              0
+    OVERSIZE_AUTHOR_TEAMS        0
+    EMITTED_PAIRS                745495
+    MISSING_KEY_RECORDS          0
+    SCHEMA_FAILURE_RECORDS       0
+    detail.SINGLE_AUTHOR_TEAMS                      20656
+    detail.TEAMS_EXPANDED                           91109
+    task.MAP_INPUT_RECORDS                        111765
+    task.MAP_OUTPUT_RECORDS                       745495
+    task.COMBINE_INPUT_RECORDS                    0
+    task.COMBINE_OUTPUT_RECORDS                   0
+    task.REDUCE_INPUT_GROUPS                      91109
+    task.REDUCE_INPUT_RECORDS                     745495
+  [J09-graph-export] reducers=4 (run in this invocation)
+    INPUT_RECORDS                1359852
+    ACCEPTED_RECORDS             1359852
+    REJECTED_RECORDS             0
+    DUPLICATE_RECORDS            0
+    CONFLICT_RECORDS             0
+    OVERSIZE_BLOCKS              0
+    OVERSIZE_AUTHOR_TEAMS        0
+    EMITTED_PAIRS                0
+    MISSING_KEY_RECORDS          0
+    SCHEMA_FAILURE_RECORDS       0
+    detail.EXPORTED_AUTHOR-PAPERS                   378768
+    detail.EXPORTED_INSTITUTIONS                    83
+    detail.EXPORTED_PAIRS                           745495
+    detail.EXPORTED_PROFILES                        17
+    detail.EXPORTED_TEAMS                           111765
+    detail.EXPORTED_TOPICS                          79
+    detail.EXPORTED_VENUES                          160
+    detail.EXPORTED_WORKS                           123485
+    task.MAP_INPUT_RECORDS                        1359852
+    task.MAP_OUTPUT_RECORDS                       1359852
+    task.COMBINE_INPUT_RECORDS                    0
+    task.COMBINE_OUTPUT_RECORDS                   0
+    task.REDUCE_INPUT_GROUPS                      1359852
+    task.REDUCE_INPUT_RECORDS                     1359852
+==== rejects by stage and reason (up to 2 examples) ====
+  [J01-dblp-extract] CONTRACT_VALIDATION_FAILED: 1
+      e.g. key=dblpnote/ellipsis input=dblp-2026-11-01.xml.gz.prefix-16777216 offset=30196509 detail=normalizedTitle: must not be blank
+  [J01-dblp-extract] MALFORMED_XML: 1
+      e.g. key=conf/acllaw/DuffieldHBDVDP07 input=dblp-2026-11-01.xml.gz.prefix-16777216 offset=82553717 detail=truncated record: input ended after 194 bytes of <inproceedings> without </inproceedings>
+  [J01-dblp-extract] UNSUPPORTED_RECORD_TYPE: 31053
+      e.g. key=conf/acai3/2021 input=dblp-2026-11-01.xml.gz.prefix-16777216 offset=68772092 detail=record type 'proceedings' is not in pipeline.dblp.recordTypes
+      e.g. key=conf/acl-dmtw/2015 input=dblp-2026-11-01.xml.gz.prefix-16777216 offset=68485301 detail=record type 'proceedings' is not in pipeline.dblp.recordTypes
+  [J02-source-normalize] UNSUPPORTED_RECORD_TYPE: 1
+      e.g. key=0000-0001-5029-1000 input=0000-0001-5029-1000.xml offset=0 detail=ORCID error document (response code 409): The ORCID record is locked.
+  [J03-exact-index] no rejects
+  [J04-exact-join] no rejects
+  [J05-blocking] no rejects
+  [J06-candidates] no rejects
+  [J07-teams] DUPLICATE_RECORD: 1
+      e.g. key=reference/snam/2018 input=- offset=- detail=work ID doi:10.1007/978-1-4614-6170-8 already has a team from source record reference/snam/2014
+  [J07-teams] NO_AUTHORS: 11695
+      e.g. key=conf/artcom/SomanS09 input=- offset=- detail=work doi:10.1109/artcom.2009.197 lists no authors
+      e.g. key=conf/clrimg/X22 input=- offset=- detail=work doi:10.2352/ei.2022.34.15.color-a15 lists no authors
+  [J08-pairs] no rejects
+  [J09-graph-export] no rejects
+==== extremes ====
+maximum observed team size: 62 (doi:10.1109/igarss52108.2023.10281729)
+largest pair expansion: 1891 pairs (doi:10.1109/igarss52108.2023.10281729)
+largest observed blocking group: 1525 members (er-v1/RN/zhang|y)
+largest emitted bounded block: 200 members (er-v1/RN/wu|c)
+==== outputs (directory, records, sorted-record SHA-256) ====
+J01-dblp-extract/raw-refs/raw-ref-v1                              1    123461 cf6eca3f6d1ba8eac05f02492f6bb88e2a3d856ac1b4b501179687bca0ec473f
+J01-dblp-extract/rejects/reject-v1                                1     31055 815541aa2418a316fa5621e385a0bf12cef700a9a457179ad397de961f527f36
+J01-dblp-extract/venues/venue-v2                                  1       160 8bc2fefb7e56e6a5f8bfd5cb0cafd20ac33799609b9d76e9544b8b78fdb6f49e
+J01-dblp-extract/works/work-v2                                    1    123461 4937a8b3dccfcdd775695819cefbfce8ea4749936e4306c600dfed400dd4f599
+J02-source-normalize/institutions/institution-v2                  1        83 d076aa5744948c2d4efe5c3660d9c1aff3b3d2b9b0c61b2d6f46bc106cad03e9
+J02-source-normalize/profiles/source-author-profile-v1            1        17 c40db4d5846c51feaa2f20787cf0670e4625794cfe7c7c9fdd03177a06199732
+J02-source-normalize/rejects/reject-v1                            1         1 eca822a3132fbbcc2fc19561a2b1f14427ca558b35e566edbfd37e1c1b9714c2
+J02-source-normalize/topics/topic-v2                              1        79 53242da2c1d52219c94b588de12f24363d4676e8193dd59c6d79d0c7cc2870c6
+J02-source-normalize/works/work-v2                                1        24 19e4211de4db78c0a6662a10e768afb522059d7e0f8392b52481cf5b72bb3816
+J03-exact-index/index/exact-index-v1                              1     12034 2ebe77dca861b02fd417181e151ad4bc76a00d2a228329936f94fb374023b561
+J04-exact-join/candidates/match-candidate-v3                      1    396667 235bcf15fc53bd815bc60a93d937ecca692133bc995f4d06335c1a300b093ece
+J04-exact-join/oversize-blocks/oversize-block-v1                  1         1 3d7e4a88e6667338ce10670305563d80ef8fd30dbe9cd4c5e0c704189a32b718
+J05-blocking/block-groups/block-group-v1                          1    224342 b1f84cdcb70df303ef28c8e255bd0e0fe91aef32df28d582b83786761c42e99c
+J05-blocking/blocks/block-v1                                      1     72438 8d097d98e34175c29ef779998ef6ec88b42ebe776d7e63404e5055f66e640af9
+J06-candidates/candidates/match-candidate-v3                      1   4958158 96baf0eed4717fdfe3d5c4b74b834f4f3ff4f52066071bf3f51349d7d29777a9
+J07-teams/author-papers/author-paper-v1                           1    378768 ee01b19551cebbae413722f357ebbd001460483116f9a533abaaaa99a7dab9f9
+J07-teams/rejects/reject-v1                                       1     11696 02944154b881206f502dd475f610cc94b2808c62c8f04988ebd534f1cb8558d4
+J07-teams/teams/mention-team-v1                                   1    111765 04d8a70debe85d782bee0bcc7382cee3c554d15850ef36ff7c55d9e5b8116817
+J08-pairs/pairs/mention-pair-candidate-v1                         1    745495 507d140a87a7be16914e23015493937442a265b4baf3936b486b361553f2bbee
+J09-graph-export/author-papers/author-paper-v1                   64    378768 b94d6ad4b19356e99a02d1029140227cb26aa48be7f49f93d3e0bf4234e98f2e
+J09-graph-export/institutions/institution-v2                      1        83 d076aa5744948c2d4efe5c3660d9c1aff3b3d2b9b0c61b2d6f46bc106cad03e9
+J09-graph-export/pairs/mention-pair-candidate-v1                 64    745495 51409f9900a51396e17f9e8edfd14bfd2c063e91999e390f28fce6525f416aeb
+J09-graph-export/profiles/source-author-profile-v1                2        17 45a3b59b85eab253acde7c5929d68b8d85b2f7a1978b19e23fbd7fc7389fd3be
+J09-graph-export/teams/mention-team-v1                           64    111765 1aaf1bf82face9e72824879851cf2567f0ea8b98eba81072b270e3a99f6ed295
+J09-graph-export/topics/topic-v2                                  1        79 53242da2c1d52219c94b588de12f24363d4676e8193dd59c6d79d0c7cc2870c6
+J09-graph-export/venues/venue-v2                                  1       160 8bc2fefb7e56e6a5f8bfd5cb0cafd20ac33799609b9d76e9544b8b78fdb6f49e
+J09-graph-export/works/work-v2                                   89    123485 55dfbb536fdef96bf7e9ea974e8ac906c8e69038bdea03936e255f4fb64df2ac
+[success] Total time: 316 s (0:05:16.0), completed Nov 15, 2026, 2:25:21 PM
+Exception in thread "Thread-3" java.lang.RuntimeException: java.nio.file.NoSuchFileException: /home/rezas/ScholarChain/target/bg-jobs/sbt_86d35500/target/37f9ca65/4bd3415a/hadoop-client-api-3.4.2.jar
+	at org.apache.hadoop.conf.Configuration.loadResource(Configuration.java:3142)
+	at org.apache.hadoop.conf.Configuration.loadResources(Configuration.java:3089)
+	at org.apache.hadoop.conf.Configuration.loadProps(Configuration.java:2967)
+	at org.apache.hadoop.conf.Configuration.getProps(Configuration.java:2949)
+	at org.apache.hadoop.conf.Configuration.get(Configuration.java:1267)
+	at org.apache.hadoop.conf.Configuration.getTimeDuration(Configuration.java:1908)
+	at org.apache.hadoop.conf.Configuration.getTimeDuration(Configuration.java:1885)
+	at org.apache.hadoop.util.ShutdownHookManager.getShutdownTimeout(ShutdownHookManager.java:183)
+	at org.apache.hadoop.util.ShutdownHookManager.shutdownExecutor(ShutdownHookManager.java:145)
+	at org.apache.hadoop.util.ShutdownHookManager.access$300(ShutdownHookManager.java:65)
+	at org.apache.hadoop.util.ShutdownHookManager$1.run(ShutdownHookManager.java:102)
+Caused by: java.nio.file.NoSuchFileException: /home/rezas/ScholarChain/target/bg-jobs/sbt_86d35500/target/37f9ca65/4bd3415a/hadoop-client-api-3.4.2.jar
+	at java.base/sun.nio.fs.UnixException.translateToIOException(UnixException.java:92)
+	at java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:106)
+	at java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:111)
+	at java.base/sun.nio.fs.UnixFileAttributeViews$Basic.readAttributes(UnixFileAttributeViews.java:55)
+	at java.base/sun.nio.fs.UnixFileSystemProvider.readAttributes(UnixFileSystemProvider.java:148)
+	at java.base/sun.nio.fs.LinuxFileSystemProvider.readAttributes(LinuxFileSystemProvider.java:99)
+	at java.base/java.nio.file.Files.readAttributes(Files.java:1851)
+	at java.base/java.util.zip.ZipFile$Source.get(ZipFile.java:1440)
+	at java.base/java.util.zip.ZipFile$CleanableResource.<init>(ZipFile.java:717)
+	at java.base/java.util.zip.ZipFile.<init>(ZipFile.java:251)
+	at java.base/java.util.zip.ZipFile.<init>(ZipFile.java:180)
+	at java.base/java.util.jar.JarFile.<init>(JarFile.java:346)
+	at java.base/sun.net.www.protocol.jar.URLJarFile.<init>(URLJarFile.java:103)
+	at java.base/sun.net.www.protocol.jar.URLJarFile.getJarFile(URLJarFile.java:72)
+	at java.base/sun.net.www.protocol.jar.JarFileFactory.get(JarFileFactory.java:168)
+	at java.base/sun.net.www.protocol.jar.JarFileFactory.getOrCreate(JarFileFactory.java:91)
+	at java.base/sun.net.www.protocol.jar.JarURLConnection.connect(JarURLConnection.java:117)
+	at java.base/sun.net.www.protocol.jar.JarURLConnection.getInputStream(JarURLConnection.java:160)
+	at org.apache.hadoop.conf.Configuration.parse(Configuration.java:3062)
+	at org.apache.hadoop.conf.Configuration.getStreamReader(Configuration.java:3158)
+	at org.apache.hadoop.conf.Configuration.loadResource(Configuration.java:3116)
+	... 10 more

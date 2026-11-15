@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<error:error xmlns:error="http://www.orcid.org/ns/error">
+    <error:response-code>409</error:response-code>
+    <error:developer-message>409 Conflict: The ORCID record is locked.</error:developer-message>
+    <error:user-message>The ORCID record is locked.</error:user-message>
+    <error:error-code>9018</error:error-code>
+</error:error>

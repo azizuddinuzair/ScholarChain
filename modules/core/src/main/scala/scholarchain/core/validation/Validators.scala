@@ -414,13 +414,301 @@ object Validators:
       c.require(!v.isNaN && !v.isInfinite, s"features.$k", "must be finite")
     }
 
+  /** Checks that `value` has the ID form its typed reference kind requires. */
+  private def refId(c: Checks, field: String, kind: MatchRefKind, value: String): Unit =
+    kind match
+      case MatchRefKind.WORK                             => c.workId(field, value)
+      case MatchRefKind.RESEARCHER                       => c.researcherId(field, value)
+      case MatchRefKind.VENUE | MatchRefKind.INSTITUTION => c.entityId(field, value)
+      case MatchRefKind.MENTION => c.matches(field, value, "mention ID", IdFormats.MentionIdForm)
+      case MatchRefKind.SOURCE_AUTHOR_PROFILE =>
+        c.matches(
+          field,
+          value,
+          "source author profile ID",
+          IdFormats.SourceAuthorProfileIdForm
+        )
+      case MatchRefKind.SOURCE_RECORD => c.nonBlank(field, value)
+
+  /** Endpoint kinds allowed for each entity kind (see the MatchCandidate scaladoc). */
+  private def allowedRefKinds(kind: MatchEntityKind): (Set[MatchRefKind], Set[MatchRefKind]) =
+    import MatchRefKind.*
+    kind match
+      case MatchEntityKind.WORK       => (Set(WORK, SOURCE_RECORD), Set(WORK))
+      case MatchEntityKind.RESEARCHER =>
+        (
+          Set(MENTION, SOURCE_AUTHOR_PROFILE, RESEARCHER, SOURCE_RECORD),
+          Set(MENTION, SOURCE_AUTHOR_PROFILE, RESEARCHER)
+        )
+      case MatchEntityKind.VENUE       => (Set(VENUE, SOURCE_RECORD), Set(VENUE))
+      case MatchEntityKind.INSTITUTION => (Set(INSTITUTION, SOURCE_RECORD), Set(INSTITUTION))
+
   def matchCandidate(r: MatchCandidate): Vector[ValidationError] = checked("MatchCandidate") { c =>
     c.schema(r.schemaVersion, SchemaVersions.MatchCandidate)
     c.provenance(r.schemaVersion, r.provenance)
-    matchEndpoints(c, r.entityKind, r.sourceId, r.targetId)
+    val (sourceKinds, targetKinds) = allowedRefKinds(r.entityKind)
+    c.require(
+      sourceKinds.contains(r.sourceKind),
+      "sourceKind",
+      s"${r.sourceKind} is not a source kind for entityKind ${r.entityKind}"
+    )
+    c.require(
+      targetKinds.contains(r.targetKind),
+      "targetKind",
+      s"${r.targetKind} is not a target kind for entityKind ${r.entityKind}"
+    )
+    refId(c, "sourceId", r.sourceKind, r.sourceId)
+    refId(c, "targetId", r.targetKind, r.targetId)
+    val undirected = r.sourceKind == r.targetKind &&
+      (r.sourceKind == MatchRefKind.MENTION || r.sourceKind == MatchRefKind.SOURCE_AUTHOR_PROFILE)
+    if undirected then
+      CanonicalPair.check("sourceId/targetId", r.sourceId, r.targetId).foreach(c.add)
+    else if r.sourceId == r.targetId then c.add(SelfPair("sourceId/targetId", r.sourceId))
     c.nonBlank("blockingKey", r.blockingKey)
     features(c, r.features)
     c.confidence("score", r.score)
+  }
+
+  // ---- mention-level records (Phase 4) -----------------------------------------------------
+
+  /** Records read from exactly one work or author source record list exactly one provenance source.
+    * Returns that source when the provenance has exactly one well-formed source.
+    */
+  private def singleSource(c: Checks, p: Provenance): Option[SourceRef] =
+    if p == null || p.sources == null || p.sources.isEmpty then None
+    else
+      c.require(
+        p.sources.size == 1,
+        "provenance.sources",
+        s"a ${c.recordType} is read from exactly one source record"
+      )
+      p.sources match
+        case Vector(ref) if ref != null && ref.dataset != null && ref.sourceRecordId != null =>
+          Some(ref)
+        case _ => None
+
+  /** Checks a mention ID's form and, when the work source is known, that it equals
+    * `MentionId.of(source.dataset, source.sourceRecordId, position)`.
+    */
+  private def mentionAt(
+      c: Checks,
+      field: String,
+      mentionId: String,
+      source: Option[SourceRef],
+      position: Int
+  ): Unit =
+    c.matches(field, mentionId, "mention ID", IdFormats.MentionIdForm)
+    for
+      src <- source
+      if position >= 0 && mentionId != null && IdFormats.MentionIdForm.matches(mentionId)
+      expected = MentionId.of(src.dataset, src.sourceRecordId, position)
+      if expected != mentionId
+    do c.add(StableIdMismatch(field, mentionId, expected))
+
+  private def yearOpt(c: Checks, year: Option[Int]): Unit =
+    year.foreach(y => c.require(yearOk(y), "year", s"$y is not a four-digit year"))
+
+  def authorPaper(r: AuthorPaperRecord): Vector[ValidationError] =
+    checked("AuthorPaperRecord") { c =>
+      c.schema(r.schemaVersion, SchemaVersions.AuthorPaper)
+      c.provenance(r.schemaVersion, r.provenance)
+      val source = singleSource(c, r.provenance)
+      c.workId("workId", r.workId)
+      c.require(r.authorPosition >= 0, "authorPosition", "must be >= 0")
+      c.require(r.teamSize >= 1, "teamSize", "must be >= 1")
+      c.require(r.authorPosition < r.teamSize, "authorPosition", "must be < teamSize")
+      mentionAt(c, "mentionId", r.mentionId, source, r.authorPosition)
+      c.nonBlank("rawName", r.rawName)
+      c.nonBlank("normalizedName", r.normalizedName)
+      yearOpt(c, r.year)
+      r.orcid.foreach(o =>
+        c.id("orcid", o, "ORCID iD with a valid check character")(Orcid.checksumValid)
+      )
+      c.nonBlankOpt("sourceAuthorId", r.sourceAuthorId)
+      c.nonBlankOpt("affiliationRaw", r.affiliationRaw)
+    }
+
+  def mentionTeam(r: MentionTeam): Vector[ValidationError] = checked("MentionTeam") { c =>
+    c.schema(r.schemaVersion, SchemaVersions.MentionTeam)
+    c.provenance(r.schemaVersion, r.provenance)
+    val source = singleSource(c, r.provenance)
+    c.workId("workId", r.workId)
+    yearOpt(c, r.year)
+    c.require(r.teamSize >= 1, "teamSize", "must be >= 1")
+    c.require(r.mentionIds.size == r.teamSize, "teamSize", "must equal the number of mentionIds")
+    c.require(
+      r.mentionIds.distinct.size == r.mentionIds.size,
+      "mentionIds",
+      "duplicate mentionId"
+    )
+    r.mentionIds.zipWithIndex.foreach((m, i) => mentionAt(c, s"mentionIds[$i]", m, source, i))
+  }
+
+  def mentionPairCandidate(r: MentionPairCandidate): Vector[ValidationError] =
+    checked("MentionPairCandidate") { c =>
+      c.schema(r.schemaVersion, SchemaVersions.MentionPairCandidate)
+      c.provenance(r.schemaVersion, r.provenance)
+      val source = singleSource(c, r.provenance)
+      c.workId("workId", r.workId)
+      yearOpt(c, r.year)
+      c.require(r.teamSize >= 2, "teamSize", "a coauthor pair needs a team of at least 2")
+      CanonicalPair.check("mentionA/mentionB", r.mentionA, r.mentionB).foreach(c.add)
+      c.require(
+        r.positionA >= 0 && r.positionA < r.teamSize,
+        "positionA",
+        "must be in [0, teamSize)"
+      )
+      c.require(
+        r.positionB >= 0 && r.positionB < r.teamSize,
+        "positionB",
+        "must be in [0, teamSize)"
+      )
+      c.require(r.positionA != r.positionB, "positionA/positionB", "must differ")
+      mentionAt(c, "mentionA", r.mentionA, source, r.positionA)
+      mentionAt(c, "mentionB", r.mentionB, source, r.positionB)
+    }
+
+  private val OpenAlexAuthorBare: Regex = raw"A\d+".r
+
+  def sourceAuthorProfile(r: SourceAuthorProfile): Vector[ValidationError] =
+    checked("SourceAuthorProfile") { c =>
+      c.schema(r.schemaVersion, SchemaVersions.SourceAuthorProfile)
+      c.provenance(r.schemaVersion, r.provenance)
+      singleSource(c, r.provenance).foreach(src =>
+        c.require(
+          src.dataset == r.sourceType,
+          "sourceType",
+          "must equal provenance.sources[0].dataset"
+        )
+      )
+      SourceAuthorProfileId.normalize(r.sourceType, r.sourceAuthorId) match
+        case Left(e)                                             => c.add(e)
+        case Right(normalized) if normalized != r.sourceAuthorId =>
+          c.add(
+            InvalidField("sourceAuthorId", s"must be in normalized form ('$normalized')")
+          )
+        case Right(_) => ()
+      c.matches(
+        "profileId",
+        r.profileId,
+        "source author profile ID",
+        IdFormats.SourceAuthorProfileIdForm
+      )
+      for
+        expected <- SourceAuthorProfileId.of(r.sourceType, r.sourceAuthorId).toOption
+        if r.profileId != null && IdFormats.SourceAuthorProfileIdForm.matches(r.profileId)
+        if expected != r.profileId
+      do c.add(StableIdMismatch("profileId", r.profileId, expected))
+      c.nonBlankOpt("displayName", r.displayName)
+      c.nonBlankOpt("givenNames", r.givenNames)
+      c.nonBlankOpt("familyName", r.familyName)
+      r.nameVariants.foreach(c.nonBlank("nameVariants", _))
+      c.require(
+        r.nameVariants.distinct.size == r.nameVariants.size,
+        "nameVariants",
+        "must not contain duplicates"
+      )
+      r.orcid.foreach(o =>
+        c.id("orcid", o, "ORCID iD with a valid check character")(Orcid.checksumValid)
+      )
+      r.openAlexAuthorId.foreach(a =>
+        c.matches("openAlexAuthorId", a, "OpenAlex author ID (A<digits>)", OpenAlexAuthorBare)
+      )
+      if r.sourceType == SourceType.ORCID then
+        c.require(
+          r.orcid.contains(r.sourceAuthorId),
+          "orcid",
+          "an ORCID profile states its own iD (must equal sourceAuthorId)"
+        )
+      if r.sourceType == SourceType.OPENALEX then
+        c.require(
+          r.openAlexAuthorId.contains(r.sourceAuthorId),
+          "openAlexAuthorId",
+          "an OpenAlex profile states its own author ID (must equal sourceAuthorId)"
+        )
+      r.affiliations.zipWithIndex.foreach { (a, i) =>
+        val f = s"affiliations[$i]"
+        c.nonBlank(s"$f.organizationName", a.organizationName)
+        a.institutionId.foreach(c.entityId(s"$f.institutionId", _))
+        c.nonBlankOpt(s"$f.department", a.department)
+        c.nonBlankOpt(s"$f.role", a.role)
+        a.startYear.foreach(y =>
+          c.require(yearOk(y), s"$f.startYear", s"$y is not a four-digit year")
+        )
+        a.endYear.foreach(y => c.require(yearOk(y), s"$f.endYear", s"$y is not a four-digit year"))
+        for s <- a.startYear; e <- a.endYear if s > e do
+          c.add(InvalidTimeWindow(s"$f.startYear/endYear", s, e))
+      }
+      r.externalIds.zipWithIndex.foreach { (e, i) =>
+        c.nonBlank(s"externalIds[$i].idType", e.idType)
+        c.nonBlank(s"externalIds[$i].value", e.value)
+      }
+      c.require(
+        r.externalIds == ExternalId.canonical(r.externalIds),
+        "externalIds",
+        "must be distinct and in canonical order (idType, value)"
+      )
+    }
+
+  def workText(r: WorkText): Vector[ValidationError] = checked("WorkText") { c =>
+    c.schema(r.schemaVersion, SchemaVersions.WorkText)
+    c.provenance(r.schemaVersion, r.provenance)
+    singleSource(c, r.provenance).foreach { src =>
+      c.require(
+        src.dataset == r.sourceType,
+        "sourceType",
+        "must equal provenance.sources[0].dataset"
+      )
+      c.require(
+        src.sourceRecordId == r.sourceRecordId,
+        "sourceRecordId",
+        "must equal provenance.sources[0].sourceRecordId"
+      )
+    }
+    c.workId("workId", r.workId)
+    c.nonBlank("text", r.text)
+    c.nonBlank("sourceRecordId", r.sourceRecordId)
+    c.nonBlank("reuseBasis", r.reuseBasis)
+    c.matches("textHash", r.textHash, "text hash", IdFormats.TextHashForm)
+    if r.text != null then
+      c.require(r.textHash == TextHash.of(r.text), "textHash", "must equal TextHash.of(text)")
+    c.matches("workTextId", r.workTextId, "work text ID", IdFormats.WorkTextIdForm)
+    if r.workTextId != null && IdFormats.WorkTextIdForm.matches(r.workTextId) then
+      val expected = WorkTextId.of(r.workId, r.textType, r.sourceType, r.sourceRecordId, r.textHash)
+      if expected != r.workTextId then c.add(StableIdMismatch("workTextId", r.workTextId, expected))
+  }
+
+  def reject(r: RejectRecord): Vector[ValidationError] = checked("RejectRecord") { c =>
+    c.schema(r.schemaVersion, SchemaVersions.Reject)
+    c.token("stageId", r.stageId)
+    c.nonBlankOpt("sourceRecordKey", r.sourceRecordKey)
+    c.nonBlankOpt("inputName", r.inputName)
+    c.require(
+      r.sourceRecordKey.isDefined || r.byteOffset.isDefined,
+      "sourceRecordKey/byteOffset",
+      "a reject names its source record by key or by byte offset"
+    )
+    r.byteOffset.foreach { o =>
+      c.require(o >= 0, "byteOffset", "must be >= 0")
+      c.require(r.inputName.isDefined, "inputName", "required with byteOffset")
+    }
+    c.nonBlank("detail", r.detail)
+    if r.detail != null then
+      c.require(
+        r.detail.length <= RejectRecord.MaxDetailLength,
+        "detail",
+        s"must be at most ${RejectRecord.MaxDetailLength} characters"
+      )
+    r.excerpt.foreach(e =>
+      c.require(
+        e.length <= RejectRecord.MaxExcerptLength,
+        "excerpt",
+        s"must be at most ${RejectRecord.MaxExcerptLength} characters"
+      )
+    )
+    r.rawHash.foreach(c.matches("rawHash", _, "text hash", IdFormats.TextHashForm))
+    c.matches("runId", r.runId, "run ID", IdFormats.RunIdForm)
+    c.nonBlank("snapshot", r.snapshot)
   }
 
   def matchDecision(r: MatchDecision): Vector[ValidationError] = checked("MatchDecision") { c =>

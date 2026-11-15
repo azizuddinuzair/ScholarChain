@@ -289,3 +289,308 @@ MANUAL ACTION REQUIRED: The human chooses between applying ruling 7 as pre-decla
 BLOCKED-ON OWNER: none
 BLOCKED-ON EVIDENCE: none
 NEXT GATE: Repair 02 step 3 (ruling 7 fallback, factory-engineer), because CR-1 and CR-2 are critical findings in the new M-R1 code. Then human ratification. Per the work order, no further review follows.
+
+---
+
+## Session B: code-reviewer final report, 2026-11-14
+
+I'm requesting changes. Most of Session B holds up: nine real MapReduce jobs, pairs counted exactly, bounded blocking, no shared mutable state, no new AWS or LLM dependency, and a dry-run-only EMR script. But three parts of the Phase 4 gate fail. The DBLP reader mishandles record boundaries, a single bad input can abort J02 or J03, and one shipped feature hides missing data as a zero.
+
+```text
+STATUS: COMPLETE
+OWNER: code-reviewer
+WORK ORDER: Phase 4, Session B, step 6: adversarial read-only review of every Session B change (steps 1, 2, 3d, 3e, 3f, 4, 5; steps 3a to 3c did not run)
+FILES CREATED: none
+FILES MODIFIED: none
+COMMANDS RUN: none (Read, Grep and Glob only)
+TEST RESULTS:
+- The latest evidence is step 4's final sbt check, quoted verbatim. Passed: entityResolution 78, core 137, hadoop 49, tests 36. Total 300, 0 failed. verifyHadoopClasspath and verifyPlatformPin OK. The test-run marker was updated.
+- Only scripts/** changed after that run (step 5), and sbt check does not cover scripts, so the evidence matches the current Scala and build tree.
+- The green result includes 8 MUnit .fail tests that stand for open production defects D1 to D6. So the evidence proves the defects exist; it does not show the change is correct.
+- Step 3f quotes its pipeline output as trimmed excerpts and summary tables, not verbatim (see m9).
+- Step 5: bash -n and the dry run were observed with exit 0. Shellcheck was not installed.
+
+VALIDATION RESULTS:
+VERDICT: REQUEST_CHANGES
+
+Gate checklist (verified in files):
+- At least two real MapReduce jobs: PASS. J01 to J09 each set InputFormat, Mapper, Reducer and Partitioner through org.apache.hadoop.mapreduce.Job (JobSupport.scala:97-129). J01, J04 and J06 also have combiners. None is a collection operation dressed up as MapReduce.
+- DBLP record boundaries: FAIL (M1, M2, M3).
+- Pair generation for 1, 2, 3, 5 and 120 authors: PASS (PairExpansionSuite.scala:42-89). Pairs are in canonical order and the J08 reducer checks the n(n-1)/2 count (TeamJobs.scala:369-383).
+- Counters and reject outputs visible: PASS, except that a reject excerpt can crash the job (M4).
+- Repeated runs equivalent: PASS on the 16 MB prefix. FAIL in general, because J01 output depends on split size for comment, CDATA and self-closing input (M1, M2), against the JOBS.md:24 claim.
+- Provenance on sample results: PASS, with one gap (m6).
+- Adversarial cases exist: PASS (tests/adversarial, 9 suites).
+- Purity and no reimplementation: blocking and feature logic lives only in entityResolution. J02 does reimplement some identifier parsing (m5). The hadoop classpath is unchanged; the only build.sbt change is parallelExecution.
+- Configuration: the step 2 keys are validated. Remaining constants: the 16 MiB DBLP record limit (disclosed), the reject length limits (disclosed, schema constants), and the local task maxima (Q2).
+- Oversize and giant-team bounds: the J03 and J05 reducers stop buffering at maxSplitInputSize. J04 and J06 cap a block at maxBlockSize. The J08 reducer streams pairs, and maxPairExpansionPerWork bounds their count. Gap: the J07 per-work buffer has no bound (m4).
+- Output paths: <outputRoot>/snapshot=dblp-<snap>/run=<hex>/... A job is skipped when _SUCCESS exists. A partial output directory stops the run and nothing is deleted (JobSupport.scala:136-147). Caveat in m3.
+- Mutable shared state: none found. All task state is created in setup; the remaining vars are local to a method or reader.
+- EMR script: no AWS call (a shadowing aws() function at line 89), no credential read, dry-run is the only mode (line 161). Integers are checked against a regex before arithmetic (lines 133, 146). Cost assumptions A1 to A9 are printed. One finding (m10).
+
+=== hadoop-engineer ===
+M1 (major) DblpInput.scala:179-198. nextKeyValue treats any `<type` byte sequence as a record start, even inside a comment or CDATA section (D1).
+  Failure input: `<!-- <article key="x/y/Z"><title>T</title></article> -->`. A CDATA section containing `<article ` produces a phantom record when a split starts inside it.
+  Impact: invented DBLP works and teams, and J01 output changes with split size, which breaks the record-boundary and determinism gate items.
+  Evidence: DblpAdversarialXmlSuite.scala:151 and :172 (.fail).
+M2 (major) DblpInput.scala:211-217. A record is treated as self-closing only when `/` comes straight after the element name (D2).
+  Failure input: `<article key="a/b/C"/>` followed by a normal record.
+  Impact: the next record is swallowed, and whether it is swallowed depends on split size.
+  Evidence: DblpAdversarialXmlSuite.scala:198.
+M3 (major) DblpInput.scala:209 and 224-227. The end tag must match `</name>` byte for byte (D3).
+  Failure input: `</article >`, which is legal XML.
+  Impact: following records are merged into one malformed record (1 record read instead of 3). If the end tag never matches, the reader keeps scanning to the end of the input or split; past 16 MiB it marks the record tooLarge and stops buffering, but it still consumes everything after it.
+  Evidence: DblpAdversarialXmlSuite.scala:220.
+M4 (major) IO.scala:120. The excerpt is cut to 256 code points, but Validators.scala:704 checks 256 UTF-16 chars. Rejects.json (IO.scala:127-133) then throws (D5).
+  Failure input: a malformed OpenAlex line of more than 128 supplementary-plane characters, such as emoji.
+  Impact: J02 aborts with "Hadoop job failed", so one bad line stops the whole pipeline.
+  Same family: at IO.scala:95, `.take(max - 3)` on a code-point-cut string can split a surrogate pair in `detail`.
+  Evidence: UnicodeAdversarialSuite.scala:199 and :221.
+M5 (major; shared with domain-engineer) ExactIdentifierJobs.scala:138-139. J03 throws on a key BlockingKey.parse cannot read, instead of writing a reject. The same throw-instead-of-reject pattern appears at BlockingJobs.scala:87-89 and 134-135 and ExactIdentifierJobs.scala:280-281 (D6).
+  Failure input: a DBLP ee such as `https://doi.org/10.5555/uni<U+2003>space`.
+  Impact: J03 fails and the run stops.
+  Evidence: UnicodeAdversarialSuite.scala:255.
+m1 (minor) DblpExtract.scala:200. Titles.normalize gets a title that is already entity-decoded, so escaped `&lt; &gt;` text is stripped as markup (D4).
+  Failure input: `Is P &lt; NP or P &gt; NP?` gives normalizedTitle `is p np`.
+  Impact: normalizedTitle loses words, which changes WT and WF blocking keys and costs recall. The original title is kept. The fix may sit in Titles instead (entity-resolution-engineer).
+  Evidence: DblpAdversarialXmlSuite.scala:245.
+m2 (minor) JOBS.md:120 and EntityRefs.scala:128-129 say a giant-team mention's "coauthor feature is then missing, never zero". This is false for shared_coauthor_count (see E1). Correct the text when E1 is fixed.
+m3 (minor) LocalBoundedPipeline.scala:76 and JobSupport.scala:141. --code-version is free text (the run used `305bdb6-worktree`), and a job whose output has _SUCCESS is skipped.
+  Failure: change job code in the dirty tree, then rerun with the same arguments. Every job is skipped and stale output is reported under a run ID that claims to identify the code.
+  Impact: the run ID does not reliably identify the code that produced the output. Step 3f's final report was reprinted from skipped jobs after later code edits (an OutputDigest fix).
+  Fix direction: derive the code version from the tree, or refuse a dirty tree.
+m4 (minor) TeamJobs.scala:160-163. The J07 reducer reads every value for one work ID into memory. Neither giantTeamThreshold nor maxPairExpansionPerWork limits that.
+  Failure input: many DBLP records sharing one (erroneous) DOI, or one record with thousands of authors (up to the 16 MiB record limit).
+  Impact: reducer memory has no bound from policy. This is the one reducer group the giant-team policy does not cover.
+m5 (minor) SourceNormalizers.scala:125 strips ORCID URL prefixes with its own regex, and SourceNormalizers.scala:94-96 and 181 parse OpenAlex work IDs locally. The step 1 functions Identifiers.orcid, openAlexWork and openAlexAuthor already do this (DblpExtract correctly uses Identifiers.doi and arxiv).
+  Impact: the two normalizations can drift apart. This is outside blocking and feature logic, but it goes against the intent of decision 2. KeysAndPartitionsSuite does not catch it.
+m6 (minor) EntityRefs.scala:222-229. MatchCandidate provenance carries policyVersion er-v1 but no feature-set version: modelVersion is None and mf-v1 is absent.
+  Impact: the meaning of a candidate's feature map can be traced only through run-manifest.json, not the record itself. This weakens the provenance law ("policy or model version").
+m7 (minor, process) Step 3f disclosed that it edited KeysAndPartitionsSuite.scala with sed and deleted its own untracked SpikeSuite with rm. The sed edit breaks the CLAUDE.md edit rule and must be recorded at the human gate. Stale output remains in modules/hadoop/target/test-reports/TEST-scholarchain.hadoop.SpikeSuite.xml (build output, harmless).
+m8 (minor, docs) TeamJobs.scala:245 Scaladoc says the J08 value is `positionA\tpositionB\tjson`. The code (line 283) and JOBS.md:172 use `<n>\t<lo>\t<hi>\t<json>`.
+m9 (minor, process) Work order item 7 asks for the pipeline output quoted verbatim. Step 3f gives the counters as a summary table and the digest listing "trimmed". Supply the full captured pipeline output for the human gate.
+
+=== entity-resolution-engineer ===
+E1 (major) MatchFeatures.scala:117. `"shared_coauthor_count" -> Some(sharedCoauthorCount.toDouble)` is always emitted, even when either coauthor set is empty. Similarity.jaccard (Similarity.scala:52-54) correctly returns None in that case, so coauthor_jaccard is left out but the count shows 0.0.
+  Failure input: any pair where one side is a giant-team mention (EntityRefs.scala:154-167 sends no coauthors), a source author profile (EntityRefs.scala:199), or a single-author mention.
+  Impact: missing data looks like "no shared coauthors", which is evidence against a match in Phase 5. That is hidden uncertainty. It contradicts the step 1 contract ("left out of the map, never set to 0") and JOBS.md:120. It is already written into the roughly 4.96M J06 candidates.
+  Test gap: MatchFeaturesSuite.scala:111 checks that coauthor_jaccard is absent but never checks shared_coauthor_count, so the suite passes on the broken behaviour.
+
+=== domain-engineer ===
+D1 (major; part of M5) StableIds.scala:48. `DoiWorkId = raw"doi:10\.\d{4,9}/\S+"`. Java's `\S` (without UNICODE_CHARACTER_CLASS) matches U+2003 and other Unicode spaces, so a work ID containing whitespace passes core validation.
+  Impact: core accepts identifiers that downstream key parsing rejects.
+
+=== build-engineer ===
+B1 (minor; needs a human ruling) build.sbt:80-93. `Test / parallelExecution := false` does not isolate projects from each other. The step 3e output shows core and entityResolution suites interleaving in one JVM. The hadoop project (build.sbt:95-105) is not forked either. StableIdsSuite.scala:106 still sets the JVM-wide default locale while other projects' suites run.
+  Impact: the 3e work order's goal is not met, so tests can fail intermittently.
+  Separately, the comment at build.sbt:80 says entityResolution tests change the default locale. They no longer do; PuritySuite.scala:86 forbids it.
+  Options are in the 3e report: fork, or Global concurrentRestrictions.
+
+=== infra-engineer ===
+I1 (minor) emr-smoke-run.sh:279-284. The DBLP, OpenAlex, Crossref and ORCID snapshot dates are written into the S3 prefixes as constants, not taken as validated parameters like the other inputs.
+  Impact: the printed commands go stale silently when the snapshots change.
+  The script otherwise meets item 6.
+
+=== test-engineer ===
+none. The .fail tests are each annotated with their owner, as the work order asked. The locale change in UnicodeAdversarialSuite.scala:136-140 is restored in a finally block and runs in the forked tests JVM with suites run one at a time (BuildPolicy.scala:74-76).
+
+Questions (not verified, so not findings):
+Q1. Steps 1, 2 and 3f each made and then reverted temporary mutation edits. The reports do not say which tool did this. If it was not Edit or Write, each is an edit-rule incident.
+Q2. Pipeline.scala:123-124 hardcodes the local runner's task maxima at 2. Should this count as a hardcoded parallelism value under the no-hardcoding rule, or is it a local-runner detail?
+Q3. J07 keeps the DBLP record with the smallest key for a shared DOI and drops the others' teams as DUPLICATE_RECORD rejects (TeamJobs.scala:183-193). The drop is visible, but it is a merge decision at work level. Does the human accept it for Phase 4?
+
+Ownership: no violations found. Each changed path matches its owner's report: modules/entity-resolution, config plus modules/core, build.sbt, modules/hadoop, tests, and scripts. Under docs/agent-runs/phase-04, the prompt.md, human-gate.md, commit.txt and repair-03.md changes are human-owned. agent-report.md is the orchestrator's.
+
+Build and test code (law 6): the build.sbt change is limited to parallelExecution. Test code writes only under modules/hadoop/target/test-work and tests/target/adversarial-work (TestSupport.scala:20, AdversarialSupport.scala:61). The Hadoop tmp directory sits under the output root. No process execution, network, cloud, credential or .claude/** access was found in the tests.
+
+ASSUMPTIONS:
+- The git status at session start is the full change set. I did not diff it against 305bdb6, because I have no shell.
+- D1 to D6 were confirmed by reading the code paths named above. I did not run the tests; I rely on the observed .fail evidence quoted in step 4.
+- Severities: anything that breaks a spec Phase 4 gate item, aborts a job on a single input, or hides uncertainty in records already written is major.
+
+RISKS:
+- The 16 MB prefix contains none of the D1 to D3 or D5 patterns, so the step 3f run is not affected. The full DBLP file (Phase 12) has not been checked for them.
+- J06 writes about 860 MB per run (PROVISIONAL maxBlockSize 200). Phase 5 must deduplicate across J04 and J06.
+- The giant-team path and the data record type are exercised only on fixtures (largest real team: 62).
+- No cluster-mode Hadoop driver exists, so the EMR Hadoop step cannot run as printed (Phase 12, hadoop-engineer).
+- The carried hadoop-classpath risk (Phase 5 portion) stays open.
+
+MANUAL ACTION REQUIRED:
+- Human: record the step 3f edit-rule incident (m7) and rule on Q1 to Q3 and B1.
+- Human: route the findings below.
+
+BLOCKED-ON OWNER: none
+BLOCKED-ON EVIDENCE: none
+NEXT GATE: orchestrator to human, then a repair round.
+- Order: domain-engineer (D1), then entity-resolution-engineer (E1, and optionally m1 through Titles), then hadoop-engineer (M1 to M5, m1 to m9).
+- build-engineer (B1) only after the human rules on it. infra-engineer (I1).
+- Each owner re-runs sbt check and quotes it verbatim. The D1 to D6 tests flip from .fail to normal (test-engineer). Then code-reviewer re-reviews.
+```
+
+## Repair 04: code-reviewer final report, 2026-11-15
+
+````text
+I'm approving repair 04. Every Session B finding is fixed and backed by tests, and the latest `sbt check` (step 6b) passed after the last source change. No critical or major finding remains. I found eight minor findings and have four open questions; the minor findings can be routed as follow-ups. One of them (H1) is the boundary input you asked me to construct: it does not break split-size independence, but it does let one record swallow the records after it.
+
+STATUS: COMPLETE
+OWNER: code-reviewer
+WORK ORDER: Phase 4, repair 04, step 7. Read-only adversarial review of the steps 1 to 6b changes against the Session B findings and the human rulings, including the step 4a check that only the run ID is masked in the two-attempt test and that rawHash does not depend on the attempt.
+FILES CREATED: none
+FILES MODIFIED: none
+COMMANDS RUN: none (Read, Grep and Glob only)
+TEST RESULTS:
+- Latest evidence is the step 6b `sbt check`, exit 0: hadoop 81/81, tests 60/60, core 141/141, entityResolution 84/84, 366 in total with 0 failed. verifyHadoopClasspath and verifyPlatformPin were OK, and markTestRun ran.
+- No source file changed after that run. Step 6b only removed `.fail` markers under tests/**.
+- No `.fail` test remains under tests/**. Grep finds only stale comment text (see T1).
+- Pipeline evidence: step 4c ran the local bounded pipeline as two attempts, both exit 0. Counters were identical and only the outputs that carry a run ID differed. Step 4 showed refusal of a rerun into the same root (exit 1).
+- The `scripts/emr-smoke-run.sh` change (step 5) is outside `sbt check`. Its evidence is `bash -n` and four dry runs, all quoted. shellcheck was not run.
+- The quoted `sbt check` outputs are filtered excerpts. Each report names its full log path in the scratchpad.
+- The evidence supports the change.
+
+VALIDATION RESULTS:
+VERDICT: APPROVE
+
+Work order checks (verified in files):
+
+1. **Findings fixed, each with a test that fails on the old code:**
+   - D1: fixed, StableIds.scala:55-57. Tests failed before the fix (step 1).
+   - E1 and m2: fixed, MatchFeatures.scala:278 and the contract at :168-215. The edit-tool mutations in step 2 made the new tests fail. The doc corrections are at EntityRefs.scala:127-131 and JOBS.md:121.
+   - m1: fixed, Titles allowlist (step 2, with mutation proof).
+   - M1, M2, M3: fixed by the DblpScanner and DblpSplitPlanner rewrite (DblpInput.scala:150-448). Step 4 mutations A to D made the tests fail.
+   - M4: fixed, IO.scala:169-185, including the step 6a fix for cluster boundaries. Mutation E (step 4) and the step 6a mutation made the tests fail.
+   - M5: J04 and J06 are fixed with mutation proof F. J03 and J05 have only partial evidence (H4).
+   - m3 and ruling 10: fixed, Pipeline.scala:157-170 and 224-340, JobSupport.scala:148-156, LocalBoundedPipeline.scala:195-211. Mutations J and K made the tests fail.
+   - m4: fixed, J07 secondary sort (TeamJobs.scala:106-117, 201-216); mutation G.
+   - m5: fixed; mutation H.
+   - m6: fixed, EntityRefs.scala:227-234; mutation I.
+   - m8 (documentation) and m7 (human-recorded incident): done. m9 is the human's job at the gate (ruling 9).
+   - B1: fixed, build.sbt:86-87 and 94-95, verified with `show`.
+   - I1: fixed, emr-smoke-run.sh:165-174. No date constants remain except log text at line 339.
+   - rawHash defect: fixed (RawText, IO.scala:96-148). Step 4c mutations A, B, C and E made the tests fail.
+   - Ruling 4 and ruling 7 configuration keys: wired (Pipeline.scala:134-143, Settings.scala:71/112).
+   - The feature-set version is now mf-v2. Hadoop tests assert against `MatchFeatures.FeatureSetVersion`, not a literal.
+2. **DBLP reader split-size independence: holds.**
+   - The planner and the readers use the same lexer from byte 0.
+   - Each boundary moves to an offset that the whole-file scan returned, including the offset of the record that ends an unterminated one.
+   - So every reader starts in the same state the whole-file scanner had at that offset.
+   - Inputs I tried that were all handled the same at every split size:
+     - a comment containing a record, and `--->` endings;
+     - CDATA containing `<article ` and a `]]]>` ending;
+     - PIs containing quotes;
+     - a DOCTYPE internal subset holding quotes, comments and PIs;
+     - attribute values containing `>`, `/>` or a trailing `/`;
+     - end tags with whitespace, and `</articles>`;
+     - an entity or character reference inside a tag name.
+   - Inputs that give wrong records, though still the same at every split size: H1 and H2.
+3. **No job aborts on one bad input:** holds for input data.
+   - The throws that remain are internal invariants: the J01 and J02 reducers' "bad raw field" check, the J07 and J08 sequence checks, and the reject fallback failing.
+   - Normalizer and parser exceptions are caught as NonFatal, which leaves Q1 open.
+4. **Missing features are distinguishable from zero:** the feature map holds throughout. The one gap is the score field (D1-new).
+5. **The run manifest prevents stale-output reporting:** holds.
+   - The run root, the stage directories, each job's output directory and `run-outputs.json` are all refused if they already exist.
+   - Each job's outputs are digested right after it runs, and the report refuses any output on disk that was not digested in this invocation.
+   - The code digest is in the run ID.
+6. **Configuration:** both keys exist with a `${?ENV}` override and a validation range. Both are wired into the pipeline. The one remaining hardcoded value is H5.
+7. **Process:**
+   - Every report names the tool used for each change.
+   - Mutations were made and reverted with the Edit tool, and the `MUTATION` grep returns 0.
+   - The one hook block (step 6, `guard-dangerous.sh` blocking a grep) was handled with the Read tool only, as the guard rule allows.
+   - `chmod +x` (step 5) was ordered by the human-owned work order.
+   - I found no guard workaround.
+
+Step 4a ruling check:
+- **Only the run ID is masked: yes.**
+  - `maskedDigests` replaces nothing but the run ID hex (RepeatedRunsSuite.scala:244).
+  - `differences` does the same (:315).
+  - The `maskRawHash` helper and the `extraMask` parameters are gone.
+  - The checks that each attempt's records carry their own run ID, and never the other's, are at :344-345.
+- **rawHash does not depend on the attempt: yes.**
+  - The hash is built only from raw source text in every place:
+    - J01 strictly decoded XML (DblpExtractJob.scala:58, 117-146; DblpExtract.scala:128-141);
+    - J02 source line or ORCID file (SourceNormalizeJob.scala:72-75, 144-161);
+    - J07 through J01's raw-ref rows, which sort before each record's rows (TeamJobs.scala:114-117, 135-141, 226-262).
+  - Rejects built from internal data carry `RawText.Absent`: IO.scala:328/362/394, ExactIdentifierJobs.scala:66/245, TeamJobs.scala:169.
+  - The test at :381-394 requires non-empty, equal rawHash lists for both the J01 and J07 reject outputs. The fixture's Dup20 and Doi21 records exercise both outputs.
+
+Findings by owning agent:
+
+=== hadoop-engineer ===
+- **H1 (minor): an unterminated attribute quote swallows the records after it.**
+  - Where: DblpInput.scala:312-314 (`tagRest`), reached from :349 and :362. Inside quotes, every byte, including `<`, is ignored until the matching quote.
+  - Failure input: `<article key="a/b><title>T</title></article><article key="c/d"><title>U</title></article>`. The scanner returns one truncated record and the second record never appears.
+  - Impact: one malformed byte drops every record up to the next point where quote parity flips, or to end of input. The dropped records are neither records nor rejects; they only add to one reject's size. This is the same family as M2 and M3, though the input is less likely, because DBLP is DTD-valid.
+  - Split-size independence is not affected: the planner sees the same thing.
+  - Suggested fix: XML 1.0 forbids `<` in an attribute value, so treat a `<` inside quotes as a broken tag.
+- **H2 (minor): some top-level elements vanish without a counter.**
+  - Where: DblpInput.scala:346-349. A top-level start tag that is not a `<dblp>` content-model name, or that fails the delimiter check, is skipped with no reject and no counter.
+  - Failure input: `<articel key="x/y/Z"><title>T</title></articel>` or `<article&#32;key="x/y/Z">...`.
+  - Impact: the record disappears silently, against JOBS.md:17 ("Nothing is dropped silently"). A counter for unexpected top-level start tags (other than `dblp`) would make it visible.
+- **H3 (minor): an oversize record's rawHash covers only its first bytes.**
+  - Where: DblpExtract.scala:71-76 and 113-117, with DblpInput.scala:171. A RECORD_TOO_LARGE reject's rawHash hashes only the first `maxRecordBytes` bytes.
+  - Failure input: two different records over 16 MiB that share their first 16 MiB.
+  - Impact: they get the same rawHash. That contradicts the `core` contract, "TextHash of the complete raw record, when available" (Mentions.scala:232-233). Either omit the hash for tooLarge records or label it as a prefix hash.
+- **H4 (minor): M5 evidence is incomplete for J03 and J05.**
+  - The mapper-side reject paths (ExactIdentifierJobs.scala:113-122, and the same in BlockingJobs) have no test; step 6 and step 4 both disclose this.
+  - The J03 and J05 reducer group rejects are tested only through test-engineer's `InjectKeysMapper` (UnparseableKeysSuite). Nobody showed those tests failing on the old throwing code.
+  - Impact: against the law "a test that would fail on the old behaviour", this rests on reasoning, not observation. Supply a mutation proof (reducer throws again, UnparseableKeysSuite fails), and either test the mapper path or record it as unreachable.
+- **H5 (minor): a hardcoded fallback for the record limit.**
+  - Where: Settings.scala:57 and 176, DblpInput.scala:109. A job configuration missing `scholarchain.pipeline.dblp.maxRecordBytes` silently falls back to a literal 16 MiB. Other required keys fail instead (`required`, Settings.scala:157-158).
+  - Impact: a duplicate of the config default that can drift from it, and a silent default on cluster jobs.
+
+=== domain-engineer ===
+- **D1-new (minor; contract): `MatchCandidate.score` is 0.0 both when its feature is missing and when it is a true zero.**
+  - Where: the score is a required Double. MatchFeatures.scala:108 and 150 fall back to 0.0, written at EntityRefs.scala:252 and 270.
+  - Failure input: a candidate whose name or title normalizes to empty gets score 0.0, the same as a measured Jaro-Winkler of 0.0.
+  - Impact: the feature map still shows the absence and JOBS.md:104 documents it. But the score field alone hides it (item 4).
+  - Options: make the field `Option[Double]` in a later schema version, or a human accepts it as documented.
+- **D2 (minor): integer configuration keys accept fractions.**
+  - Where: ConfigLoader.scala:254-257. `intIn` uses Typesafe `getInt`, which truncates a fraction.
+  - Failure input: `SCHOLARCHAIN_PIPELINE_LOCAL_MAX_TASKS=1.5` loads as 1 with no error.
+  - Disclosed in step 1, no test, and it affects every integer key.
+
+=== test-engineer ===
+- **T1 (minor, documentation): stale DEFECT comments.** UnicodeAdversarialSuite.scala:293, 298-311, 387-388 and 436-438 still describe the six step-6b tests as `.fail` tests for an open hadoop-engineer defect, which is now fixed. Disclosed in step 6b.
+
+=== entity-resolution-engineer ===
+none
+
+=== build-engineer ===
+none. B1 is confirmed in build.sbt:80-95. The comment rewrite is accurate. I accept it as part of the change; the human decides under "change nothing else".
+
+=== infra-engineer ===
+none. I1 is fixed. Carried risk, not a finding: the proposed step-02 driver contract text does not mention the new J01 `raw-refs` output (disclosed in step 5).
+
+Ownership (law 5): no violations found. Each report changed only paths its agent owns: modules/core and config (domain-engineer), modules/entity-resolution (entity-resolution-engineer), build.sbt (build-engineer), modules/hadoop including JOBS.md (hadoop-engineer), tests/** (test-engineer), scripts/** (infra-engineer).
+
+Build and test code (law 6):
+- The build.sbt change is limited to `Test / fork` and its comment.
+- Grep of all test trees for process execution, network, environment, `.claude` and AWS SDK use found only PuritySuite pattern strings, a KeysAndPartitionsSuite pattern list, and ConfigLoaderSuite.scala:310. That one is a loopback-only ServerSocket proving that URL includes make no connection; it predates repair 04 and is harmless.
+- New test code writes only to scratch work directories.
+
+Questions (not verified, so not findings):
+- Q1. The normalizer guard (SourceNormalizeJob.scala:55-67) and the DBLP parser (DblpParsing.scala:131-134) catch NonFatal, which does not include StackOverflowError. Could a very deeply nested JSON line or XML record still abort J01 or J02?
+- Q2. `IdFormats.NamespacedId` (StableIds.scala:65) still uses ASCII-only `\S`, so `isEntityId` accepts identifiers containing Unicode spaces (domain-engineer's open question from step 1). Does it need the D1 treatment?
+- Q3. `CodeDigest` (Pipeline.scala:349-397) covers only the core, entityResolution and hadoop classes. A dependency version bump does not change the run ID. Ruling 10's no-reuse rule still prevents stale reporting. Should the run ID also cover the resolved classpath?
+- Q4. In J07 (TeamJobs.scala:264-268 and 288-296), when the smallest-key record for a shared DOI has no authors, a later record that does have authors is rejected as DUPLICATE_RECORD and the work gets no team. Does the human's Q3 ruling mean to cover that case?
+
+ASSUMPTIONS:
+- The session-start git status, together with the step reports, is the full change set. I have no shell, so I could not diff.
+- Mutation results and test counts come from the quoted reports. I did not run anything.
+- Severities: anything that silently loses or misrepresents data only on malformed or contract-edge input that is unlikely in DTD-valid DBLP is minor. Anything that breaks a gate item on realistic input would be major.
+
+RISKS:
+- DblpSplitPlanner reads each multi-split uncompressed file once in the driver. Full DBLP (Phase 12) costs one extra full sequential read.
+- `\X` follows the JDK's Unicode version (JDK 17: Unicode 13).
+- RepeatedRunsSuite takes about 280 to 760 s inside `sbt check`.
+- The feature-set version stays in `Provenance.modelVersion` for now (interim, carried to Phase 5).
+- The carried hadoop-classpath risk (Phase 5 portion) stays open.
+
+MANUAL ACTION REQUIRED:
+- Human: decide whether H1 to H5, D1-new, D2 and T1 are routed now or carried, and answer Q1 to Q4.
+- Human: run the local pipeline at the gate and save the log (ruling 9).
+- Human: review the mode change on scripts/emr-smoke-run.sh in the phase commit.
+
+BLOCKED-ON OWNER: none
+BLOCKED-ON EVIDENCE: none
+NEXT GATE: Orchestrator to the repair-04 human gate. If the minor findings are routed, the order is hadoop-engineer (H1 to H5), then test-engineer (T1, and H4's test side if needed), then domain-engineer (D2, and D1-new if the human wants a schema change). Each owner reruns `sbt check` and quotes it.
+````

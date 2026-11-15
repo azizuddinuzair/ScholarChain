@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "work-text-v1",
+  "workTextId": "sc:work-text:a4cf3fe43eb7f2b20fef0bd33f70c13c02ca7a9974a52048ea2e7eb82ef98ac6",
+  "workId": "doi:10.5555/scholarchain.test.0001",
+  "textType": "ABSTRACT",
+  "text": "An example abstract for contract tests.",
+  "textHash": "sha256:508c700417b777de18134f3054c2d3dff818067bc06323a2679e29fe9a78bda0",
+  "sourceType": "OPENALEX",
+  "sourceRecordId": "W1000001",
+  "reuseAllowed": false,
+  "reuseBasis": "synthetic contract-test value; no reuse decision recorded",
+  "provenance": {
+    "sources": [
+      {
+        "dataset": "OPENALEX",
+        "sourceRecordId": "W1000001",
+        "snapshot": "2026-11-01"
+      }
+    ],
+    "runId": "sc:run:bf9cd6761c921a331f355f02b02fd166fcafbebd6b3421cb3961c845bc8f1d9f",
+    "policyVersion": null,
+    "modelVersion": null,
+    "promptVersion": null,
+    "schemaVersion": "work-text-v1"
+  }
+}

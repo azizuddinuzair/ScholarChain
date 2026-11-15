@@ -9,6 +9,7 @@ import scala.util.control.NonFatal
 
 import com.typesafe.config.*
 
+import scholarchain.core.ids.IdFormats
 import scholarchain.core.model.TimeWindow
 
 /** Loads [[ScholarChainConfig]] with Typesafe Config.
@@ -74,7 +75,7 @@ object ConfigLoader:
           val effective =
             if applyEnvironmentOverrides then environmentOverrides(env).withFallback(resolved)
             else resolved
-          Reader(effective, file.toString).read()
+          Reader(effective, file.toString, workingDir).read()
         catch
           case e: ConfigException =>
             fileError(s"Cannot load configuration file $file: ${e.getMessage}")
@@ -207,7 +208,7 @@ object ConfigLoader:
       ConfigFactory.parseFile(target.toFile, options).root()
 
   /** Typed reads that collect every error instead of stopping at the first. */
-  private final class Reader(conf: Config, file: String):
+  private final class Reader(conf: Config, file: String, workingDir: Path):
     private val errors = Vector.newBuilder[ConfigError]
 
     private def where(k: ConfigKey): String = k.envVar match
@@ -250,6 +251,131 @@ object ConfigLoader:
       if v < min then error(k, s"must be >= $min")
       v
 
+    def intIn(k: ConfigKey, range: Range.Inclusive): Int =
+      val v = raw(k, range.start)(conf.getInt)
+      if !range.contains(v) then error(k, s"must be in [${range.start}, ${range.end}]")
+      v
+
+    def longIn(k: ConfigKey, min: Long, max: Long): Long =
+      val v = raw(k, min)(conf.getLong)
+      if v < min || v > max then error(k, s"must be in [$min, $max]")
+      v
+
+    /** A string that may be blank (an empty list). Still required to be present. */
+    private def text(k: ConfigKey): String = raw(k, "")(conf.getString).trim
+
+    private def items(s: String): Vector[String] =
+      s.split(',').toVector.map(_.trim).filter(_.nonEmpty)
+
+    /** Comma-separated blocking key type names; blank or `NONE` alone is empty. */
+    def fallbackOrder(k: ConfigKey): Vector[String] =
+      val s = text(k)
+      if s.isEmpty || s == ConfigRanges.NoFallback then Vector.empty
+      else
+        val names = items(s)
+        if s.split(",", -1).exists(_.trim.isEmpty) ||
+          !names.forall(_.matches(ConfigRanges.FallbackTypeName)) ||
+          names.contains(ConfigRanges.NoFallback)
+        then
+          error(
+            k,
+            "must be a comma-separated list of blocking key type names (for example " +
+              s"RESEARCHER_COAUTHOR,RESEARCHER_AFFILIATION), or ${ConfigRanges.NoFallback} alone " +
+              "for no fallback"
+          )
+          Vector.empty
+        else if names.distinct.size != names.size then
+          error(k, "must not name a blocking key type twice")
+          Vector.empty
+        else names
+
+    /** `JOB=COUNT` entries; blank is no override. */
+    def reducerOverrides(k: ConfigKey): Map[String, Int] =
+      val s = text(k)
+      if s.isEmpty then Map.empty
+      else
+        val Entry = raw"\s*([^=\s]+)\s*=\s*(\d{1,9})\s*".r
+        val parsed = s.split(",", -1).toVector.map {
+          case Entry(job, n) if job.matches(ConfigRanges.JobName) => Some(job -> n.toInt)
+          case _                                                  => None
+        }
+        val r = ConfigRanges.Reducers
+        if parsed.contains(None) then
+          error(
+            k,
+            "must be a comma-separated list of JOB=COUNT entries (job names use lower-case " +
+              "letters, digits, and '-'), for example blocking=8,pairs=16"
+          )
+          Map.empty
+        else
+          val entries = parsed.flatten
+          if entries.map(_._1).distinct.size != entries.size then
+            error(k, "must not name a job twice")
+          if entries.exists((_, n) => !r.contains(n)) then
+            error(k, s"has a reducer count outside [${r.start}, ${r.end}]")
+          entries.toMap
+
+    def codec(k: ConfigKey): CompressionCodecName =
+      val s = text(k)
+      // The value returned with an error is never used: errors make load return Left.
+      CompressionCodecName.fromConfigName(s).getOrElse {
+        if conf.hasPath(k.path) then
+          error(
+            k,
+            "must be one of " + CompressionCodecName.values.map(_.configName).mkString(", ")
+          )
+        CompressionCodecName.SNAPPY
+      }
+
+    def dblpRecordTypes(k: ConfigKey): Vector[String] =
+      val s = text(k)
+      val names = items(s)
+      val allowed = ConfigRanges.DblpTopLevelElements
+      if !conf.hasPath(k.path) then Vector.empty // already reported as missing
+      else if names.isEmpty then
+        error(k, "must name at least one DBLP record type")
+        Vector.empty
+      else if s.split(",", -1).exists(_.trim.isEmpty) || !names.forall(allowed.contains) then
+        error(
+          k,
+          "must be a comma-separated list of DBLP top-level record types from " +
+            s"datasets/samples/dblp/dblp.dtd (${allowed.mkString(", ")})"
+        )
+        Vector.empty
+      else if names.distinct.size != names.size then
+        error(k, "must not name a DBLP record type twice")
+        Vector.empty
+      else names
+
+    /** The output root must not equal, lie inside, or contain the input root, so a local run never
+      * writes into (or clears) dataset files. Both are resolved against the working directory.
+      */
+    def checkLocalRoots(local: LocalPipelineConfig): Unit =
+      if local.inputRoot.trim.nonEmpty && local.outputRoot.trim.nonEmpty then
+        val resolved =
+          try
+            Some(
+              (
+                workingDir.resolve(local.inputRoot.trim).toAbsolutePath.normalize,
+                workingDir.resolve(local.outputRoot.trim).toAbsolutePath.normalize
+              )
+            )
+          catch
+            case NonFatal(_) =>
+              error(
+                ConfigKeys.LocalOutputRoot,
+                "is not a valid file path (or the input root is not)"
+              )
+              None
+        resolved.foreach { (in, out) =>
+          if out.startsWith(in) || in.startsWith(out) then
+            error(
+              ConfigKeys.LocalOutputRoot,
+              s"must not equal, lie inside, or contain the local input root " +
+                s"('${ConfigKeys.LocalInputRoot.path}'); the default is a path under target/"
+            )
+        }
+
     def unit(k: ConfigKey): Double =
       val v = raw(k, 0.0)(conf.getDouble)
       if !(v >= 0.0 && v <= 1.0) then error(k, "must be in [0, 1]")
@@ -281,13 +407,70 @@ object ConfigLoader:
           ConfigVersion,
           s"names an unsupported version (supported: ${SupportedConfigVersions.mkString(", ")})"
         )
+      val erPolicyVersion = str(ErPolicyVersion)
+      if erPolicyVersion.trim.nonEmpty && !erPolicyVersion.matches(IdFormats.IdentityVersion) then
+        error(
+          ErPolicyVersion,
+          "must be a policy version of lower-case letters, digits, '.', and '-' (for example " +
+            "er-v1)"
+        )
+      val blocking = BlockingConfig(
+        intIn(ErMaxBlockSize, ConfigRanges.MaxBlockSize),
+        raw(ErMaxSplitInputSize, 0)(conf.getInt),
+        fallbackOrder(ErResearcherFallbackOrder),
+        fallbackOrder(ErWorkFallbackOrder),
+        intIn(ErTitlePrefixTokens, ConfigRanges.TitlePrefixTokens),
+        intIn(ErMaxCoauthorSegments, ConfigRanges.MaxCoauthorSegments)
+      )
+      if conf.hasPath(ErMaxSplitInputSize.path) &&
+        ConfigRanges.MaxBlockSize.contains(blocking.maxBlockSize) &&
+        (blocking.maxSplitInputSize < blocking.maxBlockSize ||
+          blocking.maxSplitInputSize > ConfigRanges.MaxSplitInputSizeUpperBound)
+      then
+        error(
+          ErMaxSplitInputSize,
+          s"must be in [maxBlockSize, ${ConfigRanges.MaxSplitInputSizeUpperBound}] " +
+            s"(maxBlockSize is '${ErMaxBlockSize.path}')"
+        )
       val er = EntityResolutionConfig(
-        str(ErPolicyVersion),
+        erPolicyVersion,
         unit(ErAcceptThreshold),
         unit(ErRejectThreshold),
         unit(ErLlmBandMin),
-        unit(ErLlmBandMax)
+        unit(ErLlmBandMax),
+        blocking
       )
+      val pipeline = PipelineConfig(
+        intIn(GiantTeamThreshold, ConfigRanges.GiantTeamThreshold),
+        longIn(
+          MaxPairExpansionPerWork,
+          ConfigRanges.MaxPairExpansionPerWorkMin,
+          ConfigRanges.MaxPairExpansionPerWorkMax
+        ),
+        ReducerConfig(
+          intIn(DefaultReducers, ConfigRanges.Reducers),
+          reducerOverrides(ReducerOverrides)
+        ),
+        codec(IntermediateCompressionCodec),
+        dblpRecordTypes(DblpRecordTypes),
+        intIn(DblpMaxRecordBytes, ConfigRanges.DblpMaxRecordBytes),
+        LocalPipelineConfig(
+          str(LocalInputRoot),
+          str(LocalOutputRoot),
+          intIn(LocalMaxTasks, ConfigRanges.LocalMaxTasks)
+        )
+      )
+      val t = pipeline.giantTeamThreshold.toLong
+      if conf.hasPath(GiantTeamThreshold.path) && conf.hasPath(MaxPairExpansionPerWork.path) &&
+        ConfigRanges.GiantTeamThreshold.contains(pipeline.giantTeamThreshold) &&
+        pipeline.maxPairExpansionPerWork < t * (t - 1) / 2
+      then
+        error(
+          MaxPairExpansionPerWork,
+          "must be at least giantTeamThreshold * (giantTeamThreshold - 1) / 2, so that every " +
+            s"work that is not an oversize team expands fully ('${GiantTeamThreshold.path}')"
+        )
+      checkLocalRoots(pipeline.local)
       if !(er.rejectThreshold <= er.llmBandMin && er.llmBandMin <= er.llmBandMax &&
           er.llmBandMax <= er.acceptThreshold)
       then
@@ -316,6 +499,7 @@ object ConfigLoader:
         ),
         identity = IdentityConfig(str(ResearcherIdentityVersion)),
         entityResolution = er,
+        pipeline = pipeline,
         graph = GraphConfig(
           str(GraphPolicyVersion),
           windows(GraphWindows),

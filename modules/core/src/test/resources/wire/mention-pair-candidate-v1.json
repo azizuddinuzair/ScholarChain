@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "mention-pair-candidate-v1",
+  "workId": "doi:10.5555/scholarchain.test.0001",
+  "year": 2023,
+  "teamSize": 3,
+  "mentionA": "sc:mention:8c9fd1cffa00aa2502ab0a31fe898e3021c5dc6445b0daa8a3e1237a7161a10f",
+  "positionA": 2,
+  "mentionB": "sc:mention:e64425a7a3a2044176c55d5bec641d37454d6e2afefa4e396a54213aafb769df",
+  "positionB": 1,
+  "provenance": {
+    "sources": [
+      {
+        "dataset": "DBLP",
+        "sourceRecordId": "conf/example/Example2023",
+        "snapshot": "2026-11-01"
+      }
+    ],
+    "runId": "sc:run:bf9cd6761c921a331f355f02b02fd166fcafbebd6b3421cb3961c845bc8f1d9f",
+    "policyVersion": null,
+    "modelVersion": null,
+    "promptVersion": null,
+    "schemaVersion": "mention-pair-candidate-v1"
+  }
+}
