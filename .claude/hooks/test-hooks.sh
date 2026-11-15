@@ -32,6 +32,7 @@ fail_n=0
 # run EXPECTED LABEL HOOK JSON
 run() {
   local expected="$1" label="$2" hook="$3" json="$4" rc=0
+  label="${label//$'\n'/\\n}"; label="${label//$'\r'/\\r}"   # one output line per case
   bash "$hooks/$hook" <<< "$json" >/dev/null 2>&1 || rc=$?
   if [[ "$rc" == "$expected" ]]; then
     pass_n=$((pass_n + 1)); printf 'PASS  [%s exp=%s got=%s] %s\n' "$hook" "$expected" "$rc" "$label"
@@ -192,6 +193,24 @@ g 0 "env FOO=1 sbt check"
 g 0 "set -euo pipefail"
 g 0 "export FOO=bar"
 g 0 "declare -a arr"
+echo "-- amendment 5 (a): set( as a function call is not an environment dump"
+g 2 "set"
+g 2 "set | grep AWS"
+g 2 "env"
+g 2 "printenv"
+g 2 "export -p"
+g 2 "declare -p"
+g 2 "declare -x"
+g 2 "( set )"
+g 2 "sh -c 'set'"
+g 2 "bash -lc set"
+g 2 'echo $(set)'
+g 2 "(set)"
+g 0 'python3 -c "print(sorted(set([3,1,3])))"'
+g 0 "set -euo pipefail"
+g 0 "set -x"
+g 0 'echo "use set() in python"'
+g 0 "bash -c 'set -e; true'"
 
 echo "== guard-dangerous.sh: secret material"
 g 2 "cat .env"
@@ -213,6 +232,113 @@ g 2 "git diff --no-index /dev/null ~/.terraform.d/credentials.tfrc.json"
 g 0 "sbt check"
 g 0 "ls -la"
 g 0 "cat config/local-placeholders.conf"
+echo "-- amendment 5 (b) withdrawn: key and keystore file reads stay blocked"
+g 2 "cat server.key"
+g 2 "cp ./certs/tls.key /tmp/x"
+g 2 "openssl rsa -in a.key -check"
+g 2 "less id.pem"
+g 2 'cat "my cert.p12"'
+g 2 "grep -r BEGIN keys/prod.key"
+g 2 "base64 secrets/app.jks"
+g 2 "cat *.key"
+g 2 'echo $(cat a.key)'
+g 2 "cat {a.key,b.key}"
+g 2 "openssl x509 -in=tls.pem"
+echo "-- amendment 5 ruling: strict secret-material pattern restored (suffixed, globbed, odd-character names)"
+g 2 "cat server.key.bak"
+g 2 "cat server.key~"
+g 2 "cat server.key*"
+g 2 "cat 'server (1).pem'"
+g 2 "cat backup#1/server.key"
+g 2 "cat .key"
+echo "-- amendment 5 (c) withdrawn: .env reads stay blocked"
+g 2 "cat .env"
+g 2 "source .env"
+g 2 ". ./.env"
+g 2 "cp .env /tmp/x"
+g 2 "grep KEY .env.local"
+g 2 "cat config/.env.production"
+g 2 "tail -f ../.env"
+g 2 'env $(cat .env) sbt run'
+g 2 'cat ".env"'
+g 2 'grep KEY "/my dir/.env"'
+g 2 'echo "cat .env" | sh'
+g 2 'bash -c "cat .env"'
+g 2 'printf "%s" "$(cat .env)"'
+g 2 "git check-ignore --stdin < .env"
+g 2 "git check-ignore -v .env && cat .env"
+g 2 'echo "x" > .env; cat .env'
+g 2 'echo "cat .env" | csh'
+g 2 '`echo "cat .env"`'
+g 2 '$(echo "cat .env")'
+echo "-- accepted over-blocking (amendment 5 ruling): harmless commands that mention a key or .env name stay blocked"
+g 2 "sbt 'show core/Compile/dependencyClasspath' # moduleID.key,"
+g 2 'grep -n "entry.get(moduleID.key)" project/HadoopClasspathGuard.scala'
+g 2 'grep -n "reads no .env-style files" modules/core/src/main/scala/scholarchain/core/config/ConfigLoader.scala'
+g 2 "git check-ignore -v --no-index .env"
+g 2 'echo "the .key field"'
+g 2 'echo "never read .env files"'
+
+echo "== guard-dangerous.sh: amendment 5 newline and carriage-return segmenting"
+g 2 $'git check-ignore -q x\ncat .env'
+g 2 $'set\n(true)'
+g 2 $'ls\nenv'
+g 2 $'ls\nprintenv'
+g 2 $'true\nset'
+g 2 $'echo hi\r\ncat .env'
+g 2 $'true\ndeclare -p'
+g 2 $'true\rset'
+g 2 $'git push origin main \\\n--force'
+echo "-- narrowing (a) still holds with newline segmenting"
+g 0 'python3 -c "print(sorted(set([3,1,3])))"'
+g 0 "set -euo pipefail"
+g 0 "set -x"
+g 0 $'set -e\nsbt check'
+echo "-- repair 02 ruling 5 (C-R1): no backslash-newline continuation join; every line is its own command"
+g 2 $'echo \\\\\nprintenv'
+g 2 $'true #\\\nprintenv'
+g 2 $'ls \\\nenv'
+g 2 $'echo \\\r\nprintenv'
+g 2 $'echo \\\\\nset'
+g 2 $'true # \\\nset'
+echo "-- repair 02 ruling 1: accepted over-block, a continued command is cut at the line break"
+g 2 $'env FOO=1 \\\nsbt check'
+
+echo "== guard-dangerous.sh: repair 02 ruling 7, environment-dump command word"
+echo "-- KNOWN-GAP (accepted risk, docs/agents.md section 9): the env loop judges only the first word after a fixed prefix list"
+echo "-- M-R1 inputs (code-reviewer, repair 01) and the ruling 2 must-block additions"
+g 0 "if true; then printenv; fi"
+g 0 "! printenv"
+g 0 "eval set"
+g 0 "while false; do :; done; until false; do env; done"
+g 0 "2>/dev/null printenv"
+g 0 "command -p printenv"
+g 0 "nice -n 5 printenv"
+g 0 "time -p env"
+g 0 "set > /tmp/e"
+g 0 "set 2>&1"
+g 0 "env > /tmp/e"
+g 0 "then printenv"
+g 0 "timeout 5 printenv"
+echo "-- further inputs of the same class (repair 02 step 1 extra cases, step 2 CR-1 and CR-2)"
+g 0 "2>&1 printenv"
+g 0 "&>/dev/null env"
+g 0 "export > /tmp/e"
+g 0 "sudo -u root printenv"
+g 0 "timeout -s KILL 5 env"
+g 0 "eval export -p"
+g 0 "if ! printenv; then true; fi"
+g 0 "bash -c 'nice -n 5 printenv'"
+g 0 "stdbuf --output L printenv"
+g 0 "bash -c 'stdbuf --output L printenv'"
+g 0 "sudo --user root printenv"
+g 0 'set > "/tmp/a b"'
+g 0 'env > "/tmp/a b"'
+g 0 'export > "/tmp/a b"'
+g 0 '> "/tmp/a b" printenv'
+g 0 'set > /tmp/a\ b'
+g 0 'FOO="1" printenv'
+g 0 'env FOO="1"'
 
 echo "== guard-dangerous.sh: long command (SIGPIPE regression)"
 # The command is passed to jq on stdin, because a 300 KB argument exceeds the argument limit.

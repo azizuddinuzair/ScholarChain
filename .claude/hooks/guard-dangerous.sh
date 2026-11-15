@@ -5,7 +5,17 @@
 # destructive, history-changing, environment-dumping, or secret-reading commands by exiting 2
 # with an actionable reason on stderr. Patterns match anywhere in the command string,
 # including inside echo arguments and quotes, so a probe such as: echo 'terraform destroy'
-# is blocked without being executed.
+# is blocked without being executed. Amendment 5 makes one narrowing: set( as a function call
+# is not the shell set builtin (see the environment-dump rule). It also strengthens
+# segmenting: commands are split into segments on every newline and every carriage return as
+# well as on ; | & ( ) { } && ||, with no backslash-newline continuation join, and the
+# newline-joined segments are still checked too, so a multi-line command is judged line by
+# line. The environment-dump rule judges only the first word after a fixed prefix list, so
+# shell reserved words, leading redirections, eval, prefix-word options, and redirected
+# arguments hide a dump from it (Phase 4 repair 02, ruling 7: KNOWN-GAP, docs/agents.md
+# section 9). The secret-material rule is unchanged, so prose such as
+# echo "the .key field" or echo "never read .env files" stays blocked (accepted over-blocking,
+# docs/agents.md section 9).
 #
 # Known limits (accepted RISK, docs/agents.md section 6 and section 9): this is a heuristic
 # string matcher, not a sandbox. Obfuscated commands (string splicing, base64, variables
@@ -49,8 +59,25 @@ m() { grep -Eq -- "$2" <<< "$1"; }
 
 # Normalize: lowercase, quotes and backslashes and backticks become spaces, whitespace collapsed.
 norm="$(printf '%s' "$cmd" | tr '[:upper:]' '[:lower:]' | tr "\"'\\\\\`" '     ' | tr '\t\r\n' '   ' | tr -s ' ')"
-# Segments: split on command separators so flags are judged per command.
-segments="$(printf '%s' "$norm" | sed -e 's/&&/\n/g' -e 's/||/\n/g' -e 's/[;|&(){}]/\n/g')"
+# Line-preserving normalization (amendment 5): the same as $norm, except that every newline
+# and every carriage return is kept as a line break instead of being joined into a space.
+# There is deliberately no backslash-newline continuation join (Phase 4 repair 02, ruling 1):
+# deciding whether a backslash continues a line needs real shell parsing (an escaped backslash,
+# a backslash inside a comment or inside quotes does not continue), and a wrong join hides the
+# next line. So every line is judged as its own command. Accepted over-block: a continued
+# command is cut at the line break, so env FOO=1 \ followed by sbt check on the next line is
+# judged as a bare env and blocked, and a continued line that begins with a dump word (ls \
+# followed by env) is blocked too. The newline-joined $norm segments are still checked, so
+# flags that span a continued line (git push origin main \ followed by --force) are caught.
+nl_norm="$(printf '%s' "$cmd" | tr '[:upper:]' '[:lower:]' | tr "\"'\\\\\`" '     ' | tr '\t\r' ' \n' | tr -s ' ')"
+# split_segments TEXT: one segment per line, splitting on newline (and carriage return,
+# already a newline in $nl_norm) as well as on && || ; | & ( ) { }.
+split_segments() { printf '%s\n' "$1" | sed -e 's/&&/\n/g' -e 's/||/\n/g' -e 's/[;|&(){}]/\n/g'; }
+# Segments: split on command separators so flags are judged per command. Every segment loop
+# checks both the line-split segments of $nl_norm (a newline separates commands) and the
+# segments of the newline-joined $norm, so a newline inside a quoted argument cannot split one
+# command's flags apart. Checking more segments only adds blocks; no segment check exempts.
+segments="$(split_segments "$nl_norm"; split_segments "$norm")"
 
 B='(^|[^a-z0-9_.-])'   # left word boundary
 E='([^a-z0-9_-]|$)'    # right word boundary
@@ -221,6 +248,24 @@ env_block() {
     "Refer to environment variables by name only. To check that a variable is set without printing it, use: test -n \"\${NAME+x}\" && echo set."
 }
 if m "$norm" "/proc/[^ ]*environ"; then env_block "/proc/*/environ"; fi
+# Amendment 5, narrowing (a): the word set immediately followed by optional spaces and ( is a
+# function call (Python set([..]), or a shell function definition set() {..}), never the shell
+# set builtin, which cannot be followed by ( . It is renamed set_fn( before segmenting, so the
+# ( separator no longer leaves a bare "set" segment. A bare set, ( set ), $(set), and set | ..
+# still reach the set rule below. Only spaces may sit between set and ( : in the line-split
+# text a newline after set ends the command, so set on its own line followed by (true) is
+# still a bare set segment. Like the other segment loops, this loop checks the line-split
+# segments and the newline-joined segments.
+set_fn_rewrite() { printf '%s' "$1" | sed -E 's/(^|[^a-z0-9_.-])set *\(/\1set_fn(/g'; }
+env_segments="$(split_segments "$(set_fn_rewrite "$nl_norm")"; split_segments "$(set_fn_rewrite "$norm")")"
+# KNOWN-GAP (Phase 4 repair 02, ruling 7; docs/agents.md section 9): this loop judges only the
+# first word after the fixed prefix list below. A leading shell reserved word or operator
+# (if true; then printenv; fi, ! printenv), eval, a leading redirection (2>/dev/null printenv),
+# an option or argument of a prefix word (command -p printenv, nice -n 5 printenv,
+# timeout 5 printenv), a prefix word not in the list (stdbuf), or a redirection among the
+# arguments (set > /tmp/e, env > /tmp/e) lets a dump through. The leading-form deny rules in
+# .claude/settings.json do not match these forms; the permission prompt and the CLAUDE.md
+# guard rule are the remaining layer.
 while IFS= read -r seg; do
   [[ -z "${seg// }" ]] && continue
   # shellcheck disable=SC2206
@@ -231,6 +276,19 @@ while IFS= read -r seg; do
     i=$((i + 1))
   done
   (( i < ${#words[@]} )) || continue
+  # Amendment 5: a shell given -c (sh -c 'set', bash -lc set) runs the words after -c, so they
+  # are judged as the command. Quotes are already spaces in $norm.
+  if [[ "${words[$i]##*/}" =~ ^(sh|bash|zsh|dash|ksh|mksh)$ ]]; then
+    j=$((i + 1))
+    while (( j < ${#words[@]} )) && [[ "${words[$j]}" == -* ]]; do
+      if [[ "${words[$j]}" =~ ^-[a-z]*c[a-z]*$ ]]; then i=$((j + 1)); break; fi
+      j=$((j + 1))
+    done
+    while (( i < ${#words[@]} )) && [[ "${words[$i]}" =~ ^(sudo|command|builtin|exec|nohup|time|nice|[a-z_][a-z0-9_]*=.*)$ ]]; do
+      i=$((i + 1))
+    done
+    (( i < ${#words[@]} )) || continue
+  fi
   first="${words[$i]##*/}"
   rest=( "${words[@]:$((i + 1))}" )
   case "$first" in
@@ -259,7 +317,7 @@ while IFS= read -r seg; do
       if (( ${#rest[@]} == 0 )) || m "${rest[*]}" "(^| )-[a-z]*[xp][a-z]*( |$)"; then env_block "declare -x, declare -p, or bare declare"; fi
       ;;
   esac
-done <<< "$segments"
+done <<< "$env_segments"
 # jq-family environment access (review F1). jq, gojq, and jaq expose the whole environment as
 # the builtin env and the variable $ENV; yq exposes env(...) and strenv(...). These can appear
 # anywhere in a filter, including inside braces, brackets, parentheses, and string
