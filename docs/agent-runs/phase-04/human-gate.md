@@ -175,3 +175,7 @@ risks recorded in this file. Amendment 5 was ratified in Session A.
 
 ## Accepted commit
 See commit.txt.
+
+### Fresh-clone verification (2026-11-15)
+A fresh clone of the phase commit passes sbt check (366 tests: hadoop 81, core 141,
+entityResolution 84, tests 60; verifyHadoopClasspath and verifyPlatformPin OK).
