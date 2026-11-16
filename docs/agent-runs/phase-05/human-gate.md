@@ -390,3 +390,4 @@ prompt file matches what was sent, config hash matches, test split used once, no
   er-v1 / er-rules-2); UNRESOLVED pairs are never merged. The work-pair LLM path is untested (no
   work pairs reached the band). Reported as a limitation and an evaluated, rejected option.
 Phase 5 ACCEPTED.
+- Fresh-clone check (2026-11-16 16:07): sbt check [success], 548 s; core 188, entityResolutionLlm 62, entityResolution 183, tests 119, hadoop passed.
