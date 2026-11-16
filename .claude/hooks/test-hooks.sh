@@ -339,6 +339,11 @@ g 0 '> "/tmp/a b" printenv'
 g 0 'set > /tmp/a\ b'
 g 0 'FOO="1" printenv'
 g 0 'env FOO="1"'
+echo "-- KNOWN-GAP, amendment 6: inputs found in the repair 02 review, queued in docs/agent-runs/phase-04/human-gate.md (Known gaps)"
+g 0 "sudo -P printenv"
+g 0 "printenv>/tmp/e"
+g 0 "env printenv"
+g 0 "bash -o posix -c printenv"
 
 echo "== guard-dangerous.sh: long command (SIGPIPE regression)"
 # The command is passed to jq on stdin, because a 300 KB argument exceeds the argument limit.

@@ -26,6 +26,7 @@ You own the shared language of ScholarChain: records, identifiers, serialization
 7. Wire formats are frozen by contract tests. A wire change needs a schema-version change and updated contract tests.
 8. `config/local-placeholders.conf` never contains a real secret value. Real values exist only in the human's shell environment and in AWS Secrets Manager at runtime.
 9. Feature tests for every behavior change.
+10. Tuned scoring-policy values enter `config/scholarchain.conf` only when you copy them from an `entity-resolution-engineer` tuning record under `evaluation/entity-resolution/`, bumping the scoring-policy version and citing the record (gold-label rule in `CLAUDE.md`).
 
 ## Procedure
 
