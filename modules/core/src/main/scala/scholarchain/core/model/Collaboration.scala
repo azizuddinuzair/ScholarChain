@@ -91,11 +91,14 @@ final case class ResearcherMetrics(
     provenance: Provenance
 ) derives ReadWriter
 
-/** A candidate link produced by blocking, before a decision (match-candidate-v3).
+/** A candidate link produced by blocking, before a decision (match-candidate-v4).
   *
-  * v3 adds typed endpoint references (`sourceKind`, `targetKind`), so a candidate can link a
+  * v3 added typed endpoint references (`sourceKind`, `targetKind`), so a candidate can link a
   * mention to another mention or to a source author profile before any researcher ID exists (Phase
-  * 4 J06). Allowed kinds by `entityKind` (validated):
+  * 4 J06). v4 (Phase 5) adds `featureSetVersion`, so `provenance.modelVersion` is free for a model
+  * (for example the LLM adjudication model), and makes `score` optional, so a missing primary
+  * feature (`None`) is distinct from a measured zero (`Some(0.0)`). Allowed kinds by `entityKind`
+  * (validated):
   *   - WORK: source WORK or SOURCE_RECORD; target WORK.
   *   - RESEARCHER: source MENTION, SOURCE_AUTHOR_PROFILE, RESEARCHER, or SOURCE_RECORD; target
   *     MENTION, SOURCE_AUTHOR_PROFILE, or RESEARCHER.
@@ -109,8 +112,16 @@ final case class ResearcherMetrics(
   *   typed reference kind of `sourceId`.
   * @param targetKind
   *   typed reference kind of `targetId`; never SOURCE_RECORD.
+  * @param featureSetVersion
+  *   version of the deterministic feature set that computed `features` and `score` (a version
+  *   token: lower-case letters, digits, '.', and '-'). It fixes the meaning of every feature name.
+  * @param features
+  *   computed features by name. A feature whose input is missing is absent from the map, never
+  *   written as 0.0.
   * @param score
-  *   blocking or similarity confidence in [0, 1].
+  *   primary blocking or similarity score in [0, 1], or `None` when the feature it is computed from
+  *   could not be computed (for example a name or title that normalizes to empty). `Some(0.0)` is a
+  *   measured zero. Written as `null` on the wire when absent.
   */
 @upickle.implicits.allowUnknownKeys(false)
 final case class MatchCandidate(
@@ -121,22 +132,45 @@ final case class MatchCandidate(
     targetKind: MatchRefKind,
     targetId: String,
     blockingKey: String,
+    featureSetVersion: String,
     features: Map[String, Double],
-    score: Double,
+    score: Option[Double],
     provenance: Provenance
 ) derives ReadWriter
 
 /** An entity-resolution decision. The policy version, run ID, and (when applicable) model and
   * prompt versions are in `provenance`; validation requires `provenance.policyVersion`.
   *
+  * v3 (Phase 5 Session B, human ruling in repair 03) adds `featureSetVersion`, so the deterministic
+  * feature set that produced `features` is recorded next to them, while `provenance.modelVersion`
+  * holds the LLM adjudication model when one decided.
+  *
+  * v4 (Phase 5 Session B step 5a, human ruling in repair 04) adds typed endpoint kinds
+  * (`sourceKind`, `targetKind`), validated exactly like [[MatchCandidate]]'s (same allowed kinds
+  * per `entityKind`, same ID form per kind, same canonical order for MENTION-to-MENTION and
+  * SOURCE_AUTHOR_PROFILE-to-SOURCE_AUTHOR_PROFILE pairs), so a researcher decision between two
+  * mentions or two source author profiles is valid without inventing a researcher ID. It also adds
+  * `matchPath`, which replaces the `MATCH_PATH:<path>` entry in `rulesFired`.
+  *
+  * @param sourceKind
+  *   typed reference kind of `sourceId`.
   * @param sourceId
-  *   source record or mention ID being resolved.
+  *   source record, mention, profile, or entity ID being resolved.
+  * @param targetKind
+  *   typed reference kind of `targetId`; never SOURCE_RECORD.
   * @param targetId
   *   candidate target ID.
+  * @param featureSetVersion
+  *   version of the deterministic feature set that computed `features` (a version token: lower-case
+  *   letters, digits, '.', and '-'). It fixes the meaning of every feature name.
   * @param features
   *   features used, by name.
   * @param rulesFired
-  *   deterministic rules that fired.
+  *   deterministic rules that fired. No entry may start with `MATCH_PATH:`; the path is
+  *   `matchPath`.
+  * @param matchPath
+  *   how the decision was reached. LLM_ADJUDICATED requires `provenance.modelVersion` and
+  *   `provenance.promptVersion`.
   * @param confidence
   *   decision confidence in [0, 1].
   * @param decidedAt
@@ -146,16 +180,27 @@ final case class MatchCandidate(
 final case class MatchDecision(
     schemaVersion: String,
     entityKind: MatchEntityKind,
+    sourceKind: MatchRefKind,
     sourceId: String,
+    targetKind: MatchRefKind,
     targetId: String,
+    featureSetVersion: String,
     features: Map[String, Double],
     rulesFired: Vector[String],
+    matchPath: MatchPath,
     decision: MatchOutcome,
     confidence: Double,
     reasonCodes: Vector[String],
     decidedAt: String,
     provenance: Provenance
 ) derives ReadWriter
+
+object MatchDecision:
+  /** Prefix of the retired `rulesFired` match-path entry (match-decision-v3 era). Since v4 the
+    * match path is the `matchPath` field, and validation rejects any `rulesFired` entry with this
+    * prefix.
+    */
+  val LegacyMatchPathPrefix: String = "MATCH_PATH:"
 
 /** A research graph node. */
 @upickle.implicits.allowUnknownKeys(false)

@@ -236,3 +236,41 @@ class SourceNormalizersSuite extends munit.FunSuite:
       assert(CrossrefWorks.normalize(l, cr).isRight, l.take(80))
     )
   }
+
+  // Phase 5 Session B (Phase 4 review Q1): records nested deeper than NestingLimits.MaxDepth are
+  // rejected as malformed, never a StackOverflowError that stops the J02 task.
+  test("JSON lines nested deeper than the limit are MALFORMED_JSON rejects (Q1)") {
+    val max = scholarchain.hadoop.common.NestingLimits.MaxDepth
+    def nested(levels: Int) =
+      "{\"id\":\"https://openalex.org/W1\",\"x\":" + "[" * (levels - 1) + "]" * (levels - 1) + "}"
+    // At the limit (the object plus max - 1 arrays): parsed.
+    assert(J.parse(nested(max)).isRight)
+    // Brackets inside strings do not count.
+    assert(J.parse("{\"t\":\"" + "[" * 5000 + "\"}").isRight)
+    for levels <- Vector(max + 1, 200000) do
+      val r = J.parse(nested(levels)).left.toOption.get
+      assertEquals(r.reason, RejectReason.MALFORMED_JSON, s"$levels levels")
+      assert(r.detail.contains("nesting depth"), r.detail)
+      for normalize <- Vector(
+          OpenAlexWorks.normalize(nested(levels), oaCtx),
+          OpenAlexAuthors.normalize(nested(levels), oaCtx),
+          CrossrefWorks.normalize(nested(levels), ctx(SourceType.CROSSREF, "api-2026-11-13"))
+        )
+      do assertEquals(normalize.left.map(_.reason), Left(RejectReason.MALFORMED_JSON))
+    assertEquals(scholarchain.hadoop.common.NestingLimits.jsonDepth("[{\"a\\\"[\":[1]}]"), 3)
+  }
+
+  test("ORCID files nested deeper than the limit are MALFORMED_XML rejects (Q1)") {
+    val max = scholarchain.hadoop.common.NestingLimits.MaxDepth
+    val c = ctx(SourceType.ORCID, "2026-10-13")
+    val ns = "xmlns:record=\"http://www.orcid.org/ns/record\""
+    def doc(levels: Int) =
+      s"<?xml version=\"1.0\"?><record:record $ns>" + "<x>" * (levels - 1) + "</x>" * (levels - 1) +
+        "</record:record>"
+    for levels <- Vector(max + 1, 100000) do
+      val r = OrcidRecords.normalize(doc(levels).getBytes(StandardCharsets.UTF_8), "deep", c)
+      assertEquals(r.left.map(_.reason), Left(RejectReason.MALFORMED_XML), s"$levels levels")
+    // At the limit the file parses (and is then judged as an ORCID record, not as malformed XML).
+    val atMax = OrcidRecords.normalize(doc(max).getBytes(StandardCharsets.UTF_8), "deep", c)
+    assert(atMax.left.forall(_.reason != RejectReason.MALFORMED_XML), atMax.toString)
+  }

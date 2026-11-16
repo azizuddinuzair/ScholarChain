@@ -14,7 +14,7 @@ import org.apache.hadoop.mapreduce.task.TaskAttemptContextImpl
 import scholarchain.core.config.{BlockingConfig, CompressionCodecName, ReducerConfig}
 import scholarchain.core.ids.RunId
 import scholarchain.core.model.*
-import scholarchain.core.wire.{Wire, WireContract}
+import scholarchain.core.wire.{SchemaVersions, Wire, WireContract}
 import scholarchain.hadoop.blocking.{BlockingKeyJob, CandidateJoinJob}
 import scholarchain.hadoop.common.*
 import scholarchain.hadoop.dblp.{
@@ -66,7 +66,7 @@ object AdversarialSupport:
     RunId
       .of(
         RunInputs(
-          "run-manifest-v1",
+          SchemaVersions.RunManifest,
           "adversarial",
           "test-engineer",
           "sha256:" + "0" * 64,
@@ -195,6 +195,9 @@ object AdversarialSupport:
   def readDblp(file: Path, maxSplit: Long = Long.MaxValue): Vector[RawRec] =
     val c = new Configuration()
     c.set("fs.defaultFS", "file:///")
+    // The record limit is set explicitly, as `Settings.write` does for a pipeline job, so the
+    // reader never relies on its bare-configuration fallback (Phase 4 review H5).
+    c.setInt(Settings.DblpMaxRecordBytes, settings().maxRecordBytes)
     val job = Job.getInstance(c)
     FileInputFormat.setInputPaths(job, new HPath(file.toString))
     FileInputFormat.setMaxInputSplitSize(job, maxSplit)

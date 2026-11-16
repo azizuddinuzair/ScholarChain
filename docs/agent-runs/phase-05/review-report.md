@@ -337,3 +337,116 @@ MANUAL ACTION REQUIRED:
 BLOCKED-ON OWNER: none
 BLOCKED-ON EVIDENCE: none
 NEXT GATE: Human ratification and session restart. Then route M1 to domain-engineer before Session B threshold tuning.
+
+## Session B: code-reviewer final report, 2026-11-16
+
+**Session B review (Phase 5, step 7): APPROVE.** I found no critical or major findings: two minor findings and one question for the human. I checked every point against the actual files with Read, Grep and Glob, and edited nothing.
+
+STATUS: COMPLETE
+OWNER: code-reviewer
+WORK ORDER: Phase 5, Session B, step 7. Review the Session B working tree: Phase 5 spec behaviour, amendment 6, the gold-label rule, M1, the carried items and process. Also confirm the regenerated review queue was produced by running DecisionRunner for its documented purpose and still hides decisions, scores and features (repair-05).
+FILES CREATED: none
+FILES MODIFIED: none
+COMMANDS RUN: none. Read, Grep and Glob only.
+
+TEST RESULTS:
+- The final evidence is step 6b's `sbt check`, quoted verbatim: exit 0; hadoop 95, entityResolutionLlm 43, entityResolution 183, tests 119, core 188; 0 failures, 0 `.fail` cases; verifyHadoopClasspath OK; markTestRun ran. It supersedes 6a's run, which failed only on the expected D1 `.fail` test.
+- No module source changed after 6b; 6b edited only `tests/**`. So that run covers the tree I reviewed, and it supports the change.
+- Grep finds no `DEFECT` and no `.fail` under `tests/`.
+
+VALIDATION RESULTS:
+
+**Verdict: APPROVE.**
+
+**Phase 5 required behaviour (all verified):**
+- **Exact-ID rules and conflict detection.** `Decisions.scala:328-373`. An authoritative ID conflict gives CONFLICT first. An agreeing ID is overruled to CONFLICT by any other disagreeing ID or a name/title contradiction. Nothing is silently merged.
+- **Policy and thresholds.** The policy version is registered (`ScoringPolicy.scala:101-157`). The separate thresholds and their invariant are at `ScoringPolicy.scala:182-219`.
+- **D1 fix (repair-05 ruling 1).** `Decisions.scala:152-180` and `:413-415`: year, author position and author count never corroborate, and a present feature with zero overlap corroborates nothing. Every record carries `SCORING_RULES:er-rules-2` (`:507`).
+- **Citation evidence.** Documented as unavailable and not faked (`ExtendedFeatures.scala:124-126`).
+- **Bounded LLM band, abstain, no source alteration.**
+  - Requests are built and applied only for UNRESOLVED, PROBABILISTIC, in-band pairs (`Adjudication.scala:85-89`, `:187-202`).
+  - Abstain, low confidence, invalid response and no response all stay UNRESOLVED.
+  - Features, sources and endpoints are never changed (`:212-255`).
+- **Cache.** Keyed by exactly input hash, prompt version, model digest and policy version (`Adjudication.scala:15-44`). The store checks all components against the request, writes durably before use, and fails loudly on a mismatch (`AdjudicationCacheStore.scala:61-180`).
+- **Four outputs and counts.** `DecisionRunner.scala:168-172`, `:303-330`.
+
+**Amendment 6 (all verified):**
+- **Module boundaries.** `build.sbt:121-127, 173-186`: `entityResolutionLlm` depends on core and entityResolution only, and only `tests` depends on it (test->compile). The only network client is JDK `java.net.http`; the only added library is upickle (`project/Dependencies.scala:68`).
+- **Purity.** `entityResolution` main sources contain no `java.net`, `java.nio.file`, `java.io`, environment, clock or random imports.
+- **Loopback, no redirect, no proxy, digest pin.**
+  - Config side: `ConfigLoader.scala:493-513` requires a literal loopback host.
+  - Client side: `LoopbackEndpoint.scala:42-83` re-checks the literal host and every resolved address, at construction and on every call, then connects to the resolved literal address.
+  - `OllamaAdapter.scala:83-89` sets `Redirect.NEVER` and a no-proxy selector. `:116-129` checks the served digest via `/api/tags` before any chat call. `:74` requires temperature 0, `:105` runs one call at a time, `:118` enforces the per-run cap, `:238` caps the response body.
+  - The pinned model and digest in `config/scholarchain.conf:102-108` match the human pins.
+- **Hadoop classpath (carried risk, Phase 5 evidence).** The step 1 and step 5 reports show the resolved hadoop Compile and Runtime classpaths with no entity-resolution-llm classes, no LLM client and no AWS SDK, and verifyHadoopClasspath passes in 6b. The heuristic limit stays recorded.
+
+**Gold-label rule (all verified):**
+- Grep finds no `gold-labels`, `gold_labels`, `goldLabels` or split-file reference under any `src/main`.
+- `gold-labels.csv` does not exist; the evaluation directory holds only the template, the guide, the queue, the mapping file and the manifest.
+- The template is header-only: `candidate_pair_id,label,notes`.
+- The queue header at `review-queue.csv:1` and `ReviewQueue.scala:82-84` contains only source fields. Decision, score, features, rules, reasons, stratum and policy are in the mapping file only (`ReviewQueue.scala:87-114`).
+- Row order is a seeded hash that ignores strata (`ReviewFiles.scala:114`, `ReviewSampling.scala:85-86`), so row position does not reveal the stratum.
+- Only the writer names the mapping file (`ReviewFiles.scala:31`), and its only read is the manifest (`:47`). This is repair-05 ruling 2.
+
+**Repair-05 check: the queue files came from DecisionRunner run for its documented purpose.**
+- The manifest records erRunId `sc:run:21ef5c6d…c099` (step 6a's run) and `replacesErRunId` `sc:run:feceb513…0708` (`review-queue-manifest.json:4,164`), and `scoringRulesVersion` is er-rules-2.
+- The mapping file has no `er-rules-1` rows.
+- The replace option is documented (`DecisionRunner.scala:55-60`, Usage at `:338`), guarded by a run-ID match (`:216-232`), owned by the same agent, and writes only inside `evaluation/entity-resolution/**`. I judge it within the edit rule. It does fall under the accepted section 6 risk "an uncommitted change adds a write path and runs it", which I am flagging for the human.
+
+**M1:** any set `SCHOLARCHAIN_ER_*` variable other than the six declared blocking overrides is rejected before the file is read (`ConfigLoader.scala:96-137`). See m1 for the remaining config-file route.
+
+**Carried items:**
+- D2, Q2, D1-new, the feature-set field, H1 to H5, Q1 and Q4 each have tests (labelled tests exist in the hadoop and core suites) and Edit-only mutation proofs in the reports.
+- T1 is done.
+- The hadoop fork is set at `build.sbt:113-115`.
+- H5 keeps a documented bare-configuration fallback (`DblpInput.scala:129`). A pipeline job or task without the key fails loudly.
+
+**Process:**
+- The reports name Edit or Write for every file change, and every mutation was reverted with Edit.
+- No guard workaround is reported.
+- 3 live chat calls were made, all on synthetic pairs.
+- The orchestrator's condensed report labelled "verbatim" is already recorded in repair-03 ruling 5 and repair-05 ruling 5.
+
+**Findings for domain-engineer**
+
+- **m1 (minor). File:** `modules/core/src/main/scala/scholarchain/core/config/ConfigLoader.scala:70-71` (any path, no directory restriction) and the `GuardedIncluder` (absolute includes allowed).
+  - **Failure input:** `SCHOLARCHAIN_CONFIG_FILE=/tmp/p.conf` with `include "/home/rezas/ScholarChain/config/local-placeholders.conf"` plus `scholarchain.entityResolution.acceptThreshold = 0.70`. It loads, and DecisionRunner decides at 0.70 while every MatchDecision still records `policyVersion` er-v1.
+  - **Proof of the mechanism:** `EndpointModelSafetySuite.scala:126-137` uses exactly this include-and-override pattern for the endpoint key.
+  - **Impact:** the scoring policy can still be changed at runtime by choosing an unversioned file. This would let Session C try thresholds without a tuning record or a policy-version bump. Partly mitigated: the run manifest records the thresholds and the config hash (`DecisionRunner.scala:192-199`).
+  - **Question for the human:** the M1 disposition named only `SCHOLARCHAIN_ER_*` variables. Should M1 also cover this route?
+
+**Findings for entity-resolution-engineer**
+
+- **m2 (minor). File:** `modules/entity-resolution-llm/src/main/scala/scholarchain/entityresolutionllm/smoke/OllamaSmoke.scala:58, 76, 122, 143`.
+  - **Failure input:** the "at most 3 live calls" cap is set per adapter, and the smoke test builds three adapters. If pass 1 times out on all three pairs, each attempt still reaches the model and counts, but unavailable replies are not cached. Pass 2 then makes up to 3 more chat calls, 6 in total.
+  - **Impact:** the run-level limit of 3 live calls is not enforced in code. The observed run made exactly 3, so process compliance holds.
+- **Q1 (question, not a verified defect). File:** `modules/entity-resolution/src/main/scala/scholarchain/entityresolution/scoring/Decisions.scala:176-180`.
+  - For works, a shared venue alone lifts the title-only cap, including `venue_token_jaccard > 0` (a single shared venue token).
+  - Ruling 1 named the corroborators for the name-only cap only. A same-title, same-venue pair (for example "Preface" or "Editorial" in one proceedings series) could reach ACCEPTED if the score clears 0.93.
+  - The human should confirm the work corroborator set before Session C.
+
+**Ownership violations:** none found. The changed paths in the reports and in the files I inspected are inside each agent's own territory.
+
+**Build and test code (law 6):**
+- `build.sbt` adds only project wiring and fork settings, with no process, network or credential use.
+- The new test code starts HTTP servers only on 127.0.0.1 (`ErAdversarialSupport.scala:160`, `LlmTestSupport.scala:150`), writes only to temp directories or `target/`, and runs no processes.
+
+ASSUMPTIONS:
+- The reports' quoted `sbt check` outputs are taken as the observed evidence; I cannot run sbt.
+- I could not run git, so the full uncommitted diff was not available. The ownership check rests on the reports plus the files I inspected.
+- The edit-rule judgement on the replace option is my reading of the exemption for "repository's own tools as they exist in the working tree, run for their documented purpose".
+
+RISKS:
+- 819,990 researcher pairs are LLM-eligible after D1, because capped pairs sit at nextDown(0.93), inside the band. The band is bounded only by `maxAdjudicationsPerRun` (300). A human ruling is needed before Session C.
+- The scoring-rules version is a `rulesFired` string, not a typed field.
+- The decision and queue provenance names an uncommitted tree (`e6415fc-worktree-p05sb-s6a`).
+- `verifyHadoopClasspath` matches libraries by name only (carried heuristic limit).
+- All weights and thresholds remain PROVISIONAL.
+
+MANUAL ACTION REQUIRED:
+- The human rules on m1 (is the config-file route in M1's scope?) and on Q1 (work corroborators).
+- The human rules on the LLM-eligible volume before Session C.
+- The human labels the regenerated queue (`evaluation/entity-resolution/review-queue.csv`, ER run 21ef5c6d…) without opening `review-queue-system-decisions.csv` or `review-queue-manifest.json`.
+BLOCKED-ON OWNER: none
+BLOCKED-ON EVIDENCE: none
+NEXT GATE: Human Session B gate. Rule on m1, m2 and Q1, either to fix now (domain-engineer for m1, entity-resolution-engineer for m2 and Q1) or to carry into Session C. Then the human labels at least 200 pairs, then Session C.

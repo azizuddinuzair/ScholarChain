@@ -103,27 +103,35 @@ final case class OversizeTeamRecord(
     expanded: Boolean
 ) derives ReadWriter
 
-/** J07 map output keys `<work id>\t<source record id>\t<author position, 7 digits>`. Partitioning
-  * and grouping use the work ID only (secondary sort, as J08): one reduce call per work ID, with
-  * its rows sorted by source record ID (UTF-8 byte order) and then by author position.
+/** J07 map output keys `<work id>\t<author class>\t<source record id>\t<author position, 7
+  * digits>`. Partitioning and grouping use the work ID only (secondary sort, as J08): one reduce
+  * call per work ID, with its rows sorted by author class, then source record ID (UTF-8 byte
+  * order), then author position. The author class ([[authorClass]]) puts every source record that
+  * has authors before every source record without authors, so the record the reducer keeps is the
+  * smallest source record ID among the records with authors (Phase 4 review Q4).
   */
 object TeamKeys:
-  def key(workId: String, sourceRecordId: String, position: Int): String =
-    s"$workId\t$sourceRecordId\t${PairKeys.pad(position)}"
+  /** `A` for a source record with authors, `N` for one without; `"A" < "N"` in byte order. */
+  def authorClass(hasAuthors: Boolean): String = if hasAuthors then "A" else "N"
+
+  def key(workId: String, hasAuthors: Boolean, sourceRecordId: String, position: Int): String =
+    s"$workId\t${authorClass(hasAuthors)}\t$sourceRecordId\t${PairKeys.pad(position)}"
 
   /** Key of a source record's raw-ref row: an empty position field, so in byte order it sorts
-    * before every author row of the same source record (`"" < "0000000"`).
+    * before every row of the same source record (`"" < "0000000"`), within the same author class.
     */
-  def rawKey(workId: String, sourceRecordId: String): String = s"$workId\t$sourceRecordId\t"
+  def rawKey(workId: String, hasAuthors: Boolean, sourceRecordId: String): String =
+    s"$workId\t${authorClass(hasAuthors)}\t$sourceRecordId\t"
 
 /** J07 mapper: one DBLP WorkRecord -> its author-paper records (value `A\t<source record
   * id>\t<json>`), or a no-author marker (`N\t<source record id>\t<work json>`), keyed by
   * [[TeamKeys]]. The whole team (every author-paper record and the MentionTeam built from them) is
   * validated here before anything is emitted, so a work either reaches the reducer complete or is
-  * rejected here. A J01 raw-ref line (input tag [[TeamTags.RawRefs]]) becomes a row
-  * `R\t<source record id>\t<RawText.encode>` keyed by [[TeamKeys.rawKey]], so the reducer's rejects
-  * carry the raw XML record's excerpt and hash. An unreadable raw-ref line is counted
-  * (`UNREADABLE_RAW_REFS`) and skipped: the rejects of that work then carry no raw hash.
+  * rejected here. A J01 raw-ref line (`raw-ref-v2`, input tag [[TeamTags.RawRefs]]) becomes a row
+  * `R\t<source record id>\t<RawText.encode>` keyed by [[TeamKeys.rawKey]] in the author class the
+  * line names, so it sorts just before its record's rows and the reducer's rejects carry the raw
+  * XML record's excerpt and hash. An unreadable raw-ref line is counted (`UNREADABLE_RAW_REFS`) and
+  * skipped: the rejects of that work then carry no raw hash.
   */
 class PublicationTeamMapper extends BaseMapper[LongWritable, Text]:
   override def map(
@@ -134,10 +142,15 @@ class PublicationTeamMapper extends BaseMapper[LongWritable, Text]:
     val (spec, split) = taggedInput(context)
     if spec.tag == TeamTags.RawRefs then
       value.toString.split("\t", -1) match
-        case Array(workId, srid, raw)
-            if workId.nonEmpty && srid.nonEmpty && RawText.decode(raw).isDefined =>
+        case Array(workId, srid, raw, cls)
+            if workId.nonEmpty && srid.nonEmpty && RawText.decode(raw).isDefined &&
+              (cls == TeamKeys.authorClass(true) || cls == TeamKeys.authorClass(false)) =>
           counters.detail("RAW_REF_RECORDS")
-          emit(context, TeamKeys.rawKey(workId, srid), s"R\t$srid\t$raw")
+          emit(
+            context,
+            TeamKeys.rawKey(workId, cls == TeamKeys.authorClass(true), srid),
+            s"R\t$srid\t$raw"
+          )
         case _ => counters.detail("UNREADABLE_RAW_REFS")
     else mapWork(key, value, context, spec, split)
 
@@ -176,7 +189,7 @@ class PublicationTeamMapper extends BaseMapper[LongWritable, Text]:
         else if w.authors.isEmpty then
           emit(
             context,
-            TeamKeys.key(w.workId, w.sourceRecordId, 0),
+            TeamKeys.key(w.workId, false, w.sourceRecordId, 0),
             s"N\t${w.sourceRecordId}\t${value.toString}"
           )
         else
@@ -192,19 +205,22 @@ class PublicationTeamMapper extends BaseMapper[LongWritable, Text]:
             papers.zip(encoded).foreach { (p, json) =>
               emit(
                 context,
-                TeamKeys.key(w.workId, w.sourceRecordId, p.authorPosition),
+                TeamKeys.key(w.workId, true, w.sourceRecordId, p.authorPosition),
                 s"A\t${w.sourceRecordId}\t${json.toOption.get}"
               )
             }
       }
 
-/** J07 reducer: per work ID, streams the rows (sorted by source record ID, then author position;
-  * secondary sort). The work record with the smallest source record ID is kept (Q3 ruling: when
-  * DBLP records share a DOI, the smallest DBLP key is kept): its author-paper records are written
-  * as they arrive, and one MentionTeam is written at the end. Every later source record with the
-  * same work ID is one DUPLICATE_RECORD reject (built from its first row; its other rows are
-  * skipped, never buffered). A work with no authors is rejected as NO_AUTHORS. Each reject carries
-  * the excerpt and `rawHash` of its source record's raw XML record, from the raw-ref row that sorts
+/** J07 reducer: per work ID, streams the rows (sorted by author class, source record ID, then
+  * author position; secondary sort, [[TeamKeys]]). The work record kept is the one with the
+  * smallest source record ID among the records that have authors (Q3 ruling: when DBLP records
+  * share a DOI, the smallest DBLP key is kept; Phase 4 review Q4: among those with authors, so a
+  * smaller key without authors never costs the work its team): its author-paper records are written
+  * as they arrive, and one MentionTeam is written at the end. Every other source record with the
+  * same work ID, with or without authors, is one DUPLICATE_RECORD reject (built from its first row;
+  * its other rows are skipped, never buffered). Only when no record of the work ID has authors is
+  * the smallest one rejected as NO_AUTHORS (and the others as duplicates). Each reject carries the
+  * excerpt and `rawHash` of its source record's raw XML record, from the raw-ref row that sorts
   * just before that record's rows; without one (raw refs not given as input) the reject carries
   * neither, counted in `REJECTS_WITHOUT_RAW_TEXT`, and never a hash of derived JSON. Teams larger
   * than `giantTeamThreshold` are counted and listed.

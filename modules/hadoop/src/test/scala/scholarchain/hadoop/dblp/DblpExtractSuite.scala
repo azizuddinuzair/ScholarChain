@@ -210,3 +210,38 @@ class DblpExtractSuite extends munit.FunSuite:
     assertEquals(DblpVenues.venueType("dblp-venue:journals/tods"), "journal")
     assertEquals(DblpVenues.venueType("dblp-venue:conf/sigmod"), "conference")
   }
+
+  // Phase 5 Session B (Phase 4 review Q1): a record nested deeper than NestingLimits.MaxDepth is a
+  // MALFORMED_XML reject, never a crash; a record at the limit is read.
+  test("DBLP records nested deeper than the limit are MALFORMED_XML rejects (Q1)") {
+    val max = scholarchain.hadoop.common.NestingLimits.MaxDepth
+    // The record is level 1 and <title> level 2, so the title holds max - 2 nested <i> elements.
+    def record(levels: Int) =
+      "<article key=\"journals/q1/Deep20\"><author>Ann Lee</author><title>" +
+        "<i>" * (levels - 2) + "Deep" + "</i>" * (levels - 2) + "</title><year>2020</year></article>"
+    def outcome(levels: Int) =
+      val bytes = record(levels).getBytes(StandardCharsets.UTF_8)
+      DblpExtract.extract(
+        new DblpRecordWritable(
+          0L,
+          "q1.xml",
+          "UTF-8",
+          "article",
+          false,
+          false,
+          bytes.length.toLong,
+          bytes
+        ),
+        parser,
+        ctx
+      )
+    outcome(max) match
+      case ExtractOutcome.Accepted(w, _, _, _) => assertEquals(w.title, "Deep")
+      case other                               => fail(s"expected acceptance at the limit: $other")
+    for levels <- Vector(max + 1, 100000) do
+      outcome(levels) match
+        case ExtractOutcome.Rejected(r, _, _) =>
+          assertEquals(r.reasonCode, RejectReason.MALFORMED_XML, s"$levels levels")
+          assert(r.detail.contains("nesting depth"), r.detail)
+        case other => fail(s"expected a reject at $levels levels: $other")
+  }

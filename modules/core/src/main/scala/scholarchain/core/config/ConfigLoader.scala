@@ -1,8 +1,9 @@
 package scholarchain.core.config
 
 import java.io.File
-import java.net.URL
+import java.net.{URI, URL}
 import java.nio.file.{Files, Path, Paths}
+import java.util.Locale
 
 import scala.jdk.CollectionConverters.*
 import scala.util.control.NonFatal
@@ -21,6 +22,15 @@ import scholarchain.core.model.TimeWindow
   *      `config/scholarchain.conf`, relative to the working directory), including the `${?ENV_VAR}`
   *      substitutions it declares.
   *   3. Defaults written in that file (or in the files it includes).
+  *
+  * File-only keys (no environment variable in [[ConfigKeys]]) skip step 1. The entity-resolution
+  * scoring policy and every LLM adjudication setting are file-only, and the loader refuses to load
+  * at all when any environment variable whose name starts with `SCHOLARCHAIN_ER_` is present (even
+  * blank) and is not a declared blocking override ([[ConfigKeys.RejectedEnvPrefix]]). This check
+  * runs before the file is read, so a `${?VAR}` in a file cannot bring such a variable back.
+  *
+  * Integer keys accept only whole numbers written without a fraction or exponent; `1.5`, `1.0`, and
+  * `1e3` are rejected instead of being truncated.
   *
   * The environment is always an injected `Map`; the loader never reads the process environment
   * except in [[loadFromProcessEnvironment]]. Typesafe's own system-environment and system-property
@@ -61,26 +71,75 @@ object ConfigLoader:
     val file = workingDir.resolve(selected.getOrElse(ConfigKeys.DefaultConfigFile)).normalize
     val fileError = (msg: String) =>
       Left(Vector(ConfigError(file.toString, Some(ConfigKeys.ConfigFileEnvVar), msg)))
-    FileGuard.reason(file.toString) match
-      case Some(reason) => fileError(s"Refusing configuration file $file: $reason.")
-      case None if !Files.isRegularFile(file) =>
-        fileError(
-          s"Configuration file $file does not exist. Set ${ConfigKeys.ConfigFileEnvVar} to a " +
-            s"versioned HOCON file, or run from the repository root so that " +
-            s"${ConfigKeys.DefaultConfigFile} is found."
-        )
-      case None =>
-        try
-          val resolved = parseAndResolve(file.toFile, env)
-          val effective =
-            if applyEnvironmentOverrides then environmentOverrides(env).withFallback(resolved)
-            else resolved
-          Reader(effective, file.toString, workingDir).read()
-        catch
-          case e: ConfigException =>
-            fileError(s"Cannot load configuration file $file: ${e.getMessage}")
+    val rejected = rejectedEnvironment(env)
+    if rejected.nonEmpty then Left(rejected)
+    else
+      FileGuard.reason(file.toString) match
+        case Some(reason) => fileError(s"Refusing configuration file $file: $reason.")
+        case None if !Files.isRegularFile(file) =>
+          fileError(
+            s"Configuration file $file does not exist. Set ${ConfigKeys.ConfigFileEnvVar} to a " +
+              s"versioned HOCON file, or run from the repository root so that " +
+              s"${ConfigKeys.DefaultConfigFile} is found."
+          )
+        case None =>
+          try
+            val resolved = parseAndResolve(file.toFile, env)
+            val effective =
+              if applyEnvironmentOverrides then environmentOverrides(env).withFallback(resolved)
+              else resolved
+            Reader(effective, file.toString, workingDir).read()
+          catch
+            case e: ConfigException =>
+              fileError(s"Cannot load configuration file $file: ${e.getMessage}")
+
+  /** Every present `SCHOLARCHAIN_ER_*` variable that no key declares (Phase 5 disposition M1), and
+    * every present variable in [[ConfigKeys.RemovedEnvVars]]. A blank value is still rejected: the
+    * variable is set. Messages never contain the value.
+    */
+  private def rejectedEnvironment(env: Map[String, String]): Vector[ConfigError] =
+    val declared = ConfigKeys.all.flatMap(_.envVar).toSet
+    env.keys.toVector.sorted
+      .filter(n =>
+        ConfigKeys.RemovedEnvVars.contains(n) ||
+          (n.startsWith(ConfigKeys.RejectedEnvPrefix) && !declared.contains(n))
+      )
+      .map { n =>
+        if ConfigKeys.RemovedEnvVars.contains(n) then
+          val replacement = ConfigKeys.RemovedEnvVars(n)
+          ConfigError(
+            replacement.path,
+            Some(n),
+            s"Environment variable $n is set, but it was removed in config-v3: " +
+              s"'${replacement.path}' is the single source for this setting and is file-only. " +
+              s"Unset $n, and set '${replacement.path}' in the versioned configuration file."
+          )
+        else
+          ConfigKeys.RetiredEnvVars.get(n) match
+            case Some(k) =>
+              ConfigError(
+                k.path,
+                Some(n),
+                s"Environment variable $n is set, but '${k.path}' is file-only since config-v3: " +
+                  "the entity-resolution scoring policy cannot be overridden at runtime. Unset " +
+                  s"$n. To change the value, edit '${k.path}' in the versioned configuration file " +
+                  s"and bump '${ConfigKeys.ErPolicyVersion.path}' (gold-label rule in CLAUDE.md)."
+              )
+            case None =>
+              ConfigError(
+                "environment",
+                Some(n),
+                s"Environment variable $n is set, but no ScholarChain setting reads it: the " +
+                  "entity-resolution scoring policy and the LLM adjudication settings " +
+                  s"(scholarchain.entityResolution.llm) are file-only. Unset $n, and set the value " +
+                  "in the versioned configuration file instead."
+              )
+      }
 
   private val EnvName = "[A-Z_][A-Z0-9_]*"
+
+  /** Thrown inside [[Reader]] when an integer key holds a fraction or exponent (finding D2). */
+  private final class NotWholeNumber extends RuntimeException(null, null, false, false)
 
   private def parseAndResolve(file: File, env: Map[String, String]): Config =
     val parseOptions = ConfigParseOptions
@@ -225,12 +284,33 @@ object ConfigLoader:
       else
         try get(k.path)
         catch
+          case _: NotWholeNumber =>
+            error(
+              k,
+              "must be a whole number written without a fraction or exponent, and fit in a " +
+                "64-bit integer"
+            )
+            default
           case _: ConfigException.WrongType =>
             error(k, "has the wrong type")
             default
           case NonFatal(_) =>
             error(k, "cannot be read")
             default
+
+    /** `getInt` and `getLong` truncate a fraction silently (finding D2), and Typesafe Config turns
+      * a whole-valued literal such as `2048.0` or `1e2` into an integer number at parse time. So an
+      * integer key checks the value as written: an environment string or the number's original file
+      * text must be an optionally signed run of decimal digits that fits in a Long. `getNumber`
+      * runs first so that a non-numeric value still reports "has the wrong type". `getString` on a
+      * number returns its original text (Typesafe's NUMBER-to-STRING conversion keeps it), unlike
+      * `render`, which prints the normalized value.
+      */
+    private def wholeNumber(path: String): Long =
+      conf.getNumber(path)
+      val text = conf.getString(path).trim
+      if text.matches("[+-]?[0-9]+") then text.toLongOption.getOrElse(throw NotWholeNumber())
+      else throw NotWholeNumber()
 
     def str(k: ConfigKey): String =
       val v = raw(k, "")(conf.getString)
@@ -241,25 +321,32 @@ object ConfigLoader:
       if conf.hasPath(k.path) then Some(raw(k, "")(conf.getString)).filter(_.trim.nonEmpty)
       else None
 
-    def int(k: ConfigKey, min: Int): Int =
-      val v = raw(k, min)(conf.getInt)
-      if v < min then error(k, s"must be >= $min")
+    /** A whole number in [min, max]; reports `must be >= min` when max is the type's maximum. */
+    private def whole(k: ConfigKey, min: Long, max: Long, typeMax: Long): Long =
+      val v = raw(k, min)(wholeNumber)
+      if v < min && max == typeMax then error(k, s"must be >= $min")
+      else if v < min || v > max then error(k, s"must be in [$min, $max]")
       v
 
-    def long(k: ConfigKey, min: Long): Long =
-      val v = raw(k, min)(conf.getLong)
-      if v < min then error(k, s"must be >= $min")
-      v
+    def int(k: ConfigKey, min: Int): Int =
+      whole(k, min.toLong, Int.MaxValue.toLong, Int.MaxValue.toLong).toInt
+
+    def long(k: ConfigKey, min: Long): Long = whole(k, min, Long.MaxValue, Long.MaxValue)
+
+    def anyLong(k: ConfigKey): Long = raw(k, 0L)(wholeNumber)
+
+    /** A whole number that fits in an Int; any further range check is the caller's. */
+    def anyInt(k: ConfigKey): Int =
+      val v = raw(k, 0L)(wholeNumber)
+      if v < Int.MinValue || v > Int.MaxValue then
+        error(k, "must fit in a 32-bit integer")
+        0
+      else v.toInt
 
     def intIn(k: ConfigKey, range: Range.Inclusive): Int =
-      val v = raw(k, range.start)(conf.getInt)
-      if !range.contains(v) then error(k, s"must be in [${range.start}, ${range.end}]")
-      v
+      whole(k, range.start.toLong, range.end.toLong, Int.MaxValue.toLong).toInt
 
-    def longIn(k: ConfigKey, min: Long, max: Long): Long =
-      val v = raw(k, min)(conf.getLong)
-      if v < min || v > max then error(k, s"must be in [$min, $max]")
-      v
+    def longIn(k: ConfigKey, min: Long, max: Long): Long = whole(k, min, max, Long.MaxValue)
 
     /** A string that may be blank (an empty list). Still required to be present. */
     private def text(k: ConfigKey): String = raw(k, "")(conf.getString).trim
@@ -399,6 +486,106 @@ object ConfigLoader:
         }
         ws
 
+    /** An LLM endpoint URL whose host is literally a loopback host (CLAUDE.md,
+      * `entityResolutionLlm` network rule). The client also checks every address the host resolves
+      * to.
+      */
+    def loopbackEndpoint(k: ConfigKey): String =
+      val s = str(k)
+      if s.trim.nonEmpty then
+        val problem: Option[String] =
+          if !s.forall(c => c > ' ' && c < '\u007f') then
+            Some("must be an ASCII URL with no spaces or control characters")
+          else
+            try
+              val u = new URI(s)
+              val scheme = Option(u.getScheme).map(_.toLowerCase(Locale.ROOT))
+              val host = Option(u.getHost).map(_.toLowerCase(Locale.ROOT))
+              val path = Option(u.getRawPath).getOrElse("")
+              if u.isOpaque || !scheme.exists(ConfigRanges.LlmEndpointSchemes.contains) then
+                Some("must be an http or https URL, for example http://127.0.0.1:11434")
+              else if u.getRawUserInfo != null then Some("must not contain user information")
+              else if !host.exists(ConfigRanges.LoopbackHosts.contains) then
+                Some(
+                  "must name a loopback host literally: 127.0.0.1, [::1], or localhost (no " +
+                    "other host or address form is accepted)"
+                )
+              else if u.getPort != -1 && (u.getPort < 1 || u.getPort > 65535) then
+                Some("must have a port in [1, 65535]")
+              else if u.getRawQuery != null || u.getRawFragment != null then
+                Some("must not have a query or fragment")
+              else if !(path.isEmpty || path == "/") then
+                Some("must have no path (the client adds the API paths)")
+              else None
+            catch case NonFatal(_) => Some("is not a valid URL")
+        problem.foreach(p => error(k, p))
+      s
+
+    def modelName(k: ConfigKey): String =
+      val s = str(k)
+      if s.trim.nonEmpty && !s.matches(ConfigRanges.ModelName) then
+        error(
+          k,
+          "must be a model name of ASCII letters, digits, '.', '_', ':', '/', and '-' (for " +
+            "example qwen2.5:3b)"
+        )
+      s
+
+    def digest(k: ConfigKey): String =
+      val s = str(k)
+      if s.trim.nonEmpty && !s.matches(ConfigRanges.ModelDigest) then
+        error(k, "must be 64 lower-case hex digits (the served model's SHA-256 digest)")
+      s
+
+    def temperature(k: ConfigKey): Double =
+      val v = raw(k, 0.0)(conf.getDouble)
+      if !(v >= 0.0 && v <= ConfigRanges.LlmTemperatureMax) then
+        error(k, s"must be in [0, ${ConfigRanges.LlmTemperatureMax}]")
+      v
+
+    /** A relative directory with no `..` segment that cannot point at secret or gold-label files.
+      */
+    def cacheDir(k: ConfigKey): String =
+      val s = str(k)
+      if s.trim.nonEmpty then
+        val segments = s.replace('\\', '/').split('/').toVector
+        val absolute =
+          s.startsWith("/") || s.startsWith("\\") || s.matches("^[A-Za-z]:.*") ||
+            (try Paths.get(s).isAbsolute
+            catch case NonFatal(_) => true)
+        if s != s.trim || !s.forall(c => c >= ' ' && c != '\u007f') then
+          error(k, "must be a path with no surrounding spaces or control characters")
+        else if absolute then error(k, "must be a path relative to the working directory")
+        else if segments.contains("..") then error(k, "must not contain a '..' segment")
+        else if segments.exists(_.startsWith(".env")) ||
+          segments.exists(_.equalsIgnoreCase("secrets"))
+        then error(k, "must not name an environment file or a secrets directory")
+        else if segments.exists(_.toLowerCase(Locale.ROOT).contains("gold-label")) then
+          error(k, "must not name gold-label material (gold-label rule in CLAUDE.md)")
+      s
+
+    def llm(): LlmAdjudicationConfig =
+      import ConfigKeys.*
+      val c = LlmAdjudicationConfig(
+        loopbackEndpoint(LlmEndpoint),
+        modelName(LlmModel),
+        digest(LlmModelDigest),
+        intIn(LlmNumCtx, ConfigRanges.LlmNumCtx),
+        intIn(LlmNumPredict, ConfigRanges.LlmNumPredict),
+        temperature(LlmTemperature),
+        intIn(LlmSeed, ConfigRanges.LlmSeed),
+        intIn(LlmRequestTimeoutMs, ConfigRanges.LlmRequestTimeoutMs),
+        intIn(LlmMaxAdjudicationsPerRun, ConfigRanges.LlmMaxAdjudicationsPerRun),
+        cacheDir(LlmCacheDir),
+        intIn(LlmPromptFieldTokenBudget, ConfigRanges.LlmPromptFieldTokenBudget)
+      )
+      if conf.hasPath(LlmNumCtx.path) && conf.hasPath(LlmPromptFieldTokenBudget.path) &&
+        ConfigRanges.LlmNumCtx.contains(c.numCtx) &&
+        ConfigRanges.LlmPromptFieldTokenBudget.contains(c.promptFieldTokenBudget) &&
+        c.promptFieldTokenBudget >= c.numCtx
+      then error(LlmPromptFieldTokenBudget, s"must be below numCtx ('${LlmNumCtx.path}')")
+      c
+
     def read(): Either[Vector[ConfigError], ScholarChainConfig] =
       import ConfigKeys.*
       val version = str(ConfigVersion)
@@ -407,6 +594,16 @@ object ConfigLoader:
           ConfigVersion,
           s"names an unsupported version (supported: ${SupportedConfigVersions.mkString(", ")})"
         )
+      RemovedPaths.toVector.sortBy(_._1).foreach { (path, replacement) =>
+        if conf.hasPath(path) then
+          errors += ConfigError(
+            path,
+            None,
+            s"Configuration '$path' was removed in config-v3: '${replacement.path}' is the " +
+              s"single source for this setting. Remove '$path' from $file, and set " +
+              s"'${replacement.path}' instead."
+          )
+      }
       val erPolicyVersion = str(ErPolicyVersion)
       if erPolicyVersion.trim.nonEmpty && !erPolicyVersion.matches(IdFormats.IdentityVersion) then
         error(
@@ -416,7 +613,7 @@ object ConfigLoader:
         )
       val blocking = BlockingConfig(
         intIn(ErMaxBlockSize, ConfigRanges.MaxBlockSize),
-        raw(ErMaxSplitInputSize, 0)(conf.getInt),
+        anyInt(ErMaxSplitInputSize),
         fallbackOrder(ErResearcherFallbackOrder),
         fallbackOrder(ErWorkFallbackOrder),
         intIn(ErTitlePrefixTokens, ConfigRanges.TitlePrefixTokens),
@@ -438,7 +635,8 @@ object ConfigLoader:
         unit(ErRejectThreshold),
         unit(ErLlmBandMin),
         unit(ErLlmBandMax),
-        blocking
+        blocking,
+        llm()
       )
       val pipeline = PipelineConfig(
         intIn(GiantTeamThreshold, ConfigRanges.GiantTeamThreshold),
@@ -508,7 +706,7 @@ object ConfigLoader:
           int(CommunityMaxIterations, 1),
           str(BridgeAlgorithm),
           int(BridgeSampleSize, 1),
-          raw(BridgeRandomSeed, 0L)(conf.getLong)
+          anyLong(BridgeRandomSeed)
         ),
         retrieval = RetrievalConfig(
           int(GraphLimit, 1),
@@ -520,8 +718,7 @@ object ConfigLoader:
         models = ModelsConfig(
           str(EmbeddingModel),
           str(SynthesisModel),
-          str(VerificationModel),
-          str(AdjudicationModel)
+          str(VerificationModel)
         ),
         operations = OperationsConfig(
           long(SynchronousDeadlineMs, 1),

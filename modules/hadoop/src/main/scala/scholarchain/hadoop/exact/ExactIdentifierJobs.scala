@@ -110,17 +110,12 @@ class ExactIndexMapper extends BaseMapper[LongWritable, Text]:
       val keys = ref.keys(policy)
       if keys.identifierErrors.nonEmpty then
         counters.detail("INVALID_IDENTIFIERS_SKIPPED", keys.identifierErrors.size.toLong)
-      keys.exactIdKeys.count { k =>
-        val rendered = k.render
-        BlockingKey.parse(rendered) match
-          case Right(_) =>
-            emit(context, rendered, ref.json)
-            true
-          case Left(e) =>
-            InternalRejects
-              .entityKey(settings, counters, out, ref, rendered, e.message, split, key.get)
-            false
-      }
+      val (readable, refused) = ReadableKeys.partition(keys.exactIdKeys.map(_.render))
+      readable.foreach(emit(context, _, ref.json))
+      refused.foreach((rendered, problem) =>
+        InternalRejects.entityKey(settings, counters, out, ref, rendered, problem, split, key.get)
+      )
+      readable.size
     Records.members(value.toString, spec, split, key.get, settings, counters, out).foreach {
       case Left((_, workRef, mentions)) =>
         if index(workRef) == 0 then counters.inc(Counters.MissingKey)

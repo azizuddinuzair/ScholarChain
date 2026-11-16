@@ -10,6 +10,7 @@ import scholarchain.core.model.*
 import scholarchain.core.wire.{SchemaVersions, Wire}
 import scholarchain.entityresolution.titles.Titles
 import scholarchain.hadoop.common.*
+import scholarchain.hadoop.teams.TeamKeys
 
 /** J01 mapper: one complete DBLP record -> a WorkRecord (key `W\t<dblp key>`, value
   * `<input>\t<offset>\t<work id>\t<RawText.encode of the raw XML record>\t<work json>`) and, when
@@ -99,7 +100,7 @@ class DblpExtractCombiner extends Reducer[Text, Text, Text, Text]:
       }
 
 /** J01 reducer: per DBLP key, keeps the first record in input order (and writes its raw-ref line,
-  * `raw-refs/raw-ref-v1`, for J07) and rejects later copies as DUPLICATE_RECORD, each with the
+  * `raw-refs/raw-ref-v2`, for J07) and rejects later copies as DUPLICATE_RECORD, each with the
   * excerpt and hash of its own raw XML record; per venue ID, writes one Venue named by its most
   * frequent name (ties: the lexicographically smallest).
   */
@@ -123,7 +124,13 @@ class DblpExtractReducer extends BaseReducer:
         .sortBy(x => (x._1, x._2, x._3))
       parsed.headOption.foreach { (_, _, json, workId, _, raw) =>
         out.write(OutputNames.Works, json)
-        out.write(OutputNames.RawRefs, s"$workId\t${k.drop(2)}\t$raw")
+        // raw-ref-v2: the last field is J07's author class (the work has authors or not), so the
+        // raw-ref row sorts with its record's rows in J07 (review Q4).
+        val hasAuthors = ujson.read(json)("authors").arr.nonEmpty
+        out.write(
+          OutputNames.RawRefs,
+          s"$workId\t${k.drop(2)}\t$raw\t${TeamKeys.authorClass(hasAuthors)}"
+        )
         counters.inc(Counters.Accepted)
       }
       parsed.drop(1).foreach { (input, offset, _, _, rawText, _) =>

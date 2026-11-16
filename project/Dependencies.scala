@@ -63,6 +63,10 @@ object Dependencies {
   // Pure blocking-key and match-feature functions; no Hadoop, Spark, AWS, or LLM client here.
   val entityResolution: Seq[ModuleID] = testFramework
 
+  // LLM adjudication adapters, cache store, and batch runner (decision 23). No new library: the
+  // LLM network client is the JDK java.net.http client, and JSON is the single JSON library.
+  val entityResolutionLlm: Seq[ModuleID] = Seq(upickle) ++ testFramework
+
   // MapReduce jobs: Hadoop is Provided; no logging backend (the cluster supplies one).
   val hadoop: Seq[ModuleID] = hadoopProvided ++ testFramework
 

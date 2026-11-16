@@ -48,11 +48,13 @@ final case class PipelineSettings(
     Settings.blockingPolicy(erPolicyVersion, blocking)
 
 object PipelineSettings:
-  /** Fallback per-record byte limit for a DBLP reader whose Hadoop configuration lacks
-    * `scholarchain.pipeline.dblp.maxRecordBytes` (a reader used outside a pipeline job, as in
-    * tests). Pipeline jobs never use it: [[fromConfig]] takes the limit from configuration
-    * `pipeline.dblp.maxRecordBytes`, and every job configuration carries it. Equal to that key's
-    * PROVISIONAL default in `config/scholarchain.conf` (16 MiB).
+  /** Per-record byte limit for a DBLP reader used outside any pipeline job (a bare Hadoop
+    * configuration without `scholarchain.stageId`, as in reader tests), and for tests that build
+    * settings by hand. Pipeline jobs never use it (review H5): [[fromConfig]] takes the limit from
+    * configuration `pipeline.dblp.maxRecordBytes`, every job configuration carries it, and a job
+    * configuration or task without it fails (`DblpInput.maxRecordBytes`, `TaskSettings.read`).
+    * Equal to that key's PROVISIONAL default in `config/scholarchain.conf` (16 MiB); a hadoop test
+    * fails if the two drift apart.
     */
   val DefaultMaxRecordBytes: Int = 16 * 1024 * 1024
 
@@ -173,5 +175,13 @@ object TaskSettings:
       conf.getInt(Settings.GiantTeamThreshold, -1),
       conf.getLong(Settings.MaxPairExpansionPerWork, -1L),
       list(conf.get(Settings.DblpRecordTypes, "")).toSet,
-      conf.getInt(Settings.DblpMaxRecordBytes, PipelineSettings.DefaultMaxRecordBytes)
+      // Review H5: no fallback. A job configuration without the record limit fails at task setup,
+      // like every other required key, instead of silently using a copy of the config default.
+      wholeInt(conf, Settings.DblpMaxRecordBytes)
+    )
+
+  private def wholeInt(conf: Configuration, key: String): Int =
+    val text = required(conf, key)
+    text.toIntOption.getOrElse(
+      throw new IllegalStateException(s"job conf $key is not a whole number: '$text'")
     )

@@ -66,3 +66,243 @@ Claude Code still asked before each constitutional edit, and approved each one. 
 ### Session A decision
 ACCEPTED. Amendment 6 is ratified and takes effect after the session restart that follows its
 commit.
+
+
+
+---
+
+## Session B: entity-resolution subsystem and review queue
+
+Session A (amendment 6) is ratified and committed, and Claude Code has been restarted (post-restart: `test-hooks.sh` 308/0/308; validator PASS).
+
+Human decisions and pins for Session B:
+1. **Ollama model, pinned.**
+   - Model: `qwen2.5:3b`.
+   - Digest: `357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b`.
+   - Q4_K_M, 3.1B parameters, served at `http://127.0.0.1:11434`.
+   - Before any adjudication call, the client verifies the served digest (`/api/tags`) and refuses on mismatch (Session A Q-a).
+2. **Session B makes no bulk LLM calls.** Only a client smoke test of at most 3 live calls. Real adjudication of the gold pairs runs in Session C.
+3. **Inputs.** Entity resolution runs on the Phase 4 local pipeline outputs, regenerated in step 3 as attempt 5: J04 exact-identifier pairs, J06 candidates, J01/J02 records, and source profiles.
+4. **Adjudication cache.** Committed under `evaluation/entity-resolution/adjudication-cache/`, keyed by input hash, prompt version, model digest, and policy version. It never contains gold-label material.
+5. **Review queue.** About 300 stratified rows (researcher and work pairs; every match path; every score band, with emphasis near the thresholds). Each row is traceable to source records. The system's decision, score, and features are hidden from the human labeller.
+6. **Aggregate parameter** (Session A Q-b): a value that does not identify or encode any single labelled pair, such as thresholds, band limits, or weights.
+
+### Orchestrator instructions
+
+You are the orchestrator for Phase 5, Session B. Do not perform specialist work inline. Follow the orchestrator protocol in `docs/agents.md` section 1 and the guard and edit rules in `CLAUDE.md`. Paste each work order, the human decisions above, and every cited report or finding **in full**.
+
+Run steps 1 to 7 in order, each to completion before the next starts. Append each report verbatim with the Edit or Write tool:
+- steps 1 to 6 go to `docs/agent-runs/phase-05/agent-report.md`, under `Session B step N: <agent> final report, <date>`;
+- step 7 goes to `docs/agent-runs/phase-05/review-report.md`, under `Session B: code-reviewer final report, <date>`.
+
+**Pre-authorized pairings:**
+- **Step 2 then step 3.** If domain-engineer returns `BLOCKED-ON hadoop-engineer` because its contract change breaks `modules/hadoop` compilation or tests, continue to step 3. Step 3's passing `sbt check` supersedes step 2's. Record this in step 3's report header.
+- **Step 4.** If entity-resolution-engineer returns `BLOCKED-ON hadoop-engineer` because a change it cannot avoid breaks hadoop tests, run hadoop-engineer once (step 4a) to adapt, then rerun step 4 in a fresh context if needed.
+- **Any other `BLOCKED-ON`, or `FAILED`:** write the report, then stop and present it.
+
+Every report names the tool used for every file change and every temporary mutation edit (Edit only).
+
+When step 7 finishes, present:
+- every STATUS line and the verdict;
+- findings by owner;
+- the final `sbt check`;
+- the decision counts by outcome and match path;
+- the review queue's size and strata;
+- MANUAL ACTION REQUIRED.
+
+Then stop. You never commit, push, or touch `.claude/.last-test-run`.
+
+---
+
+### STEP 1: BUILD-ENGINEER
+
+Use the build-engineer agent.
+
+1. **Define the project.** Define `entityResolutionLlm` (`modules/entity-resolution-llm`) in `build.sbt`, according to `CLAUDE.md`:
+   - it depends on `core` and `entityResolution` only, and nothing depends on it;
+   - add it to the aggregate, and to `tests` with `test->compile` scope;
+   - test framework MUnit; no new library (the LLM client uses the JDK `java.net.http` HTTP client and uPickle);
+   - fork its tests.
+2. **Fork the hadoop run** (Phase 4 carried item): `hadoop / Test / run / fork := true`.
+3. **Classpath guard.** Confirm `verifyHadoopClasspath` still passes, and that the `hadoop` resolved classpath does not contain `entityResolutionLlm`. Quote the evidence.
+
+Run `sbt check` last and quote it verbatim.
+
+### STEP 2: DOMAIN-ENGINEER
+
+Use the domain-engineer agent. Paste the Phase 4 gate's "Carried to Phase 5" domain items and the Session A dispositions (M1, Q-a, Q-e) in full below. The agent must:
+
+1. **M1: make the scoring policy file-only.** The scoring-policy version, thresholds, and band limits are read only from the versioned config file. Remove their `${?SCHOLARCHAIN_ER_*}` overrides. The loader rejects any such variable if it is set, with an actionable error. Rewrite `ConfigLoaderSuite.scala:84` to assert the rejection.
+2. **D2:** integer config keys reject fractional values.
+3. **Q2:** `NamespacedId` rejects Unicode whitespace and control characters, like the DOI format.
+4. **D1-new:** `MatchCandidate.score` distinguishes a missing feature from a real zero.
+5. **Feature-set version field.** Add a dedicated feature-set version field on `MatchCandidate`, so that `Provenance.modelVersion` is free for the LLM model.
+   - Bump the schema versions, update the frozen fixtures, and keep the old-version rejection tests.
+6. **LLM configuration keys** (PROVISIONAL defaults; validation ranges; tests):
+   - **Endpoint URL.** Validation requires a literal loopback host (`127.0.0.1`, `::1`, or `localhost`) and rejects any other host. Resolved-address checks are the client's job.
+   - **Model:** model name; pinned digest (defaults from the pins above).
+   - **Generation and limits:** `num_ctx` (default 2048); `num_predict` (default 200); temperature (default 0); seed; request timeout; maximum adjudications per run (default 300).
+   - **Cache directory:** default `evaluation/entity-resolution/adjudication-cache`.
+   - **Prompt token budget per field.**
+
+   None of these keys may be overridden for the scoring policy (item 1).
+7. **Hadoop breakage.** If the contract change breaks `modules/hadoop`, return `BLOCKED-ON hadoop-engineer` with the `sbt check` output. Do not edit `modules/hadoop`.
+
+Run `sbt check` last and quote it verbatim.
+
+### STEP 3: HADOOP-ENGINEER
+
+Use the hadoop-engineer agent. Paste the step 2 report and the Phase 4 gate's "Carried to Phase 5" hadoop items (H1 to H5, Q1, Q4) in full below. The agent must:
+
+1. **Adapt to the step 2 contract changes:** MatchCandidate score presence, and the feature-set version field.
+2. **Fix the carried items:**
+   - **H1:** an unclosed attribute quote must not swallow the following records.
+   - **H2:** add a counter for unknown top-level elements.
+   - **H3:** `rawHash` over the full record (streamed), not only the first 16 MiB.
+   - **H4:** mutation-proof the J03 and J05 reject paths.
+   - **H5:** a missing record-limit key fails loudly.
+   - **Q1:** a nesting-depth limit, so deep records are rejected rather than crashing.
+   - **Q4:** the duplicate-DOI rule keeps the smallest DBLP key among records that have authors.
+3. **Prove the fixes.** Each fix gets a test that fails on the old code, proven by a temporary Edit-tool mutation.
+4. **Regenerate the pipeline outputs as attempt 5** with the documented `hadoop/Test/runMain` command (now forked). Quote the counters and the output root.
+
+Run `sbt check` last and quote it verbatim.
+
+### STEP 4: ENTITY-RESOLUTION-ENGINEER (entityResolution, pure)
+
+Use the entity-resolution-engineer agent. Paste the course spec's Phase 5 work order, the human decisions above, and the step 2 and 3 reports in full below. Implement in `modules/entity-resolution`; everything here is pure and deterministic.
+
+1. **Exact identifier rules** for DOI, arXiv ID, ORCID, OpenAlex ID, Semantic Scholar ID, and repository URL. Reuse the `core` parsers.
+2. **Normalization:** extend it as the spec requires (Unicode, punctuation, whitespace, title markup, initials, name order, DOI prefixes).
+3. **Features:** add initials, author order, affiliation compatibility, external IDs, venue compatibility, and source reliability. Citation-neighbourhood evidence is not available in our datasets: document that and do not fake it.
+   - Keep every feature function that `modules/hadoop` already calls byte-compatible. Add new functions alongside them.
+   - If a change to a hadoop-called function is unavoidable, return `BLOCKED-ON hadoop-engineer`.
+4. **A versioned scoring policy:** weights, and score to outcome.
+   - Separate accept, reject, and unresolved thresholds come from the file-only config.
+   - Conflict detection: disagreeing authoritative identifiers give CONFLICT, never a silent merge.
+   - Match paths: EXACT_ID, DETERMINISTIC_BIBLIOGRAPHIC, PROBABILISTIC, LLM_ADJUDICATED.
+5. **MatchDecision records** with every field the spec requires: source record ID, candidate target ID, features used, rules fired, model and prompt version when applicable, confidence, decision, reason codes, timestamp, and run ID.
+6. **The pure LLM parts:**
+   - **Prompt:** `prompts/entity-resolution/adjudicate-v1.md`. A short fixed instruction, plus only the pair's relevant fields, truncated to the per-field token budget.
+   - **Strict JSON response schema** with no free-text fields (Session A Q-e): decision ACCEPT, REJECT, or ABSTAIN; the cited field names; an enumerated reason code; and confidence.
+   - **Parser and validator:** reject malformed JSON, any identifier not belonging to the pair, and any cited field name not present in the input.
+   - **Abstention handling.**
+   - **The cache key:** input hash, prompt version, model digest, and policy version.
+   - **The adjudication port** (a trait).
+7. **MUnit tests** for all of the above, including adversarial LLM responses: an invented identifier, an unknown field name, extra fields, wrong types, and an abstain.
+
+Run `sbt check` last and quote it verbatim. Report:
+- the policy version;
+- the feature definitions;
+- the thresholds;
+- the prompt version and size in tokens (estimated);
+- the response schema.
+
+### STEP 5: ENTITY-RESOLUTION-ENGINEER (entityResolutionLlm)
+
+Use the entity-resolution-engineer agent. Paste the step 4 report and the human decisions above in full below. Implement in `modules/entity-resolution-llm`:
+
+1. **The Ollama adapter,** implementing the step 4 port with the JDK HTTP client:
+   - no redirects and no proxy (system and environment proxies ignored);
+   - the configured host, and every address it resolves to, must be loopback;
+   - the digest check against the pin before any call;
+   - schema-constrained `format`, `num_ctx`, `num_predict`, temperature 0, and the seed;
+   - one call at a time;
+   - the timeout;
+   - the maximum-adjudications cap.
+2. **The cache store** under the configured directory. Write every response before using it, and never call the model for a key that is already cached.
+3. **The batch decision runner** over the step 3 outputs.
+   - It writes ACCEPTED, REJECTED, UNRESOLVED, and CONFLICT outputs (versioned, under `target/`), plus counts by outcome and by match path, separately for researcher pairs and work pairs.
+   - In Session B it does not call the LLM. UNRESOLVED stays UNRESOLVED.
+4. **Live smoke test:** at most 3 live Ollama calls through the adapter, on synthetic pairs only. Show the digest check passing, the cache files written, and a rerun served from the cache with zero calls.
+   - Also show that a wrong pinned digest is refused, and that a non-loopback endpoint is refused.
+5. **The review queue,** about 300 rows, in `evaluation/entity-resolution/review-queue.csv`.
+   - **Strata:** researcher and work pairs, every match path, and every score band, emphasising the band around the thresholds. Use a fixed random seed, recorded.
+   - **Each row:** a stable candidate-pair ID; source record IDs and datasets; and the fields a human needs to judge (names, name variants, titles, years, venues, coauthors, affiliations, identifiers).
+   - **Hidden from the labeller:** the system's decision, score, and features. Keep the mapping to them in a separate file that the labelling instructions tell the human not to open.
+   - **Also write:**
+     - `evaluation/entity-resolution/labeling-guide.md`: labels SAME, DIFFERENT, or UNSURE, with criteria and worked examples. UNSURE rows are excluded from metrics and counted.
+     - `evaluation/entity-resolution/gold-labels.template.csv`: the header only (`candidate_pair_id,label,notes`). The human creates `gold-labels.csv` from it; you never write `gold-labels.csv`.
+6. **No gold-label material** is read or produced anywhere in this step.
+
+Run `sbt check` last and quote it verbatim. Report:
+- decision counts by outcome, match path, and researcher or work;
+- the smoke-test evidence;
+- the review-queue size and strata table;
+- the resolved `hadoop` classpath, showing no LLM client.
+
+### STEP 6: TEST-ENGINEER
+
+Use the test-engineer agent. Paste the step 4 and step 5 reports in full below. Add adversarial tests under `tests/**`:
+1. **Conflicting identifiers:** pairs with conflicting authoritative IDs give CONFLICT.
+2. **Common names:** the probabilistic path does not auto-accept a common name with no corroborating evidence.
+3. **Bad LLM responses** (through the port, with a test double): an invented identifier, an unknown field name, malformed JSON, and a timeout are all rejected. An abstain stays UNRESOLVED.
+4. **Endpoint and model safety:** a digest mismatch, a non-loopback host, a hostname that resolves to a non-loopback address, and a redirect response are all refused.
+5. **Leakage scan:** a static test that fails if any file under any `src/main` references `gold-labels`, a dev or test split file, or the review-queue mapping file.
+6. **T1:** remove the stale DEFECT comments (Phase 4 carried item).
+
+If a case exposes a defect, mark it `.fail` naming the owner, report it, and stop. Run `sbt check` last and quote it verbatim with test counts.
+
+### STEP 7: CODE-REVIEWER
+
+Use the code-reviewer agent. Paste the step 1 to 6 reports (and 4a if it ran) and the human decisions above in full below.
+
+Verify every candidate finding against the actual files before reporting it. Check:
+1. **The spec's Phase 5 required behaviour:**
+   - all exact-ID rules;
+   - normalization;
+   - features, with citation evidence documented as unavailable;
+   - the versioned policy;
+   - separate thresholds;
+   - conflict detection that never silently merges;
+   - a bounded LLM band;
+   - a strict schema with abstain;
+   - no identifier invention and no source alteration;
+   - a cache keyed as required;
+   - all four outputs;
+   - the review queue.
+2. **Amendment 6:**
+   - module boundaries;
+   - loopback, no-redirect, and no-proxy enforcement in both config and client;
+   - the digest pin;
+   - the pure parts stay in `entityResolution`;
+   - the hadoop classpath carries no LLM client (the carried risk's Phase 5 evidence).
+3. **Gold-label rule:**
+   - no `src/main` path touches label material;
+   - the review queue hides decisions, scores, and features;
+   - the template is header-only;
+   - no agent wrote `gold-labels.csv`.
+4. **M1:** the scoring policy cannot be overridden at runtime.
+5. **The carried items** D2, Q2, D1-new, the feature-set field, H1 to H5, Q1, Q4, T1, and the hadoop fork are each fixed with a test.
+6. **Process:**
+   - Edit or Write only, with the tools named;
+   - no guard workaround;
+   - at most 3 live LLM calls, synthetic pairs only;
+   - outputs quoted verbatim.
+
+For each finding give severity, file and line, failure input, impact, and owner. Return APPROVE or REQUEST_CHANGES. Do not edit any file.
+### Instructor constraints (recorded 2026-11-15; to become a docs/agents.md decision at the next amendment)
+- Cumulative budget ceiling $25 for the whole project, including non-AWS APIs (Anthropic, Voyage,
+  and others). AWS Budgets alerts at $10, $15, and $20. The final report lists the actual charges
+  per provider and the combined total.
+- Smaller datasets are allowed: document the selection criteria and actual record counts.
+  Experiments run at multiple dataset sizes to show scalability.
+- Bedrock may have 0 quota. Approved fallback: Anthropic API (LLM) plus Voyage AI (embeddings),
+  keeping a Bedrock switch. Changing the embedding model requires re-embedding and rebuilding
+  indexes.
+- Phase 12 design: no NAT gateway (gateway endpoints plus public-subnet tasks), the smallest
+  Neptune created last, ephemeral EMR with Spot, one 1-2 day AWS window.
+
+## Session B gate (2026-11-16)
+Step 7 code-reviewer: APPROVE (no critical or major findings). Final sbt check (step 6b) exit 0:
+hadoop 95, entityResolutionLlm 43, entityResolution 183, tests 119, core 188; no .fail left.
+Operating mode from here: LIGHTWEIGHT (see project note operating-mode-lightweight).
+Rulings:
+- m1: carried as a known limitation. Session C uses only the committed config and checks that the
+  run-manifest config hash matches.
+- m2: carried as a known limitation (the actual smoke run made exactly 3 calls).
+- Q1: carried, no fix. It affects 0 pairs today (work PROBABILISTIC ACCEPTED = 0); the labels decide.
+- LLM workload: Session C adjudicates only gold-labelled pairs in the 0.65-0.93 band. Production
+  is bounded by the per-run cap of 300; the rest stay UNRESOLVED (a documented limitation).
+- --replace-review-queue-of: accepted as reviewed.
+- Labelling: 200 rows, taken in queue order from row 1 (the order hides strata, so this is unbiased).

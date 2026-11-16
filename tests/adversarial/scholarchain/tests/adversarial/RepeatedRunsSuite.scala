@@ -10,7 +10,8 @@ import org.apache.hadoop.conf.Configuration
 import org.apache.hadoop.fs.{Path => HPath}
 
 import scholarchain.core.model.{RunInputs, RunManifest}
-import scholarchain.hadoop.common.{Counters, JobResult, Stage}
+import scholarchain.core.wire.SchemaVersions
+import scholarchain.hadoop.common.{Counters, JobResult, OutputNames, Stage}
 import scholarchain.hadoop.pipeline.{
   OutputDigest,
   OutputFiles,
@@ -133,6 +134,9 @@ class RepeatedRunsSuite extends munit.FunSuite:
 
   private def required(rs: Vector[JobResult]) = rs.map(r => r.stage -> r.counters(Counters.Group))
 
+  /** An output directory relative to the run root, as `OutputDigest` names it. */
+  private def outDir(stage: Stage, output: String): String = s"${stage.stageId}/$output"
+
   test("two runs, and a run with other reducer and split counts, give equivalent output") {
     val (ca, ra, resA) = run(workDir("repeat-a"), reducers = 2, maxSplit = None)
     val (cb, rb, resB) = run(workDir("repeat-b"), reducers = 2, maxSplit = None)
@@ -148,31 +152,33 @@ class RepeatedRunsSuite extends munit.FunSuite:
     assertEquals(required(resA), required(resB))
     assertEquals(required(resA), required(resC))
 
-    // The fixture exercised every stage: each of these outputs exists and holds records.
+    // The fixture exercised every stage: each of these outputs exists and holds records. Directory
+    // names derive from the production constants (`Stage.stageId`, and `OutputNames`, which builds
+    // on `SchemaVersions` and `InternalFormats`), never literals.
     val outputs = da.map(d => d.dir -> d.records).toMap
     for o <- Vector(
-        "J01-dblp-extract/works/work-v2",
-        "J01-dblp-extract/rejects/reject-v1",
-        "J02-source-normalize/works/work-v2",
-        "J02-source-normalize/rejects/reject-v1",
-        "J03-exact-index/index/exact-index-v1",
-        "J04-exact-join/candidates/match-candidate-v3",
-        "J05-blocking/blocks/block-v1",
-        "J06-candidates/candidates/match-candidate-v3",
-        "J07-teams/teams/mention-team-v1",
-        "J07-teams/rejects/reject-v1",
-        "J08-pairs/pairs/mention-pair-candidate-v1",
-        "J09-graph-export/pairs/mention-pair-candidate-v1"
+        outDir(Stage.J01, OutputNames.Works),
+        outDir(Stage.J01, OutputNames.Rejects),
+        outDir(Stage.J02, OutputNames.Works),
+        outDir(Stage.J02, OutputNames.Rejects),
+        outDir(Stage.J03, OutputNames.ExactIndex),
+        outDir(Stage.J04, OutputNames.Candidates),
+        outDir(Stage.J05, OutputNames.Blocks),
+        outDir(Stage.J06, OutputNames.Candidates),
+        outDir(Stage.J07, OutputNames.Teams),
+        outDir(Stage.J07, OutputNames.Rejects),
+        outDir(Stage.J08, OutputNames.Pairs),
+        outDir(Stage.J09, OutputNames.Pairs)
       )
     do assert(outputs.get(o).exists(_ > 0L), s"$o missing or empty: ${outputs.get(o)}")
     // Exact counts. J01: 17 records read (16 complete + 1 truncated); rejects are the undefined
     // entity, the repeated key, the missing title, and the truncated record.
     assertEquals(resA.head.counter(Counters.Input), 17L)
-    assertEquals(outputs("J01-dblp-extract/rejects/reject-v1"), 4L)
-    assertEquals(outputs("J01-dblp-extract/works/work-v2"), 13L)
+    assertEquals(outputs(outDir(Stage.J01, OutputNames.Rejects)), 4L)
+    assertEquals(outputs(outDir(Stage.J01, OutputNames.Works)), 13L)
     // J08: one team of 12 (66 pairs), five teams of 2 (one pair each), and six single-author
     // teams (none).
-    assertEquals(outputs("J08-pairs/pairs/mention-pair-candidate-v1"), 66L + 5L)
+    assertEquals(outputs(outDir(Stage.J08, OutputNames.Pairs)), 66L + 5L)
   }
 
   /** SHA-256 of every file under a local directory, by path relative to it (bytes, not records). */
@@ -278,7 +284,7 @@ class RepeatedRunsSuite extends munit.FunSuite:
     val root = workDir("repeat-attempts")
     val inputs = fixtures(root)
     val runInputs = RunInputs(
-      "run-manifest-v1",
+      SchemaVersions.RunManifest,
       "adversarial-attempts",
       "test-engineer",
       "sha256:" + "0" * 64,
@@ -386,7 +392,8 @@ class RepeatedRunsSuite extends munit.FunSuite:
     val diff = differences(c, a1, a2, d1, d2)
     assert(diff.isEmpty, diff.mkString("\n"))
     assertEquals(d1, d2)
-    for o <- Vector("J01-dblp-extract/rejects/reject-v1", "J07-teams/rejects/reject-v1") do
+    for o <- Vector(outDir(Stage.J01, OutputNames.Rejects), outDir(Stage.J07, OutputNames.Rejects))
+    do
       val h1 = rawHashes(c, a1, o)
       val h2 = rawHashes(c, a2, o)
       assert(h1.nonEmpty, s"$o: no rawHash in attempt 1")

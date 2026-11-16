@@ -62,7 +62,12 @@ object IdFormats:
   val OpenAlexResearcherId = raw"openalex:A\d+".r
   val IdentityVersion = "[a-z0-9][a-z0-9.\\-]*"
   val ScholarChainResearcherId = s"sc:researcher:$IdentityVersion:$Hex64".r
-  val NamespacedId = raw"[a-z][a-z0-9\-]*:\S+".r
+
+  /** `<namespace>:<local ID>`. The local ID uses the same code-point rule as a DOI suffix
+    * ([[DoiSuffixChar]]): no Unicode whitespace, control, format, or unpaired surrogate code point
+    * (finding Q2; ASCII-only `\S` accepted U+00A0, U+2003, U+200B, and others).
+    */
+  val NamespacedId = raw"[a-z][a-z0-9\-]*:$DoiSuffixChar+".r
   val TextHashForm = s"sha256:$Hex64".r
 
   /** Runtime-local token IDs (query IDs, claim IDs): no whitespace, bounded alphabet. */

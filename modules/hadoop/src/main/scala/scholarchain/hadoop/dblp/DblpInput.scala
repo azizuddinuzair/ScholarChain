@@ -14,8 +14,10 @@ import org.apache.hadoop.io.compress.CompressionCodecFactory
 import org.apache.hadoop.mapreduce.{InputSplit, JobContext, RecordReader, TaskAttemptContext}
 import org.apache.hadoop.mapreduce.lib.input.{FileInputFormat, FileSplit}
 
+import java.nio.charset.Charset
+
 import scholarchain.core.config.ConfigRanges
-import scholarchain.hadoop.common.{PipelineSettings, Settings}
+import scholarchain.hadoop.common.{Counters, PipelineSettings, Settings}
 
 /** One complete (or flagged incomplete) top-level DBLP record, as raw bytes in the file's declared
   * encoding.
@@ -45,6 +47,13 @@ class DblpRecordWritable(
     */
   var unterminated: Boolean = false
 
+  /** With `tooLarge`: the `TextHash` (`sha256:<hex>`) of the complete record text, decoded as
+    * `DblpExtract` decodes `bytes` (the declared encoding, malformed bytes replaced), streamed by
+    * the reader over every byte of the record, not only the buffered first bytes (review H3). None
+    * for a record within the byte limit, whose `bytes` are complete.
+    */
+  var fullHash: Option[String] = None
+
   def this() = this(0L, "", "UTF-8", "", false, false, 0L, Array.emptyByteArray)
   override def write(out: DataOutput): Unit =
     out.writeLong(offset)
@@ -57,6 +66,8 @@ class DblpRecordWritable(
     out.writeLong(size)
     out.writeInt(bytes.length)
     out.write(bytes)
+    out.writeBoolean(fullHash.isDefined)
+    fullHash.foreach(Text.writeString(out, _))
   override def readFields(in: DataInput): Unit =
     offset = in.readLong()
     inputName = Text.readString(in)
@@ -68,6 +79,7 @@ class DblpRecordWritable(
     size = in.readLong()
     bytes = new Array[Byte](in.readInt())
     in.readFully(bytes)
+    fullHash = if in.readBoolean() then Some(Text.readString(in)) else None
 
 object DblpInput:
   /** True when the file starts with the gzip magic bytes (whatever its name). */
@@ -101,14 +113,116 @@ object DblpInput:
   /** Top-level record element names: the `<dblp>` content model of the DTD. */
   val RecordNames: Set[String] = ConfigRanges.DblpTopLevelElements.toSet
 
-  /** The per-record byte limit of a job (`pipeline.dblp.maxRecordBytes`, copied into the job
-    * configuration by the driver). A configuration without the key (a reader used outside a
-    * pipeline job, for example in a test) falls back to [[PipelineSettings.DefaultMaxRecordBytes]].
+  /** The per-record byte limit of a reader (`pipeline.dblp.maxRecordBytes`, copied into every job
+    * configuration by the driver, `Settings.write`). A pipeline job configuration (one that carries
+    * `scholarchain.stageId`) without the key fails loudly (review H5), as do its tasks
+    * (`TaskSettings.read`). Only a reader used outside any pipeline job (a bare `Configuration`, as
+    * in reader tests) uses [[PipelineSettings.DefaultMaxRecordBytes]].
     */
   def maxRecordBytes(conf: Configuration): Int =
-    conf.getInt(Settings.DblpMaxRecordBytes, PipelineSettings.DefaultMaxRecordBytes)
+    Option(conf.get(Settings.DblpMaxRecordBytes)) match
+      case Some(_) => conf.getInt(Settings.DblpMaxRecordBytes, -1)
+      case None if conf.get(Settings.StageId) != null =>
+        throw new IllegalStateException(
+          s"job conf of ${conf.get(Settings.StageId)} lacks ${Settings.DblpMaxRecordBytes}"
+        )
+      case None => PipelineSettings.DefaultMaxRecordBytes
 
-/** A record found by [[DblpScanner]]. `bytes` is empty when the scanner does not buffer. */
+  /** Detail counter (group `scholarchain.detail`) of top-level elements that are not DBLP records
+    * (review H2); see [[DblpScanner.unknownTopLevelElements]].
+    */
+  val UnknownTopLevelElements = "UNKNOWN_TOP_LEVEL_ELEMENTS"
+
+  /** The charset `DblpExtract` decodes raw record text with: the declared one, or ISO-8859-1 when
+    * the JDK does not know it.
+    */
+  def lenientCharset(encoding: String): Charset =
+    scala.util.Try(Charset.forName(encoding)).getOrElse(StandardCharsets.ISO_8859_1)
+
+/** Streams `TextHash` (`sha256:<lowercase hex>` of the UTF-8 encoding of a text) over bytes in
+  * `charset`, without holding the text: the bytes are decoded as `new String(bytes, charset)` does
+  * (malformed and unmappable input replaced) and the characters re-encoded as UTF-8 as
+  * `String.getBytes(UTF_8)` does. After `update` with every byte of a record, `finish` equals
+  * `TextHash.of(new String(allBytes, charset))`. One instance per record; not thread-safe.
+  */
+final class StreamingTextHash(charset: Charset):
+  import java.nio.{ByteBuffer, CharBuffer}
+  import java.nio.charset.CodingErrorAction
+
+  private val decoder = charset
+    .newDecoder()
+    .onMalformedInput(CodingErrorAction.REPLACE)
+    .onUnmappableCharacter(CodingErrorAction.REPLACE)
+  private val encoder = StandardCharsets.UTF_8
+    .newEncoder()
+    .onMalformedInput(CodingErrorAction.REPLACE)
+    .onUnmappableCharacter(CodingErrorAction.REPLACE)
+  private val digest = java.security.MessageDigest.getInstance("SHA-256")
+  private val in = ByteBuffer.allocate(8192)
+  private val chars = CharBuffer.allocate(8192)
+  private val out = ByteBuffer.allocate(8192 * 4)
+
+  def update(bytes: Array[Byte], off: Int, len: Int): Unit =
+    var o = off
+    var remaining = len
+    while remaining > 0 do
+      val n = math.min(remaining, in.remaining)
+      in.put(bytes, o, n)
+      o += n
+      remaining -= n
+      in.flip()
+      decode(endOfInput = false)
+      in.compact()
+
+  private def decode(endOfInput: Boolean): Unit =
+    var more = true
+    while more do
+      val r = decoder.decode(in, chars, endOfInput)
+      encode(endOfInput = false)
+      more = r.isOverflow
+
+  private def encode(endOfInput: Boolean): Unit =
+    chars.flip()
+    var more = true
+    while more do
+      val r = encoder.encode(chars, out, endOfInput)
+      drain()
+      more = r.isOverflow
+    chars.compact()
+
+  private def drain(): Unit =
+    out.flip()
+    digest.update(out)
+    out.clear()
+
+  /** The hash of every byte given to `update`. Call once. */
+  def finish(): String =
+    in.flip()
+    decode(endOfInput = true)
+    var more = true
+    while more do
+      more = decoder.flush(chars).isOverflow
+      encode(endOfInput = false)
+    chars.flip()
+    var encoding = true
+    while encoding do
+      encoding = encoder.encode(chars, out, true).isOverflow
+      drain()
+    var flushing = true
+    while flushing do
+      flushing = encoder.flush(out).isOverflow
+      drain()
+    val hex = new java.lang.StringBuilder("sha256:")
+    digest.digest().foreach { b =>
+      hex.append(Character.forDigit((b >>> 4) & 0x0f, 16))
+      hex.append(Character.forDigit(b & 0x0f, 16))
+    }
+    hex.toString
+
+/** A record found by [[DblpScanner]]. `bytes` is empty when the scanner does not buffer.
+  * `fullHash`: see [[DblpRecordWritable.fullHash]] (only for a buffered, too-large record when the
+  * scanner hashes).
+  */
 final case class ScannedRecord(
     offset: Long,
     name: String,
@@ -116,7 +230,8 @@ final case class ScannedRecord(
     unterminated: Boolean,
     tooLarge: Boolean,
     size: Long,
-    bytes: Array[Byte]
+    bytes: Array[Byte],
+    fullHash: Option[String] = None
 )
 
 /** XML-aware scanner for top-level DBLP records. Shared by [[DblpRecordReader]] (which buffers the
@@ -131,6 +246,12 @@ final case class ScannedRecord(
   *   - A record starts at `<name` where `name` is a top-level element of the `<dblp>` content model
   *     and the next byte is whitespace, `>`, or `/`. Other tags are skipped up to their `>` outside
   *     quoted attribute values (attribute values may contain `>`).
+  *   - A `<` ends every tag as broken, also inside a quoted attribute value, where XML 1.0 forbids
+  *     it (review H1): an unclosed quote therefore never swallows the markup and records after it.
+  *     A record whose start tag is broken this way is read on to its end tag, and fails parsing.
+  *   - Outside records, an element that is neither a record nor the `dblp` root, and is not nested
+  *     in another such element, is counted in [[unknownTopLevelElements]] (review H2): it is
+  *     skipped, but never silently.
   *   - A record's start tag ends at the first `>` outside quoted attribute values; it is
   *     self-closing (a complete record) when the last byte before that `>` is `/`, whatever
   *     attributes come first.
@@ -146,6 +267,9 @@ final case class ScannedRecord(
   *   (position 0, or a record offset found by this scanner from position 0).
   * @param end
   *   records starting at or after `end` are left for the next split.
+  * @param hashCharset
+  *   when buffering: the charset in which a too-large record's full text is hashed
+  *   ([[ScannedRecord.fullHash]]). The bytes past the limit are streamed into the hash, never held.
   */
 final class DblpScanner(
     in: InputStream,
@@ -153,18 +277,40 @@ final class DblpScanner(
     end: Long,
     names: Set[String],
     maxRecordBytes: Int,
-    buffer: Boolean
+    buffer: Boolean,
+    hashCharset: Option[Charset] = None
 ):
   private var pos = start
   private var pushback = -1
   private var finished = false
   private var pending: Option[(Long, String, Int)] = None
 
+  // Unknown top-level elements (review H2): the count, and the nesting depth inside the outermost
+  // unknown element being skipped (0 when none).
+  private var unknownCount = 0L
+  private var unknownDepth = 0
+
+  /** Elements read so far outside records that are neither DBLP records nor the `dblp` root and are
+    * not nested in another such element (for example a misspelt `<articel>`, or `<article&#32;`).
+    * Each top-level start tag is read by exactly one split, so the sum over splits does not depend
+    * on the split size.
+    */
+  def unknownTopLevelElements: Long = unknownCount
+
   // Capture state of the record being read.
   private var capturing = false
   private var arr = new Array[Byte](0)
   private var count = 0
   private var size = 0L
+
+  // Full-record hash of a too-large record (review H3): bytes past the limit pass through `lag`
+  // (the last bytes are held back, so a rewind of an unterminated record's trailing start tag can
+  // still remove them) into `hasher`, which received the buffered first bytes when the record
+  // first passed the limit.
+  private val hashing = buffer && hashCharset.isDefined
+  private var hasher: StreamingTextHash = null
+  private val lag: Array[Byte] = if hashing then new Array[Byte](DblpScanner.LagBytes) else null
+  private var lagLen = 0
 
   private def append(b: Int): Unit =
     size += 1
@@ -173,6 +319,32 @@ final class DblpScanner(
         arr = java.util.Arrays.copyOf(arr, math.max(2048, math.min(arr.length * 2, maxRecordBytes)))
       arr(count) = b.toByte
       count += 1
+    else if hashing then
+      if hasher == null then
+        hasher = new StreamingTextHash(hashCharset.get)
+        hasher.update(arr, 0, count)
+      if lagLen == lag.length then
+        val flush = lagLen - DblpScanner.LagKeep
+        hasher.update(lag, 0, flush)
+        System.arraycopy(lag, flush, lag, 0, DblpScanner.LagKeep)
+        lagLen = DblpScanner.LagKeep
+      lag(lagLen) = b.toByte
+      lagLen += 1
+
+  /** Drops the captured bytes after the first `newSize` (they belong to the next record's start
+    * tag), from the buffer and from the held-back hash stream.
+    */
+  private def rewindTo(newSize: Long): Unit =
+    val dropped = size - newSize
+    size = newSize
+    if buffer then count = math.min(size, maxRecordBytes.toLong).toInt
+    if hasher != null then
+      if size <= maxRecordBytes then
+        hasher = null
+        lagLen = 0
+      else if dropped > lagLen then
+        throw new IllegalStateException(s"rewind of $dropped bytes exceeds the held-back $lagLen")
+      else lagLen -= dropped.toInt
 
   private def read(): Int =
     val b =
@@ -195,6 +367,7 @@ final class DblpScanner(
       pos -= 1
       if capturing then
         if buffer && size <= maxRecordBytes then count -= 1
+        else if hasher != null then lagLen -= 1
         size -= 1
 
   private def isSpace(c: Int): Boolean = c == ' ' || c == '\t' || c == '\n' || c == '\r'
@@ -300,7 +473,8 @@ final class DblpScanner(
     case Open, SelfClosed, Broken
 
   /** The rest of a tag, starting with the already-read byte `first`: up to `>` outside quoted
-    * attribute values. A `<` outside quotes means the tag is broken; the `<` is pushed back.
+    * attribute values. A `<` means the tag is broken, inside quotes too (XML 1.0 forbids `<` in an
+    * attribute value, review H1); the `<` is pushed back.
     */
   private def tagRest(first: Int): TagEnd =
     var c = first
@@ -309,6 +483,9 @@ final class DblpScanner(
     var result: Option[TagEnd] = None
     while result.isEmpty do
       if c < 0 then result = Some(TagEnd.Broken)
+      else if c == '<' then
+        unread(c)
+        result = Some(TagEnd.Broken)
       else if quote != 0 then
         if c == quote then quote = 0
         slash = false
@@ -316,9 +493,6 @@ final class DblpScanner(
         quote = c
         slash = false
       else if c == '>' then result = Some(if slash then TagEnd.SelfClosed else TagEnd.Open)
-      else if c == '<' then
-        unread(c)
-        result = Some(TagEnd.Broken)
       else slash = c == '/'
       if result.isEmpty then c = read()
     result.get
@@ -342,18 +516,31 @@ final class DblpScanner(
               if c < 0 then finished = true
               else if c == '!' then skipBang()
               else if c == '?' then skipPI()
-              else if c == '/' then tagRest(read())
+              else if c == '/' then
+                tagRest(read())
+                if unknownDepth > 0 then unknownDepth -= 1
               else if isNameStart(c) then
                 val (name, d) = readName(c)
                 if names.contains(name) && isDelimiter(d) then found = Some(capture(at, name, d))
-                else tagRest(d)
+                else
+                  val tagEnd = tagRest(d)
+                  if unknownDepth > 0 then
+                    if tagEnd == TagEnd.Open then unknownDepth += 1
+                  else if name != DblpScanner.RootName then
+                    unknownCount += 1
+                    if tagEnd == TagEnd.Open then unknownDepth = 1
               else unread(c)
     found
 
   private def capture(at: Long, name: String, delimiter: Int): ScannedRecord =
+    // Records are top-level: whatever unknown element was open before is no longer counted as
+    // the parent of later tags, so every split (each starts at a record) counts alike.
+    unknownDepth = 0
     capturing = true
     count = 0
     size = 0L
+    hasher = null
+    lagLen = 0
     s"<$name".foreach(ch => append(ch.toInt))
     append(delimiter)
     var truncated = false
@@ -392,13 +579,19 @@ final class DblpScanner(
             pending = Some((tagStart, n, d))
             // Drop the new record's `<name` and delimiter from this record (while buffering,
             // count is always min(size, maxRecordBytes)).
-            size = sizeBefore
-            if buffer then count = math.min(size, maxRecordBytes.toLong).toInt
+            rewindTo(sizeBefore)
           else if d < 0 then truncated = true
           else tagRest(d)
         else unread(c)
     capturing = false
     val tooLarge = size > maxRecordBytes
+    val fullHash =
+      if hasher != null && tooLarge then
+        hasher.update(lag, 0, lagLen)
+        Some(hasher.finish())
+      else None
+    hasher = null
+    lagLen = 0
     ScannedRecord(
       at,
       name,
@@ -406,8 +599,20 @@ final class DblpScanner(
       unterminated,
       tooLarge,
       size,
-      if buffer then java.util.Arrays.copyOf(arr, count) else Array.emptyByteArray
+      if buffer then java.util.Arrays.copyOf(arr, count) else Array.emptyByteArray,
+      fullHash
     )
+
+object DblpScanner:
+  /** The document element of a DBLP file; not an unknown top-level element. */
+  val RootName = "dblp"
+
+  /** Size of the hold-back buffer of a too-large record's hash stream, and the bytes kept back at
+    * each flush: more than the longest start tag a rewind removes (`<`, a record name, and one
+    * delimiter byte; record names are at most 13 bytes, and `readName` keeps at most 64).
+    */
+  val LagBytes: Int = 1 << 16
+  val LagKeep: Int = 128
 
 /** Aligns the split boundaries of an uncompressed DBLP file to record starts.
   *
@@ -511,6 +716,8 @@ class DblpRecordReader extends RecordReader[LongWritable, DblpRecordWritable]:
   private var finished = false
   private var encoding = "UTF-8"
   private var inputName = ""
+  private var counterContext: TaskAttemptContext = null
+  private var unknownReported = 0L
   private val key = new LongWritable()
   private var value = new DblpRecordWritable()
 
@@ -534,19 +741,35 @@ class DblpRecordReader extends RecordReader[LongWritable, DblpRecordWritable]:
       raw.seek(start)
       in = new BufferedInputStream(raw, 1 << 16)
     lastOffset = start
+    counterContext = context
     scanner = new DblpScanner(
       in,
       start,
       end,
       DblpInput.RecordNames,
       DblpInput.maxRecordBytes(conf),
-      true
+      true,
+      Some(DblpInput.lenientCharset(encoding))
     )
+
+  /** Adds the unknown top-level elements found since the last report to the task's detail counter
+    * `UNKNOWN_TOP_LEVEL_ELEMENTS` (review H2). The reader counts them because the mapper never sees
+    * them.
+    */
+  private def reportUnknown(): Unit =
+    if scanner != null && counterContext != null then
+      val n = scanner.unknownTopLevelElements - unknownReported
+      if n > 0 then
+        Option(counterContext.getCounter(Counters.DetailGroup, DblpInput.UnknownTopLevelElements))
+          .foreach(_.increment(n))
+        unknownReported += n
 
   override def nextKeyValue(): Boolean =
     if finished then false
     else
-      scanner.next() match
+      val next = scanner.next()
+      reportUnknown()
+      next match
         case None =>
           finished = true
           false
@@ -564,7 +787,12 @@ class DblpRecordReader extends RecordReader[LongWritable, DblpRecordWritable]:
             r.bytes
           )
           value.unterminated = r.unterminated
+          value.fullHash = r.fullHash
           true
+
+  /** Unknown top-level elements this reader has found so far (review H2). */
+  def unknownTopLevelElements: Long =
+    if scanner == null then 0L else scanner.unknownTopLevelElements
 
   override def getCurrentKey: LongWritable = key
   override def getCurrentValue: DblpRecordWritable = value

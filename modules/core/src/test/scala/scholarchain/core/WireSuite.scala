@@ -44,6 +44,7 @@ class WireSuite extends munit.FunSuite:
     roundTrip(topic)
     roundTrip(matchCandidate)
     roundTrip(matchDecision)
+    roundTrip(mentionMatchDecision)
     roundTrip(graphNode)
     roundTrip(graphEdge)
     roundTrip(evidenceItem)
@@ -54,6 +55,7 @@ class WireSuite extends munit.FunSuite:
     roundTrip(runManifest)
     roundTrip(mentionMatchCandidate)
     roundTrip(profileMatchCandidate)
+    roundTrip(unscoredMatchCandidate)
     roundTrip(authorPaper)
     roundTrip(mentionTeam)
     roundTrip(mentionPair)
@@ -79,17 +81,56 @@ class WireSuite extends munit.FunSuite:
   test("frozen wire example: RejectRecord (reject-v1, no provenance)")(
     frozen("reject-v1.json", reject)
   )
-  test("frozen wire example: mention-to-mention MatchCandidate (match-candidate-v3)")(
-    frozen("match-candidate-v3.json", mentionMatchCandidate)
+  test("frozen wire example: mention-to-mention MatchCandidate (match-candidate-v4)")(
+    frozen("match-candidate-v4.json", mentionMatchCandidate)
   )
+  test("frozen wire example: MatchCandidate with a missing score written as null (v4)")(
+    frozen("match-candidate-v4-unscored.json", unscoredMatchCandidate)
+  )
+
+  test("match-candidate-v4: an absent score must be written as null, a zero as 0.0") {
+    // Omitting the field is not the canonical wire form.
+    val omitted = withoutField(fixture("match-candidate-v4-unscored.json"), "score")
+    Wire.decode[MatchCandidate](omitted) match
+      case Left(Vector(MalformedJson("MatchCandidate", _))) => ()
+      case other => fail(s"expected MalformedJson: $other")
+    val zero = withField(fixture("match-candidate-v4-unscored.json"), "score", 0.0)
+    assertEquals(
+      Wire.decode[MatchCandidate](zero),
+      Right(unscoredMatchCandidate.copy(score = Some(0.0)))
+    )
+    assertEquals(
+      ujson.read(Wire.encode(unscoredMatchCandidate).toOption.get)("score"),
+      ujson.Null
+    )
+    // A missing feature set version is malformed; a blank one fails validation.
+    val noVersion = withoutField(fixture("match-candidate-v4.json"), "featureSetVersion")
+    Wire.decode[MatchCandidate](noVersion) match
+      case Left(Vector(MalformedJson("MatchCandidate", _))) => ()
+      case other => fail(s"expected MalformedJson: $other")
+    val blank = withField(fixture("match-candidate-v4.json"), "featureSetVersion", "")
+    assert(Wire.decode[MatchCandidate](blank).isLeft)
+  }
+
+  test("old-version payloads: a frozen match-candidate-v3 example is rejected, not migrated") {
+    rejectedAsRetired[MatchCandidate]("match-candidate-v3.json", "match-candidate-v3")
+    // The v3 shape relabelled as v4 lacks featureSetVersion, so it is malformed.
+    val obj = ujson.read(fixture("match-candidate-v3.json"))
+    obj("schemaVersion") = SchemaVersions.MatchCandidate
+    obj("provenance")("schemaVersion") = SchemaVersions.MatchCandidate
+    Wire.decode[MatchCandidate](ujson.write(obj)) match
+      case Left(Vector(MalformedJson("MatchCandidate", _))) => ()
+      case other => fail(s"expected MalformedJson: $other")
+  }
 
   test("old-version payloads: a frozen match-candidate-v2 example is rejected, not migrated") {
     rejectedAsRetired[MatchCandidate]("match-candidate-v2.json", "match-candidate-v2")
     assertEquals(
       SchemaVersions.retired(SchemaVersions.MatchCandidate),
-      Set("match-candidate-v1", "match-candidate-v2")
+      Set("match-candidate-v1", "match-candidate-v2", "match-candidate-v3")
     )
-    // The v2 shape relabelled as v3 lacks sourceKind and targetKind, so it is malformed.
+    // The v2 shape relabelled as the current version lacks sourceKind, targetKind, and
+    // featureSetVersion, so it is malformed.
     val obj = ujson.read(fixture("match-candidate-v2.json"))
     obj("schemaVersion") = SchemaVersions.MatchCandidate
     obj("provenance")("schemaVersion") = SchemaVersions.MatchCandidate
@@ -220,9 +261,74 @@ class WireSuite extends munit.FunSuite:
   test("frozen wire example: ResearcherMetrics (researcher-metrics-v2)")(
     frozen("researcher-metrics-v2.json", metrics)
   )
-  test("frozen wire example: MatchDecision (match-decision-v2)")(
-    frozen("match-decision-v2.json", matchDecision)
+  test("frozen wire example: MatchDecision (match-decision-v4)")(
+    frozen("match-decision-v4.json", matchDecision)
   )
+
+  test("frozen wire example: mention-to-mention LLM-adjudicated MatchDecision (match-decision-v4)")(
+    frozen("match-decision-v4-mention-pair.json", mentionMatchDecision)
+  )
+
+  test("match-decision-v4 writes endpoint kinds and the match path as exact enum names") {
+    val json = ujson.read(Wire.encode(mentionMatchDecision).toOption.get)
+    assertEquals(json("sourceKind").str, "MENTION")
+    assertEquals(json("targetKind").str, "MENTION")
+    assertEquals(json("matchPath").str, "LLM_ADJUDICATED")
+    assertEquals(
+      MatchPath.values.map(p => upickle.default.write(p)).toVector,
+      Vector(
+        "\"EXACT_ID\"",
+        "\"DETERMINISTIC_BIBLIOGRAPHIC\"",
+        "\"PROBABILISTIC\"",
+        "\"LLM_ADJUDICATED\""
+      )
+    )
+    val unknownPath = withField(fixture("match-decision-v4.json"), "matchPath", "HEURISTIC")
+    assert(Wire.decode[MatchDecision](unknownPath).isLeft)
+    val noPath = withoutField(fixture("match-decision-v4.json"), "matchPath")
+    Wire.decode[MatchDecision](noPath) match
+      case Left(Vector(MalformedJson("MatchDecision", _))) => ()
+      case other => fail(s"expected MalformedJson: $other")
+  }
+
+  test("old-version payloads: a frozen match-decision-v3 example is rejected, not migrated") {
+    rejectedAsRetired[MatchDecision]("match-decision-v3.json", "match-decision-v3")
+    assertEquals(
+      SchemaVersions.retired(SchemaVersions.MatchDecision),
+      Set("match-decision-v1", "match-decision-v2", "match-decision-v3")
+    )
+    // The v3 shape relabelled as v4 lacks sourceKind, targetKind, and matchPath: malformed.
+    val obj = ujson.read(fixture("match-decision-v3.json"))
+    obj("schemaVersion") = SchemaVersions.MatchDecision
+    obj("provenance")("schemaVersion") = SchemaVersions.MatchDecision
+    Wire.decode[MatchDecision](ujson.write(obj)) match
+      case Left(Vector(MalformedJson("MatchDecision", _))) => ()
+      case other => fail(s"expected MalformedJson: $other")
+  }
+
+  test("old-version payloads: a frozen match-decision-v2 example is rejected, not migrated") {
+    rejectedAsRetired[MatchDecision]("match-decision-v2.json", "match-decision-v2")
+    // The v2 shape relabelled as v4 lacks featureSetVersion and the v4 fields: malformed.
+    val obj = ujson.read(fixture("match-decision-v2.json"))
+    obj("schemaVersion") = SchemaVersions.MatchDecision
+    obj("provenance")("schemaVersion") = SchemaVersions.MatchDecision
+    Wire.decode[MatchDecision](ujson.write(obj)) match
+      case Left(Vector(MalformedJson("MatchDecision", _))) => ()
+      case other => fail(s"expected MalformedJson: $other")
+  }
+
+  test("match decisions carry a feature set version on the wire") {
+    assertEquals(
+      ujson.read(Wire.encode(matchDecision).toOption.get)("featureSetVersion").str,
+      "mf-v2"
+    )
+    val noVersion = withoutField(fixture("match-decision-v4.json"), "featureSetVersion")
+    Wire.decode[MatchDecision](noVersion) match
+      case Left(Vector(MalformedJson("MatchDecision", _))) => ()
+      case other => fail(s"expected MalformedJson: $other")
+    val blank = withField(fixture("match-decision-v4.json"), "featureSetVersion", "")
+    assert(Wire.decode[MatchDecision](blank).isLeft)
+  }
   test("frozen wire example: EvidenceItem (evidence-v2)")(frozen("evidence-v2.json", evidenceItem))
   test("frozen wire example: RunManifest (run-manifest-v1, unchanged)")(
     frozen("run-manifest-v1.json", runManifest)
@@ -325,7 +431,7 @@ class WireSuite extends munit.FunSuite:
   }
 
   test("decoding runs validation: an out-of-range confidence in valid JSON is rejected") {
-    val json = withField(fixture("match-decision-v2.json"), "confidence", 1.2)
+    val json = withField(fixture("match-decision-v4.json"), "confidence", 1.2)
     assertEquals(
       Wire.decode[MatchDecision](json),
       Left(Vector(ConfidenceOutOfRange("confidence", 1.2)))
@@ -381,13 +487,20 @@ class WireSuite extends munit.FunSuite:
       summon[WireContract[EvidenceBundle]]
     )
     withProvenance.foreach { c =>
-      // MatchCandidate moved on to v3 (typed endpoint kinds, Phase 4 step 3d).
-      val expectedSuffix = if c.recordType == "MatchCandidate" then "-v3" else "-v2"
+      // MatchCandidate moved on to v3 (typed endpoint kinds, Phase 4 step 3d), then to v4
+      // (feature set version and optional score, Phase 5). MatchDecision moved on to v3 (feature
+      // set version, Phase 5 Session B step 3b), then to v4 (typed endpoint kinds and match path,
+      // step 5a).
+      val expectedSuffix = c.recordType match
+        case "MatchCandidate" => "-v4"
+        case "MatchDecision"  => "-v4"
+        case _                => "-v2"
       assert(c.hasProvenance && c.schemaVersion.endsWith(expectedSuffix), c.recordType)
       assertEquals(c.supportedVersions, Set(c.schemaVersion), c.recordType)
     }
     assertEquals(SchemaVersions.retired.keySet, withProvenance.map(_.schemaVersion).toSet)
-    assertEquals(summon[WireContract[MatchCandidate]].schemaVersion, "match-candidate-v3")
+    assertEquals(summon[WireContract[MatchCandidate]].schemaVersion, "match-candidate-v4")
+    assertEquals(summon[WireContract[MatchDecision]].schemaVersion, "match-decision-v4")
   }
 
   test("mention-level schema versions: each new record type has its own v1 version") {

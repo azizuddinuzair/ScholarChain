@@ -11,7 +11,7 @@ import scholarchain.core.wire.{SchemaVersions, Wire}
 import scholarchain.entityresolution.ids.Identifiers
 import scholarchain.entityresolution.names.Names
 import scholarchain.entityresolution.titles.Titles
-import scholarchain.hadoop.common.Rejects
+import scholarchain.hadoop.common.{RawText, Rejects}
 
 /** Fixed values of one extraction task. */
 final case class ExtractContext(
@@ -68,12 +68,7 @@ object DblpExtract:
       parser: DblpRecordParser,
       ctx: ExtractContext
   ): (ExtractOutcome, String) =
-    val lenient = new String(
-      rec.bytes,
-      Try(Charset.forName(rec.encoding)).getOrElse(
-        java.nio.charset.StandardCharsets.ISO_8859_1
-      )
-    )
+    val lenient = new String(rec.bytes, DblpInput.lenientCharset(rec.encoding))
     val key = KeyAttr.findFirstMatchIn(lenient.take(2048)).map(_.group(1))
     def reject(
         reason: RejectReason,
@@ -82,8 +77,13 @@ object DblpExtract:
         schemaFailure: Boolean = false,
         missingKey: Boolean = false
     ): (ExtractOutcome, String) =
+      // A too-large record's `bytes` hold only its first bytes: its excerpt comes from them, but
+      // its rawHash is the reader's hash of the complete record (review H3), never a prefix hash.
+      val rawText = rec.fullHash match
+        case Some(h) => RawText.of(raw).copy(hash = Some(h))
+        case None    => RawText.of(raw)
       ExtractOutcome.Rejected(
-        Rejects.record(
+        Rejects.withRaw(
           ctx.stageId,
           SourceType.DBLP,
           key,
@@ -91,7 +91,7 @@ object DblpExtract:
           Some(rec.offset),
           reason,
           detail,
-          Some(raw),
+          rawText,
           ctx.runId,
           ctx.snapshot
         ),

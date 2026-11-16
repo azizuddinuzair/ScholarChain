@@ -400,14 +400,6 @@ object Validators:
     r.parentTopicId.foreach(c.entityId("parentTopicId", _))
   }
 
-  private def matchEndpoints(c: Checks, kind: MatchEntityKind, sourceId: String, targetId: String) =
-    c.nonBlank("sourceId", sourceId)
-    kind match
-      case MatchEntityKind.WORK       => c.workId("targetId", targetId)
-      case MatchEntityKind.RESEARCHER => c.researcherId("targetId", targetId)
-      case _                          => c.entityId("targetId", targetId)
-    if sourceId == targetId then c.add(SelfPair("sourceId/targetId", sourceId))
-
   private def features(c: Checks, fs: Map[String, Double]): Unit =
     fs.foreach { (k, v) =>
       c.nonBlank("features key", k)
@@ -443,30 +435,50 @@ object Validators:
       case MatchEntityKind.VENUE       => (Set(VENUE, SOURCE_RECORD), Set(VENUE))
       case MatchEntityKind.INSTITUTION => (Set(INSTITUTION, SOURCE_RECORD), Set(INSTITUTION))
 
+  /** Typed endpoint checks shared by MatchCandidate (v3 and later) and MatchDecision (v4 and
+    * later): allowed kinds per entity kind, ID form per kind, canonical order for undirected
+    * same-kind pairs (MENTION or SOURCE_AUTHOR_PROFILE on both ends), and no self-pairs.
+    */
+  private def typedEndpoints(
+      c: Checks,
+      entityKind: MatchEntityKind,
+      sourceKind: MatchRefKind,
+      sourceId: String,
+      targetKind: MatchRefKind,
+      targetId: String
+  ): Unit =
+    val (sourceKinds, targetKinds) = allowedRefKinds(entityKind)
+    c.require(
+      sourceKinds.contains(sourceKind),
+      "sourceKind",
+      s"$sourceKind is not a source kind for entityKind $entityKind"
+    )
+    c.require(
+      targetKinds.contains(targetKind),
+      "targetKind",
+      s"$targetKind is not a target kind for entityKind $entityKind"
+    )
+    refId(c, "sourceId", sourceKind, sourceId)
+    refId(c, "targetId", targetKind, targetId)
+    val undirected = sourceKind == targetKind &&
+      (sourceKind == MatchRefKind.MENTION || sourceKind == MatchRefKind.SOURCE_AUTHOR_PROFILE)
+    if undirected then CanonicalPair.check("sourceId/targetId", sourceId, targetId).foreach(c.add)
+    else if sourceId == targetId then c.add(SelfPair("sourceId/targetId", sourceId))
+
   def matchCandidate(r: MatchCandidate): Vector[ValidationError] = checked("MatchCandidate") { c =>
     c.schema(r.schemaVersion, SchemaVersions.MatchCandidate)
     c.provenance(r.schemaVersion, r.provenance)
-    val (sourceKinds, targetKinds) = allowedRefKinds(r.entityKind)
-    c.require(
-      sourceKinds.contains(r.sourceKind),
-      "sourceKind",
-      s"${r.sourceKind} is not a source kind for entityKind ${r.entityKind}"
-    )
-    c.require(
-      targetKinds.contains(r.targetKind),
-      "targetKind",
-      s"${r.targetKind} is not a target kind for entityKind ${r.entityKind}"
-    )
-    refId(c, "sourceId", r.sourceKind, r.sourceId)
-    refId(c, "targetId", r.targetKind, r.targetId)
-    val undirected = r.sourceKind == r.targetKind &&
-      (r.sourceKind == MatchRefKind.MENTION || r.sourceKind == MatchRefKind.SOURCE_AUTHOR_PROFILE)
-    if undirected then
-      CanonicalPair.check("sourceId/targetId", r.sourceId, r.targetId).foreach(c.add)
-    else if r.sourceId == r.targetId then c.add(SelfPair("sourceId/targetId", r.sourceId))
+    typedEndpoints(c, r.entityKind, r.sourceKind, r.sourceId, r.targetKind, r.targetId)
     c.nonBlank("blockingKey", r.blockingKey)
+    c.matches(
+      "featureSetVersion",
+      r.featureSetVersion,
+      "feature set version (lower-case letters, digits, '.', and '-')",
+      IdFormats.IdentityVersion.r
+    )
     features(c, r.features)
-    c.confidence("score", r.score)
+    if r.score == null then c.add(BlankField("score"))
+    else r.score.foreach(s => c.confidence("score", s))
   }
 
   // ---- mention-level records (Phase 4) -----------------------------------------------------
@@ -715,7 +727,32 @@ object Validators:
     c.schema(r.schemaVersion, SchemaVersions.MatchDecision)
     c.provenance(r.schemaVersion, r.provenance)
     c.policyVersionRequired(r.provenance)
-    matchEndpoints(c, r.entityKind, r.sourceId, r.targetId)
+    typedEndpoints(c, r.entityKind, r.sourceKind, r.sourceId, r.targetKind, r.targetId)
+    if r.matchPath == null then c.add(BlankField("matchPath"))
+    else if r.matchPath == MatchPath.LLM_ADJUDICATED && r.provenance != null then
+      c.require(
+        r.provenance.modelVersion.exists(_.trim.nonEmpty),
+        "provenance.modelVersion",
+        "is required when matchPath is LLM_ADJUDICATED"
+      )
+      c.require(
+        r.provenance.promptVersion.exists(_.trim.nonEmpty),
+        "provenance.promptVersion",
+        "is required when matchPath is LLM_ADJUDICATED"
+      )
+    r.rulesFired.foreach(rule =>
+      c.require(
+        rule == null || !rule.startsWith(MatchDecision.LegacyMatchPathPrefix),
+        "rulesFired",
+        s"'$rule': the match path is the matchPath field, not a ${MatchDecision.LegacyMatchPathPrefix} entry"
+      )
+    )
+    c.matches(
+      "featureSetVersion",
+      r.featureSetVersion,
+      "feature set version (lower-case letters, digits, '.', and '-')",
+      IdFormats.IdentityVersion.r
+    )
     features(c, r.features)
     c.confidence("confidence", r.confidence)
     c.require(r.reasonCodes.nonEmpty, "reasonCodes", "must not be empty")

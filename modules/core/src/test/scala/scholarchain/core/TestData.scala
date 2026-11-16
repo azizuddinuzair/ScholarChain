@@ -242,8 +242,9 @@ object TestData:
     MatchRefKind.RESEARCHER,
     R1,
     "carberry|j",
+    "mf-v2",
     Map("nameSimilarity" -> 0.97),
-    0.8,
+    Some(0.8),
     prov(SchemaVersions.MatchCandidate, Some("er-v1"))
   )
 
@@ -277,9 +278,16 @@ object TestData:
     MatchRefKind.MENTION,
     Mention2024_0,
     "RN|carberry|j",
+    "mf-v2",
     Map("nameSimilarity" -> 0.97),
-    0.8,
+    Some(0.8),
     prov(SchemaVersions.MatchCandidate, Some("er-v1"))
+  )
+
+  /** A candidate whose primary feature could not be computed: no score, distinct from 0.0. */
+  val unscoredMatchCandidate: MatchCandidate = mentionMatchCandidate.copy(
+    features = Map("orcidEqual" -> 0.0),
+    score = None
   )
 
   /** A mention-to-source-author-profile candidate (J04 style). */
@@ -440,15 +448,43 @@ object TestData:
   val matchDecision: MatchDecision = MatchDecision(
     SchemaVersions.MatchDecision,
     MatchEntityKind.RESEARCHER,
+    MatchRefKind.MENTION,
     Mention0,
+    MatchRefKind.RESEARCHER,
     R1,
+    "mf-v2",
     Map("orcidExact" -> 1.0, "nameSimilarity" -> 0.97),
     Vector("ORCID_EXACT"),
+    MatchPath.EXACT_ID,
     MatchOutcome.ACCEPTED,
     0.99,
     Vector("ORCID_MATCH"),
     "2026-11-12T18:00:00Z",
     prov(SchemaVersions.MatchDecision, Some("er-v1"))
+  )
+
+  /** A researcher decision between two mentions (J06 style), in canonical order, decided by an LLM
+    * adjudication response: provenance names the model and prompt versions.
+    */
+  val mentionMatchDecision: MatchDecision = MatchDecision(
+    SchemaVersions.MatchDecision,
+    MatchEntityKind.RESEARCHER,
+    MatchRefKind.MENTION,
+    Mention0,
+    MatchRefKind.MENTION,
+    Mention2024_0,
+    "mf-v3",
+    Map("name_jaro_winkler" -> 0.97, "decision_score" -> 0.81),
+    Vector.empty,
+    MatchPath.LLM_ADJUDICATED,
+    MatchOutcome.ACCEPTED,
+    0.85,
+    Vector("CONSISTENT_NAME_AND_CONTEXT"),
+    "2026-11-15T12:00:00Z",
+    prov(SchemaVersions.MatchDecision, Some("er-v1")).copy(
+      modelVersion = Some("qwen2.5:3b@sha256-test"),
+      promptVersion = Some("adjudicate-v1")
+    )
   )
 
   val graphNode: GraphNode = GraphNode(

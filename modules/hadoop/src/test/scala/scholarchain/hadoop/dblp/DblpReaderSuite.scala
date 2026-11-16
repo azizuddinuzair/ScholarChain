@@ -13,6 +13,7 @@ import org.apache.hadoop.mapreduce.{Job, TaskAttemptID}
 import org.apache.hadoop.mapreduce.lib.input.FileInputFormat
 import org.apache.hadoop.mapreduce.task.TaskAttemptContextImpl
 
+import scholarchain.core.ids.TextHash
 import scholarchain.hadoop.TestSupport
 import scholarchain.hadoop.common.Settings
 
@@ -25,14 +26,22 @@ class DblpReaderSuite extends munit.FunSuite:
       recordType: String,
       truncated: Boolean,
       tooLarge: Boolean,
-      text: String
+      text: String,
+      fullHash: Option[String] = None
   )
 
   private def read(
       file: Path,
       maxSplit: Long = Long.MaxValue,
       maxRecordBytes: Int = 1 << 24
-  ): Vector[Rec] =
+  ): Vector[Rec] = readCounting(file, maxSplit, maxRecordBytes)._1
+
+  /** The records of every split, and the sum of the readers' unknown top-level element counts. */
+  private def readCounting(
+      file: Path,
+      maxSplit: Long = Long.MaxValue,
+      maxRecordBytes: Int = 1 << 24
+  ): (Vector[Rec], Long) =
     val conf = new Configuration()
     conf.set("fs.defaultFS", "file:///")
     conf.setInt(Settings.DblpMaxRecordBytes, maxRecordBytes)
@@ -42,9 +51,10 @@ class DblpReaderSuite extends munit.FunSuite:
     FileInputFormat.setMinInputSplitSize(job, 1L)
     val format = new DblpXmlInputFormat
     val splits = format.getSplits(job).asScala.toVector
-    splits.flatMap { split =>
+    var unknown = 0L
+    val recs = splits.flatMap { split =>
       val ctx = new TaskAttemptContextImpl(job.getConfiguration, new TaskAttemptID())
-      val reader = format.createRecordReader(split, ctx)
+      val reader = format.createRecordReader(split, ctx).asInstanceOf[DblpRecordReader]
       reader.initialize(split, ctx)
       val out = Vector.newBuilder[Rec]
       while reader.nextKeyValue() do
@@ -54,11 +64,19 @@ class DblpReaderSuite extends munit.FunSuite:
           v.recordType,
           v.truncated,
           v.tooLarge,
-          new String(v.bytes, StandardCharsets.ISO_8859_1)
+          new String(v.bytes, StandardCharsets.ISO_8859_1),
+          v.fullHash
         )
+      unknown += reader.unknownTopLevelElements
       reader.close()
       out.result()
     }
+    (recs, unknown)
+
+  private def writeFile(name: String, text: String, charset: java.nio.charset.Charset): Path =
+    val f = TestSupport.workDir("reader").resolve(name)
+    Files.write(f, text.getBytes(charset))
+    f
 
   private val mini = TestSupport.fixture("dblp/mini.xml")
 
@@ -224,4 +242,122 @@ class DblpReaderSuite extends munit.FunSuite:
     assertEquals(DblpInput.declaredEncoding(fs, new HPath(mini.toString)), "ISO-8859-1")
     val utf = TestSupport.fixture("dblp/unicode-utf8.xml")
     assertEquals(DblpInput.declaredEncoding(fs, new HPath(utf.toString)), "UTF-8")
+  }
+
+  // Phase 5 Session B, carried Phase 4 review findings H1 to H3.
+
+  private def doc(records: String*): String =
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<dblp>\n" + records.mkString("\n") + "\n</dblp>\n"
+
+  test("an unclosed attribute quote does not swallow the records after it (H1)") {
+    val bad = "<article key=\"h1/a><title>T</title></article>"
+    val next = "<article key=\"h1/c\"><title>U</title></article>"
+    val last = "<inproceedings key=\"h1/e\"><title>V</title></inproceedings>"
+    val f = writeFile("h1.xml", doc(bad, next, last), StandardCharsets.UTF_8)
+    val recs = read(f)
+    // Before the fix: one truncated record holding all three (the quote stayed open until the next
+    // `"`, flipping parity through every later record).
+    assertEquals(recs.map(_.text), Vector(bad, next, last))
+    assertEquals(recs.map(_.truncated), Vector(false, false, false))
+    assertEquals(recs.map(_.recordType), Vector("article", "article", "inproceedings"))
+    val size = Files.size(f)
+    (1L to size).foreach(s => assertEquals(read(f, s), recs, s"split size $s"))
+  }
+
+  test("an unclosed quote in an unknown tag outside records does not swallow records (H1)") {
+    val f = writeFile(
+      "h1-outside.xml",
+      doc("<note text=\"open>", "<article key=\"h1/k\"><title>K</title></article>"),
+      StandardCharsets.UTF_8
+    )
+    assertEquals(read(f).map(_.text), Vector("<article key=\"h1/k\"><title>K</title></article>"))
+  }
+
+  test("unknown top-level elements are counted once each, at every split size (H2)") {
+    val f = writeFile(
+      "h2.xml",
+      doc(
+        "<articel key=\"h2/x/Z\"><author>A</author><title>T</title></articel>",
+        "<article key=\"h2/g\"><title>G</title></article>",
+        "<article&#32;key=\"h2/x/W\"><title>W</title></article>",
+        "<foo/>",
+        "<article key=\"h2/i\"><title>I</title></article>"
+      ),
+      StandardCharsets.UTF_8
+    )
+    val (recs, unknown) = readCounting(f)
+    assertEquals(recs.map(keyOf), Vector("h2/g", "h2/i"))
+    // `articel`, `article&#32;...`, and `foo`; not the `dblp` root, and not the elements nested
+    // inside an unknown element.
+    assertEquals(unknown, 3L)
+    val size = Files.size(f)
+    (1L to size).foreach { s =>
+      val (r, u) = readCounting(f, s)
+      assertEquals(r, recs, s"split size $s")
+      assertEquals(u, 3L, s"split size $s")
+    }
+    // The committed fixtures hold no unknown top-level element.
+    assertEquals(readCounting(mini)._2, 0L)
+    assertEquals(readCounting(lexical)._2, 0L)
+  }
+
+  /** A title of `n` characters mixing 1-, 2-, 3-, and 4-byte UTF-8 characters. */
+  private def mixed(n: Int, tag: String): String =
+    (0 until n).map { i =>
+      if i % 7 == 0 then "é"
+      else if i % 11 == 0 then "€"
+      else if i % 13 == 0 then "😀"
+      else "a"
+    }.mkString + tag
+
+  test("a too-large record carries the hash of its complete text, not of its prefix (H3)") {
+    // Two records over the limit with the same first bytes; the second is long enough to pass the
+    // hold-back buffer several times. Both differ only after the limit.
+    val pad = mixed(3000, "")
+    val a = s"<article key=\"h3/same\"><title>$pad</title><note>one</note></article>"
+    val b = s"<article key=\"h3/same\"><title>$pad${mixed(200000, "x")}</title></article>"
+    val small = "<article key=\"h3/small\"><title>S</title></article>"
+    val f = writeFile("h3.xml", doc(a, b, small), StandardCharsets.UTF_8)
+    val recs = read(f, maxRecordBytes = 1024)
+    assertEquals(recs.map(_.tooLarge), Vector(true, true, false))
+    assertEquals(recs(0).text, recs(1).text) // the same buffered prefix
+    assertEquals(recs(0).fullHash, Some(TextHash.of(a)))
+    assertEquals(recs(1).fullHash, Some(TextHash.of(b)))
+    assertEquals(recs(2).fullHash, None)
+    assertEquals(read(f, maxSplit = 5000L, maxRecordBytes = 1024), recs)
+  }
+
+  test("an unterminated too-large record's hash excludes the next record's start tag (H3)") {
+    val open = s"<article key=\"h3/open\"><title>${mixed(80000, "z")}</title>\n"
+    val next = "<article key=\"h3/next\"><title>N</title></article>"
+    val f = writeFile("h3-open.xml", doc(open + next), StandardCharsets.UTF_8)
+    val recs = read(f, maxRecordBytes = 1024)
+    assertEquals(recs.map(_.truncated), Vector(true, false))
+    assertEquals(recs(0).fullHash, Some(TextHash.of(open)))
+    // Over the limit by fewer bytes than the rewound start tag: no longer too large, no hash.
+    val edge = "<article key=\"h3/e\"><title>" + "e" * (1024 - 30) + "</title>"
+    val f2 = writeFile("h3-edge.xml", doc(edge + next), StandardCharsets.UTF_8)
+    val r2 = read(f2, maxRecordBytes = edge.length + 3)
+    assertEquals((r2(0).tooLarge, r2(0).fullHash, r2(0).text), (false, None, edge))
+  }
+
+  test("StreamingTextHash equals TextHash of the leniently decoded bytes, in any chunking (H3)") {
+    val rnd = new scala.util.Random(441)
+    val charsets = Vector("UTF-8", "ISO-8859-1", "windows-1252", "UTF-16LE")
+      .map(java.nio.charset.Charset.forName)
+    for cs <- charsets; round <- 0 until 20 do
+      val bytes = new Array[Byte](rnd.nextInt(40000))
+      // Mostly valid text with some random (often malformed) bytes.
+      val valid = mixed(bytes.length / 2, "").getBytes(cs)
+      System.arraycopy(valid, 0, bytes, 0, math.min(valid.length, bytes.length))
+      (0 until bytes.length / 50).foreach(_ =>
+        bytes(rnd.nextInt(bytes.length)) = rnd.nextInt.toByte
+      )
+      val h = new StreamingTextHash(cs)
+      var i = 0
+      while i < bytes.length do
+        val n = math.min(bytes.length - i, 1 + rnd.nextInt(9000))
+        h.update(bytes, i, n)
+        i += n
+      assertEquals(h.finish(), TextHash.of(new String(bytes, cs)), s"$cs round $round")
   }

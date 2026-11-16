@@ -207,6 +207,26 @@ object EntityRefs:
       Map.empty
     )
 
+/** The J03 and J05 mapper guard (review M5, H4): a rendered key that `BlockingKey.parse` cannot
+  * read back would stop the reducer, so the mapper emits only readable keys and rejects the others
+  * (`InternalRejects.entityKey`, with the entity's own source record).
+  *
+  * Reachability: the keys come from `BlockingKeys` over `core`-validated records, whose identifiers
+  * (DOI, arXiv, OpenAlex, ORCID) reject whitespace and control characters and whose other key
+  * values are normalized letters and digits, so no input known today reaches the refused branch. It
+  * is kept as a guard and unit-tested directly (`KeysAndPartitionsSuite`).
+  */
+object ReadableKeys:
+  /** `rendered` split into the keys `BlockingKey.parse` reads back (in order) and the refused keys,
+    * each with the parse error.
+    */
+  def partition(rendered: Vector[String]): (Vector[String], Vector[(String, String)]) =
+    val checked = rendered.map(k => k -> BlockingKey.parse(k))
+    (
+      checked.collect { case (k, Right(_)) => k },
+      checked.collect { case (k, Left(e)) => k -> e.message }
+    )
+
 /** Builds MatchCandidate records from member pairs found by `BlockSplitter.candidatePairs`. */
 object Candidates:
   /** A validated candidate, its JSON, and whether its features show an identifier conflict. */
@@ -221,14 +241,14 @@ object Candidates:
   ): Either[Vector[ValidationError], Built] =
     val (first, second) = if a.id.compareTo(b.id) <= 0 then (a, b) else (b, a)
     val sources = SourceRef.canonical(Vector(first.source, second.source))
-    // The feature map's meaning is fixed by the feature set version, recorded in the record
-    // itself: `modelVersion` names the deterministic feature set (`MatchFeatures`), the only model
-    // that shaped a candidate (no learned or LLM model is involved in Phase 4).
+    // The feature map's meaning is fixed by the feature set version, recorded in the candidate's
+    // own `featureSetVersion` field (match-candidate-v4). No model shaped a candidate (blocking and
+    // features are deterministic), so `modelVersion` and `promptVersion` are None.
     val provenance = Provenance(
       sources,
       runId,
       Some(policyVersion),
-      Some(MatchFeatures.FeatureSetVersion),
+      None,
       None,
       SchemaVersions.MatchCandidate
     )
@@ -248,8 +268,9 @@ object Candidates:
                   MatchRefKind.WORK,
                   t,
                   key.render,
+                  MatchFeatures.FeatureSetVersion,
                   f.toFeatureMap,
-                  clamp(f.primarySimilarity),
+                  Candidates.score(f.titleJaroWinkler),
                   provenance
                 ) -> f.anyIdConflict
               )
@@ -266,8 +287,9 @@ object Candidates:
                   second.refKind,
                   second.id,
                   key.render,
+                  MatchFeatures.FeatureSetVersion,
                   f.toFeatureMap,
-                  clamp(f.primarySimilarity),
+                  Candidates.score(f.nameJaroWinkler),
                   provenance
                 ) -> f.anyIdConflict
               }
@@ -279,5 +301,11 @@ object Candidates:
               )
     built.flatMap((c, conflict) => Wire.encode(c).map(json => Built(c, json, conflict)))
 
-  private def clamp(d: Double): Double =
-    if d.isNaN then 0.0 else math.max(0.0, math.min(1.0, d))
+  /** `MatchCandidate.score` (match-candidate-v4) from the primary similarity feature computed by
+    * `MatchFeatures` (`title_jaro_winkler` for works, `name_jaro_winkler` for researchers): None
+    * when that feature is absent (a title or name that normalizes to empty), so a missing score is
+    * never written as a measured 0.0; otherwise the value clamped to [0, 1]. The feature value is
+    * read from the `MatchFeatures` result, never recomputed here.
+    */
+  def score(primary: Option[Double]): Option[Double] =
+    primary.filterNot(_.isNaN).map(d => math.max(0.0, math.min(1.0, d)))

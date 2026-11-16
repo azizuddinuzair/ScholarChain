@@ -83,10 +83,12 @@ object InternalFormats:
   val OversizeTeam = "oversize-team-v1"
   val UnexpandedTeam = "unexpanded-team-v1"
 
-  /** J01 -> J07: one line per kept DBLP work, `<work id>\t<source record id>\t<RawText.encode>`
-    * (the raw XML record's excerpt and hash), so J07 rejects carry the raw source record's hash.
+  /** J01 -> J07: one line per kept DBLP work, `<work id>\t<source record id>\t<RawText.encode>\t<A
+    * or N>` (the raw XML record's excerpt and hash, and J07's author class: `A` when the work has
+    * authors), so J07 rejects carry the raw source record's hash. v2 added the author class (Phase
+    * 4 review Q4); v1 lines are not read.
     */
-  val RawRef = "raw-ref-v1"
+  val RawRef = "raw-ref-v2"
 
 /** What a reject carries of the raw source record it rejects: the bounded excerpt and the
   * `TextHash` of the complete raw record text (`core` RejectRecord `excerpt` and `rawHash`). Both

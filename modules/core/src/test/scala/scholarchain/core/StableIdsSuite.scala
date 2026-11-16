@@ -244,6 +244,28 @@ class StableIdsSuite extends munit.FunSuite:
     }
   }
 
+  test(
+    "namespaced entity IDs reject every Unicode whitespace, control, and format character (Q2)"
+  ) {
+    ForbiddenDoiCodePoints.foreach { (name, c) =>
+      val ch = cp(c)
+      Vector(s"ror:uni${ch}space", s"ror:end$ch", s"ror:$ch").foreach { id =>
+        assert(!IdFormats.NamespacedId.matches(id), s"$name accepted by NamespacedId")
+        assert(!IdFormats.isEntityId(id), s"$name accepted by isEntityId")
+        val errors = Validators.work(work.copy(venueId = Some(id)))
+        assert(
+          errors.contains(MalformedStableId("venueId", id, "namespaced entity ID")),
+          s"$name accepted by Validators.work venueId: $errors"
+        )
+      }
+    }
+    // An unpaired surrogate is rejected too.
+    assert(!IdFormats.NamespacedId.matches("ror:a\ud800b"))
+    // Printable non-ASCII and ASCII punctuation stay valid.
+    Vector(s"ror:caf${cp(0xe9)}", s"openalex:I${cp(0x4e2d)}1", "ror:example-institution", "x:a/b.c")
+      .foreach(id => assert(IdFormats.NamespacedId.matches(id), id))
+  }
+
   test("DOI work IDs accept printable non-ASCII suffix characters, reject unpaired surrogates") {
     Vector(
       s"doi:10.5555/caf${cp(0xe9)}",

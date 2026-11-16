@@ -14,8 +14,11 @@ object ConfigKeys:
   /** Default file, relative to the working directory, when `SCHOLARCHAIN_CONFIG_FILE` is unset. */
   val DefaultConfigFile = "config/scholarchain.conf"
 
-  /** Config file schema versions this loader understands. */
-  val SupportedConfigVersions: Set[String] = Set("config-v2")
+  /** Config file schema versions this loader understands. config-v3 (Phase 5): the scoring policy
+    * is file-only, `entityResolution.llm` is added, and `models.adjudicationModel` is removed
+    * (Session B step 3b, before config-v3 was first committed).
+    */
+  val SupportedConfigVersions: Set[String] = Set("config-v3")
 
   private def k(path: String, env: String) = ConfigKey(s"scholarchain.$path", Some(env))
   private def fileOnly(path: String) = ConfigKey(s"scholarchain.$path", None)
@@ -46,11 +49,41 @@ object ConfigKeys:
 
   val ResearcherIdentityVersion = fileOnly("identity.researcherIdentityVersion")
 
-  val ErPolicyVersion = k("entityResolution.policyVersion", "SCHOLARCHAIN_ER_POLICY_VERSION")
-  val ErAcceptThreshold = k("entityResolution.acceptThreshold", "SCHOLARCHAIN_ER_ACCEPT_THRESHOLD")
-  val ErRejectThreshold = k("entityResolution.rejectThreshold", "SCHOLARCHAIN_ER_REJECT_THRESHOLD")
-  val ErLlmBandMin = k("entityResolution.llmBandMin", "SCHOLARCHAIN_ER_LLM_BAND_MIN")
-  val ErLlmBandMax = k("entityResolution.llmBandMax", "SCHOLARCHAIN_ER_LLM_BAND_MAX")
+  // The scoring policy (version, thresholds, band limits) is file-only (Phase 5 disposition M1).
+  // Tuned values enter the file only under the gold-label rule in CLAUDE.md.
+  val ErPolicyVersion = fileOnly("entityResolution.policyVersion")
+  val ErAcceptThreshold = fileOnly("entityResolution.acceptThreshold")
+  val ErRejectThreshold = fileOnly("entityResolution.rejectThreshold")
+  val ErLlmBandMin = fileOnly("entityResolution.llmBandMin")
+  val ErLlmBandMax = fileOnly("entityResolution.llmBandMax")
+
+  // LLM adjudication (entityResolutionLlm). All file-only.
+  val LlmEndpoint = fileOnly("entityResolution.llm.endpoint")
+  val LlmModel = fileOnly("entityResolution.llm.model")
+  val LlmModelDigest = fileOnly("entityResolution.llm.modelDigest")
+  val LlmNumCtx = fileOnly("entityResolution.llm.numCtx")
+  val LlmNumPredict = fileOnly("entityResolution.llm.numPredict")
+  val LlmTemperature = fileOnly("entityResolution.llm.temperature")
+  val LlmSeed = fileOnly("entityResolution.llm.seed")
+  val LlmRequestTimeoutMs = fileOnly("entityResolution.llm.requestTimeoutMs")
+  val LlmMaxAdjudicationsPerRun = fileOnly("entityResolution.llm.maxAdjudicationsPerRun")
+  val LlmCacheDir = fileOnly("entityResolution.llm.cacheDir")
+  val LlmPromptFieldTokenBudget = fileOnly("entityResolution.llm.promptFieldTokenBudget")
+
+  /** Environment variables with this prefix are rejected unless [[all]] declares them (the blocking
+    * overrides). This covers the retired scoring-policy overrides and any attempt to override an
+    * LLM adjudication setting.
+    */
+  val RejectedEnvPrefix = "SCHOLARCHAIN_ER_"
+
+  /** Overrides removed in config-v3, by variable name, with the path that is now file-only. */
+  val RetiredEnvVars: Map[String, ConfigKey] = Map(
+    "SCHOLARCHAIN_ER_POLICY_VERSION" -> ErPolicyVersion,
+    "SCHOLARCHAIN_ER_ACCEPT_THRESHOLD" -> ErAcceptThreshold,
+    "SCHOLARCHAIN_ER_REJECT_THRESHOLD" -> ErRejectThreshold,
+    "SCHOLARCHAIN_ER_LLM_BAND_MIN" -> ErLlmBandMin,
+    "SCHOLARCHAIN_ER_LLM_BAND_MAX" -> ErLlmBandMax
+  )
   val ErMaxBlockSize = k("entityResolution.blocking.maxBlockSize", "SCHOLARCHAIN_ER_MAX_BLOCK_SIZE")
   val ErMaxSplitInputSize =
     k("entityResolution.blocking.maxSplitInputSize", "SCHOLARCHAIN_ER_MAX_SPLIT_INPUT_SIZE")
@@ -101,7 +134,22 @@ object ConfigKeys:
   val EmbeddingModel = k("models.embeddingModel", "SCHOLARCHAIN_EMBEDDING_MODEL_ID")
   val SynthesisModel = k("models.synthesisModel", "SCHOLARCHAIN_SYNTHESIS_MODEL_ID")
   val VerificationModel = k("models.verificationModel", "SCHOLARCHAIN_VERIFICATION_MODEL_ID")
-  val AdjudicationModel = k("models.adjudicationModel", "SCHOLARCHAIN_ADJUDICATION_MODEL_ID")
+
+  /** Settings removed from config-v3 (Phase 5 Session B step 3b, human ruling in repair 03), by
+    * environment variable name, with the setting that replaces them. `models.adjudicationModel` and
+    * `SCHOLARCHAIN_ADJUDICATION_MODEL_ID` are gone: `entityResolution.llm.model` is the single
+    * source for the adjudication model. A set variable is rejected rather than silently ignored.
+    */
+  val RemovedEnvVars: Map[String, ConfigKey] = Map(
+    "SCHOLARCHAIN_ADJUDICATION_MODEL_ID" -> LlmModel
+  )
+
+  /** Removed file paths, with the setting that replaces them. A file that still sets one is
+    * rejected rather than silently ignored.
+    */
+  val RemovedPaths: Map[String, ConfigKey] = Map(
+    "scholarchain.models.adjudicationModel" -> LlmModel
+  )
 
   val SynchronousDeadlineMs =
     k("operations.synchronousDeadlineMs", "SCHOLARCHAIN_SYNCHRONOUS_DEADLINE_MS")
@@ -136,6 +184,17 @@ object ConfigKeys:
     ErRejectThreshold,
     ErLlmBandMin,
     ErLlmBandMax,
+    LlmEndpoint,
+    LlmModel,
+    LlmModelDigest,
+    LlmNumCtx,
+    LlmNumPredict,
+    LlmTemperature,
+    LlmSeed,
+    LlmRequestTimeoutMs,
+    LlmMaxAdjudicationsPerRun,
+    LlmCacheDir,
+    LlmPromptFieldTokenBudget,
     ErMaxBlockSize,
     ErMaxSplitInputSize,
     ErResearcherFallbackOrder,
@@ -168,7 +227,6 @@ object ConfigKeys:
     EmbeddingModel,
     SynthesisModel,
     VerificationModel,
-    AdjudicationModel,
     SynchronousDeadlineMs,
     MaxWorkflowRetries,
     MaxConcurrentLlmCalls,
@@ -200,6 +258,42 @@ object ConfigRanges:
 
   /** Concurrent map tasks, and separately reduce tasks, of the local (in-process) job runner. */
   val LocalMaxTasks: Range.Inclusive = 1 to 256
+
+  /** LLM endpoint hosts accepted by configuration validation (CLAUDE.md, `entityResolutionLlm`
+    * network rule). Literal hosts only; resolved-address checks belong to the client. `::1` is
+    * written in brackets in a URL, so the bracketed form is listed.
+    */
+  val LoopbackHosts: Set[String] = Set("127.0.0.1", "[::1]", "localhost")
+
+  /** URL schemes accepted for the LLM endpoint. */
+  val LlmEndpointSchemes: Set[String] = Set("http", "https")
+
+  /** Served model name, for example an Ollama tag such as `qwen2.5:3b`. */
+  val ModelName = "[A-Za-z0-9][A-Za-z0-9._:/\\-]*"
+
+  /** Model digest: 64 lower-case hex digits (the SHA-256 that Ollama reports in `/api/tags`). */
+  val ModelDigest = "[0-9a-f]{64}"
+
+  /** Ollama `num_ctx`: context window in tokens. */
+  val LlmNumCtx: Range.Inclusive = 256 to 32768
+
+  /** Ollama `num_predict`: largest number of generated tokens per call. */
+  val LlmNumPredict: Range.Inclusive = 1 to 4096
+
+  /** Sampling temperature. */
+  val LlmTemperatureMax: Double = 2.0
+
+  /** Ollama `seed`. */
+  val LlmSeed: Range.Inclusive = 0 to Int.MaxValue
+
+  /** Per-request timeout in milliseconds: 1 s to 10 min. */
+  val LlmRequestTimeoutMs: Range.Inclusive = 1000 to 600000
+
+  /** Largest number of LLM adjudications in one run. 0 means the run makes no LLM call. */
+  val LlmMaxAdjudicationsPerRun: Range.Inclusive = 0 to 10000
+
+  /** Prompt token budget per input field. Must also be below `numCtx` (checked at load). */
+  val LlmPromptFieldTokenBudget: Range.Inclusive = 1 to 4096
 
   /** Written alone, means an empty fallback order (a blank environment value counts as unset). */
   val NoFallback = "NONE"

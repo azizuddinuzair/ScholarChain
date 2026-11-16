@@ -18,8 +18,19 @@ enum MatchOutcome derives ReadWriter:
 enum MatchEntityKind derives ReadWriter:
   case WORK, RESEARCHER, VENUE, INSTITUTION
 
-/** Typed reference kind of a [[MatchCandidate]] endpoint (match-candidate-v3). Each kind fixes the
-  * ID form its endpoint must have:
+/** How a [[MatchDecision]] was reached (since match-decision-v4). It replaces the earlier
+  * `MATCH_PATH:<path>` entry in `rulesFired`, which validation now rejects.
+  *   - EXACT_ID: an exact identifier rule decided (identifier agreement or disagreement).
+  *   - DETERMINISTIC_BIBLIOGRAPHIC: a deterministic bibliographic or homonym rule decided.
+  *   - PROBABILISTIC: the versioned weighted score and thresholds decided (or left it unresolved).
+  *   - LLM_ADJUDICATED: a validated LLM adjudication response decided; the record's provenance must
+  *     then name the model version and the prompt version.
+  */
+enum MatchPath derives ReadWriter:
+  case EXACT_ID, DETERMINISTIC_BIBLIOGRAPHIC, PROBABILISTIC, LLM_ADJUDICATED
+
+/** Typed reference kind of a [[MatchCandidate]] or [[MatchDecision]] endpoint (since
+  * match-candidate-v3 and match-decision-v4). Each kind fixes the ID form its endpoint must have:
   *   - WORK: a work ID (`WorkId`).
   *   - RESEARCHER: a resolved researcher ID (`ResearcherId`).
   *   - VENUE, INSTITUTION: a namespaced entity ID.

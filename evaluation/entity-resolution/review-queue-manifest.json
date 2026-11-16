@@ -1,0 +1,165 @@
+{
+  "format": "er-review-queue-manifest-v1",
+  "note": "Do not open this file or review-queue-system-decisions.csv while labelling: they reveal the system decisions. Labelling instructions: labeling-guide.md.",
+  "erRunId": "sc:run:21ef5c6dda683d90b9d0b74aa613c47f19a3db02aba4e9c258020c6ff27ac099",
+  "inputRunId": "sc:run:7288987e64eabd36a07f251794f939f494a3f96f28513443304aafcac87c59e8",
+  "rows": 300,
+  "requestedRows": 300,
+  "seed": "20261115",
+  "priority": "first 15 hex digits of StableHash.hash(\"scholarchain:er-review-queue\", Seq(seed, candidatePairId)); per stratum the smallest priorities are taken",
+  "rowOrder": "StableHash.hash(\"scholarchain:er-review-queue-order\", Seq(seed, candidatePairId))",
+  "candidatePairId": "er-pair:<StableHash.hash(\"scholarchain:er-candidate-pair\", Seq(entityKind, sourceKind, sourceId, targetKind, targetId, n) ++ records)>, records = the pair's source records as DATASET:sourceRecordId, distinct and sorted, n their number",
+  "policyVersion": "er-v1",
+  "scoringRulesVersion": "er-rules-2",
+  "thresholds": {
+    "accept": 0.93,
+    "reject": 0.35,
+    "llmBandMin": 0.65,
+    "llmBandMax": 0.93
+  },
+  "bandMargin": 0.05,
+  "bandWeights": {
+    "B1_FAR_BELOW_REJECT": 1,
+    "B2_JUST_BELOW_REJECT": 3,
+    "B3_JUST_ABOVE_REJECT": 3,
+    "B4_UNRESOLVED_BELOW_LLM_BAND": 1,
+    "B5_LLM_BAND": 2,
+    "B6_JUST_BELOW_ACCEPT": 3,
+    "B7_JUST_ABOVE_ACCEPT": 3,
+    "B8_FAR_ABOVE_ACCEPT": 1
+  },
+  "minPerStratum": 3,
+  "kindBudgets": {
+    "RESEARCHER": 180,
+    "WORK": 120
+  },
+  "recordsNotFound": 0,
+  "strata": [
+    {
+      "stratum": "RESEARCHER|DETERMINISTIC_BIBLIOGRAPHIC|OUTCOME_REJECTED",
+      "weight": 1,
+      "population": 204991,
+      "sampled": 11
+    },
+    {
+      "stratum": "RESEARCHER|EXACT_ID|OUTCOME_ACCEPTED",
+      "weight": 1,
+      "population": 399294,
+      "sampled": 11
+    },
+    {
+      "stratum": "RESEARCHER|EXACT_ID|OUTCOME_CONFLICT",
+      "weight": 1,
+      "population": 101312,
+      "sampled": 10
+    },
+    {
+      "stratum": "RESEARCHER|PROBABILISTIC|B1_FAR_BELOW_REJECT",
+      "weight": 1,
+      "population": 2773448,
+      "sampled": 10
+    },
+    {
+      "stratum": "RESEARCHER|PROBABILISTIC|B2_JUST_BELOW_REJECT",
+      "weight": 3,
+      "population": 9495,
+      "sampled": 25
+    },
+    {
+      "stratum": "RESEARCHER|PROBABILISTIC|B3_JUST_ABOVE_REJECT",
+      "weight": 3,
+      "population": 5931,
+      "sampled": 25
+    },
+    {
+      "stratum": "RESEARCHER|PROBABILISTIC|B4_UNRESOLVED_BELOW_LLM_BAND",
+      "weight": 1,
+      "population": 35131,
+      "sampled": 10
+    },
+    {
+      "stratum": "RESEARCHER|PROBABILISTIC|B5_LLM_BAND",
+      "weight": 2,
+      "population": 167196,
+      "sampled": 18
+    },
+    {
+      "stratum": "RESEARCHER|PROBABILISTIC|B6_JUST_BELOW_ACCEPT",
+      "weight": 3,
+      "population": 652794,
+      "sampled": 25
+    },
+    {
+      "stratum": "RESEARCHER|PROBABILISTIC|B7_JUST_ABOVE_ACCEPT",
+      "weight": 3,
+      "population": 57578,
+      "sampled": 25
+    },
+    {
+      "stratum": "RESEARCHER|PROBABILISTIC|B8_FAR_ABOVE_ACCEPT",
+      "weight": 1,
+      "population": 579621,
+      "sampled": 10
+    },
+    {
+      "stratum": "WORK|EXACT_ID|OUTCOME_ACCEPTED",
+      "weight": 1,
+      "population": 24,
+      "sampled": 21
+    },
+    {
+      "stratum": "WORK|EXACT_ID|OUTCOME_CONFLICT",
+      "weight": 1,
+      "population": 1056,
+      "sampled": 20
+    },
+    {
+      "stratum": "WORK|PROBABILISTIC|B1_FAR_BELOW_REJECT",
+      "weight": 1,
+      "population": 71,
+      "sampled": 20
+    },
+    {
+      "stratum": "WORK|PROBABILISTIC|B2_JUST_BELOW_REJECT",
+      "weight": 3,
+      "population": 4,
+      "sampled": 4
+    },
+    {
+      "stratum": "WORK|PROBABILISTIC|B4_UNRESOLVED_BELOW_LLM_BAND",
+      "weight": 1,
+      "population": 4,
+      "sampled": 4
+    },
+    {
+      "stratum": "WORK|PROBABILISTIC|B5_LLM_BAND",
+      "weight": 2,
+      "population": 25,
+      "sampled": 25
+    },
+    {
+      "stratum": "WORK|PROBABILISTIC|B6_JUST_BELOW_ACCEPT",
+      "weight": 3,
+      "population": 13,
+      "sampled": 13
+    },
+    {
+      "stratum": "WORK|PROBABILISTIC|B7_JUST_ABOVE_ACCEPT",
+      "weight": 3,
+      "population": 12,
+      "sampled": 12
+    },
+    {
+      "stratum": "WORK|PROBABILISTIC|B8_FAR_ABOVE_ACCEPT",
+      "weight": 1,
+      "population": 1,
+      "sampled": 1
+    }
+  ],
+  "files": [
+    "review-queue.csv",
+    "review-queue-system-decisions.csv",
+    "review-queue-manifest.json"
+  ],
+  "replacesErRunId": "sc:run:feceb513d5946265d3a80088114253f05bccb770e9a112eb4e52b5e30d060708"
+}

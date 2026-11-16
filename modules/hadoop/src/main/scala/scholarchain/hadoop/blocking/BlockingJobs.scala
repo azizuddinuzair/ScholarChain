@@ -50,12 +50,12 @@ class BlockingKeyMapper extends BaseMapper[LongWritable, Text]:
     def block(ref: EntityRef, keys: scholarchain.entityresolution.blocking.BlockingKeySet): Unit =
       keys.primary match
         case Some(pk) =>
-          val rendered = pk.render
-          BlockingKey.parse(rendered) match
-            case Right(_) => emit(context, rendered, ref.withRefinements(keys).json)
-            case Left(e)  =>
-              InternalRejects
-                .entityKey(settings, counters, out, ref, rendered, e.message, split, key.get)
+          val (readable, refused) = ReadableKeys.partition(Vector(pk.render))
+          readable.foreach(emit(context, _, ref.withRefinements(keys).json))
+          refused.foreach((rendered, problem) =>
+            InternalRejects
+              .entityKey(settings, counters, out, ref, rendered, problem, split, key.get)
+          )
         case None =>
           counters.inc(Counters.MissingKey)
           out.write(

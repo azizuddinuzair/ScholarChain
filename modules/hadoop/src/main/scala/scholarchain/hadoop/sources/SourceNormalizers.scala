@@ -14,6 +14,7 @@ import scholarchain.core.wire.{SchemaVersions, WireContract, Wire}
 import scholarchain.entityresolution.ids.Identifiers
 import scholarchain.entityresolution.names.Names
 import scholarchain.entityresolution.titles.Titles
+import scholarchain.hadoop.common.NestingLimits
 
 /** Fixed values for normalizing one input. */
 final case class NormContext(
@@ -156,14 +157,22 @@ object J:
   def arr(v: ujson.Value, names: String*): Vector[ujson.Value] =
     path(v, names*).collect { case a: ujson.Arr => a.value.toVector }.getOrElse(Vector.empty)
 
+  /** Parses one JSON line. A line nested deeper than `NestingLimits.MaxDepth` is rejected before
+    * parsing (review Q1), and a stack overflow while parsing is a reject too, never a task failure.
+    */
   def parse(line: String): Either[SourceReject, ujson.Obj] =
-    try
-      ujson.read(line) match
-        case o: ujson.Obj => Right(o)
-        case _ => Left(SourceReject(RejectReason.MALFORMED_JSON, "not a JSON object", None))
-    catch
-      case NonFatal(e) =>
-        Left(SourceReject(RejectReason.MALFORMED_JSON, String.valueOf(e.getMessage), None))
+    if NestingLimits.jsonTooDeep(line) then
+      Left(SourceReject(RejectReason.MALFORMED_JSON, NestingLimits.TooDeep, None))
+    else
+      try
+        ujson.read(line) match
+          case o: ujson.Obj => Right(o)
+          case _ => Left(SourceReject(RejectReason.MALFORMED_JSON, "not a JSON object", None))
+      catch
+        case _: StackOverflowError =>
+          Left(SourceReject(RejectReason.MALFORMED_JSON, NestingLimits.TooDeep, None))
+        case NonFatal(e) =>
+          Left(SourceReject(RejectReason.MALFORMED_JSON, String.valueOf(e.getMessage), None))
 
 /** OpenAlex work JSON (snapshot line or API record) -> WorkRecord, WorkText (abstract), Topics
   * (topic, subfield, field, domain), and Institutions.
@@ -504,6 +513,9 @@ object CrossrefWorks:
 object OrcidRecords:
   import NormSupport.*
 
+  /** JAXP API property of the JDK parser's element nesting limit (`jdk.xml.maxElementDepth`). */
+  val MaxElementDepthProperty = "http://www.oracle.com/xml/jaxp/properties/maxElementDepth"
+
   private val Common = "http://www.orcid.org/ns/common"
   private val Person = "http://www.orcid.org/ns/person"
   private val Personal = "http://www.orcid.org/ns/personal-details"
@@ -534,14 +546,21 @@ object OrcidRecords:
   ): Either[SourceReject, Normalized] =
     val doc =
       try
-        val f = DocumentBuilderFactory.newInstance()
+        // The JDK's own parser (not whatever a classpath service entry names), so the JAXP
+        // element-depth limit below is always supported.
+        val f = DocumentBuilderFactory.newDefaultInstance()
         f.setNamespaceAware(true)
         f.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true)
         f.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
         f.setXIncludeAware(false)
         f.setExpandEntityReferences(false)
+        // Review Q1: a file nested deeper than the limit fails parsing (a reject) before the DOM
+        // code below, whose text extraction recurses over subtrees, can overflow the stack.
+        f.setAttribute(OrcidRecords.MaxElementDepthProperty, NestingLimits.MaxDepth.toString)
         Right(f.newDocumentBuilder().parse(new ByteArrayInputStream(bytes)))
       catch
+        case _: StackOverflowError =>
+          Left(SourceReject(RejectReason.MALFORMED_XML, NestingLimits.TooDeep, Some(fileKey)))
         case NonFatal(e) =>
           Left(
             SourceReject(RejectReason.MALFORMED_XML, String.valueOf(e.getMessage), Some(fileKey))

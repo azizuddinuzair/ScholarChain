@@ -11,6 +11,8 @@ import org.xml.sax.{Attributes, InputSource, SAXException, SAXParseException}
 import org.xml.sax.ext.DeclHandler
 import org.xml.sax.helpers.DefaultHandler
 
+import scholarchain.hadoop.common.NestingLimits
+
 /** General entities declared in the committed DBLP DTD (`datasets/samples/dblp/dblp.dtd`), read
   * with the JDK XML parser's declaration handler. Parameter entities are skipped.
   */
@@ -131,7 +133,8 @@ final class DblpRecordParser(entities: Map[String, String]):
     catch
       case e: SAXParseException =>
         Left(s"line ${e.getLineNumber} column ${e.getColumnNumber}: ${e.getMessage}")
-      case NonFatal(e) => Left(String.valueOf(e.getMessage))
+      case _: StackOverflowError => Left(NestingLimits.TooDeep)
+      case NonFatal(e)           => Left(String.valueOf(e.getMessage))
 
   private final class RecordHandler extends DefaultHandler:
     private var depth = 0
@@ -151,6 +154,8 @@ final class DblpRecordParser(entities: Map[String, String]):
 
     override def startElement(uri: String, local: String, qName: String, a: Attributes): Unit =
       depth += 1
+      // Review Q1: a record nested deeper than the limit is malformed input, rejected here.
+      if depth > NestingLimits.MaxDepth then throw new SAXException(NestingLimits.TooDeep)
       if depth == 1 then
         recordType = qName
         key = attr(a, "key")

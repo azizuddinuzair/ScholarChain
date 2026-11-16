@@ -51,10 +51,22 @@ class SourceNormalizeMapper extends BaseMapper[LongWritable, Text]:
         case SourceTags.Orcid => () => OrcidRecords.normalize(value.copyBytes(), fileKey, ctx)
         case other            => throw new IllegalStateException(s"unknown J02 input $other")
       // One bad source record never stops the job: an exception from a normalizer (an input the
-      // normalizer did not anticipate) becomes a CONTRACT_VALIDATION_FAILED reject.
+      // normalizer did not anticipate) becomes a CONTRACT_VALIDATION_FAILED reject. Deep nesting is
+      // rejected by the parsers (NestingLimits, review Q1); a stack overflow that still escapes a
+      // normalizer is a reject too, not a task failure.
       val result =
         try normalize()
         catch
+          case _: StackOverflowError =>
+            counters.detail("NORMALIZER_EXCEPTIONS")
+            Left(
+              SourceReject(
+                RejectReason.CONTRACT_VALIDATION_FAILED,
+                s"normalizer failed on this record: ${NestingLimits.TooDeep} (StackOverflowError)",
+                None,
+                schemaFailure = true
+              )
+            )
           case scala.util.control.NonFatal(e) =>
             counters.detail("NORMALIZER_EXCEPTIONS")
             Left(

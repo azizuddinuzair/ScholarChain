@@ -3,6 +3,7 @@
 //   core             -> (nothing)
 //   entityResolution -> core
 //   hadoop           -> core, entityResolution
+//   entityResolutionLlm -> core, entityResolution (no application project depends on it)
 //   sparkAnalytics   -> core
 //   storage          -> core
 //   rag              -> core, storage
@@ -104,7 +105,25 @@ lazy val hadoop = module("hadoop", "modules/hadoop")
     // if one appears on the entityResolution or hadoop classpath.
     jobAssemblySettings,
     // The MapReduce task classpath has no Scala: bundle scala-library and scala3-library_3.
-    assembly / assemblyJarName := s"scholarchain-hadoop-${version.value}.jar"
+    assembly / assemblyJarName := s"scholarchain-hadoop-${version.value}.jar",
+    // Phase 4 carried item: fork Test/run and Test/runMain so that sbt's temporary bg-jobs jar
+    // copies outlive Hadoop's JVM-exit shutdown hook. The forked JVM keeps the unforked
+    // behavior: working directory is the repository root (JOBS.md relative paths, user.dir),
+    // the environment is inherited, and heap and encoding match .jvmopts.
+    Test / run / fork := true,
+    Test / run / baseDirectory := (ThisBuild / baseDirectory).value,
+    Test / run / javaOptions ++= Seq("-Xmx2g", "-Dfile.encoding=UTF-8")
+  )
+
+// LLM adjudication (decision 23): adapters, adjudication cache store, batch runner, and the
+// gold-set evaluation harness under src/test. Depends on core and entityResolution only; no
+// application project depends on it (only tests, test->compile). Not packaged as a fat jar.
+lazy val entityResolutionLlm = module("entityResolutionLlm", "modules/entity-resolution-llm")
+  .dependsOn(core, entityResolution)
+  .settings(
+    libraryDependencies ++= Dependencies.entityResolutionLlm,
+    noAssembly,
+    Test / fork := true
   )
 
 lazy val sparkAnalytics = module("sparkAnalytics", "modules/spark")
@@ -153,7 +172,16 @@ lazy val services = module("services", "modules/services")
 // Compile classpath carries no application project.
 lazy val tests = module("tests", "tests")
   .dependsOn(
-    Seq(core, entityResolution, hadoop, sparkAnalytics, storage, rag, services)
+    Seq(
+      core,
+      entityResolution,
+      entityResolutionLlm,
+      hadoop,
+      sparkAnalytics,
+      storage,
+      rag,
+      services
+    )
       .map(p => p % "test->compile"): _*
   )
   .settings(
@@ -174,7 +202,17 @@ lazy val tests = module("tests", "tests")
   )
 
 lazy val allProjects: Seq[Project] =
-  Seq(core, entityResolution, hadoop, sparkAnalytics, storage, rag, services, tests)
+  Seq(
+    core,
+    entityResolution,
+    entityResolutionLlm,
+    hadoop,
+    sparkAnalytics,
+    storage,
+    rag,
+    services,
+    tests
+  )
 
 lazy val aggregatedProjects: Seq[ProjectReference] = allProjects.map(p => p: ProjectReference)
 

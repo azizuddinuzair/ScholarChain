@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "match-decision-v4",
+  "entityKind": "RESEARCHER",
+  "sourceKind": "MENTION",
+  "sourceId": "sc:mention:54bb0543c80a83b39a76721b9e996db7ef67d7a8e2a60f6a128681709f323369",
+  "targetKind": "MENTION",
+  "targetId": "sc:mention:eee0406c9325d194e7934a334a3e07734295696760acf0f4257cad350cb8ee03",
+  "featureSetVersion": "mf-v3",
+  "features": {
+    "name_jaro_winkler": 0.97,
+    "decision_score": 0.81
+  },
+  "rulesFired": [],
+  "matchPath": "LLM_ADJUDICATED",
+  "decision": "ACCEPTED",
+  "confidence": 0.85,
+  "reasonCodes": [
+    "CONSISTENT_NAME_AND_CONTEXT"
+  ],
+  "decidedAt": "2026-11-15T12:00:00Z",
+  "provenance": {
+    "sources": [
+      {
+        "dataset": "DBLP",
+        "sourceRecordId": "conf/example/Example2023",
+        "snapshot": "2026-11-01"
+      }
+    ],
+    "runId": "sc:run:bf9cd6761c921a331f355f02b02fd166fcafbebd6b3421cb3961c845bc8f1d9f",
+    "policyVersion": "er-v1",
+    "modelVersion": "qwen2.5:3b@sha256-test",
+    "promptVersion": "adjudicate-v1",
+    "schemaVersion": "match-decision-v4"
+  }
+}

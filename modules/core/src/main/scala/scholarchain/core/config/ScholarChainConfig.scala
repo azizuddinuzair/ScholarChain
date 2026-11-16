@@ -30,7 +30,11 @@ final case class S3VectorsConfig(
 /** `researcherIdentityVersion` is the version in `sc:researcher:<version>:<hash>` IDs. */
 final case class IdentityConfig(researcherIdentityVersion: String)
 
-/** Entity-resolution thresholds. Invariant (checked at load):
+/** Entity-resolution scoring policy, blocking, and LLM adjudication settings.
+  *
+  * The scoring policy (`policyVersion`, the thresholds, and the band limits) is file-only: no
+  * environment variable overrides it, and the loader rejects any `SCHOLARCHAIN_ER_*` variable it
+  * does not declare. Invariant (checked at load):
   * `0 <= rejectThreshold <= llmBandMin <= llmBandMax <= acceptThreshold <= 1`.
   */
 final case class EntityResolutionConfig(
@@ -39,7 +43,50 @@ final case class EntityResolutionConfig(
     rejectThreshold: Double,
     llmBandMin: Double,
     llmBandMax: Double,
-    blocking: BlockingConfig
+    blocking: BlockingConfig,
+    llm: LlmAdjudicationConfig
+)
+
+/** LLM adjudication settings for `entityResolutionLlm`. Every key is file-only.
+  *
+  * @param endpoint
+  *   base URL of the LLM server. Validated at load: scheme http or https; host literally
+  *   `127.0.0.1`, `[::1]`, or `localhost`; no user info, query, or fragment; path empty or `/`.
+  *   Checking the addresses the host resolves to is the client's job.
+  * @param model
+  *   model name as served (for example an Ollama tag).
+  * @param modelDigest
+  *   pinned model digest, 64 lower-case hex digits. The client compares it with the served digest
+  *   before any adjudication call and refuses on mismatch.
+  * @param numCtx
+  *   context window in tokens (Ollama `num_ctx`).
+  * @param numPredict
+  *   largest number of generated tokens per call (Ollama `num_predict`).
+  * @param temperature
+  *   sampling temperature in [0, 2].
+  * @param seed
+  *   sampling seed.
+  * @param requestTimeoutMs
+  *   timeout of one request, in milliseconds.
+  * @param maxAdjudicationsPerRun
+  *   largest number of adjudication calls in one run; 0 means none.
+  * @param cacheDir
+  *   adjudication cache directory, relative to the working directory, with no `..` segment.
+  * @param promptFieldTokenBudget
+  *   largest number of prompt tokens one input field may use; below `numCtx`.
+  */
+final case class LlmAdjudicationConfig(
+    endpoint: String,
+    model: String,
+    modelDigest: String,
+    numCtx: Int,
+    numPredict: Int,
+    temperature: Double,
+    seed: Int,
+    requestTimeoutMs: Int,
+    maxAdjudicationsPerRun: Int,
+    cacheDir: String,
+    promptFieldTokenBudget: Int
 )
 
 /** Bounded-blocking parameters for `scholarchain.entityresolution.blocking.BlockingPolicy.of`.
@@ -131,8 +178,7 @@ final case class RetrievalConfig(
 final case class ModelsConfig(
     embeddingModel: String,
     synthesisModel: String,
-    verificationModel: String,
-    adjudicationModel: String
+    verificationModel: String
 )
 
 final case class OperationsConfig(

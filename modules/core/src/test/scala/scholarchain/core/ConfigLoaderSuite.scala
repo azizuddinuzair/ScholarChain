@@ -35,8 +35,7 @@ class ConfigLoaderSuite extends munit.FunSuite:
     "SCHOLARCHAIN_VECTOR_BUCKET" -> "test-vectors",
     "SCHOLARCHAIN_EMBEDDING_MODEL_ID" -> "test-embedding",
     "SCHOLARCHAIN_SYNTHESIS_MODEL_ID" -> "test-synthesis",
-    "SCHOLARCHAIN_VERIFICATION_MODEL_ID" -> "test-verification",
-    "SCHOLARCHAIN_ADJUDICATION_MODEL_ID" -> "test-adjudication"
+    "SCHOLARCHAIN_VERIFICATION_MODEL_ID" -> "test-verification"
   )
 
   private val tempDir = FunFixture[Path](
@@ -61,7 +60,7 @@ class ConfigLoaderSuite extends munit.FunSuite:
 
   test("loads config/scholarchain.conf defaults plus required environment values") {
     val c = loaded(requiredEnv)
-    assertEquals(c.configVersion, "config-v2")
+    assertEquals(c.configVersion, "config-v3")
     assertEquals(c.storage.rawBucket, "test-raw")
     assertEquals(c.models.synthesisModel, "test-synthesis")
     assertEquals(c.entityResolution.acceptThreshold, 0.93)
@@ -76,14 +75,24 @@ class ConfigLoaderSuite extends munit.FunSuite:
   test("environment variables override defaults in the file") {
     val c = loaded(
       requiredEnv ++ Map(
-        "SCHOLARCHAIN_ER_ACCEPT_THRESHOLD" -> "0.95",
         "SCHOLARCHAIN_NEPTUNE_PORT" -> "9999",
         "SCHOLARCHAIN_GRAPH_WINDOWS" -> "2016-2020, 2021-2025"
       )
     )
-    assertEquals(c.entityResolution.acceptThreshold, 0.95)
     assertEquals(c.neptune.port, 9999)
     assertEquals(c.graph.windows, Vector(TimeWindow(2016, 2020), TimeWindow(2021, 2025)))
+  }
+
+  test("a scoring-policy override in the environment is rejected, not applied (M1)") {
+    // Formerly asserted that SCHOLARCHAIN_ER_ACCEPT_THRESHOLD=0.95 overrode the file's 0.93.
+    val errors = errorsFor(requiredEnv + ("SCHOLARCHAIN_ER_ACCEPT_THRESHOLD" -> "0.95"))
+    assertEquals(errors.map(_.envVar), Vector(Some("SCHOLARCHAIN_ER_ACCEPT_THRESHOLD")))
+    assertEquals(errors.map(_.path), Vector("scholarchain.entityResolution.acceptThreshold"))
+    val message = errors.head.message
+    assert(message.contains("Unset SCHOLARCHAIN_ER_ACCEPT_THRESHOLD"), message)
+    assert(message.contains("file-only"), message)
+    assert(message.contains("scholarchain.entityResolution.policyVersion"), message)
+    assert(!message.contains("0.95"), message)
   }
 
   tempDir.test("the selected file overrides included defaults, and environment overrides both") {
@@ -108,11 +117,6 @@ class ConfigLoaderSuite extends munit.FunSuite:
   private val fullEnv: Map[String, String] = requiredEnv ++ Map(
     "SCHOLARCHAIN_NEPTUNE_PORT" -> "9999",
     "SCHOLARCHAIN_NEPTUNE_QUERY_TIMEOUT_MS" -> "1234",
-    "SCHOLARCHAIN_ER_POLICY_VERSION" -> "er-x",
-    "SCHOLARCHAIN_ER_ACCEPT_THRESHOLD" -> "0.9",
-    "SCHOLARCHAIN_ER_REJECT_THRESHOLD" -> "0.2",
-    "SCHOLARCHAIN_ER_LLM_BAND_MIN" -> "0.5",
-    "SCHOLARCHAIN_ER_LLM_BAND_MAX" -> "0.8",
     "SCHOLARCHAIN_ER_MAX_BLOCK_SIZE" -> "50",
     "SCHOLARCHAIN_ER_MAX_SPLIT_INPUT_SIZE" -> "5000",
     "SCHOLARCHAIN_ER_RESEARCHER_FALLBACK_ORDER" -> "RESEARCHER_AFFILIATION",
@@ -146,8 +150,24 @@ class ConfigLoaderSuite extends munit.FunSuite:
     "SCHOLARCHAIN_API_AUTH_SECRET_ID" -> "test-secret-name"
   )
 
+  /** The LLM adjudication defaults in config/scholarchain.conf (Session B pins plus PROVISIONAL).
+    */
+  private val defaultLlm = LlmAdjudicationConfig(
+    endpoint = "http://127.0.0.1:11434",
+    model = "qwen2.5:3b",
+    modelDigest = "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+    numCtx = 2048,
+    numPredict = 200,
+    temperature = 0.0,
+    seed = 441,
+    requestTimeoutMs = 120000,
+    maxAdjudicationsPerRun = 300,
+    cacheDir = "evaluation/entity-resolution/adjudication-cache",
+    promptFieldTokenBudget = 64
+  )
+
   private val fullExpected = ScholarChainConfig(
-    "config-v2",
+    "config-v3",
     ApplicationConfig("test-env", "test-region"),
     StorageConfig("test-raw", "test-curated", "test-graph", "test-rag"),
     NeptuneConfig("test-neptune", 9999, 1234L),
@@ -161,13 +181,15 @@ class ConfigLoaderSuite extends munit.FunSuite:
       "topic-institution-summary-v1"
     ),
     IdentityConfig("sc-id-v1"),
+    // The scoring policy and LLM settings are file-only: the file defaults, whatever the env says.
     EntityResolutionConfig(
-      "er-x",
-      0.9,
-      0.2,
-      0.5,
-      0.8,
-      BlockingConfig(50, 5000, Vector("RESEARCHER_AFFILIATION"), Vector.empty, 3, 5)
+      "er-v1",
+      0.93,
+      0.35,
+      0.65,
+      0.93,
+      BlockingConfig(50, 5000, Vector("RESEARCHER_AFFILIATION"), Vector.empty, 3, 5),
+      defaultLlm
     ),
     PipelineConfig(
       50,
@@ -189,7 +211,7 @@ class ConfigLoaderSuite extends munit.FunSuite:
       13L
     ),
     RetrievalConfig(21, 22, 3, 999, "fusion-v1"),
-    ModelsConfig("test-embedding", "test-synthesis", "test-verification", "test-adjudication"),
+    ModelsConfig("test-embedding", "test-synthesis", "test-verification"),
     OperationsConfig(777L, 1, 4),
     SecretsConfig(Some("test-secret-name"))
   )
@@ -231,19 +253,34 @@ class ConfigLoaderSuite extends munit.FunSuite:
     assertEquals(malformed.map(_.envVar), Vector(Some("SCHOLARCHAIN_GRAPH_WINDOWS")))
   }
 
-  test("thresholds outside [0, 1] or out of order are rejected without echoing the value") {
-    val range = errorsFor(requiredEnv + ("SCHOLARCHAIN_ER_ACCEPT_THRESHOLD" -> "1.75"))
-    assert(range.exists(_.envVar.contains("SCHOLARCHAIN_ER_ACCEPT_THRESHOLD")), range)
-    assert(!range.exists(_.message.contains("1.75")), range)
-    val order = errorsFor(requiredEnv + ("SCHOLARCHAIN_ER_LLM_BAND_MIN" -> "0.2"))
-    assert(order.exists(_.message.contains("rejectThreshold <= llmBandMin")), order)
-    val wrongType = errorsFor(requiredEnv + ("SCHOLARCHAIN_NEPTUNE_PORT" -> "not-a-port"))
-    assertEquals(wrongType.map(_.envVar), Vector(Some("SCHOLARCHAIN_NEPTUNE_PORT")))
+  tempDir.test("thresholds outside [0, 1] or out of order are rejected without echoing the value") {
+    dir =>
+      val range = write(
+        dir,
+        "range.conf",
+        s"$defaultsInclude\nscholarchain.entityResolution.acceptThreshold = 1.75\n"
+      )
+      val rangeErrors = errorsFor(requiredEnv + ("SCHOLARCHAIN_CONFIG_FILE" -> range.toString))
+      assert(
+        rangeErrors.exists(_.path == "scholarchain.entityResolution.acceptThreshold"),
+        rangeErrors
+      )
+      assert(rangeErrors.forall(_.envVar.isEmpty), rangeErrors)
+      assert(!rangeErrors.exists(_.message.contains("1.75")), rangeErrors)
+      val order = write(
+        dir,
+        "order.conf",
+        s"$defaultsInclude\nscholarchain.entityResolution.llmBandMin = 0.2\n"
+      )
+      val orderErrors = errorsFor(requiredEnv + ("SCHOLARCHAIN_CONFIG_FILE" -> order.toString))
+      assert(orderErrors.exists(_.message.contains("rejectThreshold <= llmBandMin")), orderErrors)
+      val wrongType = errorsFor(requiredEnv + ("SCHOLARCHAIN_NEPTUNE_PORT" -> "not-a-port"))
+      assertEquals(wrongType.map(_.envVar), Vector(Some("SCHOLARCHAIN_NEPTUNE_PORT")))
   }
 
   tempDir.test("an unsupported configVersion is rejected, including the old config-v1 layout") {
     dir =>
-      Vector("config-v99", "config-v1").foreach { version =>
+      Vector("config-v99", "config-v1", "config-v2").foreach { version =>
         val f = write(
           dir,
           s"$version.conf",
@@ -253,7 +290,7 @@ class ConfigLoaderSuite extends munit.FunSuite:
         )
         val errors = errorsFor(requiredEnv + ("SCHOLARCHAIN_CONFIG_FILE" -> f.toString))
         assertEquals(errors.map(_.path), Vector("scholarchain.configVersion"), version)
-        assert(errors.head.message.contains("config-v2"), errors)
+        assert(errors.head.message.contains("config-v3"), errors)
       }
   }
 
@@ -436,12 +473,12 @@ class ConfigLoaderSuite extends munit.FunSuite:
     Vector("", "   ").foreach { blank =>
       val env = requiredEnv ++ Map(
         "SCHOLARCHAIN_NEPTUNE_PORT" -> blank,
-        "SCHOLARCHAIN_ER_ACCEPT_THRESHOLD" -> blank,
+        "SCHOLARCHAIN_ER_MAX_BLOCK_SIZE" -> blank,
         "SCHOLARCHAIN_GRAPH_POLICY_VERSION" -> blank
       )
       val c = loaded(env)
       assertEquals(c.neptune.port, 8182)
-      assertEquals(c.entityResolution.acceptThreshold, 0.93)
+      assertEquals(c.entityResolution.blocking.maxBlockSize, 200)
       assertEquals(c.graph.policyVersion, "graph-v1")
       // The file's own ${?VAR} substitutions treat a blank value as missing too.
       val fileOnly = ConfigLoader
@@ -595,13 +632,24 @@ class ConfigLoaderSuite extends munit.FunSuite:
     }
   }
 
-  test("an entity-resolution policy version that is not a version token is rejected") {
-    Vector("ER V1", "Er-v1", "-er").foreach { value =>
-      onlyErrorsFor(
-        "SCHOLARCHAIN_ER_POLICY_VERSION",
-        requiredEnv + ("SCHOLARCHAIN_ER_POLICY_VERSION" -> value)
-      )
-    }
+  tempDir.test("an entity-resolution policy version that is not a version token is rejected") {
+    dir =>
+      Vector("ER V1", "Er-v1", "-er").zipWithIndex.foreach { (value, i) =>
+        val f = write(
+          dir,
+          s"pv-$i.conf",
+          s"""$defaultsInclude
+             |scholarchain.entityResolution.policyVersion = "$value"
+             |""".stripMargin
+        )
+        val errors = errorsFor(requiredEnv + ("SCHOLARCHAIN_CONFIG_FILE" -> f.toString))
+        assertEquals(
+          errors.map(_.path),
+          Vector("scholarchain.entityResolution.policyVersion"),
+          value
+        )
+        assert(errors.head.message.contains("no environment variable overrides it"), errors)
+      }
   }
 
   test("out-of-range pipeline values are rejected and name their variable") {
@@ -766,14 +814,422 @@ class ConfigLoaderSuite extends munit.FunSuite:
       c.s3Vectors.vectorBucket,
       c.models.embeddingModel,
       c.models.synthesisModel,
-      c.models.verificationModel,
-      c.models.adjudicationModel
+      c.models.verificationModel
     ) ++ c.secrets.apiAuthSecretId
     envSpecific.foreach(v => assert(v.startsWith("PLACEHOLDER_"), v))
-    assertEquals(envSpecific.size, 15)
+    assertEquals(envSpecific.size, 14)
     // Environment variables still win over placeholders.
     assertEquals(
       loaded(env + ("SCHOLARCHAIN_RAW_BUCKET" -> "real-from-shell")).storage.rawBucket,
       "real-from-shell"
     )
+    // The placeholder file inherits the pinned LLM settings from scholarchain.conf.
+    assertEquals(c.entityResolution.llm, defaultLlm)
+  }
+
+  // ---- Phase 5 (config-v3): file-only scoring policy (M1) -----------------------------------
+
+  private val scoringKeys: Vector[ConfigKey] = Vector(
+    ConfigKeys.ErPolicyVersion,
+    ConfigKeys.ErAcceptThreshold,
+    ConfigKeys.ErRejectThreshold,
+    ConfigKeys.ErLlmBandMin,
+    ConfigKeys.ErLlmBandMax
+  )
+
+  test("the scoring policy and every LLM key are file-only (no environment variable)") {
+    scoringKeys.foreach(k => assertEquals(k.envVar, None, k.path))
+    ConfigKeys.all
+      .filter(_.path.startsWith("scholarchain.entityResolution.llm."))
+      .foreach(k => assertEquals(k.envVar, None, k.path))
+    assertEquals(ConfigKeys.RetiredEnvVars.values.toSet, scoringKeys.toSet)
+    ConfigKeys.RetiredEnvVars.keys.foreach { n =>
+      assert(!ConfigKeys.environmentVariables.contains(n), n)
+    }
+    // The defaults file declares no ${?SCHOLARCHAIN_ER_*} substitution for these keys.
+    val text = new String(Files.readAllBytes(defaultsFile), StandardCharsets.UTF_8)
+    ConfigKeys.RetiredEnvVars.keys.foreach(n => assert(!text.contains(n), n))
+  }
+
+  test("each retired scoring-policy variable is rejected with an actionable error") {
+    ConfigKeys.RetiredEnvVars.foreach { (name, key) =>
+      val errors = errorsFor(requiredEnv + (name -> "0.4242"))
+      assertEquals(errors.map(_.envVar), Vector(Some(name)), name)
+      assertEquals(errors.map(_.path), Vector(key.path), name)
+      assert(errors.head.message.contains(s"Unset $name"), errors)
+      assert(!errors.head.message.contains("0.4242"), errors)
+    }
+  }
+
+  test("all rejected variables are reported together, even blank ones, before the file is read") {
+    val env = requiredEnv ++ Map(
+      "SCHOLARCHAIN_ER_POLICY_VERSION" -> "er-v9",
+      "SCHOLARCHAIN_ER_LLM_BAND_MAX" -> "",
+      "SCHOLARCHAIN_ER_REJECT_THRESHOLD" -> "  ",
+      // The selected file does not exist; the rejection is reported instead of that error.
+      "SCHOLARCHAIN_CONFIG_FILE" -> "config/does-not-exist.conf"
+    )
+    val errors = errorsFor(env)
+    assertEquals(
+      errors.flatMap(_.envVar),
+      Vector(
+        "SCHOLARCHAIN_ER_LLM_BAND_MAX",
+        "SCHOLARCHAIN_ER_POLICY_VERSION",
+        "SCHOLARCHAIN_ER_REJECT_THRESHOLD"
+      )
+    )
+  }
+
+  test("an undeclared SCHOLARCHAIN_ER_* variable (an LLM override attempt) is rejected") {
+    Vector(
+      "SCHOLARCHAIN_ER_LLM_ENDPOINT",
+      "SCHOLARCHAIN_ER_LLM_MODEL_DIGEST",
+      "SCHOLARCHAIN_ER_THRESHOLD"
+    ).foreach { name =>
+      val errors = errorsFor(requiredEnv + (name -> "http://203.0.113.7:11434"))
+      assertEquals(errors.map(_.envVar), Vector(Some(name)), name)
+      assert(errors.head.message.contains(s"Unset $name"), errors)
+      assert(errors.head.message.contains("file-only"), errors)
+      assert(!errors.head.message.contains("203.0.113.7"), errors)
+    }
+  }
+
+  test("the rejection also applies when only the file's own substitutions are used") {
+    val errors = ConfigLoader
+      .loadWith(
+        requiredEnv + ("SCHOLARCHAIN_ER_ACCEPT_THRESHOLD" -> "0.95"),
+        repoRoot,
+        applyEnvironmentOverrides = false
+      )
+      .fold(identity, c => fail(s"expected errors, loaded $c"))
+    assertEquals(errors.map(_.envVar), Vector(Some("SCHOLARCHAIN_ER_ACCEPT_THRESHOLD")))
+  }
+
+  tempDir.test("a file that re-declares ${?SCHOLARCHAIN_ER_*} cannot bring an override back") {
+    dir =>
+      val f = write(
+        dir,
+        "sneaky.conf",
+        s"""$defaultsInclude
+           |scholarchain.entityResolution.acceptThreshold = $${?SCHOLARCHAIN_ER_ACCEPT_THRESHOLD}
+           |""".stripMargin
+      )
+      val selected = requiredEnv + ("SCHOLARCHAIN_CONFIG_FILE" -> f.toString)
+      // Unset: the file default stays.
+      assertEquals(loaded(selected).entityResolution.acceptThreshold, 0.93)
+      // Set: refused.
+      val errors = errorsFor(selected + ("SCHOLARCHAIN_ER_ACCEPT_THRESHOLD" -> "0.5"))
+      assertEquals(errors.map(_.envVar), Vector(Some("SCHOLARCHAIN_ER_ACCEPT_THRESHOLD")))
+  }
+
+  test("models.adjudicationModel is removed; entityResolution.llm.model is the single source") {
+    assert(!ConfigKeys.all.exists(_.path == "scholarchain.models.adjudicationModel"))
+    assert(!ConfigKeys.environmentVariables.contains("SCHOLARCHAIN_ADJUDICATION_MODEL_ID"))
+    assertEquals(
+      ConfigKeys.RemovedEnvVars("SCHOLARCHAIN_ADJUDICATION_MODEL_ID"),
+      ConfigKeys.LlmModel
+    )
+    assertEquals(loaded(requiredEnv).entityResolution.llm.model, "qwen2.5:3b")
+  }
+
+  test("a set SCHOLARCHAIN_ADJUDICATION_MODEL_ID is rejected, not silently ignored") {
+    Vector("llama3:8b", "", " ").foreach { value =>
+      val errors = errorsFor(requiredEnv + ("SCHOLARCHAIN_ADJUDICATION_MODEL_ID" -> value))
+      assertEquals(errors.map(_.envVar), Vector(Some("SCHOLARCHAIN_ADJUDICATION_MODEL_ID")), value)
+      assertEquals(errors.head.path, "scholarchain.entityResolution.llm.model")
+      assert(errors.head.message.contains("Unset SCHOLARCHAIN_ADJUDICATION_MODEL_ID"), errors)
+      assert(errors.head.message.contains("entityResolution.llm.model"), errors)
+      assert(value.trim.isEmpty || !errors.head.message.contains(value), errors)
+    }
+  }
+
+  tempDir.test("a file that still sets models.adjudicationModel is rejected") { dir =>
+    val f = write(
+      dir,
+      "old-model.conf",
+      s"""$defaultsInclude
+         |scholarchain.models.adjudicationModel = "llama3:8b"
+         |""".stripMargin
+    )
+    val errors = errorsFor(requiredEnv + ("SCHOLARCHAIN_CONFIG_FILE" -> f.toString))
+    assertEquals(errors.map(_.path), Vector("scholarchain.models.adjudicationModel"))
+    assert(errors.head.message.contains("entityResolution.llm.model"), errors)
+    assert(!errors.head.message.contains("llama3:8b"), errors)
+  }
+
+  tempDir.test("the scoring policy still changes through the versioned file") { dir =>
+    val f = write(
+      dir,
+      "policy.conf",
+      s"""$defaultsInclude
+         |scholarchain.entityResolution {
+         |  policyVersion = "er-v2"
+         |  acceptThreshold = 0.9
+         |  rejectThreshold = 0.2
+         |  llmBandMin = 0.5
+         |  llmBandMax = 0.8
+         |}
+         |""".stripMargin
+    )
+    val er = loaded(requiredEnv + ("SCHOLARCHAIN_CONFIG_FILE" -> f.toString)).entityResolution
+    assertEquals((er.policyVersion, er.acceptThreshold, er.rejectThreshold), ("er-v2", 0.9, 0.2))
+    assertEquals((er.llmBandMin, er.llmBandMax), (0.5, 0.8))
+  }
+
+  // ---- Phase 5: integer keys reject fractions (D2) -----------------------------------------
+
+  test("integer keys reject fractional and exponent values instead of truncating (D2)") {
+    val intVars = Vector(
+      "SCHOLARCHAIN_PIPELINE_LOCAL_MAX_TASKS",
+      "SCHOLARCHAIN_NEPTUNE_PORT",
+      "SCHOLARCHAIN_NEPTUNE_QUERY_TIMEOUT_MS",
+      "SCHOLARCHAIN_ER_MAX_BLOCK_SIZE",
+      "SCHOLARCHAIN_PIPELINE_DEFAULT_REDUCERS",
+      "SCHOLARCHAIN_PIPELINE_DBLP_MAX_RECORD_BYTES",
+      "SCHOLARCHAIN_RETRIEVAL_VECTOR_LIMIT",
+      "SCHOLARCHAIN_BRIDGE_RANDOM_SEED",
+      "SCHOLARCHAIN_PIPELINE_MAX_PAIR_EXPANSION_PER_WORK"
+    )
+    intVars.foreach { name =>
+      Vector("1.5", "2.0", "1e3", "100000.9").foreach { value =>
+        val errors = errorsFor(requiredEnv + (name -> value))
+        assert(errors.exists(_.envVar.contains(name)), s"$name=$value: $errors")
+        assert(
+          errors.exists(_.message.contains("whole number written without a fraction")),
+          s"$name=$value: $errors"
+        )
+      }
+    }
+    // The reviewer's failure input: 1.5 used to load as 1.
+    val messages = onlyErrorsFor(
+      "SCHOLARCHAIN_PIPELINE_LOCAL_MAX_TASKS",
+      requiredEnv + ("SCHOLARCHAIN_PIPELINE_LOCAL_MAX_TASKS" -> "1.5")
+    )
+    assertEquals(messages.size, 1, messages)
+    // The split-input bound (checked against maxBlockSize) is an integer key too.
+    assert(
+      errorsFor(requiredEnv + ("SCHOLARCHAIN_ER_MAX_SPLIT_INPUT_SIZE" -> "20000.5"))
+        .exists(_.message.contains("whole number"))
+    )
+    // Whole numbers still load, including negative seeds.
+    assertEquals(
+      loaded(requiredEnv + ("SCHOLARCHAIN_BRIDGE_RANDOM_SEED" -> "-7")).graph.bridgeRandomSeed,
+      -7L
+    )
+    assertEquals(
+      loaded(
+        requiredEnv + ("SCHOLARCHAIN_PIPELINE_LOCAL_MAX_TASKS" -> "3")
+      ).pipeline.local.maxTasks,
+      3
+    )
+  }
+
+  tempDir.test("integer keys written as fractions in a file are rejected too (D2)") { dir =>
+    Vector(
+      "scholarchain.graph.maxRepresentativeWorkIds = 5.5",
+      "scholarchain.entityResolution.llm.numCtx = 2048.0",
+      "scholarchain.entityResolution.llm.maxAdjudicationsPerRun = 1e2"
+    ).zipWithIndex.foreach { (line, i) =>
+      val f = write(dir, s"frac-$i.conf", s"$defaultsInclude\n$line\n")
+      val errors = load(requiredEnv + ("SCHOLARCHAIN_CONFIG_FILE" -> f.toString))
+        .fold(identity, c => fail(s"$line: loaded without errors"))
+      assertEquals(errors.size, 1, s"$line: $errors")
+      assert(errors.head.message.contains("whole number"), s"$line: $errors")
+    }
+  }
+
+  test("an integer key beyond the 32-bit range is rejected, not wrapped") {
+    val errors = errorsFor(requiredEnv + ("SCHOLARCHAIN_NEPTUNE_PORT" -> "4294967297"))
+    assertEquals(errors.map(_.envVar), Vector(Some("SCHOLARCHAIN_NEPTUNE_PORT")))
+    val split = errorsFor(requiredEnv + ("SCHOLARCHAIN_ER_MAX_SPLIT_INPUT_SIZE" -> "4294967497"))
+    assert(split.exists(_.message.contains("32-bit")), split)
+  }
+
+  // ---- Phase 5: LLM adjudication keys -------------------------------------------------------
+
+  test("LLM adjudication defaults load from config/scholarchain.conf with the Session B pins") {
+    val llm = loaded(requiredEnv).entityResolution.llm
+    assertEquals(llm, defaultLlm)
+    assertEquals(llm.model, "qwen2.5:3b")
+    assertEquals(llm.modelDigest.length, 64)
+  }
+
+  /** Loads the defaults plus `lines` (HOCON assignments) and returns the errors. */
+  private def overlayErrors(dir: Path, name: String, lines: String*): Vector[ConfigError] =
+    val f = write(dir, name, (defaultsInclude +: lines).mkString("", "\n", "\n"))
+    errorsFor(requiredEnv + ("SCHOLARCHAIN_CONFIG_FILE" -> f.toString))
+
+  private def overlayLoaded(dir: Path, name: String, lines: String*): LlmAdjudicationConfig =
+    val f = write(dir, name, (defaultsInclude +: lines).mkString("", "\n", "\n"))
+    loaded(requiredEnv + ("SCHOLARCHAIN_CONFIG_FILE" -> f.toString)).entityResolution.llm
+
+  private val EndpointPath = "scholarchain.entityResolution.llm.endpoint"
+
+  tempDir.test("the LLM endpoint must name a loopback host literally") { dir =>
+    Vector(
+      "http://203.0.113.7:11434",
+      "http://example.com:11434",
+      "http://127.0.0.2:11434",
+      "http://127.1:11434",
+      "http://0x7f000001:11434",
+      "http://2130706433:11434",
+      "http://0.0.0.0:11434",
+      "http://[::ffff:127.0.0.1]:11434",
+      "http://[0:0:0:0:0:0:0:1]:11434",
+      "http://127.0.0.1.nip.io:11434",
+      "http://localhost.:11434",
+      "http://localhost.example.com:11434",
+      "http://127.0.0.1@example.com:11434",
+      "http://user:pw@127.0.0.1:11434",
+      "ftp://127.0.0.1:11434",
+      "file:///tmp/x",
+      "127.0.0.1:11434",
+      "localhost:11434",
+      "http://127.0.0.1:11434/api",
+      "http://127.0.0.1:11434/?x=1",
+      "http://127.0.0.1:11434/#f",
+      "http://127.0.0.1:0",
+      "http://127.0.0.1:65536",
+      "http://127.0.0.1 :11434",
+      "http://l\u043ecalhost:11434",
+      "not a url",
+      "http://"
+    ).zipWithIndex.foreach { (url, i) =>
+      val errors = overlayErrors(dir, s"ep-$i.conf", s"$EndpointPath = \"$url\"")
+      assertEquals(errors.map(_.path), Vector(EndpointPath), s"$url: $errors")
+      assert(errors.head.message.contains("no environment variable overrides it"), errors)
+    }
+    val missing = overlayErrors(dir, "ep-null.conf", s"$EndpointPath = null")
+    assertEquals(missing.map(_.path), Vector(EndpointPath))
+  }
+
+  tempDir.test("the LLM endpoint accepts 127.0.0.1, [::1], and localhost") { dir =>
+    Vector(
+      "http://127.0.0.1:11434",
+      "http://127.0.0.1:11434/",
+      "http://[::1]:11434",
+      "http://localhost:11434",
+      "http://LOCALHOST:11434",
+      "https://localhost",
+      "http://127.0.0.1"
+    ).zipWithIndex.foreach { (url, i) =>
+      assertEquals(overlayLoaded(dir, s"ok-$i.conf", s"$EndpointPath = \"$url\"").endpoint, url)
+    }
+  }
+
+  tempDir.test("LLM model name and digest are validated") { dir =>
+    val digestPath = "scholarchain.entityResolution.llm.modelDigest"
+    Vector(
+      "357C53FB659C5076DE1D65CCB0B397446227B71A42BE9D1603D46168015C9E4B",
+      "357c53fb",
+      "sha256:357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+      "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4bb",
+      "zz7c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b"
+    ).zipWithIndex.foreach { (d, i) =>
+      val errors = overlayErrors(dir, s"dg-$i.conf", s"$digestPath = \"$d\"")
+      assertEquals(errors.map(_.path), Vector(digestPath), d)
+    }
+    val modelPath = "scholarchain.entityResolution.llm.model"
+    Vector("qwen 2.5", "", ":3b", "qwen2.5;rm").zipWithIndex.foreach { (m, i) =>
+      val errors = overlayErrors(dir, s"md-$i.conf", s"$modelPath = \"$m\"")
+      assertEquals(errors.map(_.path), Vector(modelPath), m)
+    }
+  }
+
+  tempDir.test("LLM numeric keys are range-checked at their bounds") { dir =>
+    val p = "scholarchain.entityResolution.llm"
+    Vector(
+      s"$p.numCtx = 255",
+      s"$p.numCtx = 32769",
+      s"$p.numPredict = 0",
+      s"$p.numPredict = 4097",
+      s"$p.temperature = -0.1",
+      s"$p.temperature = 2.01",
+      s"$p.seed = -1",
+      s"$p.seed = 2147483648",
+      s"$p.requestTimeoutMs = 999",
+      s"$p.requestTimeoutMs = 600001",
+      s"$p.maxAdjudicationsPerRun = -1",
+      s"$p.maxAdjudicationsPerRun = 10001",
+      s"$p.promptFieldTokenBudget = 0",
+      s"$p.promptFieldTokenBudget = 4097",
+      s"$p.temperature = \"warm\""
+    ).zipWithIndex.foreach { (line, i) =>
+      val errors = overlayErrors(dir, s"num-$i.conf", line)
+      assertEquals(errors.size, 1, s"$line: $errors")
+      assertEquals(errors.head.path, line.takeWhile(_ != ' '), s"$line: $errors")
+    }
+    val edges = overlayLoaded(
+      dir,
+      "edges.conf",
+      s"$p.numCtx = 32768",
+      s"$p.numPredict = 4096",
+      s"$p.temperature = 2",
+      s"$p.seed = 2147483647",
+      s"$p.requestTimeoutMs = 1000",
+      s"$p.maxAdjudicationsPerRun = 0",
+      s"$p.promptFieldTokenBudget = 4096"
+    )
+    assertEquals(
+      (edges.numCtx, edges.numPredict, edges.temperature, edges.seed),
+      (32768, 4096, 2.0, Int.MaxValue)
+    )
+    assertEquals(
+      (edges.requestTimeoutMs, edges.maxAdjudicationsPerRun, edges.promptFieldTokenBudget),
+      (1000, 0, 4096)
+    )
+  }
+
+  tempDir.test("the per-field prompt budget must be below numCtx") { dir =>
+    val p = "scholarchain.entityResolution.llm"
+    val errors =
+      overlayErrors(dir, "budget.conf", s"$p.numCtx = 512", s"$p.promptFieldTokenBudget = 512")
+    assertEquals(errors.map(_.path), Vector(s"$p.promptFieldTokenBudget"))
+    assert(errors.head.message.contains("below numCtx"), errors)
+    assertEquals(
+      overlayLoaded(
+        dir,
+        "budget-ok.conf",
+        s"$p.numCtx = 512",
+        s"$p.promptFieldTokenBudget = 511"
+      ).promptFieldTokenBudget,
+      511
+    )
+  }
+
+  tempDir.test("the cache directory is relative, has no '..', and avoids secret and gold paths") {
+    dir =>
+      val p = "scholarchain.entityResolution.llm.cacheDir"
+      Vector(
+        "/tmp/cache",
+        "../cache",
+        "evaluation/../../cache",
+        "evaluation/entity-resolution/gold-labels.csv",
+        "evaluation/entity-resolution/gold-labels",
+        "secrets/cache",
+        ".env/cache",
+        " evaluation/cache",
+        "C:/cache",
+        "\\\\server\\share"
+      ).zipWithIndex.foreach { (d, i) =>
+        val errors = overlayErrors(dir, s"cd-$i.conf", s"$p = \"${d.replace("\\", "\\\\")}\"")
+        assertEquals(errors.map(_.path), Vector(p), s"$d: $errors")
+      }
+      assertEquals(
+        overlayLoaded(dir, "cd-ok.conf", s"$p = \"target/adjudication-cache\"").cacheDir,
+        "target/adjudication-cache"
+      )
+  }
+
+  tempDir.test("a missing LLM key fails and says it is file-only") { dir =>
+    val llmKeys = ConfigKeys.all.filter(_.path.startsWith("scholarchain.entityResolution.llm."))
+    assertEquals(llmKeys.size, 11)
+    val nulls = llmKeys.map(k => s"${k.path} = null")
+    val errors = overlayErrors(dir, "llm-nulls.conf", nulls*)
+    assertEquals(errors.map(_.path), llmKeys.map(_.path))
+    errors.foreach { e =>
+      assert(e.message.contains("is missing (required)"), e)
+      assert(e.message.contains("no environment variable overrides it"), e)
+      assertEquals(e.envVar, None)
+    }
   }

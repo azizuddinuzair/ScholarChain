@@ -290,25 +290,16 @@ class UnicodeAdversarialSuite extends munit.FunSuite:
     checkExcerpt("emoji presentation hearts", "a", heart, 200)
     checkExcerpt("grinning faces after a letter", "a", grinningFace, 200)
     // Sequences whose cluster continues into a supplementary code point straddling the limit
-    // only where the cut falls between whole sequences (see the DEFECT tests below).
+    // where the cut falls between whole sequences (the straddling cases are the tests below).
     checkExcerpt("ZWJ family, cut between sequences", "xxx", family, 30)
     checkExcerpt("skin-tone thumbs, cut between sequences", "", thumbs, 100)
   }
 
-  // DEFECT (owner: hadoop-engineer, `Rejects.fitChars` in
-  // modules/hadoop/src/main/scala/scholarchain/hadoop/common/IO.scala). fitChars looks for the last
-  // grapheme boundary in `s.substring(0, max + 1)`. When the char at index `max` is the high
-  // surrogate of a supplementary code point that continues the cluster (the next emoji after a ZWJ,
-  // or a skin-tone modifier), the substring ends in a lone high surrogate, so JDK `\X` sees a
-  // cluster boundary before it and the cut falls inside the emoji sequence. Observed: the excerpt of
-  // 30 ZWJ families is 23 families plus MAN and ZWJ (256 chars, ending on U+200D), not 23 families
-  // (253 chars). The reject is still a valid reject-v1 record; only the documented "an emoji
-  // sequence is never cut" guarantee of `fitChars` fails. JDK 17.0.21 `\X` treats a whole family
-  // as one cluster (probe in Phase 4 repair 04 step 6). A cut is wrong only when the limit falls
-  // on the high surrogate of a code point that continues a cluster; the cases above that pass put
-  // the limit between whole sequences. Each straddling case is its own `.fail` test, so each must
-  // fail on its own; when `fitChars` is fixed they fail as "expected failure but test passed" and
-  // become normal tests.
+  // Regression cases for `Rejects.fitChars` (modules/hadoop/.../common/IO.scala): the limit falls
+  // on the high surrogate of a supplementary code point that continues a grapheme cluster (the next
+  // emoji after a ZWJ, or a skin-tone modifier). The excerpt must end before the whole sequence:
+  // for 30 ZWJ families that is 23 families (253 chars), never 23 families plus MAN and ZWJ (256
+  // chars, ending on U+200D). Each straddling case is its own test.
   test("a reject excerpt never cuts a ZWJ sequence at the limit") {
     checkExcerpt("ZWJ family", "", family, 30)
   }
@@ -384,8 +375,8 @@ class UnicodeAdversarialSuite extends munit.FunSuite:
     checkDetail("ZWJ family, cut between sequences", "abc", family, 100)
   }
 
-  // DEFECT (owner: hadoop-engineer, `Rejects.fitChars`; same cause as the excerpt DEFECT above).
-  // Observed: the detail of 100 ZWJ families keeps 46 families plus MAN and ZWJ before "...".
+  // Regression case for `Rejects.fitChars` (see the excerpt cases above): the detail of 100 ZWJ
+  // families must keep whole families only before "...", never a trailing MAN and ZWJ.
   test("a reject detail never cuts a ZWJ sequence at the limit") {
     checkDetail("ZWJ family", "", family, 100)
   }
@@ -433,9 +424,9 @@ class UnicodeAdversarialSuite extends munit.FunSuite:
     assertEquals(j02EmojiExcerpt("unicode-emoji-j02", head), head + family * 19)
   }
 
-  // DEFECT (owner: hadoop-engineer, `Rejects.fitChars`; same cause as the excerpt DEFECT above).
-  // With a 44-char head the limit falls after MAN and ZWJ of the 20th family: the J02 reject
-  // excerpt ends on U+200D, inside the emoji sequence.
+  // Regression case for `Rejects.fitChars` (see the excerpt cases above): with a 44-char head the
+  // limit falls after MAN and ZWJ of the 20th family, and the J02 reject excerpt must still end
+  // after the 19th whole family, never on U+200D inside the emoji sequence.
   test("J02: a reject excerpt of ZWJ emoji never ends inside an emoji sequence") {
     val head = "{\"id\": \"https://openalex.org/W1\", \"title\": \""
     val ex = j02EmojiExcerpt("unicode-emoji-j02-straddle", head)

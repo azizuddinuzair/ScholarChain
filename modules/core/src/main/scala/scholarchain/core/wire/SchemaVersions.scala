@@ -19,6 +19,21 @@ package scholarchain.core.wire
   *     `targetKind` (MatchRefKind), so mentions and source author profiles can be candidates;
   *     `match-candidate-v1` and `match-candidate-v2` are retired. The researcher-level records are
   *     unchanged.
+  *   - Phase 5 Session B: MatchCandidate moved to v4. It adds a required `featureSetVersion` (the
+  *     deterministic feature set, which Phase 4 wrote into `provenance.modelVersion`; that field is
+  *     now free for a model such as the LLM adjudicator), and `score` became `Option[Double]` (null
+  *     on the wire when the primary feature is missing, finding D1-new). `match-candidate-v3` is
+  *     retired.
+  *   - Phase 5 Session B step 3b (human ruling, repair 03): MatchDecision moved to v3. It adds a
+  *     required `featureSetVersion`, so the feature set is recorded on the decision while
+  *     `provenance.modelVersion` holds the LLM adjudication model. `match-decision-v1` and
+  *     `match-decision-v2` are retired.
+  *   - Phase 5 Session B step 5a (human ruling, repair 04): MatchDecision moved to v4. It adds
+  *     typed endpoint kinds `sourceKind` and `targetKind` (MatchRefKind), validated exactly like
+  *     MatchCandidate's, so a researcher decision between two mentions or two source author
+  *     profiles is valid, and a required `matchPath` (MatchPath: EXACT_ID,
+  *     DETERMINISTIC_BIBLIOGRAPHIC, PROBABILISTIC, LLM_ADJUDICATED) that replaces the
+  *     `MATCH_PATH:<path>` entry in `rulesFired` (now rejected). `match-decision-v3` is retired.
   *
   * Old-version policy: reject, never migrate. Decoding a payload whose `schemaVersion` is not the
   * current version fails with `UnsupportedSchemaVersion` before the record is read. Every v1 data
@@ -36,8 +51,8 @@ object SchemaVersions:
   val Venue = "venue-v2"
   val Institution = "institution-v2"
   val Topic = "topic-v2"
-  val MatchCandidate = "match-candidate-v3"
-  val MatchDecision = "match-decision-v2"
+  val MatchCandidate = "match-candidate-v4"
+  val MatchDecision = "match-decision-v4"
   val GraphNode = "graph-node-v2"
   val GraphEdge = "graph-edge-v2"
   val EvidenceItem = "evidence-v2"
@@ -98,13 +113,13 @@ object SchemaVersions:
       Venue,
       Institution,
       Topic,
-      MatchDecision,
       GraphNode,
       GraphEdge,
       EvidenceItem,
       EvidenceBundle
     ).map(v => v -> Set(v.stripSuffix("-v2") + "-v1")).toMap +
-      (MatchCandidate -> Set("match-candidate-v1", "match-candidate-v2"))
+      (MatchCandidate -> Set("match-candidate-v1", "match-candidate-v2", "match-candidate-v3")) +
+      (MatchDecision -> Set("match-decision-v1", "match-decision-v2", "match-decision-v3"))
 
   /** Versions accepted when reading a record whose current version is `current`. Every record type
     * accepts only its current version.

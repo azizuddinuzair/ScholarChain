@@ -138,6 +138,91 @@ class KeysAndPartitionsSuite extends munit.FunSuite:
     assertEquals(mc.provenance.sources, Vector(SourceRef(SourceType.DBLP, "conf/tst/A", snapshot)))
   }
 
+  // Phase 5 Session B (match-candidate-v4, finding D1-new): the score is None when its primary
+  // feature is absent, never a 0.0 that looks like a measured dissimilarity; the feature set
+  // version has its own field and provenance names no model.
+  test("candidates: score is None when the primary feature is absent, else that feature (v4)") {
+    val a = work("conf/tst/A", Vector("Wei Wang", "Li Zhang"), None)
+    val b = a.copy(
+      sourceRecordId = "conf/tst/B",
+      workId = "dblp:conf/tst/B",
+      provenance =
+        a.provenance.copy(sources = Vector(SourceRef(SourceType.DBLP, "conf/tst/B", snapshot)))
+    )
+    val (ra, ma) = EntityRefs.fromWork(a, 100)
+    val (rb, _) = EntityRefs.fromWork(b, 100)
+    val key = workRefKey(ra)
+    val present = Candidates.build(ra, rb, key, TestSupport.runId, "er-v1").toOption.get.candidate
+    assertEquals(present.featureSetVersion, MatchFeatures.FeatureSetVersion)
+    assertEquals(present.provenance.modelVersion, None)
+    assertEquals(present.score, present.features.get("title_jaro_winkler"))
+    assertEquals(present.score, Some(1.0))
+    // A title of punctuation only normalizes to empty: title_jaro_winkler is absent.
+    val noTitle = rb.copy(work = rb.work.map(_.copy(title = "?!?")))
+    val absent =
+      Candidates.build(ra, noTitle, key, TestSupport.runId, "er-v1").toOption.get.candidate
+    assert(!absent.features.contains("title_jaro_winkler"), absent.features.toString)
+    assertEquals(absent.score, None)
+    assert(
+      Candidates
+        .build(ra, noTitle, key, TestSupport.runId, "er-v1")
+        .toOption
+        .get
+        .json
+        .contains("\"score\":null")
+    )
+    // Researchers: a name of punctuation only has no name_jaro_winkler, so no score.
+    val noName = ma(1).copy(researcher = ma(1).researcher.map(_.copy(rawName = "?!?")))
+    val r = Candidates
+      .build(ma(0), noName, mentionKey(ma(0)), TestSupport.runId, "er-v1")
+      .toOption
+      .get
+      .candidate
+    assert(!r.features.contains("name_jaro_winkler"), r.features.toString)
+    assertEquals(r.score, None)
+    val rp = Candidates
+      .build(ma(0), ma(1), mentionKey(ma(0)), TestSupport.runId, "er-v1")
+      .toOption
+      .get
+      .candidate
+    assert(rp.score.isDefined)
+    assertEquals(rp.score, rp.features.get("name_jaro_winkler"))
+    assertEquals(Candidates.score(Some(Double.NaN)), None)
+    assertEquals(Candidates.score(Some(0.0)), Some(0.0))
+  }
+
+  // Phase 4 review H4: the J03 and J05 mapper guard. A key BlockingKey.parse refuses is routed to
+  // the reject path (never emitted to a reducer, which would stop on it); readable keys are emitted
+  // in order.
+  test("J03/J05 mapper guard: refused keys go to rejects, readable keys are emitted (H4)") {
+    val good =
+      Vector("er-v1/WD/doi:10.5555/a.1", "er-v1/RN/wang|w", "er-v1/RO/orcid:0000-0002-1825-0097")
+    val bad = Vector(
+      "er-v1/WD/doi:10.5555/uni space",
+      "er-v1/RN/wang w",
+      "no-slashes",
+      "er-v1/ZZ/x",
+      "er-v1/WD/"
+    )
+    val (readable, refused) = ReadableKeys.partition(
+      Vector(bad(0), good(0), bad(1), good(1)) ++
+        bad.drop(2) :+ good(2)
+    )
+    assertEquals(readable, good)
+    assertEquals(refused.map(_._1), bad)
+    refused.foreach((k, problem) => assert(problem.nonEmpty, k))
+    assertEquals(ReadableKeys.partition(Vector.empty), (Vector.empty, Vector.empty))
+    // The guard agrees with BlockingKey.parse on every key a real record produces.
+    val (ra, ms) = EntityRefs.fromWork(
+      work("conf/tst/A", Vector("Wei Wang", "Li Zhang"), Some("10.5555/x.1")),
+      100
+    )
+    val keys =
+      (ra +: ms).flatMap(r => r.keys(policy).exactIdKeys ++ r.keys(policy).primary).map(_.render)
+    assert(keys.nonEmpty)
+    assertEquals(ReadableKeys.partition(keys), (keys, Vector.empty))
+  }
+
   private def workRefKey(r: EntityRef) = r.keys(policy).primary.get
   private def mentionKey(r: EntityRef) = r.keys(policy).primary.get
 

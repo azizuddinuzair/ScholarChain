@@ -79,9 +79,9 @@ class PipelineSuite extends munit.FunSuite:
       "J02-source-normalize/profiles/source-author-profile-v1",
       "J02-source-normalize/rejects/reject-v1",
       "J03-exact-index/index/exact-index-v1",
-      "J04-exact-join/candidates/match-candidate-v3",
+      "J04-exact-join/candidates/match-candidate-v4",
       "J05-blocking/blocks/block-v1",
-      "J06-candidates/candidates/match-candidate-v3",
+      "J06-candidates/candidates/match-candidate-v4",
       "J07-teams/teams/mention-team-v1",
       "J07-teams/author-papers/author-paper-v1",
       "J08-pairs/pairs/mention-pair-candidate-v1",
@@ -332,6 +332,28 @@ class PipelineSuite extends munit.FunSuite:
     assertEquals(first.manifest.parameters("dblp.maxRecordBytes"), "16777216")
   }
 
+  // Review H5: a job configuration without the record limit fails loudly; nothing falls back to a
+  // copy of the configuration default. The test-only constant cannot drift from that default.
+  test("a job configuration or task without pipeline.dblp.maxRecordBytes fails loudly (H5)") {
+    val jobConf = new org.apache.hadoop.conf.Configuration(false)
+    Settings.write(jobConf, TestSupport.settings(), Stage.J01)
+    assertEquals(TaskSettings.read(jobConf).maxRecordBytes, PipelineSettings.DefaultMaxRecordBytes)
+    jobConf.unset(Settings.DblpMaxRecordBytes)
+    val task = intercept[IllegalStateException](TaskSettings.read(jobConf))
+    assert(task.getMessage.contains(Settings.DblpMaxRecordBytes), task.getMessage)
+    val reader = intercept[IllegalStateException](
+      scholarchain.hadoop.dblp.DblpInput.maxRecordBytes(jobConf)
+    )
+    assert(reader.getMessage.contains(Settings.DblpMaxRecordBytes), reader.getMessage)
+    jobConf.set(Settings.DblpMaxRecordBytes, "16.5")
+    intercept[IllegalStateException](TaskSettings.read(jobConf))
+    val default = scholarchain.core.config.ConfigLoader
+      .load(Map("SCHOLARCHAIN_CONFIG_FILE" -> LocalArgs.DefaultConfigFile), TestSupport.repoRoot)
+      .toOption
+      .get
+    assertEquals(PipelineSettings.DefaultMaxRecordBytes, default.pipeline.dblpMaxRecordBytes)
+  }
+
   test("candidates carry the feature-set version; missing coauthor input is absent, not 0.0") {
     val conf = Pipeline.localConfiguration(TestSupport.workDir("cand-tmp").toString)
     val candidates = Vector(Stage.J04, Stage.J06).flatMap { s =>
@@ -346,9 +368,18 @@ class PipelineSuite extends munit.FunSuite:
       out.result()
     }
     assert(candidates.nonEmpty)
-    candidates.foreach(c =>
-      assertEquals(c.provenance.modelVersion, Some(MatchFeatures.FeatureSetVersion))
-    )
+    // match-candidate-v4: the feature set has its own field; no model shaped a candidate.
+    candidates.foreach { c =>
+      assertEquals(c.featureSetVersion, MatchFeatures.FeatureSetVersion)
+      assertEquals(c.provenance.modelVersion, None)
+      assertEquals(c.provenance.promptVersion, None)
+    }
+    // The score is the primary similarity feature when present, and None only when it is absent.
+    candidates.foreach { c =>
+      val primary =
+        if c.entityKind == MatchEntityKind.WORK then "title_jaro_winkler" else "name_jaro_winkler"
+      assertEquals(c.score, c.features.get(primary), c.toString)
+    }
     // A source author profile has no coauthors: its candidates never claim zero shared coauthors.
     val withProfile = candidates.filter(c =>
       c.sourceKind == MatchRefKind.SOURCE_AUTHOR_PROFILE ||

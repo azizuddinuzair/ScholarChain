@@ -127,6 +127,11 @@ class JobsIntegrationSuite extends munit.FunSuite:
       .foreach(f => OutputFiles.lines(c, f.getPath)(rawRefs += _))
     val refs = rawRefs.result().map(_.split("\t", -1).toVector)
     assertEquals(refs.map(_(1)).sorted, works.map(_.sourceRecordId).sorted)
+    // raw-ref-v2: the fourth field is J07's author class (review Q4).
+    assertEquals(
+      refs.map(r => r(1) -> r(3)).sorted,
+      works.map(w => w.sourceRecordId -> (if w.authors.nonEmpty then "A" else "N")).sorted
+    )
     assertEquals(
       refs.map(r => r(1) -> r(0)).sorted,
       works.map(w => w.sourceRecordId -> w.workId).sorted
@@ -253,6 +258,61 @@ class JobsIntegrationSuite extends munit.FunSuite:
     assertEquals(r.counter(Counters.Input), 7L)
   }
 
+  // Phase 5 Session B (review H2, H3): J01 counts unknown top-level elements through the job's
+  // counters, and a too-large record's reject carries the hash of the complete raw record.
+  test("J01 counts unknown top-level elements and hashes oversize records whole (H2, H3)") {
+    val dir = TestSupport.workDir("j01-h2-h3")
+    val big = "<article mdate=\"2020-01-01\" key=\"journals/h3/Big20\"><author>Ann Lee</author>" +
+      "<title>" + ("Long title words " * 400) + "</title><year>2020</year></article>"
+    val bigVariant = big.replace("<year>2020</year>", "<year>2021</year>")
+    val ok = "<article mdate=\"2020-01-01\" key=\"journals/h3/Ok20\"><author>Ann Lee</author>" +
+      "<title>Fine</title><year>2020</year></article>"
+    val xml = dir.resolve("h2h3.xml")
+    Files.writeString(
+      xml,
+      "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<dblp>\n" +
+        Vector(
+          big,
+          "<articel key=\"journals/h2/Typo20\"><title>T</title></articel>",
+          ok,
+          "<www key=\"homepages/h2/X\"><title>Home</title></www>",
+          "<unknownthing/>",
+          bigVariant.replace("Big20", "Big21")
+        ).mkString("\n") + "\n</dblp>\n"
+    )
+    val c = conf(dir)
+    val out = new HPath(dir.resolve(Stage.J01.stageId).toString)
+    val r = JobSupport.run(
+      DblpExtractJob.configure(
+        c,
+        TestSupport.settings().copy(maxRecordBytes = 2048),
+        xml.toString,
+        TestSupport.dtd.toString,
+        snapshot,
+        out
+      ),
+      Stage.J01,
+      out
+    )
+    assertEquals(r.counter("UNKNOWN_TOP_LEVEL_ELEMENTS", Counters.DetailGroup), 2L)
+    assertEquals(r.counter(Counters.Input), 4L)
+    val rejects = records[RejectRecord](c, new HPath(out, OutputNames.Rejects))
+    val tooLarge = rejects.filter(_.reasonCode == RejectReason.RECORD_TOO_LARGE)
+    assertEquals(
+      tooLarge.flatMap(_.sourceRecordKey).sorted,
+      Vector("journals/h3/Big20", "journals/h3/Big21")
+    )
+    val byKey = tooLarge.map(x => x.sourceRecordKey.get -> x).toMap
+    // The hash covers the complete record (before the fix: only its first 2048 bytes, so the two
+    // hashes below were of prefixes); the excerpt still comes from the buffered first bytes.
+    assertEquals(byKey("journals/h3/Big20").rawHash, Some(TextHash.of(big)))
+    assertEquals(
+      byKey("journals/h3/Big21").rawHash,
+      Some(TextHash.of(bigVariant.replace("Big20", "Big21")))
+    )
+    assertEquals(byKey("journals/h3/Big20").excerpt, Some(Rejects.fitChars(big, 256)))
+  }
+
   // Q3 ruling and review m4: records sharing one DOI keep the smallest DBLP key; J07 streams the
   // duplicates (secondary sort) instead of buffering every row of the work ID.
   private val dupKeys =
@@ -268,13 +328,18 @@ class JobsIntegrationSuite extends munit.FunSuite:
   /** J01 then J07 on the shared-DOI fixture, with the given run ID, and with or without the J01
     * raw-ref input of J07.
     */
-  private def dupDoi(tag: String, runId: String, rawRefs: Boolean) =
+  private def dupDoi(
+      tag: String,
+      runId: String,
+      rawRefs: Boolean,
+      recs: Vector[String] = dupKeys.map(dupRecords)
+  ) =
     val dir = TestSupport.workDir(tag)
     val xml = dir.resolve("dup.xml")
     Files.writeString(
       xml,
       "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<dblp>\n" +
-        dupKeys.map(dupRecords).mkString("\n") + "\n</dblp>\n"
+        recs.mkString("\n") + "\n</dblp>\n"
     )
     val c = conf(dir)
     val j01 = new HPath(dir.resolve(Stage.J01.stageId).toString)
@@ -341,6 +406,54 @@ class JobsIntegrationSuite extends munit.FunSuite:
     )
     assertEquals(r07.counter(Counters.Duplicate), 3L)
     assertEquals(r07.counter(Counters.Accepted), 1L)
+  }
+
+  // Phase 4 review Q4: the kept record is the smallest DBLP key among the records that have
+  // authors. Before the fix the smallest key (A0, no authors) was kept, rejected as NO_AUTHORS, and
+  // the authored records were rejected as duplicates, so the work got no team.
+  test("J07 keeps the smallest key among records with authors when the smallest has none (Q4)") {
+    def rec(key: String, authors: Int) =
+      val as = (0 until authors).map(j => s"<author>Person$j Q4</author>").mkString
+      s"<article key=\"$key\">$as<title>Shared DOI Q4</title><year>2020</year>" +
+        "<ee>https://doi.org/10.5555/q4.1</ee></article>"
+    val recs = Vector(
+      "journals/q4/C2" -> rec("journals/q4/C2", 3),
+      "journals/q4/A0" -> rec("journals/q4/A0", 0),
+      "journals/q4/B1" -> rec("journals/q4/B1", 2),
+      "journals/q4/A00" -> rec("journals/q4/A00", 0)
+    )
+    val (c, j07, r07, rejects) =
+      dupDoi("j07-q4", TestSupport.runId, rawRefs = true, recs.map(_._2))
+    val teams = records[MentionTeam](c, new HPath(j07, OutputNames.Teams))
+    assertEquals(
+      teams.map(t => (t.workId, t.provenance.sources.head.sourceRecordId, t.teamSize)),
+      Vector(("doi:10.5555/q4.1", "journals/q4/B1", 2))
+    )
+    assertEquals(
+      rejects.map(x => x.sourceRecordKey.get -> x.reasonCode).sortBy(_._1),
+      Vector("journals/q4/A0", "journals/q4/A00", "journals/q4/C2").map(
+        _ -> RejectReason.DUPLICATE_RECORD
+      )
+    )
+    // Every reject still carries its own raw record's hash (raw-ref rows sort with their record).
+    val raw = recs.toMap
+    rejects.foreach(x => assertEquals(x.rawHash, Some(TextHash.of(raw(x.sourceRecordKey.get)))))
+    assertEquals(r07.counter("REJECTS_WITHOUT_RAW_TEXT", Counters.DetailGroup), 0L)
+    assertEquals(r07.counter(Counters.Accepted), 1L)
+    // With no authored record at all, the smallest key is the NO_AUTHORS reject.
+    val (_, _, _, none) = dupDoi(
+      "j07-q4-none",
+      TestSupport.runId,
+      rawRefs = true,
+      Vector(rec("journals/q4/Z9", 0), rec("journals/q4/Y8", 0))
+    )
+    assertEquals(
+      none.map(x => x.sourceRecordKey.get -> x.reasonCode).sortBy(_._1),
+      Vector(
+        "journals/q4/Y8" -> RejectReason.NO_AUTHORS,
+        "journals/q4/Z9" -> RejectReason.DUPLICATE_RECORD
+      )
+    )
   }
 
   // Repair 04 step 4c (RepeatedRunsSuite rawHash finding): a J07 duplicate-record reject carries
@@ -454,7 +567,8 @@ class JobsIntegrationSuite extends munit.FunSuite:
       assertEquals(r.counter(Counters.SchemaFailure), 2L)
       val candidates = records[MatchCandidate](c, new HPath(out, OutputNames.Candidates))
       assertEquals(candidates.size, 1)
-      assertEquals(candidates.head.provenance.modelVersion, Some(MatchFeatures.FeatureSetVersion))
+      assertEquals(candidates.head.featureSetVersion, MatchFeatures.FeatureSetVersion)
+      assertEquals(candidates.head.provenance.modelVersion, None)
       // Repair 04 step 4c: an unreadable intermediate line is derived data (it carries the run ID),
       // so its reject carries no excerpt and no raw hash.
       rejects.foreach { x =>

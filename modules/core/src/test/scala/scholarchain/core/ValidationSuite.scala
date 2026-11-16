@@ -152,6 +152,22 @@ class ValidationSuite extends munit.FunSuite:
     assertEquals(Validators.matchDecision(matchDecision.copy(confidence = 1.0)), Vector.empty)
   }
 
+  test("match decisions: the feature set version is required and is a version token") {
+    Vector("", " ", "MF-V2", "mf v2", "-mf", "mf-v2\n", null).foreach { v =>
+      val es = Validators.matchDecision(matchDecision.copy(featureSetVersion = v))
+      assert(es.size == 1 && es.head.message.startsWith("featureSetVersion: "), s"'$v': $es")
+    }
+    assertEquals(
+      Validators.matchDecision(matchDecision.copy(featureSetVersion = "mf-v3.1")),
+      Vector.empty
+    )
+    // The feature set version is independent of the LLM model in provenance.modelVersion.
+    val withModel = matchDecision.copy(
+      provenance = matchDecision.provenance.copy(modelVersion = Some("qwen2.5:3b"))
+    )
+    assertEquals(Validators.matchDecision(withModel), Vector.empty)
+  }
+
   test("confidence range applies to authorship, identity, and candidate scores") {
     assert(
       Validators
@@ -165,7 +181,7 @@ class ValidationSuite extends munit.FunSuite:
     )
     assert(
       Validators
-        .matchCandidate(matchCandidate.copy(score = 2.0))
+        .matchCandidate(matchCandidate.copy(score = Some(2.0)))
         .contains(ConfidenceOutOfRange("score", 2.0))
     )
   }

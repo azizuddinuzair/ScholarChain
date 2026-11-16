@@ -312,8 +312,9 @@ class MentionContractsSuite extends munit.FunSuite:
       MatchRefKind.WORK,
       WorkDoi,
       "WD|10.5555/scholarchain.test.0001",
+      "mf-v2",
       Map.empty,
-      1.0,
+      Some(1.0),
       prov(SchemaVersions.MatchCandidate, Some("er-v1"))
     )
     assertEquals(Validators.matchCandidate(workCandidate), Vector.empty)
@@ -332,18 +333,60 @@ class MentionContractsSuite extends munit.FunSuite:
     assertEquals(Validators.matchCandidate(matchCandidate), Vector.empty)
   }
 
-  test("match candidates: a v2 schema version is rejected") {
-    val v = "match-candidate-v2"
-    val es = Validators.matchCandidate(
-      matchCandidate.copy(
-        schemaVersion = v,
-        provenance = matchCandidate.provenance.copy(schemaVersion = v)
+  test("match candidates: v1, v2, and v3 schema versions are rejected") {
+    Vector("match-candidate-v1", "match-candidate-v2", "match-candidate-v3").foreach { v =>
+      val es = Validators.matchCandidate(
+        matchCandidate.copy(
+          schemaVersion = v,
+          provenance = matchCandidate.provenance.copy(schemaVersion = v)
+        )
       )
+      assert(
+        es.contains(UnsupportedSchemaVersion("MatchCandidate", v, Set("match-candidate-v4"))),
+        es
+      )
+    }
+  }
+
+  // ---- MatchCandidate v4: feature set version and optional score (Phase 5) ------------------
+
+  test("match candidates: a missing score (None) is valid and distinct from a measured zero") {
+    assertEquals(Validators.matchCandidate(unscoredMatchCandidate), Vector.empty)
+    val zero = unscoredMatchCandidate.copy(score = Some(0.0))
+    assertEquals(Validators.matchCandidate(zero), Vector.empty)
+    assertNotEquals(zero, unscoredMatchCandidate)
+  }
+
+  test("match candidates: a present score must be in [0, 1]") {
+    Vector(-0.01, 1.01, Double.NaN, Double.PositiveInfinity).foreach { s =>
+      val es = Validators.matchCandidate(mentionMatchCandidate.copy(score = Some(s)))
+      assert(es.size == 1 && es.head.message.startsWith("score: confidence"), s"$s: $es")
+    }
+    Vector(0.0, 1.0).foreach { s =>
+      assertEquals(Validators.matchCandidate(mentionMatchCandidate.copy(score = Some(s))), Vector())
+    }
+  }
+
+  test("match candidates: the feature set version is required and is a version token") {
+    Vector("", " ", "MF-V2", "mf v2", "-mf", "mf-v2\n").foreach { v =>
+      val es = Validators.matchCandidate(mentionMatchCandidate.copy(featureSetVersion = v))
+      assert(
+        es.size == 1 && es.head.message.startsWith("featureSetVersion: "),
+        s"'$v': $es"
+      )
+    }
+    assertEquals(
+      Validators.matchCandidate(mentionMatchCandidate.copy(featureSetVersion = "mf-v3.1")),
+      Vector.empty
     )
-    assert(
-      es.contains(UnsupportedSchemaVersion("MatchCandidate", v, Set("match-candidate-v3"))),
-      es
+  }
+
+  test("match candidates: provenance.modelVersion is independent of the feature set version") {
+    val withModel = mentionMatchCandidate.copy(
+      provenance = mentionMatchCandidate.provenance.copy(modelVersion = Some("qwen2.5:3b"))
     )
+    assertEquals(Validators.matchCandidate(withModel), Vector.empty)
+    assertEquals(withModel.featureSetVersion, "mf-v2")
   }
 
   // ---- SourceAuthorProfile ------------------------------------------------------------------
