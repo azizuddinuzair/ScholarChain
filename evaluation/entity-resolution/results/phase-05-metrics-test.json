@@ -1,0 +1,1064 @@
+{
+  "format": "er-gold-metrics-v1",
+  "split": "test",
+  "erRunId": "sc:run:21ef5c6dda683d90b9d0b74aa613c47f19a3db02aba4e9c258020c6ff27ac099",
+  "configFile": "config/local-placeholders.conf",
+  "configHash": "sha256:f01f0d80b2994778501b95bd344ca5f8181e6f5fad76e72068437321004604d5",
+  "policyVersion": "er-v1",
+  "scoringRulesVersion": "er-rules-2",
+  "thresholds": {
+    "accept": 0.93,
+    "reject": 0.35,
+    "llmBandMin": 0.65,
+    "llmBandMax": 0.93,
+    "llmMinConfidence": 0.7,
+    "status": "PROVISIONAL (not tuned)"
+  },
+  "model": "qwen2.5:3b@357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+  "promptVersion": "adjudicate-v1",
+  "splitSeed": "20261116",
+  "conventions": "Positive class MATCH. Predicted positive: ACCEPTED. Predicted negative: REJECTED or CONFLICT. UNRESOLVED is its own column, left out of precision and recall. UNSURE labels are counted, left out of precision, recall, and F1. coverage = decided MATCH/NON_MATCH pairs over all MATCH/NON_MATCH pairs. endToEndRecall counts UNRESOLVED MATCH pairs as missed.",
+  "beforeLlm": {
+    "all": {
+      "pairs": 100,
+      "match": 45,
+      "nonMatch": 30,
+      "unsure": 25,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 20,
+          "REJECTED": 4,
+          "CONFLICT": 8,
+          "UNRESOLVED": 13
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 17,
+          "CONFLICT": 3,
+          "UNRESOLVED": 10
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 5,
+          "CONFLICT": 7,
+          "UNRESOLVED": 13
+        }
+      },
+      "tp": 20,
+      "fp": 0,
+      "fn": 12,
+      "tn": 20,
+      "precision": 1,
+      "recall": 0.625,
+      "f1": 0.7692307692307693,
+      "endToEndRecall": 0.4444444444444444,
+      "coverage": 0.6933333333333334,
+      "coverageIncludingUnsure": 0.64
+    },
+    "kind=RESEARCHER": {
+      "pairs": 57,
+      "match": 33,
+      "nonMatch": 20,
+      "unsure": 4,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 17,
+          "REJECTED": 4,
+          "CONFLICT": 0,
+          "UNRESOLVED": 12
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 14,
+          "CONFLICT": 0,
+          "UNRESOLVED": 6
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 2,
+          "CONFLICT": 1,
+          "UNRESOLVED": 1
+        }
+      },
+      "tp": 17,
+      "fp": 0,
+      "fn": 4,
+      "tn": 14,
+      "precision": 1,
+      "recall": 0.8095238095238095,
+      "f1": 0.8947368421052632,
+      "endToEndRecall": 0.5151515151515151,
+      "coverage": 0.660377358490566,
+      "coverageIncludingUnsure": 0.6666666666666666
+    },
+    "kind=WORK": {
+      "pairs": 43,
+      "match": 12,
+      "nonMatch": 10,
+      "unsure": 21,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 3,
+          "REJECTED": 0,
+          "CONFLICT": 8,
+          "UNRESOLVED": 1
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 3,
+          "CONFLICT": 3,
+          "UNRESOLVED": 4
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 3,
+          "CONFLICT": 6,
+          "UNRESOLVED": 12
+        }
+      },
+      "tp": 3,
+      "fp": 0,
+      "fn": 8,
+      "tn": 6,
+      "precision": 1,
+      "recall": 0.2727272727272727,
+      "f1": 0.42857142857142855,
+      "endToEndRecall": 0.25,
+      "coverage": 0.7727272727272727,
+      "coverageIncludingUnsure": 0.6046511627906976
+    },
+    "path=DETERMINISTIC_BIBLIOGRAPHIC": {
+      "pairs": 3,
+      "match": 0,
+      "nonMatch": 3,
+      "unsure": 0,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 3,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        }
+      },
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 3,
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "endToEndRecall": null,
+      "coverage": 1,
+      "coverageIncludingUnsure": 1
+    },
+    "path=EXACT_ID": {
+      "pairs": 19,
+      "match": 11,
+      "nonMatch": 3,
+      "unsure": 5,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 7,
+          "REJECTED": 0,
+          "CONFLICT": 4,
+          "UNRESOLVED": 0
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 3,
+          "UNRESOLVED": 0
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 5,
+          "UNRESOLVED": 0
+        }
+      },
+      "tp": 7,
+      "fp": 0,
+      "fn": 4,
+      "tn": 3,
+      "precision": 1,
+      "recall": 0.6363636363636364,
+      "f1": 0.7777777777777778,
+      "endToEndRecall": 0.6363636363636364,
+      "coverage": 1,
+      "coverageIncludingUnsure": 1
+    },
+    "path=PROBABILISTIC": {
+      "pairs": 78,
+      "match": 34,
+      "nonMatch": 24,
+      "unsure": 20,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 13,
+          "REJECTED": 4,
+          "CONFLICT": 4,
+          "UNRESOLVED": 13
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 14,
+          "CONFLICT": 0,
+          "UNRESOLVED": 10
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 5,
+          "CONFLICT": 2,
+          "UNRESOLVED": 13
+        }
+      },
+      "tp": 13,
+      "fp": 0,
+      "fn": 8,
+      "tn": 14,
+      "precision": 1,
+      "recall": 0.6190476190476191,
+      "f1": 0.7647058823529412,
+      "endToEndRecall": 0.38235294117647056,
+      "coverage": 0.603448275862069,
+      "coverageIncludingUnsure": 0.5384615384615384
+    },
+    "kind=RESEARCHER,path=DETERMINISTIC_BIBLIOGRAPHIC": {
+      "pairs": 3,
+      "match": 0,
+      "nonMatch": 3,
+      "unsure": 0,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 3,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        }
+      },
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 3,
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "endToEndRecall": null,
+      "coverage": 1,
+      "coverageIncludingUnsure": 1
+    },
+    "kind=RESEARCHER,path=EXACT_ID": {
+      "pairs": 5,
+      "match": 4,
+      "nonMatch": 0,
+      "unsure": 1,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 4,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 1,
+          "UNRESOLVED": 0
+        }
+      },
+      "tp": 4,
+      "fp": 0,
+      "fn": 0,
+      "tn": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "endToEndRecall": 1,
+      "coverage": 1,
+      "coverageIncludingUnsure": 1
+    },
+    "kind=RESEARCHER,path=PROBABILISTIC": {
+      "pairs": 49,
+      "match": 29,
+      "nonMatch": 17,
+      "unsure": 3,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 13,
+          "REJECTED": 4,
+          "CONFLICT": 0,
+          "UNRESOLVED": 12
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 11,
+          "CONFLICT": 0,
+          "UNRESOLVED": 6
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 2,
+          "CONFLICT": 0,
+          "UNRESOLVED": 1
+        }
+      },
+      "tp": 13,
+      "fp": 0,
+      "fn": 4,
+      "tn": 11,
+      "precision": 1,
+      "recall": 0.7647058823529411,
+      "f1": 0.8666666666666666,
+      "endToEndRecall": 0.4482758620689655,
+      "coverage": 0.6086956521739131,
+      "coverageIncludingUnsure": 0.6122448979591837
+    },
+    "kind=WORK,path=EXACT_ID": {
+      "pairs": 14,
+      "match": 7,
+      "nonMatch": 3,
+      "unsure": 4,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 3,
+          "REJECTED": 0,
+          "CONFLICT": 4,
+          "UNRESOLVED": 0
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 3,
+          "UNRESOLVED": 0
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 4,
+          "UNRESOLVED": 0
+        }
+      },
+      "tp": 3,
+      "fp": 0,
+      "fn": 4,
+      "tn": 3,
+      "precision": 1,
+      "recall": 0.42857142857142855,
+      "f1": 0.6,
+      "endToEndRecall": 0.42857142857142855,
+      "coverage": 1,
+      "coverageIncludingUnsure": 1
+    },
+    "kind=WORK,path=PROBABILISTIC": {
+      "pairs": 29,
+      "match": 5,
+      "nonMatch": 7,
+      "unsure": 17,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 4,
+          "UNRESOLVED": 1
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 3,
+          "CONFLICT": 0,
+          "UNRESOLVED": 4
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 3,
+          "CONFLICT": 2,
+          "UNRESOLVED": 12
+        }
+      },
+      "tp": 0,
+      "fp": 0,
+      "fn": 4,
+      "tn": 3,
+      "precision": null,
+      "recall": 0,
+      "f1": null,
+      "endToEndRecall": 0,
+      "coverage": 0.5833333333333334,
+      "coverageIncludingUnsure": 0.41379310344827586
+    }
+  },
+  "afterLlm": {
+    "all": {
+      "pairs": 100,
+      "match": 45,
+      "nonMatch": 30,
+      "unsure": 25,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 20,
+          "REJECTED": 13,
+          "CONFLICT": 8,
+          "UNRESOLVED": 4
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 17,
+          "CONFLICT": 3,
+          "UNRESOLVED": 10
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 5,
+          "CONFLICT": 7,
+          "UNRESOLVED": 13
+        }
+      },
+      "tp": 20,
+      "fp": 0,
+      "fn": 21,
+      "tn": 20,
+      "precision": 1,
+      "recall": 0.4878048780487805,
+      "f1": 0.6557377049180327,
+      "endToEndRecall": 0.4444444444444444,
+      "coverage": 0.8133333333333334,
+      "coverageIncludingUnsure": 0.73
+    },
+    "kind=RESEARCHER": {
+      "pairs": 57,
+      "match": 33,
+      "nonMatch": 20,
+      "unsure": 4,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 17,
+          "REJECTED": 13,
+          "CONFLICT": 0,
+          "UNRESOLVED": 3
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 14,
+          "CONFLICT": 0,
+          "UNRESOLVED": 6
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 2,
+          "CONFLICT": 1,
+          "UNRESOLVED": 1
+        }
+      },
+      "tp": 17,
+      "fp": 0,
+      "fn": 13,
+      "tn": 14,
+      "precision": 1,
+      "recall": 0.5666666666666667,
+      "f1": 0.7234042553191489,
+      "endToEndRecall": 0.5151515151515151,
+      "coverage": 0.8301886792452831,
+      "coverageIncludingUnsure": 0.8245614035087719
+    },
+    "kind=WORK": {
+      "pairs": 43,
+      "match": 12,
+      "nonMatch": 10,
+      "unsure": 21,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 3,
+          "REJECTED": 0,
+          "CONFLICT": 8,
+          "UNRESOLVED": 1
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 3,
+          "CONFLICT": 3,
+          "UNRESOLVED": 4
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 3,
+          "CONFLICT": 6,
+          "UNRESOLVED": 12
+        }
+      },
+      "tp": 3,
+      "fp": 0,
+      "fn": 8,
+      "tn": 6,
+      "precision": 1,
+      "recall": 0.2727272727272727,
+      "f1": 0.42857142857142855,
+      "endToEndRecall": 0.25,
+      "coverage": 0.7727272727272727,
+      "coverageIncludingUnsure": 0.6046511627906976
+    },
+    "path=DETERMINISTIC_BIBLIOGRAPHIC": {
+      "pairs": 3,
+      "match": 0,
+      "nonMatch": 3,
+      "unsure": 0,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 3,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        }
+      },
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 3,
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "endToEndRecall": null,
+      "coverage": 1,
+      "coverageIncludingUnsure": 1
+    },
+    "path=EXACT_ID": {
+      "pairs": 19,
+      "match": 11,
+      "nonMatch": 3,
+      "unsure": 5,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 7,
+          "REJECTED": 0,
+          "CONFLICT": 4,
+          "UNRESOLVED": 0
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 3,
+          "UNRESOLVED": 0
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 5,
+          "UNRESOLVED": 0
+        }
+      },
+      "tp": 7,
+      "fp": 0,
+      "fn": 4,
+      "tn": 3,
+      "precision": 1,
+      "recall": 0.6363636363636364,
+      "f1": 0.7777777777777778,
+      "endToEndRecall": 0.6363636363636364,
+      "coverage": 1,
+      "coverageIncludingUnsure": 1
+    },
+    "path=LLM_ADJUDICATED": {
+      "pairs": 10,
+      "match": 9,
+      "nonMatch": 1,
+      "unsure": 0,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 9,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 1
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        }
+      },
+      "tp": 0,
+      "fp": 0,
+      "fn": 9,
+      "tn": 0,
+      "precision": null,
+      "recall": 0,
+      "f1": null,
+      "endToEndRecall": 0,
+      "coverage": 0.9,
+      "coverageIncludingUnsure": 0.9
+    },
+    "path=PROBABILISTIC": {
+      "pairs": 68,
+      "match": 25,
+      "nonMatch": 23,
+      "unsure": 20,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 13,
+          "REJECTED": 4,
+          "CONFLICT": 4,
+          "UNRESOLVED": 4
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 14,
+          "CONFLICT": 0,
+          "UNRESOLVED": 9
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 5,
+          "CONFLICT": 2,
+          "UNRESOLVED": 13
+        }
+      },
+      "tp": 13,
+      "fp": 0,
+      "fn": 8,
+      "tn": 14,
+      "precision": 1,
+      "recall": 0.6190476190476191,
+      "f1": 0.7647058823529412,
+      "endToEndRecall": 0.52,
+      "coverage": 0.7291666666666666,
+      "coverageIncludingUnsure": 0.6176470588235294
+    },
+    "kind=RESEARCHER,path=DETERMINISTIC_BIBLIOGRAPHIC": {
+      "pairs": 3,
+      "match": 0,
+      "nonMatch": 3,
+      "unsure": 0,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 3,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        }
+      },
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 3,
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "endToEndRecall": null,
+      "coverage": 1,
+      "coverageIncludingUnsure": 1
+    },
+    "kind=RESEARCHER,path=EXACT_ID": {
+      "pairs": 5,
+      "match": 4,
+      "nonMatch": 0,
+      "unsure": 1,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 4,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 1,
+          "UNRESOLVED": 0
+        }
+      },
+      "tp": 4,
+      "fp": 0,
+      "fn": 0,
+      "tn": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "endToEndRecall": 1,
+      "coverage": 1,
+      "coverageIncludingUnsure": 1
+    },
+    "kind=RESEARCHER,path=LLM_ADJUDICATED": {
+      "pairs": 10,
+      "match": 9,
+      "nonMatch": 1,
+      "unsure": 0,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 9,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 1
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        }
+      },
+      "tp": 0,
+      "fp": 0,
+      "fn": 9,
+      "tn": 0,
+      "precision": null,
+      "recall": 0,
+      "f1": null,
+      "endToEndRecall": 0,
+      "coverage": 0.9,
+      "coverageIncludingUnsure": 0.9
+    },
+    "kind=RESEARCHER,path=PROBABILISTIC": {
+      "pairs": 39,
+      "match": 20,
+      "nonMatch": 16,
+      "unsure": 3,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 13,
+          "REJECTED": 4,
+          "CONFLICT": 0,
+          "UNRESOLVED": 3
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 11,
+          "CONFLICT": 0,
+          "UNRESOLVED": 5
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 2,
+          "CONFLICT": 0,
+          "UNRESOLVED": 1
+        }
+      },
+      "tp": 13,
+      "fp": 0,
+      "fn": 4,
+      "tn": 11,
+      "precision": 1,
+      "recall": 0.7647058823529411,
+      "f1": 0.8666666666666666,
+      "endToEndRecall": 0.65,
+      "coverage": 0.7777777777777778,
+      "coverageIncludingUnsure": 0.7692307692307693
+    },
+    "kind=WORK,path=EXACT_ID": {
+      "pairs": 14,
+      "match": 7,
+      "nonMatch": 3,
+      "unsure": 4,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 3,
+          "REJECTED": 0,
+          "CONFLICT": 4,
+          "UNRESOLVED": 0
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 3,
+          "UNRESOLVED": 0
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 4,
+          "UNRESOLVED": 0
+        }
+      },
+      "tp": 3,
+      "fp": 0,
+      "fn": 4,
+      "tn": 3,
+      "precision": 1,
+      "recall": 0.42857142857142855,
+      "f1": 0.6,
+      "endToEndRecall": 0.42857142857142855,
+      "coverage": 1,
+      "coverageIncludingUnsure": 1
+    },
+    "kind=WORK,path=PROBABILISTIC": {
+      "pairs": 29,
+      "match": 5,
+      "nonMatch": 7,
+      "unsure": 17,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 4,
+          "UNRESOLVED": 1
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 3,
+          "CONFLICT": 0,
+          "UNRESOLVED": 4
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 3,
+          "CONFLICT": 2,
+          "UNRESOLVED": 12
+        }
+      },
+      "tp": 0,
+      "fp": 0,
+      "fn": 4,
+      "tn": 3,
+      "precision": null,
+      "recall": 0,
+      "f1": null,
+      "endToEndRecall": 0,
+      "coverage": 0.5833333333333334,
+      "coverageIncludingUnsure": 0.41379310344827586
+    }
+  },
+  "llm": {
+    "adjudicated": 10,
+    "cacheHits": 10,
+    "cacheMisses": 0,
+    "byStatusAndLabel": {
+      "ACCEPT": {
+        "MATCH": 0,
+        "NON_MATCH": 0,
+        "UNSURE": 0
+      },
+      "REJECT": {
+        "MATCH": 9,
+        "NON_MATCH": 0,
+        "UNSURE": 0
+      },
+      "ABSTAIN": {
+        "MATCH": 0,
+        "NON_MATCH": 1,
+        "UNSURE": 0
+      },
+      "INVALID": {
+        "MATCH": 0,
+        "NON_MATCH": 0,
+        "UNSURE": 0
+      },
+      "UNAVAILABLE": {
+        "MATCH": 0,
+        "NON_MATCH": 0,
+        "UNSURE": 0
+      },
+      "NOT_BUILT": {
+        "MATCH": 0,
+        "NON_MATCH": 0,
+        "UNSURE": 0
+      }
+    },
+    "applied": 9,
+    "agreementValidAcceptReject": {
+      "agree": 0,
+      "compared": 9
+    },
+    "agreementApplied": {
+      "agree": 0,
+      "compared": 9
+    }
+  },
+  "q1VenueOnlyWorkPairs": [
+    {
+      "candidatePairId": "er-pair:908a988eb1a091b4c3f9b47efb88add2f19f96dcba59be22b0d40e52dc6bfc6b",
+      "pathBefore": "EXACT_ID",
+      "outcomeBefore": "CONFLICT",
+      "outcomeAfter": "CONFLICT",
+      "score": "",
+      "label": "MATCH",
+      "acceptedOnVenueOnly": false
+    },
+    {
+      "candidatePairId": "er-pair:1f1d44380ed9ac4c139d00e4eff0baab8551a980e0d97b3d214e51a0a7fd0759",
+      "pathBefore": "PROBABILISTIC",
+      "outcomeBefore": "UNRESOLVED",
+      "outcomeAfter": "UNRESOLVED",
+      "score": "0.9205614508160216",
+      "label": "NON_MATCH",
+      "acceptedOnVenueOnly": false
+    },
+    {
+      "candidatePairId": "er-pair:a140bb91c2070f6b28963e6ecc0cc02563e0508ab2d49a942d1d917715bad640",
+      "pathBefore": "EXACT_ID",
+      "outcomeBefore": "CONFLICT",
+      "outcomeAfter": "CONFLICT",
+      "score": "",
+      "label": "NON_MATCH",
+      "acceptedOnVenueOnly": false
+    },
+    {
+      "candidatePairId": "er-pair:600845ea6925724cc72855f485e8d6d6d4be1f4d710724dddf3e7e21cd37ff86",
+      "pathBefore": "PROBABILISTIC",
+      "outcomeBefore": "REJECTED",
+      "outcomeAfter": "REJECTED",
+      "score": "0.09035817131511478",
+      "label": "UNSURE",
+      "acceptedOnVenueOnly": false
+    },
+    {
+      "candidatePairId": "er-pair:3b6c6ca5de5f0385be9b9219960e9d6a575e03d370eb09c6a72f021f78189c35",
+      "pathBefore": "PROBABILISTIC",
+      "outcomeBefore": "REJECTED",
+      "outcomeAfter": "REJECTED",
+      "score": "0.024334437509187828",
+      "label": "UNSURE",
+      "acceptedOnVenueOnly": false
+    },
+    {
+      "candidatePairId": "er-pair:a81c81b2ef089ec2287edca6125d0e3257929a32395a8be704d55bf1c5a422b8",
+      "pathBefore": "PROBABILISTIC",
+      "outcomeBefore": "CONFLICT",
+      "outcomeAfter": "CONFLICT",
+      "score": "0.9758729785823308",
+      "label": "UNSURE",
+      "acceptedOnVenueOnly": false
+    },
+    {
+      "candidatePairId": "er-pair:65b1b8314dd39c7aebc248df5b31980cfef795d352cb881a13b6fb8eb9d11542",
+      "pathBefore": "EXACT_ID",
+      "outcomeBefore": "CONFLICT",
+      "outcomeAfter": "CONFLICT",
+      "score": "",
+      "label": "NON_MATCH",
+      "acceptedOnVenueOnly": false
+    },
+    {
+      "candidatePairId": "er-pair:4e1ceaec8ff86dab0474b16048d711fd2947d90a260428f00c38eee2e0302366",
+      "pathBefore": "EXACT_ID",
+      "outcomeBefore": "CONFLICT",
+      "outcomeAfter": "CONFLICT",
+      "score": "",
+      "label": "UNSURE",
+      "acceptedOnVenueOnly": false
+    },
+    {
+      "candidatePairId": "er-pair:3f32952c13490e98897238b23e44630d835505f726d6c2cb03eb3bcf88dbf1f1",
+      "pathBefore": "PROBABILISTIC",
+      "outcomeBefore": "REJECTED",
+      "outcomeAfter": "REJECTED",
+      "score": "0.08150862901364722",
+      "label": "UNSURE",
+      "acceptedOnVenueOnly": false
+    },
+    {
+      "candidatePairId": "er-pair:c26be9eb72bd08180011bb29dd9adef8a105340d10362b77478e9d230ba158eb",
+      "pathBefore": "PROBABILISTIC",
+      "outcomeBefore": "UNRESOLVED",
+      "outcomeAfter": "UNRESOLVED",
+      "score": "0.7666952023216379",
+      "label": "UNSURE",
+      "acceptedOnVenueOnly": false
+    },
+    {
+      "candidatePairId": "er-pair:af9454748aa07d537d13fe74e691b2e18fa063ca1bd29833774d9802ceb7b4ab",
+      "pathBefore": "PROBABILISTIC",
+      "outcomeBefore": "REJECTED",
+      "outcomeAfter": "REJECTED",
+      "score": "0.049431411044330596",
+      "label": "NON_MATCH",
+      "acceptedOnVenueOnly": false
+    },
+    {
+      "candidatePairId": "er-pair:ed16392fd7b3e581c954aae5b5c878e4bb4422c3f17f4dd401dada2bd8ee6ce7",
+      "pathBefore": "EXACT_ID",
+      "outcomeBefore": "CONFLICT",
+      "outcomeAfter": "CONFLICT",
+      "score": "",
+      "label": "UNSURE",
+      "acceptedOnVenueOnly": false
+    },
+    {
+      "candidatePairId": "er-pair:e2975483a86285be10009c2b4572f14e23ac78ec99d727c7c84479253f2c758f",
+      "pathBefore": "PROBABILISTIC",
+      "outcomeBefore": "REJECTED",
+      "outcomeAfter": "REJECTED",
+      "score": "0.32734422104876393",
+      "label": "NON_MATCH",
+      "acceptedOnVenueOnly": false
+    },
+    {
+      "candidatePairId": "er-pair:8dada27a61d4cc2807e73d0ee10dfd9b6439258b7878b86b5aba12350ed69004",
+      "pathBefore": "PROBABILISTIC",
+      "outcomeBefore": "REJECTED",
+      "outcomeAfter": "REJECTED",
+      "score": "0.10829005751736294",
+      "label": "NON_MATCH",
+      "acceptedOnVenueOnly": false
+    }
+  ],
+  "representativeErrors": []
+}

@@ -450,3 +450,55 @@ MANUAL ACTION REQUIRED:
 BLOCKED-ON OWNER: none
 BLOCKED-ON EVIDENCE: none
 NEXT GATE: Human Session B gate. Rule on m1, m2 and Q1, either to fix now (domain-engineer for m1, entity-resolution-engineer for m2 and Q1) or to carry into Session C. Then the human labels at least 200 pairs, then Session C.
+
+## Session C step 2: code-reviewer final report, 2026-11-16
+
+**Verdict: APPROVE.** I found no critical or major findings. There are three minor findings, carried as known limitations under lightweight mode, plus one question for the human.
+
+**What I checked against the files**
+1. **Gold-label rule:** passes. I searched every `src/main` tree for references to gold labels, splits or the review mapping file.
+   - The only hits in `entityResolutionLlm` main are in `ReviewFiles.scala`, from Session B. It writes the queue files, and the only file it reads is the queue manifest.
+   - The new `AdjudicationInputs.scala` builds the pair input from source records and the system decision only.
+   - The harness (`GoldEvaluation`, `GoldSet`, `Metrics`) is all under `modules/entity-resolution-llm/src/test`.
+   - `ModuleBoundarySuite` now also refuses `GoldLabel`, `splits/`, `phase-05-split` and `entityresolutionllm.evaluation` in main sources.
+   - git status shows `gold-labels.csv` unmodified.
+2. **Requests carried no label material:** passes. In adjudicate mode, the gold rows are used only to pick pair IDs (`eligibleGoldIds`). Each request is built only from the pair decision, its source records and the LLM config. The cache entries hold only the cache key, versions, the two record IDs and the raw model response, with no label or note.
+3. **LLM call cap:** passes. `phase-05-adjudication-run.json` records 23 chat calls, 23 digest checks and 23 cache misses. The cap is enforced twice in the harness: before any call (line 426) and after the run (line 443). 23 is well under 150, and the served digest equals the pin.
+4. **Prompt file matches what was sent:** passes. The adapter posts `chatBody(request)` (line 185). Its system message is the fixed `AdjudicationPrompt.Instruction` and its `format` is the request's response schema. The harness compares both with the prompt file's blocks, and also compares a real chat body from the adapter.
+5. **Config hash:** passes. The harness loads only `config/local-placeholders.conf` and stops if the hash differs from the run manifest's `configHash` (lines 169-171). The hash `sha256:f01f0d80…04d5` is the same in the adjudication-run JSON, both metrics JSONs and `test-split-use.md`. git status shows no change under `config/`.
+6. **Test split used once, no tuning:** supported by the record and the code, with a limit (minor 2 below). Running the test split needs `--single-test-use confirmed` and the dev metrics written first. All LLM responses came from the single adjudicate run, before any metrics. The metrics JSONs mark thresholds "PROVISIONAL (not tuned)". `test-split-use.md` gives the date, run ID, config hash and freeze commit `5787e887…`, and states that no parameter was changed.
+7. **Metrics can be recomputed:** yes, from committed files, by hand (with the limit in minor 1).
+   - All four headline rows recompute from the confusion matrices in section 3.3 of `phase-05-evaluation.md`. Each row's P, R, F1, end-to-end recall and coverage match the report and the dev JSON.
+   - The before and after matrices differ by exactly the per-split LLM counts: dev +1 accept, +7 reject; test +9 reject.
+   - I spot-checked seven adjudicated pairs (the accept, all four abstains, both invalids). Their status in the adjudication-run JSON, their label in `gold-labels.csv`, and their split in `phase-05-split.csv` all match the report.
+8. **Label-quality caveat:** passes. Section 4 states single annotator, fast pass, UNSURE 41/200 (work 34/86), the four doubtful dev labels, and that the numbers are a sample, not population estimates.
+9. **Ownership:** passes. Every file the step created or modified is under `modules/entity-resolution-llm/**` or `evaluation/entity-resolution/**`, which `entity-resolution-engineer` owns. Build files were not changed.
+
+**Minor findings (carried, not blocking); owner for all: `entity-resolution-engineer`**
+- **m1. A fresh clone cannot re-run the harness.** `GoldEvaluation.scala` lines 161-189 need `target/er-decisions/run=21ef5c6d…` and `target/scholarchain-local/...`, which are not committed.
+  - Cache entries hold only the input hash, not the rendered input. So checking an INVALID verdict, such as `REASON_DOES_NOT_FIT` for `er-pair:ae4acd09…`, needs those local directories.
+  - Impact: the numbers can be recomputed by hand from committed files, but the harness path is not independently reproducible. Already disclosed in the STEP 1 risks.
+- **m2. The single-use guard is only a flag.** At `GoldEvaluation.scala` lines 519-522, the test split needs only `--single-test-use confirmed` and an existing `target/phase-05-eval/metrics-dev.json`. Nothing records or blocks a second test run, and the Reproduce section of the evaluation report invites one.
+  - Impact: single use rests on the owner's record, not on a mechanism. This does not affect this run.
+- **m3. New production code is used only by test code.** `AdjudicationInputs.scala` is new `src/main` code, but only the test harness calls it. `DecisionRunner` does not adjudicate yet; the only other production callers of `AdjudicationRequest.build` are in `smoke/OllamaSmoke.scala`.
+  - Its doc comment says it follows hadoop's `EntityRefs` inputs except for venue names. I did not check that claim against `modules/hadoop`.
+  - Impact: the inputs evaluated here are not yet guaranteed to be what production adjudication would send.
+
+**Question (not a finding):** `docs/agent-runs/phase-05/human-gate.md` is human-owned and shows as modified in git status. STEP 1 says it was already modified before its run and that it did not touch it. I cannot tell from the files who changed it. Please confirm the change is yours.
+
+```text
+STATUS: COMPLETE
+OWNER: code-reviewer
+WORK ORDER: Phase 5 Session C (lightweight mode), STEP 2: one review round of STEP 1 (entity-resolution-engineer), freeze commit 5787e887f502cb22c0c92ff6fe34f6a6df836b29
+FILES CREATED: none
+FILES MODIFIED: none
+COMMANDS RUN: none (Read, Grep, Glob only)
+TEST RESULTS: Evidence given: the owner's observed sbt check summary (exit 0, scalafmt check passed, 0 [error] lines, Passed 95/62/188/183/119 = 647, 0 failures; new suites AdjudicationInputsSuite 6, GoldSetSuite 8, MetricsSuite 5, ModuleBoundarySuite 4; markTestRun updated the marker). This supports the change. I ran no tests and cannot run them.
+VALIDATION RESULTS: APPROVE. No critical or major findings. All seven checks named in STEP 2 pass, with metric reproducibility limited by m1 and single test use resting on the record (m2). Hand recomputation from committed files matches the report: dev before P 1.000 / R 0.852 / F1 0.920 / coverage 0.583; dev after 1.000 / 0.686 / 0.814 / 0.679; test before 1.000 / 0.625 / 0.769 / 0.693; test after 1.000 / 0.488 / 0.656 / 0.813. Minor findings, carried (owner entity-resolution-engineer): m1, the harness cannot run on a fresh clone because it needs uncommitted target/er-decisions and target/scholarchain-local, and cache entries do not hold the rendered input (/home/rezas/ScholarChain/modules/entity-resolution-llm/src/test/scala/scholarchain/entityresolutionllm/evaluation/GoldEvaluation.scala:161-189); m2, the single-test-use guard is a CLI flag plus a dev file check, with no lock or record of a second run (same file, lines 519-522); m3, the new production file /home/rezas/ScholarChain/modules/entity-resolution-llm/src/main/scala/scholarchain/entityresolutionllm/runner/AdjudicationInputs.scala is called only by test code, and its claim to match hadoop's feature inputs was not checked. Question: who modified the human-owned /home/rezas/ScholarChain/docs/agent-runs/phase-05/human-gate.md.
+ASSUMPTIONS: The owner's sbt check summary and the "byte-identical to harness output" claims are taken as reported; I could not run cmp or sbt. The committed config equals HEAD because git status shows no change under config/. I treated the split file as gold-derived material allowed under evaluation/entity-resolution/.
+RISKS: Single annotator, fast pass, 20.5 % UNSURE (work 39.5 %). Applying the 3B model's REJECT decisions in production would lower recall (16 of 16 rejects labelled MATCH). The work LLM path is untested (0 eligible work pairs). m1, m2 and m3 are carried as known limitations.
+MANUAL ACTION REQUIRED: Human: confirm who modified docs/agent-runs/phase-05/human-gate.md; review the four doubtful dev labels (review only, labels frozen); decide whether to accept minors m1 to m3 as known limitations; commit decision.
+BLOCKED-ON OWNER: none
+BLOCKED-ON EVIDENCE: none
+NEXT GATE: Human gate for Phase 5 Session C: ratify and commit.
+```

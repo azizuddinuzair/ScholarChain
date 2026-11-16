@@ -1,0 +1,17 @@
+{
+  "format": "er-gold-split-v1",
+  "splitFile": "phase-05-split.csv",
+  "splitFileSha256": "659cd1d1d7815ba26d458b7b2e8381e63dff473f5a8d723d1dc904487273986a",
+  "seed": "20261116",
+  "method": "Within each entity_kind (stratum), pairs are ordered by h = lower-case hex SHA-256 of the UTF-8 bytes of \"<seed>:<candidate_pair_id>\" (ties by candidate_pair_id); the first floor(n/2) pairs of the stratum are dev, the rest test.",
+  "stratifiedBy": "entity_kind",
+  "goldFile": "evaluation/entity-resolution/gold-labels.csv",
+  "goldRows": 200,
+  "counts": {
+    "RESEARCHER/dev": 57,
+    "RESEARCHER/test": 57,
+    "WORK/dev": 43,
+    "WORK/test": 43
+  },
+  "harness": "scholarchain.entityresolutionllm.evaluation.GoldEvaluation --mode split"
+}

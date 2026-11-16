@@ -306,3 +306,87 @@ Rulings:
   is bounded by the per-run cap of 300; the rest stay UNRESOLVED (a documented limitation).
 - --replace-review-queue-of: accepted as reviewed.
 - Labelling: 200 rows, taken in queue order from row 1 (the order hides strata, so this is unbiased).
+
+
+
+
+# Phase 5, Session C: LLM adjudication evaluation (LIGHTWEIGHT MODE)
+
+Operating mode: LIGHTWEIGHT (human decision, 2026-11-16, deadline pressure). One evaluation pass, no
+threshold tuning, one review round. Minor findings are carried as known limitations, not repaired.
+Permission mode: accept-edits (never auto). Never run two sbt commands at once.
+
+## Context (human decisions, verbatim)
+- Session B accepted: step 7 code-reviewer APPROVE. Checkpoint commits pushed; gold labels frozen in a
+  separate commit before this session.
+- Gold labels: evaluation/entity-resolution/gold-labels.csv, 200 rows (queue rows 1-200 in order),
+  single annotator, fast pass. Columns candidate_pair_id,label,notes. Label values as written:
+  match / non_match / unsure (counts: match 89, non_match 70, unsure 41; researcher 62/45/7,
+  work 27/25/34). Mapping: match = MATCH, non_match = NON_MATCH, unsure = UNSURE (excluded from
+  precision/recall, counted and reported; note the high work UNSURE rate, 34 of 86).
+  Do NOT edit gold-labels.csv.
+- Session B rulings carried: m1 (config override route) is a known limitation; this session runs only
+  against the committed config/local-placeholders.conf and checks the run-manifest config hash matches
+  it. m2 is a known limitation. Q1 is carried; the labels decide. LLM workload: adjudicate only
+  gold-labelled pairs in the 0.65-0.93 band; production stays bounded by the per-run cap of 300; the
+  remaining unresolved pairs are a documented limitation.
+- Pins: Ollama qwen2.5:3b, digest 357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b,
+  http://127.0.0.1:11434, digest verified before any call. Prompt adjudicate-v1.
+- ER run to evaluate: the step 6a run (policy er-v1, rules er-rules-2) that produced the current
+  review queue (see review-queue-manifest.json for the run ID). Its decisions are under target/er-decisions/.
+
+## Gold-label rule (constitutional, restated)
+Label rows, splits and anything derived from them live in test code and evaluation outputs only.
+No src/main file may read gold-labels.csv, split files, or the review mapping file. Evaluation code
+goes under a src/test tree (or tests/**) and runs via Test/runMain. The test split is used exactly once.
+
+## STEP 1, entity-resolution-engineer: evaluation
+1. Validate gold-labels.csv: header, 200 rows, unique ids, every id in review-queue.csv, values in
+   {match, non_match, unsure} (case-insensitive, trimmed). Any failure: BLOCKED-ON human with the bad rows.
+2. Prompt consistency: confirm prompts/entity-resolution/adjudicate-v1.md is what the adapter
+   actually sends (loaded from the file, or text identical to the embedded copy). If they differ:
+   BLOCKED-ON human; do not pick one.
+3. Deterministic split: 50/50 dev/test by SHA-256 of candidate_pair_id with seed 20261116, stratified by
+   entity_kind. Write the split file under evaluation/entity-resolution/splits/ with its seed and
+   method recorded.
+4. LLM adjudication: for gold pairs (dev and test) whose system decision is PROBABILISTIC UNRESOLVED and
+   LLM-eligible, call the pinned model through the existing adapter. The request contains only the
+   records, never labels or notes. Hard cap: 150 live calls for the whole session; stop and report if
+   exceeded. Cache under evaluation/entity-resolution/adjudication-cache/ (keyed as already defined).
+   Record the call count, time per call, and abstain/invalid counts.
+5. Metrics, computed once per split, dev first, then test (once):
+   - precision, recall, F1 with MATCH as positive, UNSURE excluded; by entity_kind and by match path;
+   - before LLM (UNRESOLVED shown as its own column, not counted as a decision) and after LLM;
+   - coverage: share of labelled pairs the system decides (not UNRESOLVED), before and after LLM;
+   - LLM: accept/reject/abstain/invalid counts and agreement with labels;
+   - confusion matrices; 5-10 representative errors from the dev split, each with its records;
+   - Q1 check: any work pair accepted on venue-only corroboration, and its label.
+   No threshold or weight tuning. Thresholds stay PROVISIONAL.
+6. Write evaluation/entity-resolution/results/phase-05-evaluation.md (numbers, method, label quality
+   caveat: single annotator, fast pass, UNSURE rate) and a metrics JSON beside it. Write
+   evaluation/entity-resolution/results/test-split-use.md: date, run ID, config hash, the single test
+   evaluation, and a statement that no parameter was changed after seeing test results.
+7. Run sbt check last; quote the result with test counts. Report contract as usual.
+
+## STEP 2, code-reviewer: one review round
+Check: the gold-label rule (no src/main reads gold, splits, or the mapping file); the test split used once
+and no tuning; the LLM call count is within the cap and requests carried no label material; the
+prompt file matches what was sent; the config hash matches the committed config; the metrics can be
+recomputed from the committed cache and labels; the report states the label-quality caveat.
+Verdict APPROVE or REQUEST_CHANGES. Only critical or major findings block; minors are carried.
+
+## Stops
+BLOCKED-ON or FAILED stops the run and goes to the human. Guard rule and edit rule apply as usual.
+## Session C gate and Phase 5 acceptance (2026-11-16)
+Session C code-reviewer: APPROVE (no critical or major findings). 23 live LLM calls (cap 150),
+prompt file matches what was sent, config hash matches, test split used once, no tuning.
+- The pre-session human-gate.md modification is the human's own edit (confirmed by the human).
+- Doubtful dev labels reviewed only; labels stay frozen. Known label errors (rows): <none / list>.
+- m1 (a fresh clone cannot rerun the evaluation without local target/ data), m2 (test-once guard is
+  a flag only), m3 (AdjudicationInputs parity with the Hadoop inputs unverified): accepted as known
+  limitations.
+- Finding: qwen2.5:3b rejected 16 human-labelled matches; its one accept was correct. Ruling: LLM
+  adjudication is evaluated but NOT applied. Downstream phases use the step 6a run (0 LLM calls,
+  er-v1 / er-rules-2); UNRESOLVED pairs are never merged. The work-pair LLM path is untested (no
+  work pairs reached the band). Reported as a limitation and an evaluated, rejected option.
+Phase 5 ACCEPTED.

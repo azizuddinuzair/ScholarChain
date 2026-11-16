@@ -1,0 +1,1414 @@
+{
+  "format": "er-gold-metrics-v1",
+  "split": "dev",
+  "erRunId": "sc:run:21ef5c6dda683d90b9d0b74aa613c47f19a3db02aba4e9c258020c6ff27ac099",
+  "configFile": "config/local-placeholders.conf",
+  "configHash": "sha256:f01f0d80b2994778501b95bd344ca5f8181e6f5fad76e72068437321004604d5",
+  "policyVersion": "er-v1",
+  "scoringRulesVersion": "er-rules-2",
+  "thresholds": {
+    "accept": 0.93,
+    "reject": 0.35,
+    "llmBandMin": 0.65,
+    "llmBandMax": 0.93,
+    "llmMinConfidence": 0.7,
+    "status": "PROVISIONAL (not tuned)"
+  },
+  "model": "qwen2.5:3b@357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+  "promptVersion": "adjudicate-v1",
+  "splitSeed": "20261116",
+  "conventions": "Positive class MATCH. Predicted positive: ACCEPTED. Predicted negative: REJECTED or CONFLICT. UNRESOLVED is its own column, left out of precision and recall. UNSURE labels are counted, left out of precision, recall, and F1. coverage = decided MATCH/NON_MATCH pairs over all MATCH/NON_MATCH pairs. endToEndRecall counts UNRESOLVED MATCH pairs as missed.",
+  "beforeLlm": {
+    "all": {
+      "pairs": 100,
+      "match": 44,
+      "nonMatch": 40,
+      "unsure": 16,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 23,
+          "REJECTED": 1,
+          "CONFLICT": 3,
+          "UNRESOLVED": 17
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 14,
+          "CONFLICT": 8,
+          "UNRESOLVED": 18
+        },
+        "UNSURE": {
+          "ACCEPTED": 2,
+          "REJECTED": 2,
+          "CONFLICT": 5,
+          "UNRESOLVED": 7
+        }
+      },
+      "tp": 23,
+      "fp": 0,
+      "fn": 4,
+      "tn": 22,
+      "precision": 1,
+      "recall": 0.8518518518518519,
+      "f1": 0.92,
+      "endToEndRecall": 0.5227272727272727,
+      "coverage": 0.5833333333333334,
+      "coverageIncludingUnsure": 0.58
+    },
+    "kind=RESEARCHER": {
+      "pairs": 57,
+      "match": 29,
+      "nonMatch": 25,
+      "unsure": 3,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 12,
+          "REJECTED": 1,
+          "CONFLICT": 1,
+          "UNRESOLVED": 15
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 12,
+          "CONFLICT": 5,
+          "UNRESOLVED": 8
+        },
+        "UNSURE": {
+          "ACCEPTED": 1,
+          "REJECTED": 0,
+          "CONFLICT": 1,
+          "UNRESOLVED": 1
+        }
+      },
+      "tp": 12,
+      "fp": 0,
+      "fn": 2,
+      "tn": 17,
+      "precision": 1,
+      "recall": 0.8571428571428571,
+      "f1": 0.923076923076923,
+      "endToEndRecall": 0.41379310344827586,
+      "coverage": 0.5740740740740741,
+      "coverageIncludingUnsure": 0.5789473684210527
+    },
+    "kind=WORK": {
+      "pairs": 43,
+      "match": 15,
+      "nonMatch": 15,
+      "unsure": 13,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 11,
+          "REJECTED": 0,
+          "CONFLICT": 2,
+          "UNRESOLVED": 2
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 2,
+          "CONFLICT": 3,
+          "UNRESOLVED": 10
+        },
+        "UNSURE": {
+          "ACCEPTED": 1,
+          "REJECTED": 2,
+          "CONFLICT": 4,
+          "UNRESOLVED": 6
+        }
+      },
+      "tp": 11,
+      "fp": 0,
+      "fn": 2,
+      "tn": 5,
+      "precision": 1,
+      "recall": 0.8461538461538461,
+      "f1": 0.9166666666666666,
+      "endToEndRecall": 0.7333333333333333,
+      "coverage": 0.6,
+      "coverageIncludingUnsure": 0.5813953488372093
+    },
+    "path=DETERMINISTIC_BIBLIOGRAPHIC": {
+      "pairs": 4,
+      "match": 0,
+      "nonMatch": 4,
+      "unsure": 0,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 4,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        }
+      },
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 4,
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "endToEndRecall": null,
+      "coverage": 1,
+      "coverageIncludingUnsure": 1
+    },
+    "path=EXACT_ID": {
+      "pairs": 28,
+      "match": 15,
+      "nonMatch": 8,
+      "unsure": 5,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 14,
+          "REJECTED": 0,
+          "CONFLICT": 1,
+          "UNRESOLVED": 0
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 8,
+          "UNRESOLVED": 0
+        },
+        "UNSURE": {
+          "ACCEPTED": 1,
+          "REJECTED": 0,
+          "CONFLICT": 4,
+          "UNRESOLVED": 0
+        }
+      },
+      "tp": 14,
+      "fp": 0,
+      "fn": 1,
+      "tn": 8,
+      "precision": 1,
+      "recall": 0.9333333333333333,
+      "f1": 0.9655172413793104,
+      "endToEndRecall": 0.9333333333333333,
+      "coverage": 1,
+      "coverageIncludingUnsure": 1
+    },
+    "path=PROBABILISTIC": {
+      "pairs": 68,
+      "match": 29,
+      "nonMatch": 28,
+      "unsure": 11,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 9,
+          "REJECTED": 1,
+          "CONFLICT": 2,
+          "UNRESOLVED": 17
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 10,
+          "CONFLICT": 0,
+          "UNRESOLVED": 18
+        },
+        "UNSURE": {
+          "ACCEPTED": 1,
+          "REJECTED": 2,
+          "CONFLICT": 1,
+          "UNRESOLVED": 7
+        }
+      },
+      "tp": 9,
+      "fp": 0,
+      "fn": 3,
+      "tn": 10,
+      "precision": 1,
+      "recall": 0.75,
+      "f1": 0.8571428571428571,
+      "endToEndRecall": 0.3103448275862069,
+      "coverage": 0.38596491228070173,
+      "coverageIncludingUnsure": 0.38235294117647056
+    },
+    "kind=RESEARCHER,path=DETERMINISTIC_BIBLIOGRAPHIC": {
+      "pairs": 4,
+      "match": 0,
+      "nonMatch": 4,
+      "unsure": 0,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 4,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        }
+      },
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 4,
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "endToEndRecall": null,
+      "coverage": 1,
+      "coverageIncludingUnsure": 1
+    },
+    "kind=RESEARCHER,path=EXACT_ID": {
+      "pairs": 10,
+      "match": 4,
+      "nonMatch": 5,
+      "unsure": 1,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 3,
+          "REJECTED": 0,
+          "CONFLICT": 1,
+          "UNRESOLVED": 0
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 5,
+          "UNRESOLVED": 0
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 1,
+          "UNRESOLVED": 0
+        }
+      },
+      "tp": 3,
+      "fp": 0,
+      "fn": 1,
+      "tn": 5,
+      "precision": 1,
+      "recall": 0.75,
+      "f1": 0.8571428571428571,
+      "endToEndRecall": 0.75,
+      "coverage": 1,
+      "coverageIncludingUnsure": 1
+    },
+    "kind=RESEARCHER,path=PROBABILISTIC": {
+      "pairs": 43,
+      "match": 25,
+      "nonMatch": 16,
+      "unsure": 2,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 9,
+          "REJECTED": 1,
+          "CONFLICT": 0,
+          "UNRESOLVED": 15
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 8,
+          "CONFLICT": 0,
+          "UNRESOLVED": 8
+        },
+        "UNSURE": {
+          "ACCEPTED": 1,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 1
+        }
+      },
+      "tp": 9,
+      "fp": 0,
+      "fn": 1,
+      "tn": 8,
+      "precision": 1,
+      "recall": 0.9,
+      "f1": 0.9473684210526316,
+      "endToEndRecall": 0.36,
+      "coverage": 0.43902439024390244,
+      "coverageIncludingUnsure": 0.4418604651162791
+    },
+    "kind=WORK,path=EXACT_ID": {
+      "pairs": 18,
+      "match": 11,
+      "nonMatch": 3,
+      "unsure": 4,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 11,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 3,
+          "UNRESOLVED": 0
+        },
+        "UNSURE": {
+          "ACCEPTED": 1,
+          "REJECTED": 0,
+          "CONFLICT": 3,
+          "UNRESOLVED": 0
+        }
+      },
+      "tp": 11,
+      "fp": 0,
+      "fn": 0,
+      "tn": 3,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "endToEndRecall": 1,
+      "coverage": 1,
+      "coverageIncludingUnsure": 1
+    },
+    "kind=WORK,path=PROBABILISTIC": {
+      "pairs": 25,
+      "match": 4,
+      "nonMatch": 12,
+      "unsure": 9,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 2,
+          "UNRESOLVED": 2
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 2,
+          "CONFLICT": 0,
+          "UNRESOLVED": 10
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 2,
+          "CONFLICT": 1,
+          "UNRESOLVED": 6
+        }
+      },
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "tn": 2,
+      "precision": null,
+      "recall": 0,
+      "f1": null,
+      "endToEndRecall": 0,
+      "coverage": 0.25,
+      "coverageIncludingUnsure": 0.28
+    }
+  },
+  "afterLlm": {
+    "all": {
+      "pairs": 100,
+      "match": 44,
+      "nonMatch": 40,
+      "unsure": 16,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 24,
+          "REJECTED": 8,
+          "CONFLICT": 3,
+          "UNRESOLVED": 9
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 14,
+          "CONFLICT": 8,
+          "UNRESOLVED": 18
+        },
+        "UNSURE": {
+          "ACCEPTED": 2,
+          "REJECTED": 2,
+          "CONFLICT": 5,
+          "UNRESOLVED": 7
+        }
+      },
+      "tp": 24,
+      "fp": 0,
+      "fn": 11,
+      "tn": 22,
+      "precision": 1,
+      "recall": 0.6857142857142857,
+      "f1": 0.8135593220338984,
+      "endToEndRecall": 0.5454545454545454,
+      "coverage": 0.6785714285714286,
+      "coverageIncludingUnsure": 0.66
+    },
+    "kind=RESEARCHER": {
+      "pairs": 57,
+      "match": 29,
+      "nonMatch": 25,
+      "unsure": 3,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 13,
+          "REJECTED": 8,
+          "CONFLICT": 1,
+          "UNRESOLVED": 7
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 12,
+          "CONFLICT": 5,
+          "UNRESOLVED": 8
+        },
+        "UNSURE": {
+          "ACCEPTED": 1,
+          "REJECTED": 0,
+          "CONFLICT": 1,
+          "UNRESOLVED": 1
+        }
+      },
+      "tp": 13,
+      "fp": 0,
+      "fn": 9,
+      "tn": 17,
+      "precision": 1,
+      "recall": 0.5909090909090909,
+      "f1": 0.7428571428571429,
+      "endToEndRecall": 0.4482758620689655,
+      "coverage": 0.7222222222222222,
+      "coverageIncludingUnsure": 0.7192982456140351
+    },
+    "kind=WORK": {
+      "pairs": 43,
+      "match": 15,
+      "nonMatch": 15,
+      "unsure": 13,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 11,
+          "REJECTED": 0,
+          "CONFLICT": 2,
+          "UNRESOLVED": 2
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 2,
+          "CONFLICT": 3,
+          "UNRESOLVED": 10
+        },
+        "UNSURE": {
+          "ACCEPTED": 1,
+          "REJECTED": 2,
+          "CONFLICT": 4,
+          "UNRESOLVED": 6
+        }
+      },
+      "tp": 11,
+      "fp": 0,
+      "fn": 2,
+      "tn": 5,
+      "precision": 1,
+      "recall": 0.8461538461538461,
+      "f1": 0.9166666666666666,
+      "endToEndRecall": 0.7333333333333333,
+      "coverage": 0.6,
+      "coverageIncludingUnsure": 0.5813953488372093
+    },
+    "path=DETERMINISTIC_BIBLIOGRAPHIC": {
+      "pairs": 4,
+      "match": 0,
+      "nonMatch": 4,
+      "unsure": 0,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 4,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        }
+      },
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 4,
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "endToEndRecall": null,
+      "coverage": 1,
+      "coverageIncludingUnsure": 1
+    },
+    "path=EXACT_ID": {
+      "pairs": 28,
+      "match": 15,
+      "nonMatch": 8,
+      "unsure": 5,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 14,
+          "REJECTED": 0,
+          "CONFLICT": 1,
+          "UNRESOLVED": 0
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 8,
+          "UNRESOLVED": 0
+        },
+        "UNSURE": {
+          "ACCEPTED": 1,
+          "REJECTED": 0,
+          "CONFLICT": 4,
+          "UNRESOLVED": 0
+        }
+      },
+      "tp": 14,
+      "fp": 0,
+      "fn": 1,
+      "tn": 8,
+      "precision": 1,
+      "recall": 0.9333333333333333,
+      "f1": 0.9655172413793104,
+      "endToEndRecall": 0.9333333333333333,
+      "coverage": 1,
+      "coverageIncludingUnsure": 1
+    },
+    "path=LLM_ADJUDICATED": {
+      "pairs": 13,
+      "match": 13,
+      "nonMatch": 0,
+      "unsure": 0,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 1,
+          "REJECTED": 7,
+          "CONFLICT": 0,
+          "UNRESOLVED": 5
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        }
+      },
+      "tp": 1,
+      "fp": 0,
+      "fn": 7,
+      "tn": 0,
+      "precision": 1,
+      "recall": 0.125,
+      "f1": 0.2222222222222222,
+      "endToEndRecall": 0.07692307692307693,
+      "coverage": 0.6153846153846154,
+      "coverageIncludingUnsure": 0.6153846153846154
+    },
+    "path=PROBABILISTIC": {
+      "pairs": 55,
+      "match": 16,
+      "nonMatch": 28,
+      "unsure": 11,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 9,
+          "REJECTED": 1,
+          "CONFLICT": 2,
+          "UNRESOLVED": 4
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 10,
+          "CONFLICT": 0,
+          "UNRESOLVED": 18
+        },
+        "UNSURE": {
+          "ACCEPTED": 1,
+          "REJECTED": 2,
+          "CONFLICT": 1,
+          "UNRESOLVED": 7
+        }
+      },
+      "tp": 9,
+      "fp": 0,
+      "fn": 3,
+      "tn": 10,
+      "precision": 1,
+      "recall": 0.75,
+      "f1": 0.8571428571428571,
+      "endToEndRecall": 0.5625,
+      "coverage": 0.5,
+      "coverageIncludingUnsure": 0.4727272727272727
+    },
+    "kind=RESEARCHER,path=DETERMINISTIC_BIBLIOGRAPHIC": {
+      "pairs": 4,
+      "match": 0,
+      "nonMatch": 4,
+      "unsure": 0,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 4,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        }
+      },
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 4,
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "endToEndRecall": null,
+      "coverage": 1,
+      "coverageIncludingUnsure": 1
+    },
+    "kind=RESEARCHER,path=EXACT_ID": {
+      "pairs": 10,
+      "match": 4,
+      "nonMatch": 5,
+      "unsure": 1,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 3,
+          "REJECTED": 0,
+          "CONFLICT": 1,
+          "UNRESOLVED": 0
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 5,
+          "UNRESOLVED": 0
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 1,
+          "UNRESOLVED": 0
+        }
+      },
+      "tp": 3,
+      "fp": 0,
+      "fn": 1,
+      "tn": 5,
+      "precision": 1,
+      "recall": 0.75,
+      "f1": 0.8571428571428571,
+      "endToEndRecall": 0.75,
+      "coverage": 1,
+      "coverageIncludingUnsure": 1
+    },
+    "kind=RESEARCHER,path=LLM_ADJUDICATED": {
+      "pairs": 13,
+      "match": 13,
+      "nonMatch": 0,
+      "unsure": 0,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 1,
+          "REJECTED": 7,
+          "CONFLICT": 0,
+          "UNRESOLVED": 5
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        }
+      },
+      "tp": 1,
+      "fp": 0,
+      "fn": 7,
+      "tn": 0,
+      "precision": 1,
+      "recall": 0.125,
+      "f1": 0.2222222222222222,
+      "endToEndRecall": 0.07692307692307693,
+      "coverage": 0.6153846153846154,
+      "coverageIncludingUnsure": 0.6153846153846154
+    },
+    "kind=RESEARCHER,path=PROBABILISTIC": {
+      "pairs": 30,
+      "match": 12,
+      "nonMatch": 16,
+      "unsure": 2,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 9,
+          "REJECTED": 1,
+          "CONFLICT": 0,
+          "UNRESOLVED": 2
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 8,
+          "CONFLICT": 0,
+          "UNRESOLVED": 8
+        },
+        "UNSURE": {
+          "ACCEPTED": 1,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 1
+        }
+      },
+      "tp": 9,
+      "fp": 0,
+      "fn": 1,
+      "tn": 8,
+      "precision": 1,
+      "recall": 0.9,
+      "f1": 0.9473684210526316,
+      "endToEndRecall": 0.75,
+      "coverage": 0.6428571428571429,
+      "coverageIncludingUnsure": 0.6333333333333333
+    },
+    "kind=WORK,path=EXACT_ID": {
+      "pairs": 18,
+      "match": 11,
+      "nonMatch": 3,
+      "unsure": 4,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 11,
+          "REJECTED": 0,
+          "CONFLICT": 0,
+          "UNRESOLVED": 0
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 3,
+          "UNRESOLVED": 0
+        },
+        "UNSURE": {
+          "ACCEPTED": 1,
+          "REJECTED": 0,
+          "CONFLICT": 3,
+          "UNRESOLVED": 0
+        }
+      },
+      "tp": 11,
+      "fp": 0,
+      "fn": 0,
+      "tn": 3,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "endToEndRecall": 1,
+      "coverage": 1,
+      "coverageIncludingUnsure": 1
+    },
+    "kind=WORK,path=PROBABILISTIC": {
+      "pairs": 25,
+      "match": 4,
+      "nonMatch": 12,
+      "unsure": 9,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "CONFLICT": 2,
+          "UNRESOLVED": 2
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 2,
+          "CONFLICT": 0,
+          "UNRESOLVED": 10
+        },
+        "UNSURE": {
+          "ACCEPTED": 0,
+          "REJECTED": 2,
+          "CONFLICT": 1,
+          "UNRESOLVED": 6
+        }
+      },
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "tn": 2,
+      "precision": null,
+      "recall": 0,
+      "f1": null,
+      "endToEndRecall": 0,
+      "coverage": 0.25,
+      "coverageIncludingUnsure": 0.28
+    }
+  },
+  "llm": {
+    "adjudicated": 13,
+    "cacheHits": 13,
+    "cacheMisses": 0,
+    "byStatusAndLabel": {
+      "ACCEPT": {
+        "MATCH": 1,
+        "NON_MATCH": 0,
+        "UNSURE": 0
+      },
+      "REJECT": {
+        "MATCH": 7,
+        "NON_MATCH": 0,
+        "UNSURE": 0
+      },
+      "ABSTAIN": {
+        "MATCH": 3,
+        "NON_MATCH": 0,
+        "UNSURE": 0
+      },
+      "INVALID": {
+        "MATCH": 2,
+        "NON_MATCH": 0,
+        "UNSURE": 0
+      },
+      "UNAVAILABLE": {
+        "MATCH": 0,
+        "NON_MATCH": 0,
+        "UNSURE": 0
+      },
+      "NOT_BUILT": {
+        "MATCH": 0,
+        "NON_MATCH": 0,
+        "UNSURE": 0
+      }
+    },
+    "applied": 8,
+    "agreementValidAcceptReject": {
+      "agree": 1,
+      "compared": 8
+    },
+    "agreementApplied": {
+      "agree": 1,
+      "compared": 8
+    }
+  },
+  "q1VenueOnlyWorkPairs": [
+    {
+      "candidatePairId": "er-pair:ffc34d942f5fc23c46f6ccd54d42ebbfb63efdc7dd98ebec7b3fa30058e88d51",
+      "pathBefore": "PROBABILISTIC",
+      "outcomeBefore": "UNRESOLVED",
+      "outcomeAfter": "UNRESOLVED",
+      "score": "0.45067465029072307",
+      "label": "NON_MATCH",
+      "acceptedOnVenueOnly": false
+    },
+    {
+      "candidatePairId": "er-pair:2a75c01310b15473b00107df70e1927ebf76527bea4cc04ea078e1a8216c83ad",
+      "pathBefore": "PROBABILISTIC",
+      "outcomeBefore": "REJECTED",
+      "outcomeAfter": "REJECTED",
+      "score": "0.05123518254508926",
+      "label": "NON_MATCH",
+      "acceptedOnVenueOnly": false
+    },
+    {
+      "candidatePairId": "er-pair:a9e8d252957feceb33c854f27000e0d671256e6e9e2ca04d728104893bf5d776",
+      "pathBefore": "EXACT_ID",
+      "outcomeBefore": "CONFLICT",
+      "outcomeAfter": "CONFLICT",
+      "score": "",
+      "label": "UNSURE",
+      "acceptedOnVenueOnly": false
+    },
+    {
+      "candidatePairId": "er-pair:0e2bbc7669aeeec3e6c3582eb54a17b2979a6be07084f213dbac4a56ff4e1980",
+      "pathBefore": "PROBABILISTIC",
+      "outcomeBefore": "UNRESOLVED",
+      "outcomeAfter": "UNRESOLVED",
+      "score": "0.9205614508160216",
+      "label": "NON_MATCH",
+      "acceptedOnVenueOnly": false
+    },
+    {
+      "candidatePairId": "er-pair:45e1836ff86c4acbeca95bffd7e310aa45cc7a9b9b46420b5b4f108e1b640658",
+      "pathBefore": "EXACT_ID",
+      "outcomeBefore": "CONFLICT",
+      "outcomeAfter": "CONFLICT",
+      "score": "",
+      "label": "NON_MATCH",
+      "acceptedOnVenueOnly": false
+    },
+    {
+      "candidatePairId": "er-pair:fc9a7a0735caa9ed07012dc3a4b650e687b00ffca181ddbb981821f94750ed7e",
+      "pathBefore": "PROBABILISTIC",
+      "outcomeBefore": "REJECTED",
+      "outcomeAfter": "REJECTED",
+      "score": "0.04044391397672547",
+      "label": "NON_MATCH",
+      "acceptedOnVenueOnly": false
+    },
+    {
+      "candidatePairId": "er-pair:0299418885f6adc8881e64f9942c01db8d7ed30db9e1568eb47561a143bb658d",
+      "pathBefore": "PROBABILISTIC",
+      "outcomeBefore": "CONFLICT",
+      "outcomeAfter": "CONFLICT",
+      "score": "0.9758729785823308",
+      "label": "UNSURE",
+      "acceptedOnVenueOnly": false
+    }
+  ],
+  "representativeErrors": [
+    {
+      "category": "FALSE_CONFLICT",
+      "candidatePairId": "er-pair:39b5f6a403ef8f5819d77c33937e417be6e852bc508cdd8cc05e1f492da15984",
+      "entityKind": "WORK",
+      "label": "MATCH",
+      "labelNotes": "",
+      "pathBefore": "PROBABILISTIC",
+      "outcomeBefore": "CONFLICT",
+      "score": "0.9626100200719346",
+      "reasonCodes": "ID_CONFLICT:DBLP_RECORD|ID_DISAGREEMENT_WITH_STRONG_EVIDENCE",
+      "pathAfter": "PROBABILISTIC",
+      "outcomeAfter": "CONFLICT",
+      "llm": null,
+      "left": {
+        "coauthors_or_authors": "Gim Hee Lee; Marcelo H. Ang Jr.",
+        "dataset": "DBLP",
+        "id": "DBLP:reference/ai/HeeA09",
+        "identifiers": "work_id=dblp:reference/ai/HeeA09; type=incollection",
+        "kind": "SOURCE_RECORD",
+        "record_found": "yes",
+        "source_record_id": "reference/ai/HeeA09",
+        "title": "Mobile Robots Navigation, Mapping, and Localization Part I.",
+        "venue": "Encyclopedia of Artificial Intelligence",
+        "year": "2009"
+      },
+      "right": {
+        "coauthors_or_authors": "Gim Hee Lee; Marcelo H. Ang Jr.",
+        "dataset": "DBLP",
+        "id": "dblp:reference/ai/HeeA09a",
+        "identifiers": "work_id=dblp:reference/ai/HeeA09a; type=incollection",
+        "kind": "WORK",
+        "record_found": "yes",
+        "source_record_id": "reference/ai/HeeA09a",
+        "title": "Mobile Robots Navigation, Mapping, and Localization Part II.",
+        "venue": "Encyclopedia of Artificial Intelligence",
+        "year": "2009"
+      }
+    },
+    {
+      "category": "FALSE_REJECTED",
+      "candidatePairId": "er-pair:3440eb88dae5a8b453370f1c4637b489d24db9bdccaad99783d609613f07e53a",
+      "entityKind": "RESEARCHER",
+      "label": "MATCH",
+      "labelNotes": "",
+      "pathBefore": "PROBABILISTIC",
+      "outcomeBefore": "REJECTED",
+      "score": "0.3122988171932253",
+      "reasonCodes": "NAME_ONLY_EVIDENCE|SCORE_BELOW_REJECT",
+      "pathAfter": "PROBABILISTIC",
+      "outcomeAfter": "REJECTED",
+      "llm": null,
+      "left": {
+        "author_position": "4 of 4",
+        "coauthors_or_authors": "Jingqian Chen; Caidan Zhao; Xiangyu Huang",
+        "dataset": "DBLP",
+        "id": "sc:mention:08c4e7e98a32e8e03f340b0872adcfa195b1a1b4f6e623ad81d200e35cfbd7d2",
+        "identifiers": "work_id=doi:10.1109/wcnc57260.2024.10571116; doi=10.1109/wcnc57260.2024.10571116",
+        "kind": "MENTION",
+        "name": "Zhiqiang Wu 0001",
+        "record_found": "yes",
+        "source_record_id": "conf/wcnc/ChenZH024",
+        "title": "Data Augmentation Aided Automatic Modulation Recognition Using Diffusion Model.",
+        "venue": "WCNC",
+        "year": "2024"
+      },
+      "right": {
+        "author_position": "2 of 4",
+        "coauthors_or_authors": "Guandong Xu; Jie Cao 0001; Haicheng Tao",
+        "dataset": "DBLP",
+        "id": "sc:mention:3b04c3a32367fe78d7b97a6a3f62f0a2e0b62e457e5ce16e0e63e5c5977f63c7",
+        "identifiers": "work_id=doi:10.1007/978-1-4939-7131-2_180; doi=10.1007/978-1-4939-7131-2_180",
+        "kind": "MENTION",
+        "name": "Zhiang Wu 0001",
+        "record_found": "yes",
+        "source_record_id": "reference/snam/Xu0CT18",
+        "title": "Models for Community Dynamics.",
+        "venue": "Encyclopedia of Social Network Analysis and Mining. 2nd Ed.",
+        "year": "2018"
+      }
+    },
+    {
+      "category": "FALSE_CONFLICT",
+      "candidatePairId": "er-pair:7a4a02ffd95aa792ca8630dacc61af76a9f30f087883b8452509fb28ab8b7a06",
+      "entityKind": "WORK",
+      "label": "MATCH",
+      "labelNotes": "",
+      "pathBefore": "PROBABILISTIC",
+      "outcomeBefore": "CONFLICT",
+      "score": "0.9477830241506268",
+      "reasonCodes": "ID_CONFLICT:DBLP_RECORD|ID_DISAGREEMENT_WITH_STRONG_EVIDENCE",
+      "pathAfter": "PROBABILISTIC",
+      "outcomeAfter": "CONFLICT",
+      "llm": null,
+      "left": {
+        "coauthors_or_authors": "Marley Maria Bernardes Rebuzzi Vellasco; Marco Aurélio Cavalcanti Pacheco; Karla Figueiredo; Flávio Joaquim de Souza",
+        "dataset": "DBLP",
+        "id": "DBLP:reference/ai/VellascoPFS09",
+        "identifiers": "work_id=dblp:reference/ai/VellascoPFS09; type=incollection",
+        "kind": "SOURCE_RECORD",
+        "record_found": "yes",
+        "source_record_id": "reference/ai/VellascoPFS09",
+        "title": "Hierarchical Neuro-Fuzzy Systems Part I.",
+        "venue": "Encyclopedia of Artificial Intelligence",
+        "year": "2009"
+      },
+      "right": {
+        "coauthors_or_authors": "Marley Maria Bernardes Rebuzzi Vellasco; Marco Aurélio Cavalcanti Pacheco; Karla Figueiredo; Flávio Joaquim de Souza",
+        "dataset": "DBLP",
+        "id": "dblp:reference/ai/VellascoPFS09a",
+        "identifiers": "work_id=dblp:reference/ai/VellascoPFS09a; type=incollection",
+        "kind": "WORK",
+        "record_found": "yes",
+        "source_record_id": "reference/ai/VellascoPFS09a",
+        "title": "Hierarchical Neuro-Fuzzy Systems Part II.",
+        "venue": "Encyclopedia of Artificial Intelligence",
+        "year": "2009"
+      }
+    },
+    {
+      "category": "FALSE_REJECTED",
+      "candidatePairId": "er-pair:7e25c1e2c16a24b942b71acb5e54c57c8273883a91ee88f6bd9ad0118e2f8935",
+      "entityKind": "RESEARCHER",
+      "label": "MATCH",
+      "labelNotes": "",
+      "pathBefore": "PROBABILISTIC",
+      "outcomeBefore": "UNRESOLVED",
+      "score": "0.8388910504234147",
+      "reasonCodes": "NAME_ONLY_EVIDENCE|SCORE_IN_LLM_BAND",
+      "pathAfter": "LLM_ADJUDICATED",
+      "outcomeAfter": "REJECTED",
+      "llm": "REJECT 0.95 DIFFERENT_CONTEXT; cited name|venues|years",
+      "left": {
+        "author_position": "3 of 3",
+        "coauthors_or_authors": "Steven M. Beitzel; Eric C. Jensen",
+        "dataset": "DBLP",
+        "id": "sc:mention:0af307c21d85a4f692cb269ce3cc0d72efbfbcd33f18a6291a120a6e5e61d3eb",
+        "identifiers": "work_id=doi:10.1007/978-1-4614-8265-9_490; doi=10.1007/978-1-4614-8265-9_490",
+        "kind": "MENTION",
+        "name": "Ophir Frieder",
+        "record_found": "yes",
+        "source_record_id": "reference/db/BeitzelJF18",
+        "title": "Average Precision Histogram.",
+        "venue": "Encyclopedia of Database Systems",
+        "year": "2018"
+      },
+      "right": {
+        "author_position": "4 of 4",
+        "coauthors_or_authors": "Hrishikesh Kulkarni; Sean MacAvaney; Nazli Goharian",
+        "dataset": "DBLP",
+        "id": "sc:mention:6f60c169a93bdbf6191986989ba4d84f3800ac0ad9a4109401b4bc270c74be7b",
+        "identifiers": "orcid=0000-0001-5076-8171; work_id=doi:10.1145/3539618.3591715; doi=10.1145/3539618.3591715",
+        "kind": "MENTION",
+        "name": "Ophir Frieder",
+        "record_found": "yes",
+        "source_record_id": "conf/sigir/KulkarniMGF23",
+        "title": "Lexically-Accelerated Dense Retrieval.",
+        "venue": "SIGIR",
+        "year": "2023"
+      }
+    },
+    {
+      "category": "FALSE_CONFLICT",
+      "candidatePairId": "er-pair:e7f0f01ed36734de61e4edec22a90fa726db2ac38d5e8a14d7bf086a319d6782",
+      "entityKind": "RESEARCHER",
+      "label": "MATCH",
+      "labelNotes": "",
+      "pathBefore": "EXACT_ID",
+      "outcomeBefore": "CONFLICT",
+      "score": "",
+      "reasonCodes": "ID_CONFLICT:ORCID",
+      "pathAfter": "EXACT_ID",
+      "outcomeAfter": "CONFLICT",
+      "llm": null,
+      "left": {
+        "author_position": "4 of 9",
+        "coauthors_or_authors": "Fangxin Liu; Ning Yang 0012; Zhiyan Song; Haomin Li 0002; Shiyuan Huang 0004; Zhuoran Song; Songwen Pei; Li Jiang 0002",
+        "dataset": "DBLP",
+        "id": "sc:mention:238cc2aceb6c76eecbbab399d64a0451f0e47ccb90a1154f1157fc1b7d08626d",
+        "identifiers": "orcid=0009-0003-2157-4927; work_id=doi:10.1145/3649329.3655896; doi=10.1145/3649329.3655896",
+        "kind": "MENTION",
+        "name": "Zongwu Wang",
+        "record_found": "yes",
+        "source_record_id": "conf/dac/LiuYSWLHSP024",
+        "title": "INSPIRE: Accelerating Deep Neural Networks via Hardware-friendly Index-Pair Encoding.",
+        "venue": "DAC",
+        "year": "2024"
+      },
+      "right": {
+        "author_position": "6 of 11",
+        "coauthors_or_authors": "Na Li; Jiaqi Yu; Minzhi Xie; Tiantian He 0005; Xiaoxiao Xu; Lantao Hu; Yongqi Liu 0002; Han Li 0005; Kaiqiao Zhan; Kun Gai",
+        "dataset": "DBLP",
+        "id": "sc:mention:3f469bd60b9022936a8316195d27f18a439052fda0b239011b8a0fff288a5073",
+        "identifiers": "orcid=0009-0002-7363-3530; work_id=doi:10.1145/3805712.3809715; doi=10.1145/3805712.3809715",
+        "kind": "MENTION",
+        "name": "Zixiu Wang",
+        "record_found": "yes",
+        "source_record_id": "conf/sigir/LiYXHXWHLLZG26",
+        "title": "Towards End-to-End Alignment of User Satisfaction via Questionnaire in Video Recommendation.",
+        "venue": "SIGIR",
+        "year": "2026"
+      }
+    },
+    {
+      "category": "FALSE_REJECTED",
+      "candidatePairId": "er-pair:a2fcb77b5ef6b79d972bfe1884a68bf20a1ab11fa72ceab0494bd040b5c36d19",
+      "entityKind": "RESEARCHER",
+      "label": "MATCH",
+      "labelNotes": "",
+      "pathBefore": "PROBABILISTIC",
+      "outcomeBefore": "UNRESOLVED",
+      "score": "0.8807970779778823",
+      "reasonCodes": "NAME_ONLY_EVIDENCE|SCORE_IN_LLM_BAND",
+      "pathAfter": "LLM_ADJUDICATED",
+      "outcomeAfter": "REJECTED",
+      "llm": "REJECT 0.95 DIFFERENT_CONTEXT; cited venues|years",
+      "left": {
+        "author_position": "2 of 3",
+        "coauthors_or_authors": "Johannes Schulz-Stellenfleth; Susanne Lehner",
+        "dataset": "DBLP",
+        "id": "sc:mention:017fac74cab37621f1d9cb6f427cdc712f6be664738185e7a9a27fac03fde61c",
+        "identifiers": "work_id=doi:10.1109/igarss.2006.624; doi=10.1109/igarss.2006.624",
+        "kind": "MENTION",
+        "name": "Irena Hajnsek",
+        "record_found": "yes",
+        "source_record_id": "conf/igarss/Schulz-Stellenfleth06",
+        "title": "Use of Tandem-X in a Squinted Split Antenna Mode Configuration to Retrieve 2-D Current and Ocean Wave Information.",
+        "venue": "IGARSS",
+        "year": "2006"
+      },
+      "right": {
+        "author_position": "2 of 3",
+        "coauthors_or_authors": "Lanqing Huang; Son V. Nghiem",
+        "dataset": "DBLP",
+        "id": "sc:mention:64b4e3b1648a3aef3f9745863d1fe1310807a55861e961b37e0b6d5e6b26798d",
+        "identifiers": "orcid=0000-0002-0926-3283; work_id=doi:10.1109/igarss39084.2020.9323228; doi=10.1109/igarss39084.2020.9323228",
+        "kind": "MENTION",
+        "name": "Irena Hajnsek",
+        "record_found": "yes",
+        "source_record_id": "conf/igarss/HuangHN20",
+        "title": "Polarimetric Characteristics for Sea-Ice Surface Topographic Derivation Using TanDEM-X Interferometry Data.",
+        "venue": "IGARSS",
+        "year": "2020"
+      }
+    },
+    {
+      "category": "FALSE_REJECTED",
+      "candidatePairId": "er-pair:c5a27bd908cabb7fc5f7908e116ba796b90eaaa14a98fad24aacbc45ec9aa588",
+      "entityKind": "RESEARCHER",
+      "label": "MATCH",
+      "labelNotes": "",
+      "pathBefore": "PROBABILISTIC",
+      "outcomeBefore": "UNRESOLVED",
+      "score": "0.9299999999999999",
+      "reasonCodes": "NAME_ONLY_EVIDENCE|SCORE_IN_LLM_BAND",
+      "pathAfter": "LLM_ADJUDICATED",
+      "outcomeAfter": "REJECTED",
+      "llm": "REJECT 0.85 INCOMPATIBLE_NAMES; cited name|venues|years",
+      "left": {
+        "author_position": "4 of 5",
+        "coauthors_or_authors": "Emmanuel Capliez; Dino Ienco; Raffaele Gaetano; Adrien Hadj-Salah",
+        "dataset": "DBLP",
+        "id": "sc:mention:6cc61f705668f59f07311a66f310574dedc5bf3d2b9480bfd2f75b74a62604d0",
+        "identifiers": "work_id=doi:10.1109/igarss46834.2022.9884094; doi=10.1109/igarss46834.2022.9884094",
+        "kind": "MENTION",
+        "name": "Nicolas N. Baghdadi",
+        "record_found": "yes",
+        "source_record_id": "conf/igarss/CapliezIGBS22",
+        "title": "Unsupervised Domain Adaptation Methods for Land Cover Mapping with Optical Satellite Image Time Series.",
+        "venue": "IGARSS",
+        "year": "2022"
+      },
+      "right": {
+        "author_position": "4 of 10",
+        "coauthors_or_authors": "Xiangzhuo Liu; Jean-Pierre Wigneron; Frédéric Frappart; Mehrez Zribi; Thomas Jagdhuber; Xiaojun Li 0003; Mengjia Wang; Lei Fan 0001; Christophe Moisy",
+        "dataset": "DBLP",
+        "id": "sc:mention:d4430f6480aadfa644c125aa7120b1d59ef90db6600909d5ad27ce2b1b3af909",
+        "identifiers": "work_id=doi:10.1109/igarss39084.2020.9324232; doi=10.1109/igarss39084.2020.9324232",
+        "kind": "MENTION",
+        "name": "Nicolas N. Baghdadi",
+        "record_found": "yes",
+        "source_record_id": "conf/igarss/LiuWFBZJLWFM20",
+        "title": "New Ascat Vegetation Optical Depth (IB-VOD) Retrievals Over Africa.",
+        "venue": "IGARSS",
+        "year": "2020"
+      }
+    },
+    {
+      "category": "FALSE_REJECTED",
+      "candidatePairId": "er-pair:cd34ff6be918f6d18ff03ef7bf9e318ea0442122c05c7d260655ae845252dfa5",
+      "entityKind": "RESEARCHER",
+      "label": "MATCH",
+      "labelNotes": "",
+      "pathBefore": "PROBABILISTIC",
+      "outcomeBefore": "UNRESOLVED",
+      "score": "0.9299999999999999",
+      "reasonCodes": "NAME_ONLY_EVIDENCE|SCORE_IN_LLM_BAND",
+      "pathAfter": "LLM_ADJUDICATED",
+      "outcomeAfter": "REJECTED",
+      "llm": "REJECT 0.95 DIFFERENT_CONTEXT; cited name|venues|years",
+      "left": {
+        "author_position": "2 of 2",
+        "coauthors_or_authors": "Ali Sharifkhani",
+        "dataset": "DBLP",
+        "id": "sc:mention:15dfab20337e90074558f099cedddf09d171846ad0f1523e3d922d2f23b2b271",
+        "identifiers": "work_id=doi:10.1109/wcnc.2009.4917878; doi=10.1109/wcnc.2009.4917878",
+        "kind": "MENTION",
+        "name": "Norman C. Beaulieu",
+        "record_found": "yes",
+        "source_record_id": "conf/wcnc/SharifkhaniB09",
+        "title": "Packet transmission scheduling algorithm for wireless sensor networks with energy limited mobile sink.",
+        "venue": "WCNC",
+        "year": "2009"
+      },
+      "right": {
+        "author_position": "2 of 2",
+        "coauthors_or_authors": "Iraj Hosseini",
+        "dataset": "DBLP",
+        "id": "sc:mention:e8750ed1d3be42a81983340e70f13f9ef7789bb2e3012f1a8c2d9656a5735e1a",
+        "identifiers": "work_id=doi:10.1109/wcnc.2009.4917549; doi=10.1109/wcnc.2009.4917549",
+        "kind": "MENTION",
+        "name": "Norman C. Beaulieu",
+        "record_found": "yes",
+        "source_record_id": "conf/wcnc/HosseiniB09",
+        "title": "A TH-UWB receiver with near-MUD performance for multiple access interference environments.",
+        "venue": "WCNC",
+        "year": "2009"
+      }
+    },
+    {
+      "category": "FALSE_REJECTED",
+      "candidatePairId": "er-pair:dcb416f719a93ce3e18b19f551da18ec4c55fca73e80231c92438a69881d1911",
+      "entityKind": "RESEARCHER",
+      "label": "MATCH",
+      "labelNotes": "",
+      "pathBefore": "PROBABILISTIC",
+      "outcomeBefore": "UNRESOLVED",
+      "score": "0.8909031788043871",
+      "reasonCodes": "NAME_ONLY_EVIDENCE|SCORE_IN_LLM_BAND",
+      "pathAfter": "LLM_ADJUDICATED",
+      "outcomeAfter": "REJECTED",
+      "llm": "REJECT 0.90 DIFFERENT_CONTEXT; cited name|venues|years",
+      "left": {
+        "author_position": "2 of 2",
+        "coauthors_or_authors": "Van Dang",
+        "dataset": "DBLP",
+        "id": "sc:mention:4f3e5ab808f4013a7ca514d2e3d846f74afdb09d99a370b71bd9f104ff048cc6",
+        "identifiers": "work_id=doi:10.1145/2348283.2348296; doi=10.1145/2348283.2348296",
+        "kind": "MENTION",
+        "name": "W. Bruce Croft",
+        "record_found": "yes",
+        "source_record_id": "conf/sigir/DangC12",
+        "title": "Diversity by proportionality: an election-based approach to search result diversification.",
+        "venue": "SIGIR",
+        "year": "2012"
+      },
+      "right": {
+        "author_position": "2 of 2",
+        "coauthors_or_authors": "Fei Song",
+        "dataset": "DBLP",
+        "id": "sc:mention:b3d3a4ff0b1f30ea3e8e14872bad1e4d3037d4813837b6f7c14d4d0c701c12ee",
+        "identifiers": "work_id=doi:10.1145/312624.312698; doi=10.1145/312624.312698",
+        "kind": "MENTION",
+        "name": "W. Bruce Croft",
+        "record_found": "yes",
+        "source_record_id": "conf/sigir/SongC99",
+        "title": "A General Language Model for Information Retrieval (poster abstract).",
+        "venue": "SIGIR",
+        "year": "1999"
+      }
+    },
+    {
+      "category": "FALSE_REJECTED",
+      "candidatePairId": "er-pair:e348b52acd220b4da1142252ae357e398b86f9d15d59002c69a3db05b7479ced",
+      "entityKind": "RESEARCHER",
+      "label": "MATCH",
+      "labelNotes": "",
+      "pathBefore": "PROBABILISTIC",
+      "outcomeBefore": "UNRESOLVED",
+      "score": "0.9299999999999999",
+      "reasonCodes": "NAME_ONLY_EVIDENCE|SCORE_IN_LLM_BAND",
+      "pathAfter": "LLM_ADJUDICATED",
+      "outcomeAfter": "REJECTED",
+      "llm": "REJECT 0.90 DIFFERENT_CONTEXT; cited name|venues|years",
+      "left": {
+        "author_position": "2 of 3",
+        "coauthors_or_authors": "Muhammad Adnan Siddique; Othmar Frey",
+        "dataset": "DBLP",
+        "id": "sc:mention:16823cb602510156b7a6d9820cd695810ac850d83766592330ed4293e891ed01",
+        "identifiers": "orcid=0000-0002-0926-3283; work_id=doi:10.1109/igarss.2017.8128339; doi=10.1109/igarss.2017.8128339",
+        "kind": "MENTION",
+        "name": "Irena Hajnsek",
+        "record_found": "yes",
+        "source_record_id": "conf/igarss/SiddiqueHF17",
+        "title": "A case study on the use of differential SAR tomography for measuring deformation in layover areas in rugged alpine terrain.",
+        "venue": "IGARSS",
+        "year": "2017"
+      },
+      "right": {
+        "author_position": "9 of 11",
+        "coauthors_or_authors": "Morgan Simpson; Armando Marino; Peter de Maagt; Erio Gandini; Peter D. Hunter; Evangelos Spyrakos; Andrew N. Tyler; Nicolas Ackermann; Ferdinando Nunziata; Trevor Telfer",
+        "dataset": "DBLP",
+        "id": "sc:mention:4cafd1993638ae2355d4749af46c22b31655a1844aca236c5ed8f60599305516",
+        "identifiers": "work_id=doi:10.1109/igarss47720.2021.9553406; doi=10.1109/igarss47720.2021.9553406",
+        "kind": "MENTION",
+        "name": "Irena Hajnsek",
+        "record_found": "yes",
+        "source_record_id": "conf/igarss/SimpsonMMGHSTAH21",
+        "title": "Monitoring Surfactants Pollution Potentially Related to Plastics in the World Gyres Using Radar Remote Sensing.",
+        "venue": "IGARSS",
+        "year": "2021"
+      }
+    }
+  ]
+}

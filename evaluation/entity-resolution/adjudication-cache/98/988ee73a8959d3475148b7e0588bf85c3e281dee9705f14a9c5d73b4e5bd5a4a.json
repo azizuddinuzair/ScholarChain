@@ -1,0 +1,14 @@
+{
+  "format": "er-adjudication-cache-v1",
+  "cacheKeyId": "988ee73a8959d3475148b7e0588bf85c3e281dee9705f14a9c5d73b4e5bd5a4a",
+  "inputHash": "sha256:554246744bdbd98f8a49b711ef59f486be6d1537afde3d43ff5a24876acdec46",
+  "promptVersion": "adjudicate-v1",
+  "modelDigest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+  "policyVersion": "er-v1",
+  "model": "qwen2.5:3b",
+  "entityKind": "RESEARCHER",
+  "leftId": "sc:mention:0bb9d283362704d65541ca44b88c6d61f288d55168c8ff05c4fa2a3f8840aa2d",
+  "rightId": "sc:mention:cba031596bec92decce892a041578582015b7b4c8939edb69e94fd4fc00d69b2",
+  "rawResponse": "{\n \"leftId\": \"sc:mention:0bb9d283362704d65541ca44b88c6d61f288d55168c8ff05c4fa2a3f8840aa2d\",\n \"rightId\": \"sc:mention:cba031596bec92decce892a041578582015b7b4c8939edb69e94fd4fc00d69b2\",\n \"decision\": \"REJECT\",\n \"citedFields\": [\"name\", \"venues\", \"years\"],\n \"reasonCode\": \"DIFFERENT_CONTEXT\",\n \"confidence\": 0.9\n}",
+  "servedModelDigest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b"
+}

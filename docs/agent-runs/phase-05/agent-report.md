@@ -2455,3 +2455,97 @@ BLOCKED-ON OWNER: none
 BLOCKED-ON EVIDENCE: none
 NEXT GATE: code-reviewer reviews the step 6 and 6b tests and the step 6a repair (Corroboration rules, how the rules version is recorded, the replace option under the edit rule, the regenerated queue). Then the human rules on the LLM-eligible volume, then step 7.
 ```
+
+## Session C step 1: entity-resolution-engineer final report, 2026-11-16
+
+Orchestrator header: Session C (lightweight mode) work order pasted by the human. Before launch the human committed and pushed the gold labels (freeze commit `5787e887f502cb22c0c92ff6fe34f6a6df836b29`; the human's message carried a placeholder, and the orchestrator resolved the hash from git) and switched the permission mode off auto.
+
+```text
+STATUS: COMPLETE
+OWNER: entity-resolution-engineer
+WORK ORDER: Phase 5 Session C (lightweight mode), STEP 1: LLM adjudication evaluation. Freeze commit `5787e887f502cb22c0c92ff6fe34f6a6df836b29`.
+
+**Headline:** at precision 1.000, adding the LLM lowers recall. The 3B model rejected 16 pairs and the human labelled all 16 MATCH; its one accept was correct. Valid ACCEPT/REJECT answers agreed with the labels 1 time in 17. No threshold or parameter was changed, and the test split was used once.
+
+| Split | Before LLM | After LLM |
+|---|---|---|
+| dev (100 pairs) | P 1.000, R 0.852, F1 0.920, coverage 0.583 | P 1.000, R 0.686, F1 0.814, coverage 0.679 |
+| test (100 pairs) | P 1.000, R 0.625, F1 0.769, coverage 0.693 | P 1.000, R 0.488, F1 0.656, coverage 0.813 |
+
+- **Steps 1 and 2 passed:** the gold file is valid (200 rows; researcher 62/45/7, work 27/25/34). The adapter sends exactly the prompt file's instruction and schema.
+- **Who reached the LLM:** 23 gold pairs, all researcher. No work pair in the run is LLM-eligible.
+- **Unresolved pairs:** 42 → 34 on dev and 36 → 27 on test (per 100, UNSURE included).
+- **Q1:** 7 dev and 14 test work pairs have shared venue as their only corroborator. None was accepted.
+- **Doubtful dev labels, flagged for human review only (not changed):** `e7f0f01e…` (different ORCIDs, labelled MATCH), `3440eb88…` (different DBLP person names), `39b5f6a4…` and `7a4a02ff…` (Part I vs Part II works).
+
+FILES CREATED:
+- /home/rezas/ScholarChain/modules/entity-resolution-llm/src/main/scala/scholarchain/entityresolutionllm/runner/AdjudicationInputs.scala (pure builder: source records → `AdjudicationInput`; written decision → `PairEvidence`; reads no label)
+- /home/rezas/ScholarChain/modules/entity-resolution-llm/src/test/scala/scholarchain/entityresolutionllm/evaluation/GoldEvaluation.scala (the harness; modes validate, split, adjudicate, evaluate)
+- /home/rezas/ScholarChain/modules/entity-resolution-llm/src/test/scala/scholarchain/entityresolutionllm/evaluation/GoldSet.scala
+- /home/rezas/ScholarChain/modules/entity-resolution-llm/src/test/scala/scholarchain/entityresolutionllm/evaluation/Metrics.scala
+- /home/rezas/ScholarChain/modules/entity-resolution-llm/src/test/scala/scholarchain/entityresolutionllm/evaluation/GoldSetSuite.scala
+- /home/rezas/ScholarChain/modules/entity-resolution-llm/src/test/scala/scholarchain/entityresolutionllm/evaluation/MetricsSuite.scala
+- /home/rezas/ScholarChain/modules/entity-resolution-llm/src/test/scala/scholarchain/entityresolutionllm/runner/AdjudicationInputsSuite.scala
+- /home/rezas/ScholarChain/evaluation/entity-resolution/splits/phase-05-split.csv
+- /home/rezas/ScholarChain/evaluation/entity-resolution/splits/phase-05-split-manifest.json
+- /home/rezas/ScholarChain/evaluation/entity-resolution/results/phase-05-evaluation.md
+- /home/rezas/ScholarChain/evaluation/entity-resolution/results/phase-05-metrics-dev.json
+- /home/rezas/ScholarChain/evaluation/entity-resolution/results/phase-05-metrics-test.json
+- /home/rezas/ScholarChain/evaluation/entity-resolution/results/phase-05-adjudication-run.json
+- /home/rezas/ScholarChain/evaluation/entity-resolution/results/test-split-use.md
+- /home/rezas/ScholarChain/evaluation/entity-resolution/adjudication-cache/** (23 entries, written by `AdjudicationCacheStore`)
+
+FILES MODIFIED:
+- /home/rezas/ScholarChain/modules/entity-resolution-llm/src/test/scala/scholarchain/entityresolutionllm/ModuleBoundarySuite.scala: the main-source guard now also refuses `GoldLabel`, `splits/`, `phase-05-split`, and `entityresolutionllm.evaluation`.
+- (`docs/agent-runs/phase-05/human-gate.md` was already modified before this run; I did not touch it.)
+
+COMMANDS RUN:
+- Read-only inspection with `git`, `ls`, `find`, `sha256sum`, `cmp`, and `python3 -I` (analysis only, no writes).
+- `sbt entityResolutionLlm/Test/compile entityResolutionLlm/test`, then `entityResolutionLlm/testOnly *GoldSetSuite`.
+- `entityResolutionLlm/Test/runMain …GoldEvaluation --repo-root /home/rezas/ScholarChain` in five runs, in this order:
+  - `--mode validate`
+  - `--mode split`
+  - `--mode adjudicate --max-live-calls 23`
+  - `--mode evaluate --split dev`
+  - `--mode evaluate --split test --single-test-use confirmed`, once (2026-11-16 21:29:10Z to 21:29:44Z)
+- `sbt check`, run last.
+
+TEST RESULTS:
+- `sbt check` exit 0, 0 `[error]` lines, scalafmt check passed. Observed test totals: Passed 95, 62, 188, 183, and 119 (sum 647), with 0 failures.
+- The new suites passed: AdjudicationInputsSuite 6, GoldSetSuite 8, MetricsSuite 5, ModuleBoundarySuite 4.
+- `markTestRun: updated …/.claude/.last-test-run`.
+
+VALIDATION RESULTS:
+- **Gold labels (step 1):** valid. 200 rows, unique IDs, all in `review-queue.csv`; per-kind counts above.
+- **Prompt (step 2):** the file's instruction equals `AdjudicationPrompt.Instruction` and its schema equals `ResponseSchema.Json`. The adapter's real chat body carries the same system message and format; its user message is the rendered INPUT.
+- **Config:** loaded from `config/local-placeholders.conf` with no environment override. Its entityResolution hash `sha256:f01f0d80…04d5` equals the run manifest's `configHash`.
+- **Split (step 3):** SHA-256 of `"20261116:<id>"`, stratified by entity kind: researcher 57/57, work 43/43. The committed file is byte-identical to the harness output (SHA-256 `659cd1d1…986a`).
+- **LLM adjudication (step 4):**
+  - 23 live calls (session cap 150). All 23 digest checks returned the pinned digest `357c53fb…4b`.
+  - Time per call: mean 2777 ms, min 2316 ms, max 10742 ms (first call includes model load).
+  - Outcomes: ACCEPT 1, REJECT 16, ABSTAIN 4, INVALID 2 (`REASON_DOES_NOT_FIT`, `FOREIGN_IDENTIFIER`), unavailable 0.
+  - All 23 pairs re-decided to the decisions recorded in the run.
+  - The evaluate runs used only the cache (23 hits, 0 misses, no network port).
+- **Committed outputs:** all five files in `results/` and `splits/` match the harness output in `target/phase-05-eval/` (checked with `cmp`).
+- **Step 5:** per-path and per-kind metrics and confusion matrices are in the JSON files and `phase-05-evaluation.md`.
+- **Policy and model:** `er-v1` / `er-rules-2`, PROVISIONAL thresholds (accept 0.93, reject 0.35, band [0.65, 0.93], `llmMinConfidence` 0.7), prompt `adjudicate-v1`, model `qwen2.5:3b`.
+
+ASSUMPTIONS:
+- CONFLICT counts as a predicted negative in precision and recall, and also gets its own column in the confusion matrices.
+- The work order's freeze-commit placeholder resolved to `5787e887…`, the commit that added `gold-labels.csv`.
+- `AdjudicationInputs` uses venue display names and leaves out unknown venues, so no opaque venue ID reaches a prompt. Otherwise it matches hadoop's feature inputs.
+- Harness outputs were written under `target/` and copied into `evaluation/` with the Write tool, to stay inside the edit rule.
+- Per-example CSVs stay under `target/` only and are not committed.
+
+RISKS:
+- Metrics are unweighted sample statistics from a stratified queue, not population estimates. Single annotator, fast pass, 41 of 200 UNSURE (work 34 of 86). The four doubtful dev labels above may count as system errors when they are label errors.
+- On these results, applying the LLM's REJECT decisions in production would lower recall.
+- Production stays bounded by the per-run cap of 300 against 819,990 eligible pairs.
+- Carried as known limitations: m1, m2, Q1.
+- The harness needs the local `target/er-decisions` and `target/scholarchain-local` run directories to recompute.
+
+MANUAL ACTION REQUIRED: The human reviews the four doubtful dev labels (review only; the labels are frozen). Commit decision.
+BLOCKED-ON OWNER: none
+BLOCKED-ON EVIDENCE: none
+NEXT GATE: STEP 2, code-reviewer review round.
+```

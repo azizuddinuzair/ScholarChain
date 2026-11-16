@@ -1,0 +1,14 @@
+{
+  "format": "er-adjudication-cache-v1",
+  "cacheKeyId": "d8b7a5e86235bf3bea08932837d0195d4d1f4d7a0443eb372901454732cfdb40",
+  "inputHash": "sha256:785e769b878a97e6a56f73219ea9a0b23ae59b18173f557f730950dc5759992e",
+  "promptVersion": "adjudicate-v1",
+  "modelDigest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+  "policyVersion": "er-v1",
+  "model": "qwen2.5:3b",
+  "entityKind": "RESEARCHER",
+  "leftId": "sc:mention:0ced2928616d1a5c49e2095dac240a0137bd51b254af6a365b66a679dbfce632",
+  "rightId": "sc:mention:199a09141cffd28be6e05254fe7d641bf7848660bd2820fa8c96555e17c8fb28",
+  "rawResponse": "{\n\"leftId\": \"sc:mention:0ced2928616d1a5c49e2095dac240a0137bd51b254af6a365b66a679dbfce632\",\n\"rightId\": \"sc:mention:199a09141cffd28be6e05254fe7d641bf7848660bd2820fa8c96555e17c8fb28\",\n\"decision\": \"ABSTAIN\",\n\"citedFields\": [\"venues\", \"years\"],\n\"reasonCode\": \"INSUFFICIENT_EVIDENCE\",\n\"confidence\": 0.5\n}",
+  "servedModelDigest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b"
+}

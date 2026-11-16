@@ -1,0 +1,14 @@
+{
+  "format": "er-adjudication-cache-v1",
+  "cacheKeyId": "515452e934891ea2beb11b7d8f920bedf57399d94689bd546c000733cf487cb0",
+  "inputHash": "sha256:5604cdd0e2103b7c85ee7f7342ad850149e1652b2df3065006cbea8c3ce52422",
+  "promptVersion": "adjudicate-v1",
+  "modelDigest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+  "policyVersion": "er-v1",
+  "model": "qwen2.5:3b",
+  "entityKind": "RESEARCHER",
+  "leftId": "sc:mention:70c09f7b3c75f4bee7893ded3f147e17edce81d4b597f2b6361bb52fa299a1c3",
+  "rightId": "sc:mention:f2edef18630f67d318abb8a73f76a65f304956c21bdb7f8575700fe810216440",
+  "rawResponse": "{\n \"leftId\": \"sc:mention:70c09f7b3c75f4bee7893ded3f147e17edce81d4b597f2b6361bb52fa299a1c3\",\n \"rightId\": \"sc:mention:f2edef18630f67d318abb8a73f76a65f304956c21bdb7f8575700fe810216440\",\n \"decision\": \"ABSTAIN\",\n \"citedFields\": [],\n \"reasonCode\": \"INSUFFICIENT_EVIDENCE\",\n \"confidence\": 0.5\n}",
+  "servedModelDigest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b"
+}
