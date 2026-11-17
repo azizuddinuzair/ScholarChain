@@ -159,3 +159,34 @@ ACCEPTED.
 
 The fresh-clone verification, the ratification statement and the accepted commit hash are appended
 after the phase commit (the hash is also in commit.txt).
+]633;E;echo;a9ce2f05-a19f-4297-8941-160ef19fdfd6]633;C
+## Fresh-clone verification (2026-11-17)
+Fresh clone of commit 50e8606a1d76c8d24221129823c8e608b9fa4246, sbt -batch check; observed lines:
+
+    [success] Total time: 5 s, completed Nov 17, 2026, 5:04:35 PM
+    [success] Total time: 0 s, completed Nov 17, 2026, 5:04:35 PM
+    [success] Total time: 39 s, completed Nov 17, 2026, 5:05:14 PM
+    [success] Total time: 5 s, completed Nov 17, 2026, 5:05:19 PM
+    [info] verifyPlatformPin: OK (27 classpaths; Versions.scala3 3.3.7 is a 3.3.x patch; scala3-library_3 3.3.7; scala-library <= 2.13.17 on cluster-facing classpaths; Spark 4.1.x <= 4.1.1; Hadoop 3.4.x <= 3.4.2)
+    [success] Total time: 0 s, completed Nov 17, 2026, 5:05:19 PM
+    [info] Passed: Total 95, Failed 0, Errors 0, Passed 95
+    [info] Passed: Total 97, Failed 0, Errors 0, Passed 97
+    [info] Passed: Total 119, Failed 0, Errors 0, Passed 119
+    [info] Passed: Total 62, Failed 0, Errors 0, Passed 62
+    [info] Passed: Total 183, Failed 0, Errors 0, Passed 183
+    [info] Passed: Total 250, Failed 0, Errors 0, Passed 250
+    [info] verifyHadoopClasspath: OK (no AWS SDK, hadoop-aws, or LLM client libraries)
+    [info] verifyPlatformPin: OK (27 classpaths; Versions.scala3 3.3.7 is a 3.3.x patch; scala3-library_3 3.3.7; scala-library <= 2.13.17 on cluster-facing classpaths; Spark 4.1.x <= 4.1.1; Hadoop 3.4.x <= 3.4.2)
+    [success] Total time: 708 s (0:11:48.0), completed Nov 17, 2026, 5:17:07 PM
+
+## Ratification statement
+I, Uzair Azizuddin, reviewed the Phase 6 work order, the step 1, 2, 3a, 3b and 4 reports, the step 5
+review, repair-01 and its R-1 to R-4 reports (including the routed domain-engineer core change), and the
+human-run evidence recorded above. I accept the Phase 6 temporal coauthorship graph and Spark analytics
+at commit 50e8606a1d76c8d24221129823c8e608b9fa4246, with the human rulings, carried minors and remaining risks recorded in this file. No
+constitutional file changed in this phase. The accepted graph run is
+sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11 under target/graph/ (local, not
+committed); Phase 7 reads from it.
+
+## Accepted commit
+50e8606a1d76c8d24221129823c8e608b9fa4246 (also in commit.txt).
