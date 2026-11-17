@@ -10,7 +10,7 @@
 //   services         -> core, storage, rag
 //   tests            -> every application project, test->compile only (nothing depends on tests)
 // Versions: project/Versions.scala (libraries, Scala). Coordinates: project/Dependencies.scala.
-// The only environment variable read by this build is documented in project/BuildPolicy.scala.
+// The environment variables read by this build are documented in project/BuildPolicy.scala.
 
 ThisBuild / organization := "scholarchain"
 ThisBuild / version := "0.1.0"
@@ -131,6 +131,9 @@ lazy val sparkAnalytics = module("sparkAnalytics", "modules/spark")
   .settings(
     libraryDependencies ++= Dependencies.sparkAnalytics,
     BuildPolicy.sparkTestSettings,
+    // Local runMain on Java 17: forked, Spark module options, bounded heap
+    // (SCHOLARCHAIN_SPARK_DRIVER_MEMORY), Provided jars on the run classpath.
+    BuildPolicy.sparkRunSettings,
     jobAssemblySettings,
     // Spark and Hadoop are Provided (never bundled). EMR supplies scala-library 2.13, so it is
     // excluded; scala3-library_3 is bundled because the cluster does not have it.

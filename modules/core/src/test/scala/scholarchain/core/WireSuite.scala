@@ -63,6 +63,25 @@ class WireSuite extends munit.FunSuite:
     roundTrip(openAlexProfile)
     roundTrip(workText)
     roundTrip(reject)
+    roundTrip(unmergedResearcher)
+    roundTrip(mentionResolution)
+    roundTrip(idConflictResearcher)
+    roundTrip(homonymMentionResolution)
+    roundTrip(edgeSupport)
+    roundTrip(componentSummary)
+    roundTrip(community)
+    roundTrip(communityLink)
+    roundTrip(pathEvidence)
+    roundTrip(pathNotConnected)
+    roundTrip(distanceEstimate)
+    roundTrip(temporalTrend)
+    roundTrip(temporalDelta)
+    roundTrip(researcherFact)
+    roundTrip(communityFact)
+    roundTrip(pathFact)
+    roundTrip(workFact)
+    roundTrip(graphRunManifest)
+    roundTrip(loadManifest)
   }
 
   test("frozen wire example: AuthorPaperRecord (author-paper-v1)")(
@@ -251,16 +270,243 @@ class WireSuite extends munit.FunSuite:
 
   test("frozen wire example: WorkRecord (work-v2)")(frozen("work-v2.json", work))
   test(
-    "frozen wire example: CanonicalResearcher merged from two sources (canonical-researcher-v2)"
+    "frozen wire example: CanonicalResearcher merged from two DBLP names (canonical-researcher-v3)"
   )(
-    frozen("canonical-researcher-v2.json", canonicalResearcher)
+    frozen("canonical-researcher-v3.json", canonicalResearcher)
   )
-  test("frozen wire example: CoauthorEdge (coauthor-edge-v2)")(
-    frozen("coauthor-edge-v2.json", coauthorEdge)
+  test("frozen wire example: CoauthorEdge with window ID and support pointer (coauthor-edge-v3)")(
+    frozen("coauthor-edge-v3.json", coauthorEdge)
   )
-  test("frozen wire example: ResearcherMetrics (researcher-metrics-v2)")(
-    frozen("researcher-metrics-v2.json", metrics)
+  test("frozen wire example: ResearcherMetrics with bridge fields (researcher-metrics-v3)")(
+    frozen("researcher-metrics-v3.json", metrics)
   )
+
+  // ---- Phase 6 graph contracts ---------------------------------------------------------------
+
+  test("frozen wire example: MentionResolution (mention-resolution-v1)")(
+    frozen("mention-resolution-v1.json", mentionResolution)
+  )
+
+  // Phase 6 repair 01, rulings H1 and H2: the two new merge statuses on both records that carry one.
+  test(
+    "frozen wire example: CanonicalResearcher REJECTED_ID_CONFLICT (canonical-researcher-v3)"
+  )(
+    frozen("canonical-researcher-v3-rejected-id-conflict.json", idConflictResearcher)
+  )
+
+  test("frozen wire example: MentionResolution REJECTED_HOMONYM (mention-resolution-v1)")(
+    frozen("mention-resolution-v1-rejected-homonym.json", homonymMentionResolution)
+  )
+
+  test("the new merge statuses are written and read as their exact case names") {
+    MergeStatus.values
+      .filter(s => s == MergeStatus.REJECTED_ID_CONFLICT || s == MergeStatus.REJECTED_HOMONYM)
+      .foreach { s =>
+        val r = idConflictResearcher.copy(mergeStatus = s)
+        val json = Wire.encode(r).fold(es => fail(es.map(_.message).mkString), identity)
+        assertEquals(ujson.read(json)("mergeStatus").str, s.toString)
+        assertEquals(Wire.decode[CanonicalResearcher](json), Right(r))
+        val m = homonymMentionResolution.copy(mergeStatus = s)
+        val mJson = Wire.encode(m).fold(es => fail(es.map(_.message).mkString), identity)
+        assertEquals(ujson.read(mJson)("mergeStatus").str, s.toString)
+        assertEquals(Wire.decode[MentionResolution](mJson), Right(m))
+      }
+    assertEquals(
+      MergeStatus.valueOf("REJECTED_ID_CONFLICT"),
+      MergeStatus.REJECTED_ID_CONFLICT
+    )
+    assertEquals(MergeStatus.valueOf("REJECTED_HOMONYM"), MergeStatus.REJECTED_HOMONYM)
+  }
+  test("frozen wire example: CoauthorEdgeSupport (coauthor-edge-support-v1)")(
+    frozen("coauthor-edge-support-v1.json", edgeSupport)
+  )
+  test("frozen wire example: ComponentSummary (component-summary-v1)")(
+    frozen("component-summary-v1.json", componentSummary)
+  )
+  test("frozen wire example: CommunityRecord (community-v1)")(
+    frozen("community-v1.json", community)
+  )
+  test("frozen wire example: CommunityLink (community-link-v1)")(
+    frozen("community-link-v1.json", communityLink)
+  )
+  test("frozen wire example: PathEvidence (path-evidence-v1)")(
+    frozen("path-evidence-v1.json", pathEvidence)
+  )
+  test("frozen wire example: DistanceEstimate (distance-estimate-v1)")(
+    frozen("distance-estimate-v1.json", distanceEstimate)
+  )
+  test("frozen wire example: TemporalTrendRow (temporal-trend-v1)")(
+    frozen("temporal-trend-v1.json", temporalTrend)
+  )
+  test("frozen wire example: ResearcherTemporalDelta (researcher-temporal-delta-v1)")(
+    frozen("researcher-temporal-delta-v1.json", temporalDelta)
+  )
+  test("frozen wire example: ResearcherFact (researcher-fact-v1)")(
+    frozen("researcher-fact-v1.json", researcherFact)
+  )
+  test("frozen wire example: CommunityFact (community-fact-v1)")(
+    frozen("community-fact-v1.json", communityFact)
+  )
+  test("frozen wire example: PathFact (path-fact-v1)")(frozen("path-fact-v1.json", pathFact))
+  test("frozen wire example: WorkFact (work-fact-v1)")(frozen("work-fact-v1.json", workFact))
+  test("frozen wire example: GraphRunManifest (graph-run-manifest-v1, no provenance)")(
+    frozen("graph-run-manifest-v1.json", graphRunManifest)
+  )
+  test("frozen wire example: LoadManifest (load-manifest-v1, no provenance)")(
+    frozen("load-manifest-v1.json", loadManifest)
+  )
+
+  test("old-version payloads: frozen v2 researcher, edge, and metrics examples are rejected") {
+    rejectedAsRetired[CanonicalResearcher](
+      "canonical-researcher-v2.json",
+      "canonical-researcher-v2"
+    )
+    rejectedAsRetired[CoauthorEdge]("coauthor-edge-v2.json", "coauthor-edge-v2")
+    rejectedAsRetired[ResearcherMetrics]("researcher-metrics-v2.json", "researcher-metrics-v2")
+    // The v2 shapes relabelled as v3 lack the v3 fields, so they are malformed.
+    Vector(
+      ("canonical-researcher-v2.json", SchemaVersions.CanonicalResearcher),
+      ("coauthor-edge-v2.json", SchemaVersions.CoauthorEdge),
+      ("researcher-metrics-v2.json", SchemaVersions.ResearcherMetrics)
+    ).foreach { (name, current) =>
+      val obj = ujson.read(fixture(name))
+      obj("schemaVersion") = current
+      obj("provenance")("schemaVersion") = current
+      val json = ujson.write(obj)
+      val result = name match
+        case n if n.startsWith("canonical") => Wire.decode[CanonicalResearcher](json)
+        case n if n.startsWith("coauthor")  => Wire.decode[CoauthorEdge](json)
+        case _                              => Wire.decode[ResearcherMetrics](json)
+      result match
+        case Left(Vector(MalformedJson(_, _))) => ()
+        case other => fail(s"$name relabelled: expected MalformedJson: $other")
+    }
+  }
+
+  test("graph schema versions: each new record has its own v1 version; manifests have none") {
+    val expected = Vector(
+      (summon[WireContract[MentionResolution]], "mention-resolution-v1", true),
+      (summon[WireContract[CoauthorEdgeSupport]], "coauthor-edge-support-v1", true),
+      (summon[WireContract[ComponentSummary]], "component-summary-v1", true),
+      (summon[WireContract[CommunityRecord]], "community-v1", true),
+      (summon[WireContract[CommunityLink]], "community-link-v1", true),
+      (summon[WireContract[PathEvidence]], "path-evidence-v1", true),
+      (summon[WireContract[DistanceEstimate]], "distance-estimate-v1", true),
+      (summon[WireContract[TemporalTrendRow]], "temporal-trend-v1", true),
+      (summon[WireContract[ResearcherTemporalDelta]], "researcher-temporal-delta-v1", true),
+      (summon[WireContract[ResearcherFact]], "researcher-fact-v1", true),
+      (summon[WireContract[CommunityFact]], "community-fact-v1", true),
+      (summon[WireContract[PathFact]], "path-fact-v1", true),
+      (summon[WireContract[WorkFact]], "work-fact-v1", true),
+      (summon[WireContract[GraphRunManifest]], "graph-run-manifest-v1", false),
+      (summon[WireContract[LoadManifest]], "load-manifest-v1", false)
+    )
+    expected.foreach { (c, version, hasProvenance) =>
+      assertEquals(c.schemaVersion, version, c.recordType)
+      assertEquals(c.hasProvenance, hasProvenance, c.recordType)
+      assertEquals(c.supportedVersions, Set(version), c.recordType)
+      assert(SchemaVersions.all.contains(version), version)
+      assert(!SchemaVersions.retired.contains(version), version)
+    }
+    assertEquals(SchemaVersions.graph, expected.map(_._2))
+  }
+
+  test("graph records: decoding rejects missing provenance and unsupported versions") {
+    assertEquals(
+      Wire.decode[PathEvidence](withoutField(fixture("path-evidence-v1.json"), "provenance")),
+      Left(Vector(MissingProvenance("PathEvidence")))
+    )
+    assertEquals(
+      Wire.decode[MentionResolution](
+        withField(fixture("mention-resolution-v1.json"), "schemaVersion", "mention-resolution-v2")
+      ),
+      Left(
+        Vector(
+          UnsupportedSchemaVersion(
+            "MentionResolution",
+            "mention-resolution-v2",
+            Set("mention-resolution-v1")
+          )
+        )
+      )
+    )
+    // A manifest carries no provenance field at all.
+    def malformed(r: Either[Vector[ValidationError], ?]): Boolean = r match
+      case Left(Vector(MalformedJson(_, _))) => true
+      case _                                 => false
+    assert(
+      malformed(
+        Wire.decode[GraphRunManifest](
+          withField(
+            fixture("graph-run-manifest-v1.json"),
+            "provenance",
+            ujson.read(fixture("work-v2.json"))("provenance")
+          )
+        )
+      )
+    )
+    // A metrics row without its window ID is malformed.
+    assert(
+      malformed(
+        Wire.decode[ResearcherMetrics](
+          withoutField(fixture("researcher-metrics-v3.json"), "windowId")
+        )
+      )
+    )
+  }
+
+  test("decoding runs graph validation: a support row with another edge's ID is rejected") {
+    val json = withField(fixture("coauthor-edge-support-v1.json"), "edgeId", Edge23)
+    assertEquals(
+      Wire.decode[CoauthorEdgeSupport](json),
+      Left(Vector(StableIdMismatch("edgeId", Edge23, EdgeId)))
+    )
+  }
+
+  test("decoding runs graph validation: a path hop that skips a researcher is rejected") {
+    val obj = ujson.read(fixture("path-evidence-v1.json"))
+    obj("researcherIds") = ujson.Arr(R1, R3, R2)
+    val result = Wire.decode[PathEvidence](ujson.write(obj))
+    assert(result.isLeft, result)
+    assert(
+      result.left.exists(_.exists {
+        case InvalidField("researcherIds", r) => r.contains("end at the target")
+        case _                                => false
+      }),
+      result
+    )
+  }
+
+  test("graph enums are written as their exact case names") {
+    val r = ujson.read(Wire.encode(canonicalResearcher).toOption.get)
+    assertEquals(r("mergeStatus").str, "MERGED")
+    val m = ujson.read(Wire.encode(mentionResolution).toOption.get)
+    assertEquals(m("resolutionPath").str, "ACCEPTED_LINK_MERGE")
+    assertEquals(
+      m("acceptedMatchPaths").arr.map(_.str).toVector,
+      Vector("EXACT_ID", "PROBABILISTIC")
+    )
+    val p = ujson.read(Wire.encode(pathNotConnected).toOption.get)
+    assertEquals(p("status").str, "NOT_CONNECTED_WITHIN_MAX_DEPTH")
+    assertEquals(p("hopCount"), ujson.Null)
+    assertEquals(p("selections").arr.map(_.str).toVector, Vector("TOP_K", "EXPLICIT"))
+    assertEquals(ujson.read(Wire.encode(loadManifest).toOption.get)("target").str, "NEPTUNE")
+    assertEquals(
+      MergeStatus.values.map(_.toString).toVector,
+      Vector(
+        "UNMERGED",
+        "MERGED",
+        "REJECTED_OVERSIZE",
+        "REJECTED_CONFLICT",
+        "REJECTED_ID_CONFLICT",
+        "REJECTED_HOMONYM"
+      )
+    )
+    assertEquals(
+      LoadTarget.values.map(_.toString).toVector,
+      Vector("NEPTUNE", "DYNAMODB", "S3_VECTORS", "S3")
+    )
+  }
   test("frozen wire example: MatchDecision (match-decision-v4)")(
     frozen("match-decision-v4.json", matchDecision)
   )
@@ -364,7 +610,7 @@ class WireSuite extends munit.FunSuite:
   }
 
   test("decoding rejects an empty provenance source list") {
-    val obj = ujson.read(fixture("coauthor-edge-v2.json"))
+    val obj = ujson.read(fixture("coauthor-edge-v3.json"))
     obj("provenance")("sources") = ujson.Arr()
     assertEquals(
       Wire.decode[CoauthorEdge](ujson.write(obj)),
@@ -386,13 +632,13 @@ class WireSuite extends munit.FunSuite:
 
   test("decoding rejects an unsupported schema version before reading the record") {
     val es = Wire.decode[CoauthorEdge](
-      withField(fixture("coauthor-edge-v2.json"), "schemaVersion", "coauthor-edge-v3")
+      withField(fixture("coauthor-edge-v3.json"), "schemaVersion", "coauthor-edge-v4")
     )
     assertEquals(
       es,
       Left(
         Vector(
-          UnsupportedSchemaVersion("CoauthorEdge", "coauthor-edge-v3", Set("coauthor-edge-v2"))
+          UnsupportedSchemaVersion("CoauthorEdge", "coauthor-edge-v4", Set("coauthor-edge-v3"))
         )
       )
     )
@@ -408,7 +654,7 @@ class WireSuite extends munit.FunSuite:
   test("decoding rejects a missing or null provenance") {
     assertEquals(
       Wire.decode[ResearcherMetrics](
-        withoutField(fixture("researcher-metrics-v2.json"), "provenance")
+        withoutField(fixture("researcher-metrics-v3.json"), "provenance")
       ),
       Left(Vector(MissingProvenance("ResearcherMetrics")))
     )
@@ -439,7 +685,7 @@ class WireSuite extends munit.FunSuite:
   }
 
   test("decoding runs validation: a swapped pair in valid JSON is rejected") {
-    val obj = ujson.read(fixture("coauthor-edge-v2.json"))
+    val obj = ujson.read(fixture("coauthor-edge-v3.json"))
     obj("researcherA") = R2
     obj("researcherB") = R1
     val result = Wire.decode[CoauthorEdge](ujson.write(obj))
@@ -464,7 +710,7 @@ class WireSuite extends munit.FunSuite:
   test("schema versions are distinct and each record type uses its own") {
     assertEquals(SchemaVersions.all.distinct.size, SchemaVersions.all.size)
     assertEquals(summon[WireContract[EvidenceItem]].schemaVersion, "evidence-v2")
-    assertEquals(summon[WireContract[CoauthorEdge]].schemaVersion, "coauthor-edge-v2")
+    assertEquals(summon[WireContract[CoauthorEdge]].schemaVersion, "coauthor-edge-v3")
     assertEquals(summon[WireContract[WorkRecord]].supportedVersions, Set("work-v2"))
     assertEquals(summon[WireContract[RunManifest]].schemaVersion, "run-manifest-v1")
     // Every provenance-carrying record moved to v2 with the multi-source provenance change.
@@ -491,10 +737,13 @@ class WireSuite extends munit.FunSuite:
       // (feature set version and optional score, Phase 5). MatchDecision moved on to v3 (feature
       // set version, Phase 5 Session B step 3b), then to v4 (typed endpoint kinds and match path,
       // step 5a).
+      // CanonicalResearcher, CoauthorEdge, and ResearcherMetrics moved on to v3 (Phase 6 graph
+      // contracts).
       val expectedSuffix = c.recordType match
-        case "MatchCandidate" => "-v4"
-        case "MatchDecision"  => "-v4"
-        case _                => "-v2"
+        case "MatchCandidate"                                             => "-v4"
+        case "MatchDecision"                                              => "-v4"
+        case "CanonicalResearcher" | "CoauthorEdge" | "ResearcherMetrics" => "-v3"
+        case _                                                            => "-v2"
       assert(c.hasProvenance && c.schemaVersion.endsWith(expectedSuffix), c.recordType)
       assertEquals(c.supportedVersions, Set(c.schemaVersion), c.recordType)
     }

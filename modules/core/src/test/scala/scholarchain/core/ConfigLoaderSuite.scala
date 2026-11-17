@@ -6,7 +6,7 @@ import java.nio.file.{Files, Path, Paths}
 import scala.jdk.CollectionConverters.*
 
 import scholarchain.core.config.*
-import scholarchain.core.model.TimeWindow
+import scholarchain.core.model.{NamedWindow, TimeWindow}
 
 class ConfigLoaderSuite extends munit.FunSuite:
 
@@ -60,14 +60,15 @@ class ConfigLoaderSuite extends munit.FunSuite:
 
   test("loads config/scholarchain.conf defaults plus required environment values") {
     val c = loaded(requiredEnv)
-    assertEquals(c.configVersion, "config-v3")
+    assertEquals(c.configVersion, "config-v4")
     assertEquals(c.storage.rawBucket, "test-raw")
     assertEquals(c.models.synthesisModel, "test-synthesis")
     assertEquals(c.entityResolution.acceptThreshold, 0.93)
     assertEquals(c.entityResolution.policyVersion, "er-v1")
     assertEquals(c.neptune.port, 8182)
-    assertEquals(c.graph.windows.head, TimeWindow(2000, 2005))
-    assertEquals(c.graph.windows.size, 5)
+    assertEquals(c.spark.windows.head, NamedWindow("all-years", TimeWindow(1000, 9999)))
+    assertEquals(c.spark.windows.size, 4)
+    assertEquals(c.spark.graphPolicyVersion, "graph-v1")
     assertEquals(c.identity.researcherIdentityVersion, "sc-id-v1")
     assertEquals(c.secrets.apiAuthSecretId, None)
   }
@@ -76,11 +77,11 @@ class ConfigLoaderSuite extends munit.FunSuite:
     val c = loaded(
       requiredEnv ++ Map(
         "SCHOLARCHAIN_NEPTUNE_PORT" -> "9999",
-        "SCHOLARCHAIN_GRAPH_WINDOWS" -> "2016-2020, 2021-2025"
+        "SCHOLARCHAIN_SPARK_PARTITIONS" -> "8"
       )
     )
     assertEquals(c.neptune.port, 9999)
-    assertEquals(c.graph.windows, Vector(TimeWindow(2016, 2020), TimeWindow(2021, 2025)))
+    assertEquals(c.spark.partitions, 8)
   }
 
   test("a scoring-policy override in the environment is rejected, not applied (M1)") {
@@ -101,17 +102,20 @@ class ConfigLoaderSuite extends munit.FunSuite:
         dir,
         "overlay.conf",
         s"""include file("${defaultsFile.toString.replace("\\", "\\\\")}")
-           |scholarchain.graph.policyVersion = "graph-v9"
+           |scholarchain.spark.graphPolicyVersion = "graph-v9"
+           |scholarchain.spark.outputRoot = "target/graph-from-file"
            |scholarchain.retrieval.graphLimit = 42
            |""".stripMargin
       )
       val selected = requiredEnv + ("SCHOLARCHAIN_CONFIG_FILE" -> overlay.toString)
       val fromFile = loaded(selected)
-      assertEquals(fromFile.graph.policyVersion, "graph-v9")
+      assertEquals(fromFile.spark.graphPolicyVersion, "graph-v9")
+      assertEquals(fromFile.spark.outputRoot, "target/graph-from-file")
       assertEquals(fromFile.retrieval.graphLimit, 42)
       assertEquals(fromFile.retrieval.vectorLimit, 50) // default from the included file
-      val fromEnv = loaded(selected + ("SCHOLARCHAIN_GRAPH_POLICY_VERSION" -> "graph-v10"))
-      assertEquals(fromEnv.graph.policyVersion, "graph-v10")
+      val fromEnv = loaded(selected + ("SCHOLARCHAIN_SPARK_OUTPUT_ROOT" -> "target/graph-from-env"))
+      assertEquals(fromEnv.spark.outputRoot, "target/graph-from-env")
+      assertEquals(fromEnv.spark.graphPolicyVersion, "graph-v9") // file-only: the file wins
   }
 
   private val fullEnv: Map[String, String] = requiredEnv ++ Map(
@@ -133,13 +137,25 @@ class ConfigLoaderSuite extends munit.FunSuite:
     "SCHOLARCHAIN_PIPELINE_LOCAL_INPUT_ROOT" -> "datasets/samples",
     "SCHOLARCHAIN_PIPELINE_LOCAL_OUTPUT_ROOT" -> "target/test-out",
     "SCHOLARCHAIN_PIPELINE_LOCAL_MAX_TASKS" -> "3",
-    "SCHOLARCHAIN_GRAPH_POLICY_VERSION" -> "graph-x",
-    "SCHOLARCHAIN_GRAPH_WINDOWS" -> "2010-2014,2015-2019",
-    "SCHOLARCHAIN_COMMUNITY_ALGORITHM" -> "algo-c",
-    "SCHOLARCHAIN_COMMUNITY_MAX_ITERATIONS" -> "7",
-    "SCHOLARCHAIN_BRIDGE_ALGORITHM" -> "algo-b",
-    "SCHOLARCHAIN_BRIDGE_SAMPLE_SIZE" -> "11",
-    "SCHOLARCHAIN_BRIDGE_RANDOM_SEED" -> "13",
+    "SCHOLARCHAIN_SPARK_TEMPORAL_DELTA_TOP_K" -> "77",
+    "SCHOLARCHAIN_SPARK_ER_RUN_DIR" -> "target/test-er",
+    "SCHOLARCHAIN_SPARK_HADOOP_OUTPUT_ROOT" -> "target/test-hadoop",
+    "SCHOLARCHAIN_SPARK_OUTPUT_ROOT" -> "target/test-graph",
+    "SCHOLARCHAIN_SPARK_CHECKPOINT_DIR" -> "target/test-checkpoints",
+    "SCHOLARCHAIN_SPARK_PARTITIONS" -> "6",
+    "SCHOLARCHAIN_SPARK_CHECKPOINT_INTERVAL" -> "2",
+    "SCHOLARCHAIN_SPARK_CC_MAX_ITERATIONS" -> "31",
+    "SCHOLARCHAIN_SPARK_LPA_MAX_ITERATIONS" -> "7",
+    "SCHOLARCHAIN_SPARK_KCORE_MAX_ITERATIONS" -> "41",
+    "SCHOLARCHAIN_SPARK_PATH_MAX_DEPTH" -> "4",
+    "SCHOLARCHAIN_SPARK_PATH_MAX_SOURCES" -> "9",
+    "SCHOLARCHAIN_SPARK_BENCHMARK_TOP_K" -> "3",
+    "SCHOLARCHAIN_SPARK_BENCHMARK_RANDOM_PAIRS" -> "2",
+    "SCHOLARCHAIN_SPARK_BENCHMARK_SEED" -> "13",
+    "SCHOLARCHAIN_SPARK_BENCHMARK_EXPLICIT_PAIRS" -> s"${TestData.R2}|${TestData.R1}",
+    "SCHOLARCHAIN_SPARK_DISTANCE_SAMPLE_SIZE" -> "11",
+    "SCHOLARCHAIN_SPARK_DISTANCE_SEED" -> "17",
+    "SCHOLARCHAIN_SPARK_DISTANCE_DEPTH_CAP" -> "5",
     "SCHOLARCHAIN_RETRIEVAL_GRAPH_LIMIT" -> "21",
     "SCHOLARCHAIN_RETRIEVAL_VECTOR_LIMIT" -> "22",
     "SCHOLARCHAIN_RETRIEVAL_MAX_PATH_DEPTH" -> "3",
@@ -166,8 +182,40 @@ class ConfigLoaderSuite extends munit.FunSuite:
     promptFieldTokenBudget = 64
   )
 
+  /** The spark windows in config/scholarchain.conf (file-only). */
+  private val defaultWindows = Vector(
+    NamedWindow("all-years", TimeWindow(1000, 9999)),
+    NamedWindow("y1900-2004", TimeWindow(1900, 2004)),
+    NamedWindow("y2005-2014", TimeWindow(2005, 2014)),
+    NamedWindow("y2015-2026", TimeWindow(2015, 2026))
+  )
+
+  /** The spark defaults in config/scholarchain.conf. */
+  private val defaultSpark = SparkConfig(
+    graphPolicyVersion = "graph-v1",
+    inputs = SparkInputsConfig(
+      "target/er-decisions/run=21ef5c6dda683d90b9d0b74aa613c47f19a3db02aba4e9c258020c6ff27ac099",
+      "target/scholarchain-local"
+    ),
+    outputRoot = "target/graph",
+    checkpointDir = "target/graph-checkpoints",
+    partitions = 16,
+    checkpointInterval = 4,
+    windows = defaultWindows,
+    allYearsWindowId = "all-years",
+    maxMergeClusterSize = 25,
+    representativeWorkCap = 5,
+    maxTeamWorkCap = 10,
+    temporalDeltaTopK = 1000,
+    // labelPropagation cap 50: Phase 6 repair 01, ruling H3 (was 20).
+    iterations = SparkIterationsConfig(50, 50, 100),
+    paths = SparkPathsConfig(6, 50),
+    benchmark = BenchmarkPairsConfig(5, 10, 441L, Vector.empty),
+    distance = DistanceEstimateConfig(32, 441L, 12)
+  )
+
   private val fullExpected = ScholarChainConfig(
-    "config-v3",
+    "config-v4",
     ApplicationConfig("test-env", "test-region"),
     StorageConfig("test-raw", "test-curated", "test-graph", "test-rag"),
     NeptuneConfig("test-neptune", 9999, 1234L),
@@ -200,15 +248,19 @@ class ConfigLoaderSuite extends munit.FunSuite:
       1048576,
       LocalPipelineConfig("datasets/samples", "target/test-out", 3)
     ),
-    GraphConfig(
-      "graph-x",
-      Vector(TimeWindow(2010, 2014), TimeWindow(2015, 2019)),
-      5,
-      "algo-c",
-      7,
-      "algo-b",
-      11,
-      13L
+    // File-only spark keys keep their file defaults; every other spark key takes the env value.
+    defaultSpark.copy(
+      inputs = SparkInputsConfig("target/test-er", "target/test-hadoop"),
+      outputRoot = "target/test-graph",
+      checkpointDir = "target/test-checkpoints",
+      partitions = 6,
+      checkpointInterval = 2,
+      temporalDeltaTopK = 77,
+      iterations = SparkIterationsConfig(31, 7, 41),
+      paths = SparkPathsConfig(4, 9),
+      // R1 ("orcid:...") < R2 ("sc:..."): the pair is stored in canonical order.
+      benchmark = BenchmarkPairsConfig(3, 2, 13L, Vector(ResearcherPair(TestData.R1, TestData.R2))),
+      distance = DistanceEstimateConfig(11, 17L, 5)
     ),
     RetrievalConfig(21, 22, 3, 999, "fusion-v1"),
     ModelsConfig("test-embedding", "test-synthesis", "test-verification"),
@@ -245,12 +297,68 @@ class ConfigLoaderSuite extends munit.FunSuite:
     assertEquals(errors.flatMap(_.envVar).toSet, requiredEnv.keySet)
   }
 
-  test("graph windows with start year after end year, or malformed, are rejected") {
-    val reversed = errorsFor(requiredEnv + ("SCHOLARCHAIN_GRAPH_WINDOWS" -> "2016-2020,2025-2021"))
-    assertEquals(reversed.map(_.envVar), Vector(Some("SCHOLARCHAIN_GRAPH_WINDOWS")))
-    assert(reversed.head.message.contains("2025-2021"), reversed)
-    val malformed = errorsFor(requiredEnv + ("SCHOLARCHAIN_GRAPH_WINDOWS" -> "since 2015"))
-    assertEquals(malformed.map(_.envVar), Vector(Some("SCHOLARCHAIN_GRAPH_WINDOWS")))
+  /** Loads config/scholarchain.conf with `lines` appended in an overlay file. */
+  private def overlayConfig(dir: Path, name: String, lines: String*): ScholarChainConfig =
+    val f = write(dir, name, (defaultsInclude +: lines).mkString("\n") + "\n")
+    loaded(requiredEnv + ("SCHOLARCHAIN_CONFIG_FILE" -> f.toString))
+
+  tempDir.test("spark windows with start year after end year, or malformed, are rejected") { dir =>
+    val windows = "scholarchain.spark.windows"
+    val reversed = overlayErrors(
+      dir,
+      "reversed.conf",
+      s"""$windows = "all-years=1000-9999,late=2025-2021""""
+    )
+    assertEquals(reversed.map(_.path), Vector(windows), reversed)
+    assert(reversed.head.message.contains("late"), reversed)
+    assert(reversed.head.message.contains("start year is after its end year"), reversed)
+    Vector("since 2015", "all-years=1000-9999,", "All=1000-9999", "all=100-9999").foreach { v =>
+      val malformed = overlayErrors(dir, "malformed.conf", s"""$windows = "$v"""")
+      assertEquals(malformed.map(_.path), Vector(windows), v)
+      assert(malformed.head.envVar.isEmpty, malformed) // file-only: no variable to name
+    }
+  }
+
+  tempDir.test("spark windows: IDs and ranges are distinct, and years are four-digit") { dir =>
+    val windows = "scholarchain.spark.windows"
+    def only(name: String, value: String, expected: String): Unit =
+      val errors = overlayErrors(dir, name, s"""$windows = "$value"""")
+      assert(errors.nonEmpty && errors.forall(_.path == windows), s"$value: $errors")
+      assert(errors.exists(_.message.contains(expected)), errors)
+    only("dup-id.conf", "all-years=1000-9999,a=2000-2004,a=2005-2009", "window ID twice")
+    only("dup-range.conf", "all-years=1000-9999,a=2000-2004,b=2000-2004", "year range twice")
+    only("zero.conf", "all-years=0999-9999", "outside [1000, 9999]")
+  }
+
+  tempDir.test("the all-years window must exist and cover every dated window") { dir =>
+    val missing = overlayErrors(dir, "missing.conf", "scholarchain.spark.allYearsWindowId = all")
+    assertEquals(missing.map(_.path), Vector("scholarchain.spark.allYearsWindowId"))
+    val outside = overlayErrors(
+      dir,
+      "outside.conf",
+      """scholarchain.spark.windows = "all-years=1950-2026,early=1900-1960""""
+    )
+    assertEquals(outside.map(_.path), Vector("scholarchain.spark.windows"))
+    assert(outside.head.message.contains("early is not inside the all-years window"), outside)
+  }
+
+  tempDir.test("dated windows must not overlap; adjacent windows are accepted") { dir =>
+    val overlap = overlayErrors(
+      dir,
+      "overlap.conf",
+      """scholarchain.spark.windows = "all-years=1000-9999,a=2000-2010,b=2010-2020""""
+    )
+    assertEquals(overlap.map(_.path), Vector("scholarchain.spark.windows"))
+    assert(overlap.head.message.contains("a and b overlap"), overlap)
+    val adjacent = overlayConfig(
+      dir,
+      "adjacent.conf",
+      """scholarchain.spark.windows = "b=2010-2020, all-years=1000-9999, a=2000-2009""""
+    )
+    // Configured order is kept; datedWindows sorts by start year and leaves out all-years.
+    assertEquals(adjacent.spark.windows.map(_.windowId), Vector("b", "all-years", "a"))
+    assertEquals(adjacent.spark.datedWindows.map(_.windowId), Vector("a", "b"))
+    assertEquals(adjacent.spark.allYearsWindow.window, TimeWindow(1000, 9999))
   }
 
   tempDir.test("thresholds outside [0, 1] or out of order are rejected without echoing the value") {
@@ -280,7 +388,7 @@ class ConfigLoaderSuite extends munit.FunSuite:
 
   tempDir.test("an unsupported configVersion is rejected, including the old config-v1 layout") {
     dir =>
-      Vector("config-v99", "config-v1", "config-v2").foreach { version =>
+      Vector("config-v99", "config-v1", "config-v2", "config-v3").foreach { version =>
         val f = write(
           dir,
           s"$version.conf",
@@ -290,7 +398,7 @@ class ConfigLoaderSuite extends munit.FunSuite:
         )
         val errors = errorsFor(requiredEnv + ("SCHOLARCHAIN_CONFIG_FILE" -> f.toString))
         assertEquals(errors.map(_.path), Vector("scholarchain.configVersion"), version)
-        assert(errors.head.message.contains("config-v3"), errors)
+        assert(errors.head.message.contains("config-v4"), errors)
       }
   }
 
@@ -413,13 +521,13 @@ class ConfigLoaderSuite extends munit.FunSuite:
     write(
       dir,
       "sub/middle.conf",
-      "include \"deeper/leaf.conf\"\nscholarchain.graph.policyVersion = graph-middle\n"
+      "include \"deeper/leaf.conf\"\nscholarchain.spark.graphPolicyVersion = graph-middle\n"
     )
     Vector("include \"sub/middle.conf\"", "include file(\"sub/middle.conf\")").zipWithIndex
       .foreach { (line, i) =>
         val overlay = write(dir, s"top-$i.conf", s"$defaultsInclude\n$line\n")
         val c = loaded(requiredEnv + ("SCHOLARCHAIN_CONFIG_FILE" -> overlay.toString))
-        assertEquals(c.graph.policyVersion, "graph-middle", line)
+        assertEquals(c.spark.graphPolicyVersion, "graph-middle", line)
         assertEquals(c.retrieval.graphLimit, 77, line)
       }
   }
@@ -474,12 +582,14 @@ class ConfigLoaderSuite extends munit.FunSuite:
       val env = requiredEnv ++ Map(
         "SCHOLARCHAIN_NEPTUNE_PORT" -> blank,
         "SCHOLARCHAIN_ER_MAX_BLOCK_SIZE" -> blank,
-        "SCHOLARCHAIN_GRAPH_POLICY_VERSION" -> blank
+        "SCHOLARCHAIN_SPARK_PARTITIONS" -> blank,
+        "SCHOLARCHAIN_SPARK_OUTPUT_ROOT" -> blank
       )
       val c = loaded(env)
       assertEquals(c.neptune.port, 8182)
       assertEquals(c.entityResolution.blocking.maxBlockSize, 200)
-      assertEquals(c.graph.policyVersion, "graph-v1")
+      assertEquals(c.spark.partitions, 16)
+      assertEquals(c.spark.outputRoot, "target/graph")
       // The file's own ${?VAR} substitutions treat a blank value as missing too.
       val fileOnly = ConfigLoader
         .loadWith(env, repoRoot, applyEnvironmentOverrides = false)
@@ -987,7 +1097,9 @@ class ConfigLoaderSuite extends munit.FunSuite:
       "SCHOLARCHAIN_PIPELINE_DEFAULT_REDUCERS",
       "SCHOLARCHAIN_PIPELINE_DBLP_MAX_RECORD_BYTES",
       "SCHOLARCHAIN_RETRIEVAL_VECTOR_LIMIT",
-      "SCHOLARCHAIN_BRIDGE_RANDOM_SEED",
+      "SCHOLARCHAIN_SPARK_BENCHMARK_SEED",
+      "SCHOLARCHAIN_SPARK_PARTITIONS",
+      "SCHOLARCHAIN_SPARK_PATH_MAX_DEPTH",
       "SCHOLARCHAIN_PIPELINE_MAX_PAIR_EXPANSION_PER_WORK"
     )
     intVars.foreach { name =>
@@ -1013,7 +1125,7 @@ class ConfigLoaderSuite extends munit.FunSuite:
     )
     // Whole numbers still load, including negative seeds.
     assertEquals(
-      loaded(requiredEnv + ("SCHOLARCHAIN_BRIDGE_RANDOM_SEED" -> "-7")).graph.bridgeRandomSeed,
+      loaded(requiredEnv + ("SCHOLARCHAIN_SPARK_BENCHMARK_SEED" -> "-7")).spark.benchmark.seed,
       -7L
     )
     assertEquals(
@@ -1026,7 +1138,8 @@ class ConfigLoaderSuite extends munit.FunSuite:
 
   tempDir.test("integer keys written as fractions in a file are rejected too (D2)") { dir =>
     Vector(
-      "scholarchain.graph.maxRepresentativeWorkIds = 5.5",
+      "scholarchain.spark.representativeWorkCap = 5.5",
+      "scholarchain.spark.maxMergeClusterSize = 25.0",
       "scholarchain.entityResolution.llm.numCtx = 2048.0",
       "scholarchain.entityResolution.llm.maxAdjudicationsPerRun = 1e2"
     ).zipWithIndex.foreach { (line, i) =>
@@ -1232,4 +1345,202 @@ class ConfigLoaderSuite extends munit.FunSuite:
       assert(e.message.contains("no environment variable overrides it"), e)
       assertEquals(e.envVar, None)
     }
+  }
+
+  // ---- Phase 6 (config-v4): spark section ----------------------------------------------------
+
+  test("spark defaults load from config/scholarchain.conf") {
+    val s = loaded(requiredEnv).spark
+    assertEquals(s, defaultSpark)
+    assertEquals(s.allYearsWindow, NamedWindow("all-years", TimeWindow(1000, 9999)))
+    assertEquals(
+      s.datedWindows.map(_.windowId),
+      Vector("y1900-2004", "y2005-2014", "y2015-2026")
+    )
+    // config/local-placeholders.conf inherits them.
+    assertEquals(
+      loaded(Map("SCHOLARCHAIN_CONFIG_FILE" -> "config/local-placeholders.conf")).spark,
+      s
+    )
+  }
+
+  test("keys that shape the graph are file-only; locations, caps, and samples have variables") {
+    val fileOnly = Vector(
+      ConfigKeys.SparkGraphPolicyVersion,
+      ConfigKeys.SparkWindows,
+      ConfigKeys.SparkAllYearsWindowId,
+      ConfigKeys.SparkMaxMergeClusterSize,
+      ConfigKeys.SparkRepresentativeWorkCap,
+      ConfigKeys.SparkMaxTeamWorkCap
+    )
+    fileOnly.foreach(k => assertEquals(k.envVar, None, k.path))
+    val withVariables = ConfigKeys.sparkKeys.filterNot(fileOnly.contains)
+    assertEquals(withVariables.size, 19)
+    withVariables.foreach(k => assert(k.envVar.exists(_.startsWith("SCHOLARCHAIN_SPARK_")), k.path))
+    assert(ConfigKeys.sparkKeys.forall(ConfigKeys.all.contains))
+    assert(ConfigKeys.sparkKeys.forall(_.path.startsWith("scholarchain.spark.")))
+  }
+
+  test("every removed graph variable is rejected, even blank, and names what replaces it") {
+    val removed = Vector(
+      "SCHOLARCHAIN_GRAPH_POLICY_VERSION" -> Some("scholarchain.spark.graphPolicyVersion"),
+      "SCHOLARCHAIN_GRAPH_WINDOWS" -> Some("scholarchain.spark.windows"),
+      "SCHOLARCHAIN_COMMUNITY_MAX_ITERATIONS" -> Some(
+        "scholarchain.spark.iterations.labelPropagation"
+      ),
+      "SCHOLARCHAIN_COMMUNITY_ALGORITHM" -> None,
+      "SCHOLARCHAIN_BRIDGE_ALGORITHM" -> None,
+      "SCHOLARCHAIN_BRIDGE_SAMPLE_SIZE" -> None,
+      "SCHOLARCHAIN_BRIDGE_RANDOM_SEED" -> None
+    )
+    removed.foreach { (name, replacement) =>
+      Vector("2010-2014", "", " ").foreach { value =>
+        val errors = errorsFor(requiredEnv + (name -> value))
+        assertEquals(errors.map(_.envVar), Vector(Some(name)), s"$name=$value")
+        val message = errors.head.message
+        assert(message.contains(s"Unset $name"), message)
+        assert(message.contains("removed in config-v4"), message)
+        assert(value.trim.isEmpty || !message.contains(value), message)
+        replacement match
+          case Some(path) =>
+            assertEquals(errors.head.path, path)
+            assert(message.contains(path), message)
+          case None =>
+            assert(
+              message.contains("participation coefficient") ||
+                message.contains("label propagation"),
+              message
+            )
+      }
+    }
+    // The LPA replacement has its own variable, which the message names.
+    val lpa = errorsFor(requiredEnv + ("SCHOLARCHAIN_COMMUNITY_MAX_ITERATIONS" -> "7"))
+    assert(lpa.head.message.contains("SCHOLARCHAIN_SPARK_LPA_MAX_ITERATIONS"), lpa)
+    ConfigKeys.Removed.flatMap(_.envVar).foreach { n =>
+      assert(!ConfigKeys.environmentVariables.contains(n), n)
+    }
+  }
+
+  tempDir.test("a file that still sets a graph.* key is rejected") { dir =>
+    Vector(
+      "scholarchain.graph.policyVersion = graph-v1" -> "scholarchain.spark.graphPolicyVersion",
+      "scholarchain.graph.windows = \"2000-2005\"" -> "scholarchain.spark.windows",
+      "scholarchain.graph.maxRepresentativeWorkIds = 5" -> "scholarchain.spark.representativeWorkCap",
+      "scholarchain.graph.bridge.sampleSize = 256" -> "participation coefficient"
+    ).zipWithIndex.foreach { case ((line, expected), i) =>
+      val errors = overlayErrors(dir, s"old-graph-$i.conf", line)
+      assertEquals(errors.size, 1, s"$line: $errors")
+      assert(errors.head.path.startsWith("scholarchain.graph."), errors)
+      assert(errors.head.message.contains("removed in config-v4"), errors)
+      assert(errors.head.message.contains(expected), errors)
+    }
+  }
+
+  test("spark locations refuse evaluation/, gold-label names, '..', and secret paths") {
+    Vector(
+      "evaluation/entity-resolution",
+      "target/../evaluation/x",
+      "target/gold-labels-copy",
+      "target/../datasets",
+      "secrets/graph",
+      " target/graph",
+      "target/.env"
+    ).foreach { bad =>
+      Vector(
+        "SCHOLARCHAIN_SPARK_ER_RUN_DIR",
+        "SCHOLARCHAIN_SPARK_HADOOP_OUTPUT_ROOT",
+        "SCHOLARCHAIN_SPARK_OUTPUT_ROOT",
+        "SCHOLARCHAIN_SPARK_CHECKPOINT_DIR"
+      ).foreach { name =>
+        val errors = errorsFor(requiredEnv + (name -> bad))
+        assert(errors.exists(_.envVar.contains(name)), s"$name=$bad: $errors")
+      }
+    }
+    // Absolute paths and URIs are accepted.
+    val c = loaded(
+      requiredEnv ++ Map(
+        "SCHOLARCHAIN_SPARK_OUTPUT_ROOT" -> "s3://example-bucket/graph",
+        "SCHOLARCHAIN_SPARK_CHECKPOINT_DIR" -> "/tmp/scholarchain-checkpoints"
+      )
+    )
+    assertEquals(c.spark.outputRoot, "s3://example-bucket/graph")
+  }
+
+  test("spark outputs must not equal, lie inside, or contain an input, or each other") {
+    val inside = errorsFor(
+      requiredEnv + ("SCHOLARCHAIN_SPARK_OUTPUT_ROOT" -> "target/scholarchain-local/graph")
+    )
+    assertEquals(inside.map(_.path), Vector("scholarchain.spark.outputRoot"))
+    assert(inside.head.message.contains("scholarchain.spark.inputs.hadoopOutputRoot"), inside)
+    val containing = errorsFor(requiredEnv + ("SCHOLARCHAIN_SPARK_CHECKPOINT_DIR" -> "target"))
+    assert(containing.exists(_.path == "scholarchain.spark.checkpointDir"), containing)
+    val sameAsOutput =
+      errorsFor(requiredEnv + ("SCHOLARCHAIN_SPARK_CHECKPOINT_DIR" -> "target/graph/checkpoints"))
+    assertEquals(sameAsOutput.map(_.path), Vector("scholarchain.spark.checkpointDir"))
+    assert(sameAsOutput.head.message.contains("scholarchain.spark.outputRoot"), sameAsOutput)
+  }
+
+  test("explicit benchmark pairs are researcher ID pairs, stored in canonical order") {
+    val name = "SCHOLARCHAIN_SPARK_BENCHMARK_EXPLICIT_PAIRS"
+    val r1 = TestData.R1
+    val r2 = TestData.R2
+    val r3 = TestData.R3
+    val pairs = loaded(requiredEnv + (name -> s"$r2|$r1, $r1 | $r3")).spark.benchmark
+    assertEquals(pairs.explicitPairs, Vector(ResearcherPair(r1, r2), ResearcherPair(r1, r3)))
+    Vector(
+      s"$r1|$r1", // self-pair
+      s"$r1|$r2,$r2|$r1", // listed twice
+      s"$r1", // not a pair
+      s"$r1|not-a-researcher",
+      s"$r1|$r2|$r3",
+      s"$r1|$r2,"
+    ).foreach { bad =>
+      val errors = errorsFor(requiredEnv + (name -> bad))
+      assertEquals(errors.map(_.envVar), Vector(Some(name)), bad)
+    }
+  }
+
+  test("spark integer keys are range-checked at their bounds") {
+    Vector(
+      ("SCHOLARCHAIN_SPARK_PARTITIONS", 1, 100000),
+      ("SCHOLARCHAIN_SPARK_CHECKPOINT_INTERVAL", 1, 10000),
+      ("SCHOLARCHAIN_SPARK_CC_MAX_ITERATIONS", 1, 100000),
+      ("SCHOLARCHAIN_SPARK_LPA_MAX_ITERATIONS", 1, 100000),
+      ("SCHOLARCHAIN_SPARK_KCORE_MAX_ITERATIONS", 1, 100000),
+      ("SCHOLARCHAIN_SPARK_PATH_MAX_DEPTH", 1, 64),
+      ("SCHOLARCHAIN_SPARK_PATH_MAX_SOURCES", 1, 100000),
+      ("SCHOLARCHAIN_SPARK_BENCHMARK_TOP_K", 0, 1000),
+      ("SCHOLARCHAIN_SPARK_BENCHMARK_RANDOM_PAIRS", 0, 100000),
+      ("SCHOLARCHAIN_SPARK_DISTANCE_SAMPLE_SIZE", 1, 100000),
+      ("SCHOLARCHAIN_SPARK_DISTANCE_DEPTH_CAP", 1, 64),
+      ("SCHOLARCHAIN_SPARK_TEMPORAL_DELTA_TOP_K", 1, 10000000)
+    ).foreach { (name, lo, hi) =>
+      assert(load(requiredEnv + (name -> lo.toString)).isRight, s"$name=$lo")
+      assert(load(requiredEnv + (name -> hi.toString)).isRight, s"$name=$hi")
+      Vector(lo - 1, hi + 1).foreach { v =>
+        val errors = errorsFor(requiredEnv + (name -> v.toString))
+        assertEquals(errors.map(_.envVar), Vector(Some(name)), s"$name=$v")
+      }
+    }
+  }
+
+  tempDir.test("file-only spark caps and the graph policy version are validated") { dir =>
+    Vector(
+      "scholarchain.spark.maxMergeClusterSize = 0",
+      "scholarchain.spark.representativeWorkCap = 1001",
+      "scholarchain.spark.maxTeamWorkCap = 0",
+      "scholarchain.spark.graphPolicyVersion = \"Graph V1\""
+    ).zipWithIndex.foreach { (line, i) =>
+      val errors = overlayErrors(dir, s"cap-$i.conf", line)
+      assertEquals(errors.size, 1, s"$line: $errors")
+      assertEquals(errors.head.envVar, None, line)
+    }
+    assertEquals(
+      overlayConfig(
+        dir,
+        "cap-ok.conf",
+        "scholarchain.spark.maxMergeClusterSize = 1"
+      ).spark.maxMergeClusterSize,
+      1
+    )
   }

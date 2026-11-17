@@ -11,7 +11,7 @@ import scala.util.control.NonFatal
 import com.typesafe.config.*
 
 import scholarchain.core.ids.IdFormats
-import scholarchain.core.model.TimeWindow
+import scholarchain.core.model.{NamedWindow, TimeWindow}
 
 /** Loads [[ScholarChainConfig]] with Typesafe Config.
   *
@@ -101,19 +101,30 @@ object ConfigLoader:
     val declared = ConfigKeys.all.flatMap(_.envVar).toSet
     env.keys.toVector.sorted
       .filter(n =>
-        ConfigKeys.RemovedEnvVars.contains(n) ||
+        ConfigKeys.RemovedByEnvVar.contains(n) ||
           (n.startsWith(ConfigKeys.RejectedEnvPrefix) && !declared.contains(n))
       )
       .map { n =>
-        if ConfigKeys.RemovedEnvVars.contains(n) then
-          val replacement = ConfigKeys.RemovedEnvVars(n)
-          ConfigError(
-            replacement.path,
-            Some(n),
-            s"Environment variable $n is set, but it was removed in config-v3: " +
-              s"'${replacement.path}' is the single source for this setting and is file-only. " +
-              s"Unset $n, and set '${replacement.path}' in the versioned configuration file."
-          )
+        if ConfigKeys.RemovedByEnvVar.contains(n) then
+          val removed = ConfigKeys.RemovedByEnvVar(n)
+          val head = s"Environment variable $n is set, but it was removed in ${removed.removedIn}"
+          removed.replacement match
+            case Some(k) if k.envVar.isEmpty =>
+              ConfigError(
+                k.path,
+                Some(n),
+                s"$head: '${k.path}' is the single source for this setting and is file-only. " +
+                  s"Unset $n, and set '${k.path}' in the versioned configuration file."
+              )
+            case Some(k) =>
+              ConfigError(
+                k.path,
+                Some(n),
+                s"$head: '${k.path}' replaces it. Unset $n, and set ${k.envVar.get} or " +
+                  s"'${k.path}' in the versioned configuration file instead."
+              )
+            case None =>
+              ConfigError(removed.path, Some(n), s"$head: ${removed.note}. Unset $n.")
         else
           ConfigKeys.RetiredEnvVars.get(n) match
             case Some(k) =>
@@ -468,23 +479,195 @@ object ConfigLoader:
       if !(v >= 0.0 && v <= 1.0) then error(k, "must be in [0, 1]")
       v
 
-    def windows(k: ConfigKey): Vector[TimeWindow] =
+    /** `ID=START-END` entries, comma-separated: distinct window IDs (lower-case letters, digits,
+      * '-'), four-digit years in [[ConfigRanges.WindowYears]], start <= end, distinct year ranges.
+      * Errors name the window and never echo other values.
+      */
+    def namedWindows(k: ConfigKey): Vector[NamedWindow] =
       val spec = str(k)
-      val Form = raw"\s*(\d{4})\s*-\s*(\d{4})\s*".r
-      val parts = spec.split(',').toVector.filter(_.trim.nonEmpty)
+      val Form = raw"\s*([a-z0-9][a-z0-9\-]*)\s*=\s*(\d{4})\s*-\s*(\d{4})\s*".r
+      val parts = spec.split(",", -1).toVector
       val parsed = parts.map {
-        case Form(s, e) => Some(TimeWindow(s.toInt, e.toInt))
-        case _          => None
+        case Form(id, s, e) => Some(NamedWindow(id, TimeWindow(s.toInt, e.toInt)))
+        case _              => None
       }
-      if spec.trim.nonEmpty && (parts.isEmpty || parsed.contains(None)) then
-        error(k, "must be a comma-separated list of START-END year windows, for example 2016-2020")
+      if spec.trim.isEmpty then Vector.empty // reported as blank by str
+      else if parsed.contains(None) then
+        error(
+          k,
+          "must be a comma-separated list of ID=START-END windows with four-digit years, for " +
+            "example all-years=1000-9999,y2015-2026=2015-2026 (IDs: lower-case letters, digits, " +
+            "and '-')"
+        )
         Vector.empty
       else
         val ws = parsed.flatten
-        ws.filter(w => w.startYear > w.endYear).foreach { w =>
-          error(k, s"contains window ${w.label} whose start year is after its end year")
+        ws.filter(w => w.window.startYear > w.window.endYear).foreach { w =>
+          error(k, s"contains window ${w.windowId} whose start year is after its end year")
         }
+        ws.filter(w =>
+          !ConfigRanges.WindowYears.contains(w.window.startYear) ||
+            !ConfigRanges.WindowYears.contains(w.window.endYear)
+        ).foreach(w => error(k, s"contains window ${w.windowId} with a year outside [1000, 9999]"))
+        if ws.map(_.windowId).distinct.size != ws.size then
+          error(k, "must not name a window ID twice")
+        if ws.map(_.window).distinct.size != ws.size then
+          error(k, "must not list the same year range twice")
         ws
+
+    /** The all-years window must be one of the windows and cover every other window; the other
+      * (dated) windows must not overlap one another.
+      */
+    def checkWindows(ws: Vector[NamedWindow], allYearsId: String): Unit =
+      import ConfigKeys.*
+      if ws.nonEmpty && allYearsId.trim.nonEmpty then
+        ws.find(_.windowId == allYearsId) match
+          case None =>
+            error(SparkAllYearsWindowId, s"must name one of the windows in '${SparkWindows.path}'")
+          case Some(all) =>
+            val dated = ws.filterNot(_.windowId == allYearsId)
+            dated
+              .filterNot(d =>
+                d.window.startYear >= all.window.startYear && d.window.endYear <= all.window.endYear
+              )
+              .foreach(d =>
+                error(SparkWindows, s"window ${d.windowId} is not inside the all-years window")
+              )
+            dated.sortBy(_.window.startYear).sliding(2).foreach {
+              case Vector(a, b) if a.window.endYear >= b.window.startYear =>
+                error(SparkWindows, s"dated windows ${a.windowId} and ${b.windowId} overlap")
+              case _ => ()
+            }
+
+    private val UriScheme = "^[A-Za-z][A-Za-z0-9+.\\-]*://.*".r
+
+    /** A Spark input or output location: a path relative to the working directory, an absolute
+      * path, or a URI such as `s3://bucket/prefix`. No surrounding spaces or control characters, no
+      * `..` segment, no environment file or secrets directory, and nothing under `evaluation/` or
+      * naming gold-label material (Spark never reads anything under `evaluation/`; gold-label rule
+      * in CLAUDE.md).
+      */
+    def sparkPath(k: ConfigKey): String =
+      val s = str(k)
+      if s.trim.nonEmpty then
+        val segments = s.replace('\\', '/').split('/').toVector.filter(_.nonEmpty)
+        if s != s.trim || !s.forall(c => c >= ' ' && c != '\u007f') then
+          error(k, "must be a path with no surrounding spaces or control characters")
+        else if segments.contains("..") then error(k, "must not contain a '..' segment")
+        else if segments.exists(_.startsWith(".env")) ||
+          segments.exists(_.equalsIgnoreCase("secrets"))
+        then error(k, "must not name an environment file or a secrets directory")
+        else if segments.exists(_.equalsIgnoreCase("evaluation")) ||
+          segments.exists(_.toLowerCase(Locale.ROOT).contains("gold-label"))
+        then
+          error(
+            k,
+            "must not lie under evaluation/ or name gold-label material (Spark never reads " +
+              "evaluation/**; gold-label rule in CLAUDE.md)"
+          )
+      s
+
+    /** Resolved plain paths, or None for URIs (which are not compared). */
+    private def plain(p: String): Option[Path] =
+      if p.trim.isEmpty || UriScheme.matches(p) then None
+      else
+        try Some(workingDir.resolve(p).toAbsolutePath.normalize)
+        catch case NonFatal(_) => None
+
+    /** `inner` must not equal, lie inside, or contain `outer` (both plain paths). */
+    def checkSeparate(inner: (ConfigKey, String), outer: (ConfigKey, String)): Unit =
+      for a <- plain(inner._2); b <- plain(outer._2) do
+        if a.startsWith(b) || b.startsWith(a) then
+          error(
+            inner._1,
+            s"must not equal, lie inside, or contain '${outer._1.path}' (the defaults are " +
+              "separate directories under target/)"
+          )
+
+    /** `A|B` researcher pairs, comma-separated; blank is no pair. Each ID is a researcher ID, the
+      * two differ, and no pair is listed twice (in either order). Stored in canonical order.
+      */
+    def explicitPairs(k: ConfigKey): Vector[ResearcherPair] =
+      val s = text(k)
+      if s.isEmpty then Vector.empty
+      else
+        val parsed = s.split(",", -1).toVector.map { entry =>
+          entry.split("\\|", -1).toVector.map(_.trim) match
+            case Vector(a, b) if IdFormats.isResearcherId(a) && IdFormats.isResearcherId(b) =>
+              scholarchain.core.ids.CanonicalPair.of(a, b).toOption.map(ResearcherPair(_, _))
+            case _ => None
+        }
+        if parsed.contains(None) then
+          error(
+            k,
+            "must be a comma-separated list of RESEARCHER_ID|RESEARCHER_ID pairs of two different " +
+              "researcher IDs (orcid:, openalex:, or sc:researcher: form)"
+          )
+          Vector.empty
+        else
+          val pairs = parsed.flatten
+          if pairs.distinct.size != pairs.size then error(k, "must not list a pair twice")
+          pairs
+
+    def spark(): SparkConfig =
+      import ConfigKeys.*
+      val policy = str(SparkGraphPolicyVersion)
+      if policy.trim.nonEmpty && !policy.matches(IdFormats.IdentityVersion) then
+        error(
+          SparkGraphPolicyVersion,
+          "must be a policy version of lower-case letters, digits, '.', and '-' (for example " +
+            "graph-v1)"
+        )
+      val windows = namedWindows(SparkWindows)
+      val allYearsId = str(SparkAllYearsWindowId)
+      checkWindows(windows, allYearsId)
+      val config = SparkConfig(
+        graphPolicyVersion = policy,
+        inputs = SparkInputsConfig(sparkPath(SparkErRunDir), sparkPath(SparkHadoopOutputRoot)),
+        outputRoot = sparkPath(SparkOutputRoot),
+        checkpointDir = sparkPath(SparkCheckpointDir),
+        partitions = intIn(SparkPartitions, ConfigRanges.SparkPartitions),
+        checkpointInterval = intIn(SparkCheckpointInterval, ConfigRanges.SparkCheckpointInterval),
+        windows = windows,
+        allYearsWindowId = allYearsId,
+        maxMergeClusterSize =
+          intIn(SparkMaxMergeClusterSize, ConfigRanges.SparkMaxMergeClusterSize),
+        representativeWorkCap =
+          intIn(SparkRepresentativeWorkCap, ConfigRanges.SparkRepresentativeWorkCap),
+        maxTeamWorkCap = intIn(SparkMaxTeamWorkCap, ConfigRanges.SparkMaxTeamWorkCap),
+        temporalDeltaTopK = intIn(SparkTemporalDeltaTopK, ConfigRanges.SparkTemporalDeltaTopK),
+        iterations = SparkIterationsConfig(
+          intIn(SparkCcMaxIterations, ConfigRanges.SparkIterations),
+          intIn(SparkLpaMaxIterations, ConfigRanges.SparkIterations),
+          intIn(SparkKCoreMaxIterations, ConfigRanges.SparkIterations)
+        ),
+        paths = SparkPathsConfig(
+          intIn(SparkPathMaxDepth, ConfigRanges.SparkDepth),
+          intIn(SparkPathMaxSources, ConfigRanges.SparkPathMaxSources)
+        ),
+        benchmark = BenchmarkPairsConfig(
+          intIn(SparkBenchmarkTopK, ConfigRanges.SparkBenchmarkTopK),
+          intIn(SparkBenchmarkRandomPairs, ConfigRanges.SparkBenchmarkRandomPairs),
+          anyLong(SparkBenchmarkSeed),
+          explicitPairs(SparkBenchmarkExplicitPairs)
+        ),
+        distance = DistanceEstimateConfig(
+          intIn(SparkDistanceSampleSize, ConfigRanges.SparkDistanceSampleSize),
+          anyLong(SparkDistanceSeed),
+          intIn(SparkDistanceDepthCap, ConfigRanges.SparkDepth)
+        )
+      )
+      val inputs = Vector(
+        SparkErRunDir -> config.inputs.erRunDir,
+        SparkHadoopOutputRoot -> config.inputs.hadoopOutputRoot
+      )
+      Vector(SparkOutputRoot -> config.outputRoot, SparkCheckpointDir -> config.checkpointDir)
+        .foreach(out => inputs.foreach(in => checkSeparate(out, in)))
+      checkSeparate(
+        SparkCheckpointDir -> config.checkpointDir,
+        SparkOutputRoot -> config.outputRoot
+      )
+      config
 
     /** An LLM endpoint URL whose host is literally a loopback host (CLAUDE.md,
       * `entityResolutionLlm` network rule). The client also checks every address the host resolves
@@ -594,14 +777,20 @@ object ConfigLoader:
           ConfigVersion,
           s"names an unsupported version (supported: ${SupportedConfigVersions.mkString(", ")})"
         )
-      RemovedPaths.toVector.sortBy(_._1).foreach { (path, replacement) =>
+      Removed.sortBy(_.path).foreach { removed =>
+        val path = removed.path
         if conf.hasPath(path) then
           errors += ConfigError(
             path,
             None,
-            s"Configuration '$path' was removed in config-v3: '${replacement.path}' is the " +
-              s"single source for this setting. Remove '$path' from $file, and set " +
-              s"'${replacement.path}' instead."
+            removed.replacement match
+              case Some(k) =>
+                s"Configuration '$path' was removed in ${removed.removedIn}: '${k.path}' is the " +
+                  s"single source for this setting. Remove '$path' from $file, and set " +
+                  s"'${k.path}' instead."
+              case None =>
+                s"Configuration '$path' was removed in ${removed.removedIn}: ${removed.note}. " +
+                  s"Remove '$path' from $file."
           )
       }
       val erPolicyVersion = str(ErPolicyVersion)
@@ -698,16 +887,7 @@ object ConfigLoader:
         identity = IdentityConfig(str(ResearcherIdentityVersion)),
         entityResolution = er,
         pipeline = pipeline,
-        graph = GraphConfig(
-          str(GraphPolicyVersion),
-          windows(GraphWindows),
-          int(MaxRepresentativeWorkIds, 1),
-          str(CommunityAlgorithm),
-          int(CommunityMaxIterations, 1),
-          str(BridgeAlgorithm),
-          int(BridgeSampleSize, 1),
-          anyLong(BridgeRandomSeed)
-        ),
+        spark = spark(),
         retrieval = RetrievalConfig(
           int(GraphLimit, 1),
           int(VectorLimit, 0),

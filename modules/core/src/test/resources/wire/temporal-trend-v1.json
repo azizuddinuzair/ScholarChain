@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "temporal-trend-v1",
+  "windowId": "y2021-2025",
+  "window": {
+    "startYear": 2021,
+    "endYear": 2025
+  },
+  "researcherCount": 4,
+  "workCount": 2,
+  "authoredEdgeCount": 5,
+  "coauthorEdgeCount": 3,
+  "meanTeamSize": 2.5,
+  "maxTeamSize": 3,
+  "largestComponentFraction": 0.75,
+  "communityCount": 2,
+  "meanCoreness": 1.25,
+  "yearlessWorksExcluded": 1,
+  "provenance": {
+    "sources": [
+      {
+        "dataset": "DBLP",
+        "sourceRecordId": "y2021-2025",
+        "snapshot": "2026-11-01"
+      }
+    ],
+    "runId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+    "policyVersion": "graph-v1",
+    "modelVersion": null,
+    "promptVersion": null,
+    "schemaVersion": "temporal-trend-v1"
+  }
+}

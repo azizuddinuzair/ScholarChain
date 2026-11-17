@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "researcher-metrics-v3",
+  "researcherId": "orcid:0000-0002-1825-0097",
+  "windowId": "y2021-2025",
+  "window": {
+    "startYear": 2021,
+    "endYear": 2025
+  },
+  "publicationCount": 2,
+  "distinctCoauthorCount": 2,
+  "totalCoauthorOccurrences": 4,
+  "averageCoauthorsPerPaper": 2.0,
+  "maximumCoauthorsOnOnePaper": 2,
+  "maximumTeamWorkIds": [
+    "dblp:conf/example/Example2024",
+    "doi:10.5555/scholarchain.test.0001"
+  ],
+  "maximumTeamWorkCount": 2,
+  "weightedDegree": 3,
+  "componentId": "sc:component:e0cbef5617ffc9436701eff8d47698ea7306e63269ee118bf5582408e2f6f159",
+  "componentSize": 3,
+  "inLargestComponent": true,
+  "communityId": "sc:community:cdd06bcc0362252147546feeaea729b7d95d72e2f199155ec5c79d80e0681923",
+  "communitySize": 2,
+  "approximateBetweenness": null,
+  "crossCommunityDegree": 1,
+  "distinctOtherCommunityCount": 1,
+  "participationCoefficient": 0.5,
+  "bridgeScore": 0.5,
+  "coreness": 2,
+  "provenance": {
+    "sources": [
+      {
+        "dataset": "DBLP",
+        "sourceRecordId": "orcid:0000-0002-1825-0097",
+        "snapshot": "2026-11-01"
+      }
+    ],
+    "runId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+    "policyVersion": "graph-v1",
+    "modelVersion": null,
+    "promptVersion": null,
+    "schemaVersion": "researcher-metrics-v3"
+  }
+}

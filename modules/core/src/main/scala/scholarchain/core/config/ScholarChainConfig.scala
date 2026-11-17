@@ -1,6 +1,6 @@
 package scholarchain.core.config
 
-import scholarchain.core.model.TimeWindow
+import scholarchain.core.model.NamedWindow
 
 // Typed configuration. Every value comes from environment variables or versioned HOCON files
 // (config/scholarchain.conf and files that include it); none is hardcoded in code.
@@ -155,17 +155,97 @@ final case class PipelineConfig(
     local: LocalPipelineConfig
 )
 
-/** Graph windows and community and bridge algorithm parameters. */
-final case class GraphConfig(
-    policyVersion: String,
-    windows: Vector[TimeWindow],
-    maxRepresentativeWorkIds: Int,
-    communityAlgorithm: String,
-    communityMaxIterations: Int,
-    bridgeAlgorithm: String,
-    bridgeSampleSize: Int,
-    bridgeRandomSeed: Long
+/** Spark graph inputs.
+  *
+  * @param erRunDir
+  *   entity-resolution run directory (holds `run-manifest.json` and `match-decision-v4/`).
+  * @param hadoopOutputRoot
+  *   Hadoop local output root. The Hadoop run directory is not configured: it is
+  *   `<hadoopOutputRoot>/snapshot=dblp-<snapshot>/run=<hex>`, with the run ID read from the ER run
+  *   manifest (`inputSnapshots("pipeline-run")`) and the snapshot from the Hadoop run manifest
+  *   found there.
+  */
+final case class SparkInputsConfig(erRunDir: String, hadoopOutputRoot: String)
+
+/** Iteration caps of the iterative graph jobs. Reaching a cap without convergence is recorded as a
+  * failed invariant in the graph run manifest, never silently.
+  */
+final case class SparkIterationsConfig(connectedComponents: Int, labelPropagation: Int, kCore: Int)
+
+/** Bounded BFS for benchmark paths.
+  *
+  * @param maxDepth
+  *   largest path length in hops; a pair farther apart is NOT_CONNECTED_WITHIN_MAX_DEPTH.
+  * @param maxSources
+  *   largest number of distinct BFS sources (benchmark pair sources) in one run.
+  */
+final case class SparkPathsConfig(maxDepth: Int, maxSources: Int)
+
+/** An unordered researcher pair, stored in canonical order (`a < b`). */
+final case class ResearcherPair(a: String, b: String)
+
+/** Benchmark pair rule: every pair among the top K researchers by all-years distinct coauthors
+  * (ties: smallest ID), `randomPairs` pairs drawn with `seed`, and `explicitPairs`.
+  */
+final case class BenchmarkPairsConfig(
+    topK: Int,
+    randomPairs: Int,
+    seed: Long,
+    explicitPairs: Vector[ResearcherPair]
 )
+
+/** Distance estimate: BFS from `sampleSize` seeded sources in the largest component, truncated at
+  * `depthCap` hops.
+  */
+final case class DistanceEstimateConfig(sampleSize: Int, seed: Long, depthCap: Int)
+
+/** Spark graph pipeline configuration (Phase 6, config-v4).
+  *
+  * @param graphPolicyVersion
+  *   graph policy version: provenance policy of every graph record and an input of edge, component,
+  *   community, path-evidence, and graph run IDs. File-only.
+  * @param windows
+  *   named inclusive year windows, in configured order. File-only.
+  * @param allYearsWindowId
+  *   the window that covers every other window (paths and distance estimates use it). Every other
+  *   window is a dated window; dated windows do not overlap. File-only.
+  * @param maxMergeClusterSize
+  *   largest ACCEPTED-link cluster (in DBLP person names) that is merged. File-only.
+  * @param representativeWorkCap
+  *   largest `CoauthorEdge.representativeWorkIds` (and path-hop works). File-only.
+  * @param maxTeamWorkCap
+  *   largest `ResearcherMetrics.maximumTeamWorkIds`. File-only.
+  * @param temporalDeltaTopK
+  *   researchers (by all-years distinct coauthors) that get temporal delta rows.
+  * @param partitions
+  *   shuffle partition count of the graph jobs.
+  * @param checkpointInterval
+  *   iterative jobs checkpoint every this many iterations.
+  */
+final case class SparkConfig(
+    graphPolicyVersion: String,
+    inputs: SparkInputsConfig,
+    outputRoot: String,
+    checkpointDir: String,
+    partitions: Int,
+    checkpointInterval: Int,
+    windows: Vector[NamedWindow],
+    allYearsWindowId: String,
+    maxMergeClusterSize: Int,
+    representativeWorkCap: Int,
+    maxTeamWorkCap: Int,
+    temporalDeltaTopK: Int,
+    iterations: SparkIterationsConfig,
+    paths: SparkPathsConfig,
+    benchmark: BenchmarkPairsConfig,
+    distance: DistanceEstimateConfig
+):
+  /** The all-years window (validated to exist at load). */
+  def allYearsWindow: NamedWindow = windows.find(_.windowId == allYearsWindowId).get
+
+  /** Dated windows (every window but the all-years one), by start year. */
+  def datedWindows: Vector[NamedWindow] =
+    windows.filterNot(_.windowId == allYearsWindowId).sortBy(_.window.startYear)
 
 final case class RetrievalConfig(
     graphLimit: Int,
@@ -202,7 +282,7 @@ final case class ScholarChainConfig(
     identity: IdentityConfig,
     entityResolution: EntityResolutionConfig,
     pipeline: PipelineConfig,
-    graph: GraphConfig,
+    spark: SparkConfig,
     retrieval: RetrievalConfig,
     models: ModelsConfig,
     operations: OperationsConfig,

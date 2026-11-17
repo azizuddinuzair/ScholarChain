@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "community-link-v1",
+  "communityA": "sc:community:aa9beb68ee3b641449ad3bfb205a9fd71ec7bd8a7f4a5b91c9127e9152c37270",
+  "communityB": "sc:community:cdd06bcc0362252147546feeaea729b7d95d72e2f199155ec5c79d80e0681923",
+  "windowId": "y2021-2025",
+  "window": {
+    "startYear": 2021,
+    "endYear": 2025
+  },
+  "edgeCount": 1,
+  "jointPublicationCount": 1,
+  "provenance": {
+    "sources": [
+      {
+        "dataset": "DBLP",
+        "sourceRecordId": "sc:community:aa9beb68ee3b641449ad3bfb205a9fd71ec7bd8a7f4a5b91c9127e9152c37270",
+        "snapshot": "2026-11-01"
+      }
+    ],
+    "runId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+    "policyVersion": "graph-v1",
+    "modelVersion": null,
+    "promptVersion": null,
+    "schemaVersion": "community-link-v1"
+  }
+}

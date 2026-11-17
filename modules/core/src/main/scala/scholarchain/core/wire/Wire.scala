@@ -96,6 +96,62 @@ object WireContract:
   given WireContract[RejectRecord] =
     WireContract("RejectRecord", SchemaVersions.Reject, false, Validators.reject)
 
+  // Phase 6 graph contracts.
+  given WireContract[MentionResolution] = WireContract(
+    "MentionResolution",
+    SchemaVersions.MentionResolution,
+    true,
+    Validators.mentionResolution
+  )
+  given WireContract[CoauthorEdgeSupport] = WireContract(
+    "CoauthorEdgeSupport",
+    SchemaVersions.CoauthorEdgeSupport,
+    true,
+    Validators.coauthorEdgeSupport
+  )
+  given WireContract[ComponentSummary] = WireContract(
+    "ComponentSummary",
+    SchemaVersions.ComponentSummary,
+    true,
+    Validators.componentSummary
+  )
+  given WireContract[CommunityRecord] =
+    WireContract("CommunityRecord", SchemaVersions.Community, true, Validators.community)
+  given WireContract[CommunityLink] =
+    WireContract("CommunityLink", SchemaVersions.CommunityLink, true, Validators.communityLink)
+  given WireContract[PathEvidence] =
+    WireContract("PathEvidence", SchemaVersions.PathEvidence, true, Validators.pathEvidence)
+  given WireContract[DistanceEstimate] = WireContract(
+    "DistanceEstimate",
+    SchemaVersions.DistanceEstimate,
+    true,
+    Validators.distanceEstimate
+  )
+  given WireContract[TemporalTrendRow] =
+    WireContract("TemporalTrendRow", SchemaVersions.TemporalTrend, true, Validators.temporalTrend)
+  given WireContract[ResearcherTemporalDelta] = WireContract(
+    "ResearcherTemporalDelta",
+    SchemaVersions.ResearcherTemporalDelta,
+    true,
+    Validators.researcherTemporalDelta
+  )
+  given WireContract[ResearcherFact] =
+    WireContract("ResearcherFact", SchemaVersions.ResearcherFact, true, Validators.researcherFact)
+  given WireContract[CommunityFact] =
+    WireContract("CommunityFact", SchemaVersions.CommunityFact, true, Validators.communityFact)
+  given WireContract[PathFact] =
+    WireContract("PathFact", SchemaVersions.PathFact, true, Validators.pathFact)
+  given WireContract[WorkFact] =
+    WireContract("WorkFact", SchemaVersions.WorkFact, true, Validators.workFact)
+  given WireContract[GraphRunManifest] = WireContract(
+    "GraphRunManifest",
+    SchemaVersions.GraphRunManifest,
+    false,
+    Validators.graphRunManifest
+  )
+  given WireContract[LoadManifest] =
+    WireContract("LoadManifest", SchemaVersions.LoadManifest, false, Validators.loadManifest)
+
 /** Validated JSON encoding and decoding for wire records. Decoding checks, in order: the text is a
   * JSON object; `schemaVersion` is present and supported; `provenance` is present (for records that
   * carry it); the object matches the record shape (unknown keys are rejected); the object is in

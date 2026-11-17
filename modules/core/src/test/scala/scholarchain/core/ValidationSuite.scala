@@ -87,8 +87,12 @@ class ValidationSuite extends munit.FunSuite:
 
   test("merged records list every source; sources must be distinct and in canonical order") {
     val sources = canonicalResearcher.provenance.sources
-    assertEquals(sources.map(_.dataset), Vector(SourceType.DBLP, SourceType.ORCID))
-    assertEquals(sources.map(_.snapshot), Vector(Snapshot, OrcidSnapshot))
+    // Merged from two DBLP person names (two DBLP records) and an ORCID record.
+    assertEquals(
+      sources.map(_.dataset),
+      Vector(SourceType.DBLP, SourceType.DBLP, SourceType.ORCID)
+    )
+    assertEquals(sources.map(_.snapshot), Vector(Snapshot, Snapshot, OrcidSnapshot))
     assertEquals(Validators.canonicalResearcher(canonicalResearcher), Vector.empty)
     val orderError =
       InvalidField(
@@ -251,7 +255,7 @@ class ValidationSuite extends munit.FunSuite:
     assert(
       Validators
         .researcherMetrics(metrics.copy(componentId = "cc 1"))
-        .contains(MalformedStableId("componentId", "cc 1", "token ID"))
+        .contains(MalformedStableId("componentId", "cc 1", "component ID"))
     )
   }
 
@@ -468,33 +472,149 @@ class ValidationSuite extends munit.FunSuite:
     rejects(metrics.copy(coreness = Some(-1)), "coreness", "[0, C_r]")
   }
 
-  test("metric rules accept boundary values and M_r > C_r (unresolved authors count in M_r)") {
+  test("metric rules accept boundary values (v3: M_r = C_r, W_r = T_r, PC_r = 1 - 1/C_r)") {
+    // P=2, C=2: every work has both coauthors (M = C = 2, T = W = 4 = C * P), and the two
+    // coauthors sit in two different other communities (PC = 1 - 1/2).
     val boundary = metrics.copy(
-      maximumCoauthorsOnOnePaper = 4,
+      maximumCoauthorsOnOnePaper = 2,
       totalCoauthorOccurrences = 4,
       averageCoauthorsPerPaper = 2.0,
       weightedDegree = 4,
-      participationCoefficient = Some(1.0),
+      crossCommunityDegree = Some(2),
+      distinctOtherCommunityCount = Some(2),
+      participationCoefficient = Some(0.5),
+      bridgeScore = Some(0.5),
       approximateBetweenness = Some(0.0),
       coreness = Some(0)
     )
     assertEquals(Validators.researcherMetrics(boundary), Vector.empty)
+    // A single-author researcher: its only work reaches M = 0, so it is the max-team work.
     val isolated = metrics.copy(
       publicationCount = 1,
       distinctCoauthorCount = 0,
       totalCoauthorOccurrences = 0,
       averageCoauthorsPerPaper = 0.0,
       maximumCoauthorsOnOnePaper = 0,
-      maximumTeamWorkIds = Vector.empty,
+      maximumTeamWorkIds = Vector(WorkDoi),
+      maximumTeamWorkCount = 1,
       weightedDegree = 0,
       componentSize = 1,
-      communityId = None,
-      approximateBetweenness = Some(0.0),
-      crossCommunityDegree = None,
-      participationCoefficient = None,
+      inLargestComponent = false,
+      communitySize = Some(1),
+      approximateBetweenness = None,
+      crossCommunityDegree = Some(0),
+      distinctOtherCommunityCount = Some(0),
+      participationCoefficient = Some(0.0),
+      bridgeScore = Some(0.0),
       coreness = Some(0)
     )
     assertEquals(Validators.researcherMetrics(isolated), Vector.empty)
+    // Without any community measure.
+    val noCommunity = isolated.copy(
+      communityId = None,
+      communitySize = None,
+      crossCommunityDegree = None,
+      distinctOtherCommunityCount = None,
+      participationCoefficient = None,
+      bridgeScore = None
+    )
+    assertEquals(Validators.researcherMetrics(noCommunity), Vector.empty)
+  }
+
+  test("metric rules v3: each new impossible value is rejected with its own field") {
+    def rejects(m: ResearcherMetrics, field: String, reasonPart: String): Unit =
+      val es = Validators.researcherMetrics(m)
+      assert(
+        es.exists {
+          case InvalidField(f, r) => f == field && r.contains(reasonPart)
+          case _                  => false
+        },
+        s"expected $field ($reasonPart): ${es.map(_.message)}"
+      )
+    // M_r counts distinct canonical researchers, so M_r > C_r is impossible.
+    rejects(
+      metrics
+        .copy(maximumCoauthorsOnOnePaper = 3, totalCoauthorOccurrences = 5, weightedDegree = 3),
+      "maximumCoauthorsOnOnePaper",
+      "<= distinctCoauthorCount"
+    )
+    // Max-team works: never empty, sorted, at most the full count, count in [1, P].
+    rejects(metrics.copy(maximumTeamWorkIds = Vector.empty), "maximumTeamWorkIds", "at least one")
+    rejects(
+      metrics.copy(maximumTeamWorkIds = Vector(WorkDoi, WorkDblp2024)),
+      "maximumTeamWorkIds",
+      "sorted"
+    )
+    rejects(metrics.copy(maximumTeamWorkCount = 1), "maximumTeamWorkIds", "maximumTeamWorkCount")
+    rejects(metrics.copy(maximumTeamWorkCount = 0), "maximumTeamWorkCount", "[1, publicationCount]")
+    rejects(metrics.copy(maximumTeamWorkCount = 3), "maximumTeamWorkCount", "[1, publicationCount]")
+    // Community size inside the component; community fields need a community.
+    rejects(metrics.copy(communitySize = Some(4)), "communitySize", "[1, componentSize]")
+    rejects(metrics.copy(communitySize = Some(0)), "communitySize", "[1, componentSize]")
+    rejects(metrics.copy(communityId = None), "communitySize", "needs a communityId")
+    rejects(metrics.copy(communityId = None), "distinctOtherCommunityCount", "communityId")
+    // Distinct other communities in [0, crossCommunityDegree], 0 exactly when the degree is 0.
+    rejects(
+      metrics.copy(distinctOtherCommunityCount = Some(2)),
+      "distinctOtherCommunityCount",
+      "crossCommunityDegree"
+    )
+    rejects(
+      metrics.copy(distinctOtherCommunityCount = Some(0)),
+      "distinctOtherCommunityCount",
+      "0 exactly when"
+    )
+    // PC_r <= 1 - 1/C_r; 0 when C_r <= 1; 0 when no coauthor is in another community.
+    rejects(
+      metrics.copy(participationCoefficient = Some(0.6), bridgeScore = Some(0.6)),
+      "participationCoefficient",
+      "1 - 1/C_r"
+    )
+    rejects(
+      metrics.copy(
+        distinctCoauthorCount = 1,
+        weightedDegree = 2,
+        maximumCoauthorsOnOnePaper = 1,
+        totalCoauthorOccurrences = 2,
+        averageCoauthorsPerPaper = 1.0,
+        coreness = Some(1),
+        participationCoefficient = Some(0.5),
+        bridgeScore = Some(0.5)
+      ),
+      "participationCoefficient",
+      "0 when C_r <= 1"
+    )
+    rejects(
+      metrics.copy(crossCommunityDegree = Some(0), distinctOtherCommunityCount = Some(0)),
+      "participationCoefficient",
+      "own community"
+    )
+    // bridgeScore is the participation coefficient.
+    rejects(metrics.copy(bridgeScore = Some(0.25)), "bridgeScore", "participationCoefficient")
+    rejects(
+      metrics.copy(participationCoefficient = None),
+      "bridgeScore",
+      "participationCoefficient"
+    )
+    // Window ID form, community ID form, and a graph policy version.
+    assert(
+      Validators
+        .researcherMetrics(metrics.copy(windowId = "Window 1"))
+        .exists {
+          case MalformedStableId("windowId", "Window 1", _) => true
+          case _                                            => false
+        }
+    )
+    assert(
+      Validators
+        .researcherMetrics(metrics.copy(communityId = Some("community-17")))
+        .contains(MalformedStableId("communityId", "community-17", "community ID"))
+    )
+    rejects(
+      metrics.copy(provenance = metrics.provenance.copy(policyVersion = None)),
+      "provenance.policyVersion",
+      "required"
+    )
   }
 
   // ---- runtime records ---------------------------------------------------------------------

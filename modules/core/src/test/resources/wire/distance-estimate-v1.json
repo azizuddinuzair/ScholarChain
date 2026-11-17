@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "distance-estimate-v1",
+  "windowId": "y2021-2025",
+  "window": {
+    "startYear": 2021,
+    "endYear": 2025
+  },
+  "componentId": "sc:component:e0cbef5617ffc9436701eff8d47698ea7306e63269ee118bf5582408e2f6f159",
+  "componentSize": 3,
+  "requestedSources": 2,
+  "sourcesUsed": 2,
+  "seed": 441,
+  "depthCap": 12,
+  "distanceHistogram": [
+    {
+      "distance": 1,
+      "pairCount": 3
+    },
+    {
+      "distance": 2,
+      "pairCount": 1
+    }
+  ],
+  "unreachedWithinCap": 0,
+  "estimatedAveragePathLength": 1.25,
+  "effectiveDiameter90": 2,
+  "truncated": false,
+  "provenance": {
+    "sources": [
+      {
+        "dataset": "DBLP",
+        "sourceRecordId": "sc:component:e0cbef5617ffc9436701eff8d47698ea7306e63269ee118bf5582408e2f6f159",
+        "snapshot": "2026-11-01"
+      }
+    ],
+    "runId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+    "policyVersion": "graph-v1",
+    "modelVersion": null,
+    "promptVersion": null,
+    "schemaVersion": "distance-estimate-v1"
+  }
+}

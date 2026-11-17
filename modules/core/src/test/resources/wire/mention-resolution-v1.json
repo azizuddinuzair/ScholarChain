@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "mention-resolution-v1",
+  "mentionId": "sc:mention:54bb0543c80a83b39a76721b9e996db7ef67d7a8e2a60f6a128681709f323369",
+  "workId": "doi:10.5555/scholarchain.test.0001",
+  "authorPosition": 0,
+  "researcherId": "orcid:0000-0002-1825-0097",
+  "dblpPersonName": "Josiah Carberry",
+  "resolutionPath": "ACCEPTED_LINK_MERGE",
+  "mergeStatus": "MERGED",
+  "acceptedMatchPaths": [
+    "EXACT_ID",
+    "PROBABILISTIC"
+  ],
+  "confidence": 1.0,
+  "resolutionStatus": "ACCEPTED",
+  "acceptedDecisionCount": 2,
+  "unresolvedDecisionCount": 0,
+  "conflictDecisionCount": 0,
+  "rejectedDecisionCount": 1,
+  "provenance": {
+    "sources": [
+      {
+        "dataset": "DBLP",
+        "sourceRecordId": "conf/example/Example2023",
+        "snapshot": "2026-11-01"
+      }
+    ],
+    "runId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+    "policyVersion": "graph-v1",
+    "modelVersion": null,
+    "promptVersion": null,
+    "schemaVersion": "mention-resolution-v1"
+  }
+}

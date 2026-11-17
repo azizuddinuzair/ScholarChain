@@ -71,17 +71,50 @@ final case class WorkRecord(
   /** Number of author positions on the work (the work's team size). */
   def teamSize: Int = authors.size
 
-/** A resolved researcher identity.
+/** A resolved researcher identity (canonical-researcher-v3).
+  *
+  * Identity model (Phase 6): the base identity is the DBLP person, named by the DBLP author string
+  * including any homonym number (for example `Wei Wang 0001`). ACCEPTED researcher decisions attach
+  * external identifiers and may merge base identities; no other outcome merges. The researcher is
+  * the merged cluster when the cluster passes the merge guards, otherwise one base identity.
+  *
+  * v3 added `dblpPersonNames`, `externalIds`, `mergeStatus`, `mergeClusterSize`,
+  * `internalRejectedPairCount`, and the four decision counts.
   *
   * @param researcherId
-  *   stable researcher ID (see `ResearcherId`): `orcid:<iD>`, `openalex:A<digits>`, or
-  *   `sc:researcher:<identityVersion>:<64 hex>`.
+  *   `CanonicalResearcherId.of(...)`: `orcid:<iD>` or `openalex:A<digits>` when the cluster has
+  *   exactly one validated external ID that no other researcher carries, otherwise
+  *   `sc:researcher:<identityVersion>:<hash>` anchored on the smallest DBLP person name.
+  * @param orcid
+  *   the ORCID iD when `externalIds` lists exactly one ORCID.
+  * @param openAlexAuthorId
+  *   the OpenAlex author ID (`A<digits>`) when `externalIds` lists exactly one OPENALEX ID.
+  * @param dblpPersonKey
+  *   DBLP person key, when known (DBLP XML records carry none; None for DBLP-derived researchers).
+  * @param mentionIds
+  *   author mentions resolved to this researcher.
   * @param identityConfidence
   *   confidence in [0, 1] that the merged mentions are one person.
   * @param identityStatus
-  *   resolution outcome for the identity as a whole (UNRESOLVED or CONFLICT expose uncertainty).
-  * @param mentionIds
-  *   author mentions resolved to this researcher.
+  *   CONFLICT when `conflictDecisionCount > 0`, else UNRESOLVED when `unresolvedDecisionCount > 0`,
+  *   else ACCEPTED. Never REJECTED.
+  * @param dblpPersonNames
+  *   the base identities merged into this researcher: distinct, sorted ascending, non-empty. One
+  *   name unless `mergeStatus` is MERGED.
+  * @param externalIds
+  *   validated external IDs attached by the researcher's mentions or by ACCEPTED links, in
+  *   canonical order: idType [[ExternalIdTypes.Orcid]] (bare iD, valid check character) or
+  *   [[ExternalIdTypes.OpenAlex]] (`A<digits>`).
+  * @param mergeStatus
+  *   outcome of the merge guards for the ACCEPTED-link cluster of the researcher's names.
+  * @param mergeClusterSize
+  *   number of DBLP person names in that ACCEPTED-link cluster, before the guards (equals
+  *   `dblpPersonNames.size` when MERGED; 1 when UNMERGED; at least 2 when REJECTED_*).
+  * @param internalRejectedPairCount
+  *   REJECTED decisions whose two endpoints both belong to this researcher.
+  * @param acceptedDecisionCount
+  *   researcher decisions with an endpoint among this researcher's mentions, by outcome (the other
+  *   three likewise). An LLM-adjudicated decision counts as UNRESOLVED.
   */
 @upickle.implicits.allowUnknownKeys(false)
 final case class CanonicalResearcher(
@@ -95,10 +128,27 @@ final case class CanonicalResearcher(
     institutionIds: Vector[String],
     identityConfidence: Double,
     identityStatus: MatchOutcome,
+    dblpPersonNames: Vector[String],
+    externalIds: Vector[ExternalId],
+    mergeStatus: MergeStatus,
+    mergeClusterSize: Int,
+    internalRejectedPairCount: Long,
+    acceptedDecisionCount: Long,
+    unresolvedDecisionCount: Long,
+    conflictDecisionCount: Long,
+    rejectedDecisionCount: Long,
     provenance: Provenance
 ) derives ReadWriter
 
-/** Links one author mention on one work to one canonical researcher.
+/** External identifier types a [[CanonicalResearcher]] may carry. */
+object ExternalIdTypes:
+  val Orcid: String = "ORCID"
+  val OpenAlex: String = "OPENALEX"
+  val all: Set[String] = Set(Orcid, OpenAlex)
+
+/** Links one author mention on one work to one canonical researcher. The graph's AUTHORED edge
+  * (researcher to work) is one record per mention; a researcher with two mentions on one work has
+  * two records and counts the work once.
   *
   * @param matchConfidence
   *   confidence in [0, 1] of the mention-to-researcher link.

@@ -118,28 +118,377 @@ object TestData:
     prov(SchemaVersions.Work)
   )
 
+  // ---- Phase 6 step 1: graph contracts (GOLDEN values from ids.py) ------------------------------
+
+  // GOLDEN: CanonicalResearcherId anchor "dblp-person:Example Author Two" (no external ID).
+  val R3 = "sc:researcher:sc-id-v1:e1e89be1f4eec09f0c166008d8d2209046855970c952d29e96b65c86cbd205ca"
+  val WindowId = "y2021-2025"
+  // GOLDEN
+  val Edge23 = "sc:coauthor-edge:0256d415ef12bd8df093558394a7056cceb3d27b0434eea2cba287e419937bae"
+  val ComponentIdValue =
+    "sc:component:e0cbef5617ffc9436701eff8d47698ea7306e63269ee118bf5582408e2f6f159"
+  val CommunityIdValue =
+    "sc:community:cdd06bcc0362252147546feeaea729b7d95d72e2f199155ec5c79d80e0681923"
+  val CommunityId3 =
+    "sc:community:aa9beb68ee3b641449ad3bfb205a9fd71ec7bd8a7f4a5b91c9127e9152c37270"
+  val PathEvidenceIdValue =
+    "sc:path-evidence:0fbb8130e67bcba6c385e4c612d83eddea8a009763eddae10b35d246bea61d8a"
+  val GraphRunIdValue =
+    "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c"
+  val ParquetSha = "c66a0a194d56d0e7a50b44bb9500fa2e8afc3604ed10e4e48ec044df20a6fba6"
+  val GraphInputRuns: Map[String, String] =
+    Map("hadoop" -> RunIdValue, "entityResolution" -> RunIdAttempt2)
+
+  /** Provenance of a graph record: the aggregate key as source record, the graph policy, and the
+    * graph run ID.
+    */
+  def graphProv(schemaVersion: String, key: String): Provenance =
+    prov(schemaVersion, Some(GraphPolicy), key).copy(runId = GraphRunIdValue)
+
   val canonicalResearcher: CanonicalResearcher = CanonicalResearcher(
     SchemaVersions.CanonicalResearcher,
     R1,
     "Josiah Carberry",
     Some("0000-0002-1825-0097"),
+    Some("A5023888391"),
     None,
-    None,
-    Vector(Mention0),
+    Vector(Mention0, "sc:mention:eee0406c9325d194e7934a334a3e07734295696760acf0f4257cad350cb8ee03"),
     Vector("ror:example-institution"),
     0.99,
-    MatchOutcome.ACCEPTED,
-    // Merged from a DBLP person record and an ORCID record: provenance lists both sources.
-    Provenance(
+    MatchOutcome.UNRESOLVED,
+    dblpPersonNames = Vector("Josiah Carberry", "Josiah Carberry 0001"),
+    externalIds = Vector(
+      ExternalId(ExternalIdTypes.OpenAlex, "A5023888391"),
+      ExternalId(ExternalIdTypes.Orcid, "0000-0002-1825-0097")
+    ),
+    mergeStatus = MergeStatus.MERGED,
+    mergeClusterSize = 2,
+    internalRejectedPairCount = 0,
+    acceptedDecisionCount = 3,
+    unresolvedDecisionCount = 1,
+    conflictDecisionCount = 0,
+    rejectedDecisionCount = 2,
+    // Merged from two DBLP person names and an ORCID record: provenance lists every source.
+    provenance = Provenance(
       Vector(
-        SourceRef(SourceType.DBLP, "homepages/example/carberry", Snapshot),
+        SourceRef(SourceType.DBLP, "conf/example/Example2023", Snapshot),
+        SourceRef(SourceType.DBLP, "conf/example/Example2024", Snapshot),
         SourceRef(SourceType.ORCID, "0000-0002-1825-0097", OrcidSnapshot)
       ),
-      RunIdValue,
-      Some("er-v1"),
+      GraphRunIdValue,
+      Some(GraphPolicy),
       None,
       None,
       SchemaVersions.CanonicalResearcher
+    )
+  )
+
+  /** An unmerged researcher with no external ID: its ID is anchored on its DBLP person name. */
+  val unmergedResearcher: CanonicalResearcher = CanonicalResearcher(
+    SchemaVersions.CanonicalResearcher,
+    R3,
+    "Example Author Two",
+    None,
+    None,
+    None,
+    Vector(Mention2),
+    Vector.empty,
+    1.0,
+    MatchOutcome.ACCEPTED,
+    dblpPersonNames = Vector("Example Author Two"),
+    externalIds = Vector.empty,
+    mergeStatus = MergeStatus.UNMERGED,
+    mergeClusterSize = 1,
+    internalRejectedPairCount = 0,
+    acceptedDecisionCount = 0,
+    unresolvedDecisionCount = 0,
+    conflictDecisionCount = 0,
+    rejectedDecisionCount = 0,
+    provenance = graphProv(SchemaVersions.CanonicalResearcher, DblpKey)
+  )
+
+  /** Phase 6 repair 01, ruling H2: one name of a two-name cluster whose members carry two different
+    * validated ORCIDs. The name stays its own researcher.
+    */
+  val idConflictResearcher: CanonicalResearcher = unmergedResearcher.copy(
+    mergeStatus = MergeStatus.REJECTED_ID_CONFLICT,
+    mergeClusterSize = 2,
+    acceptedDecisionCount = 1
+  )
+
+  val mentionResolution: MentionResolution = MentionResolution(
+    SchemaVersions.MentionResolution,
+    Mention0,
+    WorkDoi,
+    0,
+    R1,
+    "Josiah Carberry",
+    ResolutionPath.ACCEPTED_LINK_MERGE,
+    MergeStatus.MERGED,
+    Vector(MatchPath.EXACT_ID, MatchPath.PROBABILISTIC),
+    1.0,
+    MatchOutcome.ACCEPTED,
+    acceptedDecisionCount = 2,
+    unresolvedDecisionCount = 0,
+    conflictDecisionCount = 0,
+    rejectedDecisionCount = 1,
+    provenance = graphProv(SchemaVersions.MentionResolution, DblpKey)
+  )
+
+  /** Phase 6 repair 01, ruling H1: a mention whose DBLP name is in a cluster with a different
+    * homonym suffix number. It resolves by its DBLP person name alone.
+    */
+  val homonymMentionResolution: MentionResolution = mentionResolution.copy(
+    dblpPersonName = "Josiah Carberry 0001",
+    resolutionPath = ResolutionPath.DBLP_PERSON_NAME,
+    mergeStatus = MergeStatus.REJECTED_HOMONYM
+  )
+
+  val edgeSupport: CoauthorEdgeSupport = CoauthorEdgeSupport(
+    SchemaVersions.CoauthorEdgeSupport,
+    EdgeId,
+    R1,
+    R2,
+    WindowId,
+    Window,
+    WorkDoi,
+    2023,
+    graphProv(SchemaVersions.CoauthorEdgeSupport, EdgeId)
+  )
+
+  val componentSummary: ComponentSummary = ComponentSummary(
+    SchemaVersions.ComponentSummary,
+    WindowId,
+    Window,
+    researcherCount = 4,
+    componentCount = 2,
+    largestComponentId = Some(ComponentIdValue),
+    largestComponentSize = 3,
+    largestComponentFraction = 0.75,
+    singletonCount = 1,
+    sizeHistogram = Vector(
+      SizeBucket(1, Some(1), 1),
+      SizeBucket(2, Some(5), 1),
+      SizeBucket(6, None, 0)
+    ),
+    iterations = 3,
+    converged = true,
+    provenance = graphProv(SchemaVersions.ComponentSummary, WindowId)
+  )
+
+  val community: CommunityRecord = CommunityRecord(
+    SchemaVersions.Community,
+    CommunityIdValue,
+    WindowId,
+    Window,
+    labelResearcherId = R1,
+    componentId = ComponentIdValue,
+    memberCount = 2,
+    internalEdgeCount = 1,
+    internalJointPublicationCount = 2,
+    crossCommunityEdgeCount = 1,
+    provenance = graphProv(SchemaVersions.Community, CommunityIdValue)
+  )
+
+  // CommunityId3 < CommunityIdValue (golden hex "aa9b..." < "cdd0...").
+  val communityLink: CommunityLink = CommunityLink(
+    SchemaVersions.CommunityLink,
+    CommunityId3,
+    CommunityIdValue,
+    WindowId,
+    Window,
+    1,
+    1,
+    graphProv(SchemaVersions.CommunityLink, CommunityId3)
+  )
+
+  val pathEvidence: PathEvidence = PathEvidence(
+    SchemaVersions.PathEvidence,
+    PathEvidenceIdValue,
+    WindowId,
+    Window,
+    R1,
+    R3,
+    Vector(PathSelection.TOP_K, PathSelection.EXPLICIT),
+    maxDepth = 6,
+    status = PathStatus.CONNECTED,
+    hopCount = Some(2),
+    researcherIds = Vector(R1, R2, R3),
+    hops = Vector(
+      PathHop(R1, R2, EdgeId, 2, 2023, 2024, Vector(WorkDoi, WorkDblp2024)),
+      PathHop(R2, R3, Edge23, 1, 2024, 2024, Vector(WorkDblp2024))
+    ),
+    provenance = graphProv(SchemaVersions.PathEvidence, PathEvidenceIdValue)
+  )
+
+  /** The same pair when the BFS bound is reached: an explicit "not connected" record. */
+  val pathNotConnected: PathEvidence =
+    val id = PathEvidenceId.of(Window, GraphPolicy, R1, R3, 1).toOption.get
+    pathEvidence.copy(
+      pathEvidenceId = id,
+      maxDepth = 1,
+      status = PathStatus.NOT_CONNECTED_WITHIN_MAX_DEPTH,
+      hopCount = None,
+      researcherIds = Vector.empty,
+      hops = Vector.empty,
+      provenance = graphProv(SchemaVersions.PathEvidence, id)
+    )
+
+  val distanceEstimate: DistanceEstimate = DistanceEstimate(
+    SchemaVersions.DistanceEstimate,
+    WindowId,
+    Window,
+    ComponentIdValue,
+    componentSize = 3,
+    requestedSources = 2,
+    sourcesUsed = 2,
+    seed = 441L,
+    depthCap = 12,
+    distanceHistogram = Vector(DistanceCount(1, 3), DistanceCount(2, 1)),
+    unreachedWithinCap = 0,
+    estimatedAveragePathLength = Some(1.25),
+    effectiveDiameter90 = Some(2),
+    truncated = false,
+    provenance = graphProv(SchemaVersions.DistanceEstimate, ComponentIdValue)
+  )
+
+  val temporalTrend: TemporalTrendRow = TemporalTrendRow(
+    SchemaVersions.TemporalTrend,
+    WindowId,
+    Window,
+    researcherCount = 4,
+    workCount = 2,
+    authoredEdgeCount = 5,
+    coauthorEdgeCount = 3,
+    meanTeamSize = 2.5,
+    maxTeamSize = 3,
+    largestComponentFraction = 0.75,
+    communityCount = 2,
+    meanCoreness = 1.25,
+    yearlessWorksExcluded = 1,
+    provenance = graphProv(SchemaVersions.TemporalTrend, WindowId)
+  )
+
+  val temporalDelta: ResearcherTemporalDelta = ResearcherTemporalDelta(
+    SchemaVersions.ResearcherTemporalDelta,
+    R1,
+    1,
+    "y2005-2014",
+    TimeWindow(2005, 2014),
+    "y2015-2026",
+    TimeWindow(2015, 2026),
+    Some(TemporalPoint(1, 1.0, 1, Some(1), Some(0.0), true)),
+    Some(TemporalPoint(2, 2.0, 2, Some(1), Some(0.5), true)),
+    graphProv(SchemaVersions.ResearcherTemporalDelta, R1)
+  )
+
+  val researcherFact: ResearcherFact = ResearcherFact(
+    SchemaVersions.ResearcherFact,
+    R1,
+    WindowId,
+    Window,
+    "Josiah Carberry",
+    Vector("Josiah Carberry", "Josiah Carberry 0001"),
+    Vector(ExternalId(ExternalIdTypes.Orcid, "0000-0002-1825-0097")),
+    publicationCount = 2,
+    distinctCoauthorCount = 2,
+    averageCoauthorsPerPaper = 2.0,
+    maximumCoauthorsOnOnePaper = 2,
+    weightedDegree = 3,
+    componentId = ComponentIdValue,
+    componentSize = 3,
+    communityId = Some(CommunityIdValue),
+    coreness = Some(2),
+    participationCoefficient = Some(0.5),
+    topCoauthors = Vector(CoauthorCount(R2, 2), CoauthorCount(R3, 1)),
+    topVenues = Vector(RefCount("dblp-venue:conf/example", 2)),
+    representativeWorkIds = Vector(WorkDoi, WorkDblp2024),
+    topicIds = Vector("openalex:T10001"),
+    institutionIds = Vector("ror:example-institution"),
+    provenance = graphProv(SchemaVersions.ResearcherFact, R1)
+  )
+
+  val communityFact: CommunityFact = CommunityFact(
+    SchemaVersions.CommunityFact,
+    CommunityIdValue,
+    WindowId,
+    Window,
+    memberCount = 2,
+    topMembers = Vector(MemberDegree(R1, 2), MemberDegree(R2, 1)),
+    topVenues = Vector(RefCount("dblp-venue:conf/example", 2)),
+    topicIds = Vector.empty,
+    representativeWorkIds = Vector(WorkDoi),
+    crossCommunityEdgeCount = 1,
+    provenance = graphProv(SchemaVersions.CommunityFact, CommunityIdValue)
+  )
+
+  val pathFact: PathFact = PathFact(
+    SchemaVersions.PathFact,
+    PathEvidenceIdValue,
+    WindowId,
+    Window,
+    R1,
+    R3,
+    PathStatus.CONNECTED,
+    Some(2),
+    Vector(R1, R2, R3),
+    Vector("Josiah Carberry", "Example Author One", "Example Author Two"),
+    totalJointPublicationCount = 3,
+    firstCollaborationYear = Some(2023),
+    lastCollaborationYear = Some(2024),
+    representativeWorkIds = Vector(WorkDoi, WorkDblp2024),
+    provenance = graphProv(SchemaVersions.PathFact, PathEvidenceIdValue)
+  )
+
+  val workFact: WorkFact = WorkFact(
+    SchemaVersions.WorkFact,
+    WorkDoi,
+    WindowId,
+    Window,
+    "An Example Work for Contract Tests",
+    2023,
+    Some("dblp-venue:conf/example"),
+    Vector(R1, R2, R3),
+    3,
+    Vector.empty,
+    graphProv(SchemaVersions.WorkFact, WorkDoi)
+  )
+
+  val graphRunManifest: GraphRunManifest = GraphRunManifest(
+    SchemaVersions.GraphRunManifest,
+    GraphRunIdValue,
+    GraphPolicy,
+    "4812d682ff6843cd813cc9983bf114b5460f31a3",
+    ConfigHash,
+    GraphInputRuns,
+    Map("matchDecision" -> "match-decision-v4", "mentionTeam" -> "mention-team-v1"),
+    Map("entityResolution" -> "er-v1"),
+    Vector(NamedWindow("all-years", TimeWindow(1000, 9999)), NamedWindow(WindowId, Window)),
+    Map("maxMergeClusterSize" -> "25"),
+    Map("selfPairsDropped" -> 3L, "yearlessWorks" -> 1L),
+    Vector(InvariantResult("authoredEndpointsExist", true, "0 dangling AUTHORED edges")),
+    Vector(StageMetric(0, 0, "parquet at GraphPipeline", 16, 0L, 1024L, 1500L))
+  )
+
+  val loadManifest: LoadManifest = LoadManifest(
+    SchemaVersions.LoadManifest,
+    GraphRunIdValue,
+    LoadTarget.NEPTUNE,
+    Vector(
+      LoadTable(
+        "coauthor-edges",
+        "edges/type=COAUTHORED_WITH",
+        "coauthor-edge-v3",
+        Vector("window"),
+        3,
+        Vector(
+          LoadFile(
+            "edges/type=COAUTHORED_WITH/window=y2021-2025/part-00000.parquet",
+            ParquetSha,
+            2048
+          )
+        )
+      )
     )
   )
 
@@ -178,33 +527,41 @@ object TestData:
     EdgeId,
     R1,
     R2,
+    WindowId,
     Window,
     2,
     2023,
     2024,
     Vector(WorkDoi, WorkDblp2024),
-    prov(SchemaVersions.CoauthorEdge, Some(GraphPolicy), EdgeId)
+    2,
+    graphProv(SchemaVersions.CoauthorEdge, EdgeId)
   )
 
   val metrics: ResearcherMetrics = ResearcherMetrics(
     SchemaVersions.ResearcherMetrics,
     R1,
+    WindowId,
     Window,
     publicationCount = 2,
     distinctCoauthorCount = 2,
     totalCoauthorOccurrences = 4,
     averageCoauthorsPerPaper = 2.0,
     maximumCoauthorsOnOnePaper = 2,
-    maximumTeamWorkIds = Vector(WorkDoi),
+    maximumTeamWorkIds = Vector(WorkDblp2024, WorkDoi),
+    maximumTeamWorkCount = 2,
     weightedDegree = 3,
-    componentId = "cc-1",
+    componentId = ComponentIdValue,
     componentSize = 3,
-    communityId = Some("community-17"),
-    approximateBetweenness = Some(0.5),
+    inLargestComponent = true,
+    communityId = Some(CommunityIdValue),
+    communitySize = Some(2),
+    approximateBetweenness = None,
     crossCommunityDegree = Some(1),
+    distinctOtherCommunityCount = Some(1),
     participationCoefficient = Some(0.5),
+    bridgeScore = Some(0.5),
     coreness = Some(2),
-    provenance = prov(SchemaVersions.ResearcherMetrics, Some(GraphPolicy), R1)
+    provenance = graphProv(SchemaVersions.ResearcherMetrics, R1)
   )
 
   val venue: Venue = Venue(

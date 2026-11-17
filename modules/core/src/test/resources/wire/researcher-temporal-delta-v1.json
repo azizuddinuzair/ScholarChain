@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "researcher-temporal-delta-v1",
+  "researcherId": "orcid:0000-0002-1825-0097",
+  "allYearsRank": 1,
+  "fromWindowId": "y2005-2014",
+  "fromWindow": {
+    "startYear": 2005,
+    "endYear": 2014
+  },
+  "toWindowId": "y2015-2026",
+  "toWindow": {
+    "startYear": 2015,
+    "endYear": 2026
+  },
+  "from": {
+    "distinctCoauthorCount": 1,
+    "averageCoauthorsPerPaper": 1.0,
+    "maximumCoauthorsOnOnePaper": 1,
+    "coreness": 1,
+    "participationCoefficient": 0.0,
+    "inLargestComponent": true
+  },
+  "to": {
+    "distinctCoauthorCount": 2,
+    "averageCoauthorsPerPaper": 2.0,
+    "maximumCoauthorsOnOnePaper": 2,
+    "coreness": 1,
+    "participationCoefficient": 0.5,
+    "inLargestComponent": true
+  },
+  "provenance": {
+    "sources": [
+      {
+        "dataset": "DBLP",
+        "sourceRecordId": "orcid:0000-0002-1825-0097",
+        "snapshot": "2026-11-01"
+      }
+    ],
+    "runId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+    "policyVersion": "graph-v1",
+    "modelVersion": null,
+    "promptVersion": null,
+    "schemaVersion": "researcher-temporal-delta-v1"
+  }
+}

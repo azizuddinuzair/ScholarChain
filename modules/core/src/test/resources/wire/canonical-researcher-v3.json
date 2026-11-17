@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "canonical-researcher-v3",
+  "researcherId": "orcid:0000-0002-1825-0097",
+  "displayName": "Josiah Carberry",
+  "orcid": "0000-0002-1825-0097",
+  "openAlexAuthorId": "A5023888391",
+  "dblpPersonKey": null,
+  "mentionIds": [
+    "sc:mention:54bb0543c80a83b39a76721b9e996db7ef67d7a8e2a60f6a128681709f323369",
+    "sc:mention:eee0406c9325d194e7934a334a3e07734295696760acf0f4257cad350cb8ee03"
+  ],
+  "institutionIds": [
+    "ror:example-institution"
+  ],
+  "identityConfidence": 0.99,
+  "identityStatus": "UNRESOLVED",
+  "dblpPersonNames": [
+    "Josiah Carberry",
+    "Josiah Carberry 0001"
+  ],
+  "externalIds": [
+    {
+      "idType": "OPENALEX",
+      "value": "A5023888391"
+    },
+    {
+      "idType": "ORCID",
+      "value": "0000-0002-1825-0097"
+    }
+  ],
+  "mergeStatus": "MERGED",
+  "mergeClusterSize": 2,
+  "internalRejectedPairCount": 0,
+  "acceptedDecisionCount": 3,
+  "unresolvedDecisionCount": 1,
+  "conflictDecisionCount": 0,
+  "rejectedDecisionCount": 2,
+  "provenance": {
+    "sources": [
+      {
+        "dataset": "DBLP",
+        "sourceRecordId": "conf/example/Example2023",
+        "snapshot": "2026-11-01"
+      },
+      {
+        "dataset": "DBLP",
+        "sourceRecordId": "conf/example/Example2024",
+        "snapshot": "2026-11-01"
+      },
+      {
+        "dataset": "ORCID",
+        "sourceRecordId": "0000-0002-1825-0097",
+        "snapshot": "2026-10-13"
+      }
+    ],
+    "runId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+    "policyVersion": "graph-v1",
+    "modelVersion": null,
+    "promptVersion": null,
+    "schemaVersion": "canonical-researcher-v3"
+  }
+}

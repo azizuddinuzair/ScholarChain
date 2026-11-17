@@ -51,7 +51,11 @@ object Validators:
       matches(field, value, "token ID", IdFormats.Token)
 
     def window(field: String, w: TimeWindow): Unit =
-      if w.startYear > w.endYear then add(InvalidTimeWindow(field, w.startYear, w.endYear))
+      if w == null then add(BlankField(field))
+      else if w.startYear > w.endYear then add(InvalidTimeWindow(field, w.startYear, w.endYear))
+
+    def windowId(field: String, value: String): Unit =
+      matches(field, value, "window ID (lower-case letters, digits, '-')", IdFormats.WindowIdForm)
 
     def require(cond: Boolean, field: String, reason: => String): Unit =
       if !cond then add(InvalidField(field, reason))
@@ -174,9 +178,152 @@ object Validators:
       c.nonBlankOpt("dblpPersonKey", r.dblpPersonKey)
       c.require(r.mentionIds.nonEmpty, "mentionIds", "must not be empty")
       r.mentionIds.foreach(c.matches("mentionIds", _, "mention ID", IdFormats.MentionIdForm))
+      c.require(
+        r.mentionIds.distinct.size == r.mentionIds.size,
+        "mentionIds",
+        "must not contain duplicates"
+      )
       r.institutionIds.foreach(c.entityId("institutionIds", _))
       c.confidence("identityConfidence", r.identityConfidence)
+      c.policyVersionRequired(r.provenance)
+      // DBLP person names (base identities).
+      r.dblpPersonNames.foreach(c.nonBlank("dblpPersonNames", _))
+      c.require(r.dblpPersonNames.nonEmpty, "dblpPersonNames", "must not be empty")
+      c.require(
+        r.dblpPersonNames == r.dblpPersonNames.distinct.sorted,
+        "dblpPersonNames",
+        "must be distinct and sorted ascending"
+      )
+      // Merge status and cluster size.
+      val names = r.dblpPersonNames.size
+      r.mergeStatus match
+        case MergeStatus.MERGED =>
+          c.require(names >= 2, "dblpPersonNames", "a MERGED researcher has at least two names")
+          c.require(
+            r.mergeClusterSize == names,
+            "mergeClusterSize",
+            "must equal the number of dblpPersonNames when MERGED"
+          )
+        case MergeStatus.UNMERGED =>
+          c.require(names == 1, "dblpPersonNames", "an UNMERGED researcher has exactly one name")
+          c.require(r.mergeClusterSize == 1, "mergeClusterSize", "must be 1 when UNMERGED")
+        case MergeStatus.REJECTED_OVERSIZE | MergeStatus.REJECTED_CONFLICT |
+            MergeStatus.REJECTED_ID_CONFLICT | MergeStatus.REJECTED_HOMONYM =>
+          c.require(names == 1, "dblpPersonNames", s"a ${r.mergeStatus} researcher has one name")
+          c.require(
+            r.mergeClusterSize >= 2,
+            "mergeClusterSize",
+            s"must be >= 2 when ${r.mergeStatus} (a rejected cluster has several names)"
+          )
+        case null => c.add(BlankField("mergeStatus"))
+      decisionCounts(
+        c,
+        r.identityStatus,
+        "identityStatus",
+        r.acceptedDecisionCount,
+        r.unresolvedDecisionCount,
+        r.conflictDecisionCount,
+        r.rejectedDecisionCount
+      )
+      c.require(r.internalRejectedPairCount >= 0, "internalRejectedPairCount", "must be >= 0")
+      c.require(
+        r.internalRejectedPairCount <= r.rejectedDecisionCount,
+        "internalRejectedPairCount",
+        "must be <= rejectedDecisionCount"
+      )
+      // External IDs and the researcher ID rule (CanonicalResearcherId).
+      researcherExternalIds(c, "externalIds", r.externalIds)
+      val orcids = r.externalIds.filter(_.idType == ExternalIdTypes.Orcid).map(_.value)
+      val openAlex = r.externalIds.filter(_.idType == ExternalIdTypes.OpenAlex).map(_.value)
+      c.require(
+        r.orcid == (if orcids.size == 1 then orcids.headOption else None),
+        "orcid",
+        "must be the single ORCID in externalIds, or None when there is not exactly one"
+      )
+      c.require(
+        r.openAlexAuthorId == (if openAlex.size == 1 then openAlex.headOption else None),
+        "openAlexAuthorId",
+        "must be the single OPENALEX ID in externalIds, or None when there is not exactly one"
+      )
+      if r.researcherId != null then
+        if r.researcherId.startsWith("orcid:") then
+          c.require(
+            orcids == Vector(r.researcherId.stripPrefix("orcid:")) && openAlex.size <= 1,
+            "researcherId",
+            "an orcid: researcher ID needs exactly that one ORCID and at most one OPENALEX ID"
+          )
+        else if r.researcherId.startsWith("openalex:") then
+          c.require(
+            orcids.isEmpty && openAlex == Vector(r.researcherId.stripPrefix("openalex:")),
+            "researcherId",
+            "an openalex: researcher ID needs no ORCID and exactly that one OPENALEX ID"
+          )
+        else if IdFormats.ScholarChainResearcherId.matches(r.researcherId) &&
+          r.dblpPersonNames.nonEmpty && !r.dblpPersonNames.exists(n => n == null || n.isBlank)
+        then
+          val version = r.researcherId.stripPrefix("sc:researcher:").takeWhile(_ != ':')
+          for
+            a <- CanonicalResearcherId.anchor(r.dblpPersonNames).toOption
+            expected <- ResearcherId.scholarChainIdentity(version, a).toOption
+            if expected != r.researcherId
+          do c.add(StableIdMismatch("researcherId", r.researcherId, expected))
     }
+
+  /** The identity status implied by decision counts: CONFLICT when any CONFLICT decision touches
+    * the subject, else UNRESOLVED when any UNRESOLVED decision does, else ACCEPTED. Counts are >= 0.
+    */
+  private def decisionCounts(
+      c: Checks,
+      status: MatchOutcome,
+      statusField: String,
+      accepted: Long,
+      unresolved: Long,
+      conflict: Long,
+      rejected: Long
+  ): Unit =
+    c.require(accepted >= 0, "acceptedDecisionCount", "must be >= 0")
+    c.require(unresolved >= 0, "unresolvedDecisionCount", "must be >= 0")
+    c.require(conflict >= 0, "conflictDecisionCount", "must be >= 0")
+    c.require(rejected >= 0, "rejectedDecisionCount", "must be >= 0")
+    val expected =
+      if conflict > 0 then MatchOutcome.CONFLICT
+      else if unresolved > 0 then MatchOutcome.UNRESOLVED
+      else MatchOutcome.ACCEPTED
+    c.require(
+      status == expected,
+      statusField,
+      s"must be $expected: CONFLICT when a CONFLICT decision touches it, else UNRESOLVED when an " +
+        "UNRESOLVED decision does, else ACCEPTED"
+    )
+
+  /** Researcher external IDs: idType ORCID (bare iD, valid check character) or OPENALEX
+    * (`A<digits>`), distinct and in canonical order.
+    */
+  private def researcherExternalIds(c: Checks, field: String, ids: Vector[ExternalId]): Unit =
+    ids.zipWithIndex.foreach { (e, i) =>
+      val f = s"$field[$i]"
+      if e == null then c.add(BlankField(f))
+      else
+        e.idType match
+          case ExternalIdTypes.Orcid =>
+            c.id(s"$f.value", e.value, "ORCID iD with a valid check character")(Orcid.checksumValid)
+          case ExternalIdTypes.OpenAlex =>
+            c.matches(s"$f.value", e.value, "OpenAlex author ID (A<digits>)", OpenAlexAuthorBare)
+          case other =>
+            c.add(
+              InvalidField(
+                s"$f.idType",
+                s"'$other' is not a researcher external ID type " +
+                  s"(${ExternalIdTypes.all.toVector.sorted.mkString(", ")})"
+              )
+            )
+    }
+    if !ids.contains(null) then
+      c.require(
+        ids == ExternalId.canonical(ids),
+        field,
+        "must be distinct and in canonical order (idType, value)"
+      )
 
   def authorship(r: AuthorshipRecord): Vector[ValidationError] = checked("AuthorshipRecord") { c =>
     c.schema(r.schemaVersion, SchemaVersions.Authorship)
@@ -229,8 +376,19 @@ object Validators:
     c.researcherId("researcherB", r.researcherB)
     val pairError = CanonicalPair.check("researcherA/researcherB", r.researcherA, r.researcherB)
     pairError.foreach(c.add)
+    c.windowId("windowId", r.windowId)
     c.window("window", r.window)
     c.require(r.jointPublicationCount >= 1, "jointPublicationCount", "must be >= 1")
+    c.require(
+      r.supportRowCount == r.jointPublicationCount,
+      "supportRowCount",
+      "must equal jointPublicationCount (one support row per joint work)"
+    )
+    c.require(
+      r.representativeWorkIds.distinct.size == r.representativeWorkIds.size,
+      "representativeWorkIds",
+      "must not contain duplicates"
+    )
     c.require(
       r.firstCollaborationYear <= r.lastCollaborationYear,
       "firstCollaborationYear",
@@ -258,7 +416,7 @@ object Validators:
     do c.add(StableIdMismatch("edgeId", r.edgeId, expected))
   }
 
-  /** ResearcherMetrics invariants. With P = publicationCount, C = distinctCoauthorCount, T =
+  /** ResearcherMetrics invariants (v3). With P = publicationCount, C = distinctCoauthorCount, T =
     * totalCoauthorOccurrences, A = averageCoauthorsPerPaper, M = maximumCoauthorsOnOnePaper, W =
     * weightedDegree:
     *   - every count is non-negative and P >= 1;
@@ -266,20 +424,93 @@ object Validators:
     *   - W <= C * P (no edge weight exceeds P);
     *   - A = T / P (within 1e-9 relative);
     *   - M <= T <= M * P, so A <= M (the maximum is at least the average);
-    *   - maximumTeamWorkIds names works when M > 0, is distinct, and has at most P entries;
-    *   - componentSize >= C + 1, and componentSize = 1 when C = 0;
-    *   - betweenness finite and >= 0; crossCommunityDegree in [0, C]; participationCoefficient in
-    *     [0, 1]; both need a communityId; coreness in [0, C].
-    *
-    * M > C is allowed: T and M count every author position, resolved or not (see
-    * `PublicationTeam.teamSize`), while C counts distinct resolved coauthors only.
+    *   - M <= C: T and M count distinct canonical researchers (n_w - 1), so a work's coauthors are
+    *     among the researcher's distinct coauthors;
+    *   - maximumTeamWorkCount in [1, P]; maximumTeamWorkIds non-empty, distinct, sorted ascending,
+    *     and at most maximumTeamWorkCount entries;
+    *   - componentSize >= C + 1, and componentSize = 1 when C = 0; componentId and communityId have
+    *     the `ComponentId` and `CommunityId` forms;
+    *   - communitySize in [1, componentSize]; crossCommunityDegree in [0, C];
+    *     distinctOtherCommunityCount in [0, crossCommunityDegree], 0 exactly when
+    *     crossCommunityDegree is 0; every community field needs a communityId;
+    *   - participationCoefficient in [0, 1 - 1/C] (0 when C <= 1, and 0 when crossCommunityDegree
+    *     is 0); bridgeScore equals participationCoefficient;
+    *   - betweenness finite and >= 0; coreness in [0, C].
     */
   def researcherMetrics(r: ResearcherMetrics): Vector[ValidationError] =
     checked("ResearcherMetrics") { c =>
       c.schema(r.schemaVersion, SchemaVersions.ResearcherMetrics)
       c.provenance(r.schemaVersion, r.provenance)
+      c.policyVersionRequired(r.provenance)
       c.researcherId("researcherId", r.researcherId)
+      c.windowId("windowId", r.windowId)
       c.window("window", r.window)
+      c.require(
+        r.maximumCoauthorsOnOnePaper <= r.distinctCoauthorCount,
+        "maximumCoauthorsOnOnePaper",
+        "must be <= distinctCoauthorCount (n_w counts distinct canonical researchers)"
+      )
+      c.require(
+        r.maximumTeamWorkCount >= 1 && r.maximumTeamWorkCount <= r.publicationCount,
+        "maximumTeamWorkCount",
+        "must be in [1, publicationCount] (at least one work reaches the maximum)"
+      )
+      c.require(
+        r.maximumTeamWorkIds.size.toLong <= r.maximumTeamWorkCount,
+        "maximumTeamWorkIds",
+        "has more works than maximumTeamWorkCount"
+      )
+      c.require(
+        r.maximumTeamWorkIds == r.maximumTeamWorkIds.sorted,
+        "maximumTeamWorkIds",
+        "must be sorted ascending"
+      )
+      c.matches("componentId", r.componentId, "component ID", IdFormats.ComponentIdForm)
+      r.communityId.foreach(c.matches("communityId", _, "community ID", IdFormats.CommunityIdForm))
+      r.communitySize.foreach { s =>
+        c.require(
+          s >= 1 && s <= r.componentSize,
+          "communitySize",
+          "must be in [1, componentSize] (a community lies inside one component)"
+        )
+        c.require(r.communityId.isDefined, "communitySize", "needs a communityId")
+      }
+      r.distinctOtherCommunityCount.foreach { d =>
+        c.require(r.communityId.isDefined, "distinctOtherCommunityCount", "needs a communityId")
+        c.require(d >= 0, "distinctOtherCommunityCount", "must be >= 0")
+        r.crossCommunityDegree.foreach { x =>
+          c.require(
+            d <= x && ((d == 0) == (x == 0)),
+            "distinctOtherCommunityCount",
+            "must be in [0, crossCommunityDegree], and 0 exactly when crossCommunityDegree is 0"
+          )
+        }
+      }
+      r.participationCoefficient.foreach { p =>
+        val cr = r.distinctCoauthorCount
+        if cr <= 1 then c.require(p == 0.0, "participationCoefficient", "must be 0 when C_r <= 1")
+        else
+          c.require(
+            p <= 1.0 - 1.0 / cr.toDouble + 1e-12,
+            "participationCoefficient",
+            "must be <= 1 - 1/C_r"
+          )
+        r.crossCommunityDegree.foreach { x =>
+          if x == 0 then
+            c.require(
+              math.abs(p) <= 1e-12,
+              "participationCoefficient",
+              "must be 0 when every coauthor is in the researcher's own community"
+            )
+        }
+      }
+      r.bridgeScore.foreach { b =>
+        c.require(
+          r.participationCoefficient.contains(b),
+          "bridgeScore",
+          "must equal participationCoefficient"
+        )
+      }
       c.require(r.publicationCount >= 1, "publicationCount", "must be >= 1")
       c.require(r.distinctCoauthorCount >= 0, "distinctCoauthorCount", "must be >= 0")
       c.require(r.totalCoauthorOccurrences >= 0, "totalCoauthorOccurrences", "must be >= 0")
@@ -322,9 +553,9 @@ object Validators:
           "must equal totalCoauthorOccurrences / publicationCount"
         )
       c.require(
-        r.maximumCoauthorsOnOnePaper <= 0 || r.maximumTeamWorkIds.nonEmpty,
+        r.maximumTeamWorkIds.nonEmpty,
         "maximumTeamWorkIds",
-        "must name the works that reach maximumCoauthorsOnOnePaper"
+        "must name the works that reach maximumCoauthorsOnOnePaper (at least one)"
       )
       r.maximumTeamWorkIds.foreach(c.workId("maximumTeamWorkIds", _))
       c.require(
@@ -337,7 +568,6 @@ object Validators:
         "maximumTeamWorkIds",
         "has more works than publicationCount"
       )
-      c.token("componentId", r.componentId)
       c.require(
         r.componentSize >= r.distinctCoauthorCount + 1,
         "componentSize",
@@ -348,7 +578,6 @@ object Validators:
         "componentSize",
         "must be 1 for a researcher without coauthors"
       )
-      r.communityId.foreach(c.token("communityId", _))
       r.approximateBetweenness.foreach(b =>
         c.require(b >= 0.0 && !b.isInfinite, "approximateBetweenness", "must be finite and >= 0")
       )
@@ -925,3 +1154,908 @@ object Validators:
       if IdFormats.RunIdForm.matches(r.runId) && expected != r.runId
     do c.add(StableIdMismatch("runId", r.runId, expected))
   }
+
+  // ---- Phase 6 graph records -----------------------------------------------------------------
+
+  /** Common checks of a graph data record: schema, provenance with a graph policy version, and its
+    * window (`windowId` form, start <= end). Returns the policy version when present.
+    */
+  private def graphRecord(
+      c: Checks,
+      schemaVersion: String,
+      current: String,
+      p: Provenance,
+      windowId: String,
+      window: TimeWindow
+  ): Option[String] =
+    c.schema(schemaVersion, current)
+    c.provenance(schemaVersion, p)
+    c.policyVersionRequired(p)
+    c.windowId("windowId", windowId)
+    c.window("window", window)
+    Option(p).flatMap(_.policyVersion)
+
+  private def windowOk(w: TimeWindow): Boolean = w != null && w.startYear <= w.endYear
+
+  private def nonNegative(c: Checks, fields: (String, Long)*): Unit =
+    fields.foreach((f, v) => c.require(v >= 0, f, "must be >= 0"))
+
+  private def distinctSorted(c: Checks, field: String, xs: Vector[String]): Unit =
+    c.require(xs == xs.distinct.sorted, field, "must be distinct and sorted ascending")
+
+  private def finiteIn(c: Checks, field: String, v: Double, lo: Double, hi: Double): Unit =
+    c.require(!v.isNaN && v >= lo && v <= hi, field, s"must be in [$lo, $hi]")
+
+  /** Recomputes a coauthor edge ID and reports a mismatch (when the inputs are well formed). */
+  private def edgeIdMatches(
+      c: Checks,
+      field: String,
+      edgeId: String,
+      a: String,
+      b: String,
+      window: TimeWindow,
+      policy: Option[String]
+  ): Unit =
+    c.matches(field, edgeId, "coauthor edge ID", IdFormats.CoauthorEdgeIdForm)
+    for
+      pv <- policy
+      if windowOk(window) && edgeId != null && IdFormats.CoauthorEdgeIdForm.matches(edgeId)
+      expected <- CoauthorEdgeId.of(a, b, window, pv).toOption
+      if expected != edgeId
+    do c.add(StableIdMismatch(field, edgeId, expected))
+
+  def mentionResolution(r: MentionResolution): Vector[ValidationError] =
+    checked("MentionResolution") { c =>
+      c.schema(r.schemaVersion, SchemaVersions.MentionResolution)
+      c.provenance(r.schemaVersion, r.provenance)
+      c.policyVersionRequired(r.provenance)
+      c.matches("mentionId", r.mentionId, "mention ID", IdFormats.MentionIdForm)
+      c.workId("workId", r.workId)
+      c.require(r.authorPosition >= 0, "authorPosition", "must be >= 0")
+      c.researcherId("researcherId", r.researcherId)
+      c.nonBlank("dblpPersonName", r.dblpPersonName)
+      c.require(
+        (r.resolutionPath == ResolutionPath.ACCEPTED_LINK_MERGE) ==
+          (r.mergeStatus == MergeStatus.MERGED),
+        "resolutionPath",
+        "must be ACCEPTED_LINK_MERGE exactly when mergeStatus is MERGED"
+      )
+      c.require(
+        !r.acceptedMatchPaths.contains(MatchPath.LLM_ADJUDICATED),
+        "acceptedMatchPaths",
+        "must not contain LLM_ADJUDICATED (LLM-adjudicated decisions count as UNRESOLVED)"
+      )
+      c.require(
+        !r.acceptedMatchPaths.contains(null) &&
+          r.acceptedMatchPaths == r.acceptedMatchPaths.distinct.sortBy(_.ordinal),
+        "acceptedMatchPaths",
+        "must be distinct and in MatchPath declaration order"
+      )
+      c.require(
+        r.acceptedMatchPaths.isEmpty || r.acceptedDecisionCount >= 1,
+        "acceptedMatchPaths",
+        "must be empty when no ACCEPTED decision touches the mention"
+      )
+      c.require(
+        r.acceptedMatchPaths.nonEmpty || r.acceptedDecisionCount == 0,
+        "acceptedMatchPaths",
+        "must list the paths of the ACCEPTED decisions that touch the mention"
+      )
+      c.confidence("confidence", r.confidence)
+      decisionCounts(
+        c,
+        r.resolutionStatus,
+        "resolutionStatus",
+        r.acceptedDecisionCount,
+        r.unresolvedDecisionCount,
+        r.conflictDecisionCount,
+        r.rejectedDecisionCount
+      )
+    }
+
+  def coauthorEdgeSupport(r: CoauthorEdgeSupport): Vector[ValidationError] =
+    checked("CoauthorEdgeSupport") { c =>
+      val policy = graphRecord(
+        c,
+        r.schemaVersion,
+        SchemaVersions.CoauthorEdgeSupport,
+        r.provenance,
+        r.windowId,
+        r.window
+      )
+      c.researcherId("researcherA", r.researcherA)
+      c.researcherId("researcherB", r.researcherB)
+      val pairError = CanonicalPair.check("researcherA/researcherB", r.researcherA, r.researcherB)
+      pairError.foreach(c.add)
+      c.workId("workId", r.workId)
+      if windowOk(r.window) then
+        c.require(r.window.contains(r.year), "year", s"must lie inside window ${r.window.label}")
+      if pairError.isEmpty then
+        edgeIdMatches(c, "edgeId", r.edgeId, r.researcherA, r.researcherB, r.window, policy)
+      else c.matches("edgeId", r.edgeId, "coauthor edge ID", IdFormats.CoauthorEdgeIdForm)
+    }
+
+  private def sizeHistogram(c: Checks, field: String, buckets: Vector[SizeBucket]): Unit =
+    buckets.zipWithIndex.foreach { (b, i) =>
+      val f = s"$field[$i]"
+      c.require(b.minSize >= 1, s"$f.minSize", "must be >= 1")
+      b.maxSize.foreach(m => c.require(m >= b.minSize, s"$f.maxSize", "must be >= minSize"))
+      c.require(b.count >= 0, s"$f.count", "must be >= 0")
+    }
+    buckets.sliding(2).foreach {
+      case Vector(a, b) =>
+        c.require(
+          a.maxSize.exists(_ < b.minSize),
+          field,
+          "buckets must be ascending and non-overlapping (only the last may be open-ended)"
+        )
+      case _ => ()
+    }
+
+  def componentSummary(r: ComponentSummary): Vector[ValidationError] =
+    checked("ComponentSummary") { c =>
+      graphRecord(
+        c,
+        r.schemaVersion,
+        SchemaVersions.ComponentSummary,
+        r.provenance,
+        r.windowId,
+        r.window
+      )
+      nonNegative(
+        c,
+        "researcherCount" -> r.researcherCount,
+        "componentCount" -> r.componentCount,
+        "largestComponentSize" -> r.largestComponentSize,
+        "singletonCount" -> r.singletonCount
+      )
+      c.require(r.iterations >= 0, "iterations", "must be >= 0")
+      c.require(
+        r.componentCount <= r.researcherCount,
+        "componentCount",
+        "must be <= researcherCount"
+      )
+      c.require(
+        r.singletonCount <= r.componentCount,
+        "singletonCount",
+        "must be <= componentCount"
+      )
+      c.require(
+        r.largestComponentSize <= r.researcherCount,
+        "largestComponentSize",
+        "must be <= researcherCount"
+      )
+      c.require(
+        (r.researcherCount == 0) == (r.componentCount == 0) &&
+          (r.researcherCount == 0) == r.largestComponentId.isEmpty &&
+          (r.researcherCount == 0) == (r.largestComponentSize == 0),
+        "largestComponentId",
+        "must be present, with a positive size and component count, exactly when there are " +
+          "researchers"
+      )
+      r.largestComponentId.foreach(
+        c.matches("largestComponentId", _, "component ID", IdFormats.ComponentIdForm)
+      )
+      val expected =
+        if r.researcherCount > 0 then r.largestComponentSize.toDouble / r.researcherCount else 0.0
+      c.require(
+        math.abs(r.largestComponentFraction - expected) <= 1e-9,
+        "largestComponentFraction",
+        "must equal largestComponentSize / researcherCount"
+      )
+      sizeHistogram(c, "sizeHistogram", r.sizeHistogram)
+      c.require(
+        r.sizeHistogram.map(_.count).sum == r.componentCount,
+        "sizeHistogram",
+        "bucket counts must sum to componentCount"
+      )
+    }
+
+  def community(r: CommunityRecord): Vector[ValidationError] =
+    checked("CommunityRecord") { c =>
+      val policy =
+        graphRecord(
+          c,
+          r.schemaVersion,
+          SchemaVersions.Community,
+          r.provenance,
+          r.windowId,
+          r.window
+        )
+      c.researcherId("labelResearcherId", r.labelResearcherId)
+      c.matches("componentId", r.componentId, "component ID", IdFormats.ComponentIdForm)
+      c.matches("communityId", r.communityId, "community ID", IdFormats.CommunityIdForm)
+      for
+        pv <- policy
+        if windowOk(r.window) && r.communityId != null &&
+          IdFormats.CommunityIdForm.matches(r.communityId)
+        expected <- CommunityId.of(r.window, pv, r.labelResearcherId).toOption
+        if expected != r.communityId
+      do c.add(StableIdMismatch("communityId", r.communityId, expected))
+      c.require(r.memberCount >= 1, "memberCount", "must be >= 1")
+      nonNegative(
+        c,
+        "internalEdgeCount" -> r.internalEdgeCount,
+        "crossCommunityEdgeCount" -> r.crossCommunityEdgeCount
+      )
+      c.require(
+        BigInt(r.internalEdgeCount) * 2 <= BigInt(r.memberCount) * BigInt(r.memberCount - 1),
+        "internalEdgeCount",
+        "must be <= memberCount * (memberCount - 1) / 2"
+      )
+      c.require(
+        r.internalJointPublicationCount >= r.internalEdgeCount,
+        "internalJointPublicationCount",
+        "must be >= internalEdgeCount (every edge has weight >= 1)"
+      )
+    }
+
+  def communityLink(r: CommunityLink): Vector[ValidationError] =
+    checked("CommunityLink") { c =>
+      graphRecord(
+        c,
+        r.schemaVersion,
+        SchemaVersions.CommunityLink,
+        r.provenance,
+        r.windowId,
+        r.window
+      )
+      c.matches("communityA", r.communityA, "community ID", IdFormats.CommunityIdForm)
+      c.matches("communityB", r.communityB, "community ID", IdFormats.CommunityIdForm)
+      CanonicalPair.check("communityA/communityB", r.communityA, r.communityB).foreach(c.add)
+      c.require(r.edgeCount >= 1, "edgeCount", "must be >= 1")
+      c.require(
+        r.jointPublicationCount >= r.edgeCount,
+        "jointPublicationCount",
+        "must be >= edgeCount"
+      )
+    }
+
+  private def pathHop(
+      c: Checks,
+      f: String,
+      h: PathHop,
+      window: TimeWindow,
+      policy: Option[String]
+  ): Unit =
+    c.researcherId(s"$f.fromResearcherId", h.fromResearcherId)
+    c.researcherId(s"$f.toResearcherId", h.toResearcherId)
+    if h.fromResearcherId == h.toResearcherId then
+      c.add(SelfPair(s"$f.fromResearcherId/toResearcherId", h.fromResearcherId))
+    else
+      edgeIdMatches(c, s"$f.edgeId", h.edgeId, h.fromResearcherId, h.toResearcherId, window, policy)
+    c.require(h.jointPublicationCount >= 1, s"$f.jointPublicationCount", "must be >= 1")
+    c.require(
+      h.firstCollaborationYear <= h.lastCollaborationYear,
+      s"$f.firstCollaborationYear",
+      "must be <= lastCollaborationYear"
+    )
+    if windowOk(window) then
+      c.require(
+        window.contains(h.firstCollaborationYear) && window.contains(h.lastCollaborationYear),
+        s"$f.firstCollaborationYear/lastCollaborationYear",
+        s"must lie inside window ${window.label}"
+      )
+    c.require(h.representativeWorkIds.nonEmpty, s"$f.representativeWorkIds", "must not be empty")
+    h.representativeWorkIds.foreach(c.workId(s"$f.representativeWorkIds", _))
+    c.require(
+      h.representativeWorkIds.distinct.size == h.representativeWorkIds.size &&
+        h.representativeWorkIds.size.toLong <= h.jointPublicationCount,
+      s"$f.representativeWorkIds",
+      "must be distinct and at most jointPublicationCount"
+    )
+
+  /** Shared path-shape checks of [[PathEvidence]] and [[PathFact]]. */
+  private def pathShape(
+      c: Checks,
+      source: String,
+      target: String,
+      status: PathStatus,
+      hopCount: Option[Int],
+      researcherIds: Vector[String],
+      maxDepth: Option[Int]
+  ): Unit =
+    c.researcherId("sourceResearcherId", source)
+    c.researcherId("targetResearcherId", target)
+    if source == target then c.add(SelfPair("sourceResearcherId/targetResearcherId", source))
+    researcherIds.foreach(c.researcherId("researcherIds", _))
+    status match
+      case PathStatus.CONNECTED =>
+        hopCount match
+          case None    => c.add(InvalidField("hopCount", "required when CONNECTED"))
+          case Some(n) =>
+            c.require(
+              n >= 1 && maxDepth.forall(n <= _),
+              "hopCount",
+              "must be in [1, maxDepth] when CONNECTED"
+            )
+            c.require(
+              researcherIds.size == n + 1,
+              "researcherIds",
+              "must list hopCount + 1 researchers when CONNECTED"
+            )
+        c.require(
+          researcherIds.headOption.contains(source) && researcherIds.lastOption.contains(target),
+          "researcherIds",
+          "must start at the source and end at the target"
+        )
+        c.require(
+          researcherIds.distinct.size == researcherIds.size,
+          "researcherIds",
+          "must not repeat a researcher (a shortest path is simple)"
+        )
+      case PathStatus.NOT_CONNECTED_WITHIN_MAX_DEPTH =>
+        c.require(hopCount.isEmpty, "hopCount", "must be None when not connected")
+        c.require(researcherIds.isEmpty, "researcherIds", "must be empty when not connected")
+      case null => c.add(BlankField("status"))
+
+  def pathEvidence(r: PathEvidence): Vector[ValidationError] =
+    checked("PathEvidence") { c =>
+      val policy = graphRecord(
+        c,
+        r.schemaVersion,
+        SchemaVersions.PathEvidence,
+        r.provenance,
+        r.windowId,
+        r.window
+      )
+      c.require(r.maxDepth >= 1, "maxDepth", "must be >= 1")
+      c.require(
+        r.selections.nonEmpty && !r.selections.contains(null) &&
+          r.selections == r.selections.distinct.sortBy(_.ordinal),
+        "selections",
+        "must be non-empty, distinct, and in PathSelection declaration order"
+      )
+      pathShape(
+        c,
+        r.sourceResearcherId,
+        r.targetResearcherId,
+        r.status,
+        r.hopCount,
+        r.researcherIds,
+        Some(r.maxDepth)
+      )
+      if r.status == PathStatus.CONNECTED then
+        c.require(
+          r.hops.size == r.hopCount.getOrElse(-1),
+          "hops",
+          "must have hopCount entries when CONNECTED"
+        )
+        r.hops.zipWithIndex.foreach { (h, i) =>
+          val f = s"hops[$i]"
+          pathHop(c, f, h, r.window, policy)
+          c.require(
+            r.researcherIds.lift(i).contains(h.fromResearcherId) &&
+              r.researcherIds.lift(i + 1).contains(h.toResearcherId),
+            f,
+            "must join researcherIds(i) to researcherIds(i + 1)"
+          )
+        }
+      else c.require(r.hops.isEmpty, "hops", "must be empty when not connected")
+      c.matches(
+        "pathEvidenceId",
+        r.pathEvidenceId,
+        "path evidence ID",
+        IdFormats.PathEvidenceIdForm
+      )
+      for
+        pv <- policy
+        if windowOk(r.window) && r.pathEvidenceId != null &&
+          IdFormats.PathEvidenceIdForm.matches(r.pathEvidenceId)
+        expected <- PathEvidenceId
+          .of(r.window, pv, r.sourceResearcherId, r.targetResearcherId, r.maxDepth)
+          .toOption
+        if expected != r.pathEvidenceId
+      do c.add(StableIdMismatch("pathEvidenceId", r.pathEvidenceId, expected))
+    }
+
+  def distanceEstimate(r: DistanceEstimate): Vector[ValidationError] =
+    checked("DistanceEstimate") { c =>
+      graphRecord(
+        c,
+        r.schemaVersion,
+        SchemaVersions.DistanceEstimate,
+        r.provenance,
+        r.windowId,
+        r.window
+      )
+      c.matches("componentId", r.componentId, "component ID", IdFormats.ComponentIdForm)
+      c.require(r.componentSize >= 1, "componentSize", "must be >= 1")
+      c.require(r.requestedSources >= 1, "requestedSources", "must be >= 1")
+      c.require(
+        r.sourcesUsed >= 0 && r.sourcesUsed <= r.requestedSources &&
+          r.sourcesUsed.toLong <= r.componentSize,
+        "sourcesUsed",
+        "must be in [0, min(requestedSources, componentSize)]"
+      )
+      c.require(r.depthCap >= 1, "depthCap", "must be >= 1")
+      c.require(r.unreachedWithinCap >= 0, "unreachedWithinCap", "must be >= 0")
+      c.require(
+        r.truncated == (r.unreachedWithinCap > 0),
+        "truncated",
+        "must be true exactly when unreachedWithinCap > 0"
+      )
+      val h = r.distanceHistogram
+      h.zipWithIndex.foreach { (d, i) =>
+        c.require(
+          d.distance >= 1 && d.distance <= r.depthCap,
+          s"distanceHistogram[$i].distance",
+          "must be in [1, depthCap]"
+        )
+        c.require(d.pairCount >= 1, s"distanceHistogram[$i].pairCount", "must be >= 1")
+      }
+      c.require(
+        h.map(_.distance) == h.map(_.distance).distinct.sorted,
+        "distanceHistogram",
+        "distances must be strictly ascending"
+      )
+      val reached = h.map(d => BigInt(d.pairCount)).sum
+      c.require(
+        reached + r.unreachedWithinCap <=
+          BigInt(r.sourcesUsed) * BigInt(math.max(0L, r.componentSize - 1)),
+        "distanceHistogram",
+        "reached plus unreached pairs must be <= sourcesUsed * (componentSize - 1)"
+      )
+      if h.isEmpty then
+        c.require(
+          r.estimatedAveragePathLength.isEmpty && r.effectiveDiameter90.isEmpty,
+          "estimatedAveragePathLength",
+          "must be None (with effectiveDiameter90) when no pair was reached"
+        )
+      else if h.forall(_.pairCount >= 1) then
+        val mean = h.map(d => BigDecimal(d.distance) * BigDecimal(d.pairCount)).sum /
+          BigDecimal(reached)
+        c.require(
+          r.estimatedAveragePathLength.exists(a => math.abs(a - mean.toDouble) <= 1e-9),
+          "estimatedAveragePathLength",
+          "must equal the mean distance over reached pairs"
+        )
+        val cumulative = h.scanLeft(BigInt(0))(_ + _.pairCount).tail
+        val p90 = h.zip(cumulative).collectFirst {
+          case (d, cum) if cum * 10 >= reached * 9 => d.distance
+        }
+        c.require(
+          r.effectiveDiameter90 == p90,
+          "effectiveDiameter90",
+          "must be the smallest distance covering at least 90% of reached pairs"
+        )
+    }
+
+  def temporalTrend(r: TemporalTrendRow): Vector[ValidationError] =
+    checked("TemporalTrendRow") { c =>
+      graphRecord(
+        c,
+        r.schemaVersion,
+        SchemaVersions.TemporalTrend,
+        r.provenance,
+        r.windowId,
+        r.window
+      )
+      nonNegative(
+        c,
+        "researcherCount" -> r.researcherCount,
+        "workCount" -> r.workCount,
+        "authoredEdgeCount" -> r.authoredEdgeCount,
+        "coauthorEdgeCount" -> r.coauthorEdgeCount,
+        "maxTeamSize" -> r.maxTeamSize,
+        "communityCount" -> r.communityCount,
+        "yearlessWorksExcluded" -> r.yearlessWorksExcluded
+      )
+      finiteIn(c, "largestComponentFraction", r.largestComponentFraction, 0.0, 1.0)
+      c.require(
+        r.communityCount <= r.researcherCount,
+        "communityCount",
+        "must be <= researcherCount"
+      )
+      c.require(
+        r.authoredEdgeCount >= r.workCount,
+        "authoredEdgeCount",
+        "must be >= workCount (every work has an author)"
+      )
+      if r.workCount == 0 then
+        c.require(
+          r.meanTeamSize == 0.0 && r.maxTeamSize == 0,
+          "meanTeamSize",
+          "must be 0 (with maxTeamSize) when there are no works"
+        )
+      else
+        c.require(
+          !r.meanTeamSize.isNaN && r.meanTeamSize >= 1.0 && r.meanTeamSize <= r.maxTeamSize.toDouble,
+          "meanTeamSize",
+          "must be in [1, maxTeamSize]"
+        )
+      finiteIn(c, "meanCoreness", r.meanCoreness, 0.0, Double.MaxValue)
+    }
+
+  private def temporalPoint(c: Checks, field: String, p: TemporalPoint): Unit =
+    c.require(p.distinctCoauthorCount >= 0, s"$field.distinctCoauthorCount", "must be >= 0")
+    c.require(
+      !p.averageCoauthorsPerPaper.isNaN && p.averageCoauthorsPerPaper >= 0.0,
+      s"$field.averageCoauthorsPerPaper",
+      "must be >= 0"
+    )
+    c.require(
+      p.maximumCoauthorsOnOnePaper >= 0 &&
+        p.maximumCoauthorsOnOnePaper <= p.distinctCoauthorCount,
+      s"$field.maximumCoauthorsOnOnePaper",
+      "must be in [0, distinctCoauthorCount]"
+    )
+    p.coreness.foreach(k =>
+      c.require(
+        k >= 0 && k.toLong <= p.distinctCoauthorCount,
+        s"$field.coreness",
+        "must be in [0, distinctCoauthorCount]"
+      )
+    )
+    p.participationCoefficient.foreach(finiteIn(c, s"$field.participationCoefficient", _, 0.0, 1.0))
+
+  def researcherTemporalDelta(r: ResearcherTemporalDelta): Vector[ValidationError] =
+    checked("ResearcherTemporalDelta") { c =>
+      c.schema(r.schemaVersion, SchemaVersions.ResearcherTemporalDelta)
+      c.provenance(r.schemaVersion, r.provenance)
+      c.policyVersionRequired(r.provenance)
+      c.researcherId("researcherId", r.researcherId)
+      c.require(r.allYearsRank >= 1, "allYearsRank", "must be >= 1")
+      c.windowId("fromWindowId", r.fromWindowId)
+      c.windowId("toWindowId", r.toWindowId)
+      c.window("fromWindow", r.fromWindow)
+      c.window("toWindow", r.toWindow)
+      c.require(r.fromWindowId != r.toWindowId, "toWindowId", "must differ from fromWindowId")
+      if windowOk(r.fromWindow) && windowOk(r.toWindow) then
+        c.require(
+          r.fromWindow.endYear < r.toWindow.startYear,
+          "fromWindow/toWindow",
+          "fromWindow must end before toWindow starts (consecutive dated windows)"
+        )
+      c.require(
+        r.from.isDefined || r.to.isDefined,
+        "from/to",
+        "at least one window must have a value"
+      )
+      r.from.foreach(temporalPoint(c, "from", _))
+      r.to.foreach(temporalPoint(c, "to", _))
+    }
+
+  private def rankedCounts[A](
+      c: Checks,
+      field: String,
+      xs: Vector[A],
+      id: A => String,
+      count: A => Long,
+      checkId: String => Unit
+  ): Unit =
+    xs.foreach(x => checkId(id(x)))
+    xs.zipWithIndex.foreach((x, i) => c.require(count(x) >= 1, s"$field[$i]", "count must be >= 1"))
+    c.require(xs.map(id).distinct.size == xs.size, field, "must not repeat an ID")
+    c.require(
+      xs == xs.sortBy(x => (-count(x), id(x))),
+      field,
+      "must be ordered by count descending, then ID ascending"
+    )
+
+  def researcherFact(r: ResearcherFact): Vector[ValidationError] =
+    checked("ResearcherFact") { c =>
+      graphRecord(
+        c,
+        r.schemaVersion,
+        SchemaVersions.ResearcherFact,
+        r.provenance,
+        r.windowId,
+        r.window
+      )
+      c.researcherId("researcherId", r.researcherId)
+      c.nonBlank("displayName", r.displayName)
+      r.dblpPersonNames.foreach(c.nonBlank("dblpPersonNames", _))
+      c.require(r.dblpPersonNames.nonEmpty, "dblpPersonNames", "must not be empty")
+      distinctSorted(c, "dblpPersonNames", r.dblpPersonNames)
+      researcherExternalIds(c, "externalIds", r.externalIds)
+      c.require(r.publicationCount >= 1, "publicationCount", "must be >= 1")
+      nonNegative(
+        c,
+        "distinctCoauthorCount" -> r.distinctCoauthorCount,
+        "maximumCoauthorsOnOnePaper" -> r.maximumCoauthorsOnOnePaper,
+        "weightedDegree" -> r.weightedDegree
+      )
+      c.require(
+        !r.averageCoauthorsPerPaper.isNaN && r.averageCoauthorsPerPaper >= 0.0,
+        "averageCoauthorsPerPaper",
+        "must be >= 0"
+      )
+      c.matches("componentId", r.componentId, "component ID", IdFormats.ComponentIdForm)
+      c.require(
+        r.componentSize >= r.distinctCoauthorCount + 1,
+        "componentSize",
+        "must be >= distinctCoauthorCount + 1"
+      )
+      r.communityId.foreach(c.matches("communityId", _, "community ID", IdFormats.CommunityIdForm))
+      r.coreness.foreach(k =>
+        c.require(
+          k >= 0 && k.toLong <= r.distinctCoauthorCount,
+          "coreness",
+          "must be in [0, distinctCoauthorCount]"
+        )
+      )
+      r.participationCoefficient.foreach(finiteIn(c, "participationCoefficient", _, 0.0, 1.0))
+      rankedCounts(
+        c,
+        "topCoauthors",
+        r.topCoauthors,
+        _.researcherId,
+        _.jointPublicationCount,
+        c.researcherId("topCoauthors", _)
+      )
+      c.require(
+        !r.topCoauthors.exists(_.researcherId == r.researcherId),
+        "topCoauthors",
+        "must not list the researcher itself"
+      )
+      c.require(
+        r.topCoauthors.size.toLong <= r.distinctCoauthorCount,
+        "topCoauthors",
+        "must have at most distinctCoauthorCount entries"
+      )
+      rankedCounts(c, "topVenues", r.topVenues, _.id, _.count, c.entityId("topVenues", _))
+      r.representativeWorkIds.foreach(c.workId("representativeWorkIds", _))
+      c.require(
+        r.representativeWorkIds.distinct.size == r.representativeWorkIds.size &&
+          r.representativeWorkIds.size.toLong <= r.publicationCount,
+        "representativeWorkIds",
+        "must be distinct and at most publicationCount"
+      )
+      r.topicIds.foreach(c.entityId("topicIds", _))
+      distinctSorted(c, "topicIds", r.topicIds)
+      r.institutionIds.foreach(c.entityId("institutionIds", _))
+      distinctSorted(c, "institutionIds", r.institutionIds)
+    }
+
+  def communityFact(r: CommunityFact): Vector[ValidationError] =
+    checked("CommunityFact") { c =>
+      graphRecord(
+        c,
+        r.schemaVersion,
+        SchemaVersions.CommunityFact,
+        r.provenance,
+        r.windowId,
+        r.window
+      )
+      c.matches("communityId", r.communityId, "community ID", IdFormats.CommunityIdForm)
+      c.require(r.memberCount >= 1, "memberCount", "must be >= 1")
+      c.require(r.crossCommunityEdgeCount >= 0, "crossCommunityEdgeCount", "must be >= 0")
+      r.topMembers.foreach(m =>
+        c.require(m.distinctCoauthorCount >= 0, "topMembers", "distinctCoauthorCount must be >= 0")
+      )
+      r.topMembers.foreach(m => c.researcherId("topMembers", m.researcherId))
+      c.require(
+        r.topMembers.map(_.researcherId).distinct.size == r.topMembers.size,
+        "topMembers",
+        "must not repeat a researcher"
+      )
+      c.require(
+        r.topMembers == r.topMembers.sortBy(m => (-m.distinctCoauthorCount, m.researcherId)),
+        "topMembers",
+        "must be ordered by distinctCoauthorCount descending, then researcher ID ascending"
+      )
+      c.require(
+        r.topMembers.size.toLong <= r.memberCount,
+        "topMembers",
+        "must have at most memberCount entries"
+      )
+      rankedCounts(c, "topVenues", r.topVenues, _.id, _.count, c.entityId("topVenues", _))
+      r.topicIds.foreach(c.entityId("topicIds", _))
+      distinctSorted(c, "topicIds", r.topicIds)
+      r.representativeWorkIds.foreach(c.workId("representativeWorkIds", _))
+      c.require(
+        r.representativeWorkIds.distinct.size == r.representativeWorkIds.size,
+        "representativeWorkIds",
+        "must not contain duplicates"
+      )
+    }
+
+  def pathFact(r: PathFact): Vector[ValidationError] =
+    checked("PathFact") { c =>
+      graphRecord(c, r.schemaVersion, SchemaVersions.PathFact, r.provenance, r.windowId, r.window)
+      c.matches(
+        "pathEvidenceId",
+        r.pathEvidenceId,
+        "path evidence ID",
+        IdFormats.PathEvidenceIdForm
+      )
+      pathShape(
+        c,
+        r.sourceResearcherId,
+        r.targetResearcherId,
+        r.status,
+        r.hopCount,
+        r.researcherIds,
+        None
+      )
+      c.require(
+        r.displayNames.size == r.researcherIds.size,
+        "displayNames",
+        "must name every researcher in researcherIds"
+      )
+      r.displayNames.foreach(c.nonBlank("displayNames", _))
+      r.representativeWorkIds.foreach(c.workId("representativeWorkIds", _))
+      c.require(
+        r.representativeWorkIds.distinct.size == r.representativeWorkIds.size,
+        "representativeWorkIds",
+        "must not contain duplicates"
+      )
+      if r.status == PathStatus.CONNECTED then
+        c.require(
+          r.totalJointPublicationCount >= r.hopCount.getOrElse(0).toLong,
+          "totalJointPublicationCount",
+          "must be >= hopCount (every hop has a joint work)"
+        )
+        c.require(
+          r.firstCollaborationYear.isDefined && r.lastCollaborationYear.isDefined,
+          "firstCollaborationYear/lastCollaborationYear",
+          "required when CONNECTED"
+        )
+        for f <- r.firstCollaborationYear; l <- r.lastCollaborationYear do
+          c.require(f <= l, "firstCollaborationYear", "must be <= lastCollaborationYear")
+          if windowOk(r.window) then
+            c.require(
+              r.window.contains(f) && r.window.contains(l),
+              "firstCollaborationYear/lastCollaborationYear",
+              s"must lie inside window ${r.window.label}"
+            )
+      else
+        c.require(
+          r.totalJointPublicationCount == 0 && r.firstCollaborationYear.isEmpty &&
+            r.lastCollaborationYear.isEmpty && r.representativeWorkIds.isEmpty,
+          "totalJointPublicationCount",
+          "must be 0, with no years and no works, when not connected"
+        )
+    }
+
+  def workFact(r: WorkFact): Vector[ValidationError] =
+    checked("WorkFact") { c =>
+      graphRecord(c, r.schemaVersion, SchemaVersions.WorkFact, r.provenance, r.windowId, r.window)
+      c.workId("workId", r.workId)
+      c.nonBlank("title", r.title)
+      if windowOk(r.window) then
+        c.require(r.window.contains(r.year), "year", s"must lie inside window ${r.window.label}")
+      r.venueId.foreach(c.entityId("venueId", _))
+      c.require(r.authorResearcherIds.nonEmpty, "authorResearcherIds", "must not be empty")
+      r.authorResearcherIds.foreach(c.researcherId("authorResearcherIds", _))
+      c.require(
+        r.authorResearcherIds.distinct.size == r.authorResearcherIds.size,
+        "authorResearcherIds",
+        "must not contain duplicates"
+      )
+      c.require(
+        r.teamSize == r.authorResearcherIds.size,
+        "teamSize",
+        "must equal the number of distinct canonical researchers"
+      )
+      r.topicIds.foreach(c.entityId("topicIds", _))
+      distinctSorted(c, "topicIds", r.topicIds)
+    }
+
+  private def namedWindows(c: Checks, field: String, ws: Vector[NamedWindow]): Unit =
+    ws.zipWithIndex.foreach { (w, i) =>
+      c.windowId(s"$field[$i].windowId", w.windowId)
+      c.window(s"$field[$i].window", w.window)
+    }
+    c.require(
+      ws.map(_.windowId).distinct.size == ws.size,
+      field,
+      "window IDs must be distinct"
+    )
+
+  def graphRunManifest(r: GraphRunManifest): Vector[ValidationError] =
+    checked("GraphRunManifest") { c =>
+      c.schema(r.schemaVersion, SchemaVersions.GraphRunManifest)
+      c.matches(
+        "graphPolicyVersion",
+        r.graphPolicyVersion,
+        "policy version (lower-case letters, digits, '.', and '-')",
+        IdFormats.IdentityVersion.r
+      )
+      c.nonBlank("codeVersion", r.codeVersion)
+      c.matches("configHash", r.configHash, "config hash (sha256:<64 hex>)", IdFormats.TextHashForm)
+      c.require(r.inputRuns.nonEmpty, "inputRuns", "must name at least one input run")
+      r.inputRuns.toVector.sortBy(_._1).foreach { (k, v) =>
+        c.nonBlank("inputRuns key", k)
+        c.matches(s"inputRuns.$k", v, "run ID", IdFormats.RunIdForm)
+      }
+      c.require(
+        r.inputSchemaVersions
+          .get(GraphRunManifest.MatchDecisionInput)
+          .contains(GraphRunManifest.RequiredMatchDecisionSchema),
+        s"inputSchemaVersions.${GraphRunManifest.MatchDecisionInput}",
+        s"must be ${GraphRunManifest.RequiredMatchDecisionSchema}"
+      )
+      c.require(
+        r.inputPolicyVersions.get(GraphRunManifest.EntityResolutionPolicy).exists(!_.isBlank),
+        s"inputPolicyVersions.${GraphRunManifest.EntityResolutionPolicy}",
+        "must name the entity-resolution policy version"
+      )
+      (r.inputSchemaVersions ++ r.inputPolicyVersions ++ r.parameters).foreach((k, _) =>
+        c.nonBlank("map key", k)
+      )
+      c.require(r.windows.nonEmpty, "windows", "must list at least one window")
+      namedWindows(c, "windows", r.windows)
+      r.counters.toVector
+        .sortBy(_._1)
+        .foreach((k, v) => c.require(v >= 0, s"counters.$k", "must be >= 0"))
+      r.invariants.foreach(i => c.nonBlank("invariants.name", i.name))
+      c.require(
+        r.invariants.map(_.name).distinct.size == r.invariants.size,
+        "invariants",
+        "invariant names must be distinct"
+      )
+      r.stageMetrics.zipWithIndex.foreach { (s, i) =>
+        nonNegative(
+          c,
+          s"stageMetrics[$i].stageId" -> s.stageId.toLong,
+          s"stageMetrics[$i].attemptId" -> s.attemptId.toLong,
+          s"stageMetrics[$i].numTasks" -> s.numTasks.toLong,
+          s"stageMetrics[$i].shuffleReadBytes" -> s.shuffleReadBytes,
+          s"stageMetrics[$i].shuffleWriteBytes" -> s.shuffleWriteBytes,
+          s"stageMetrics[$i].durationMs" -> s.durationMs
+        )
+      }
+      c.matches("graphRunId", r.graphRunId, "run ID", IdFormats.RunIdForm)
+      for
+        expected <- GraphRunId.of(r.inputRuns, r.configHash, r.graphPolicyVersion).toOption
+        if r.graphRunId != null && IdFormats.RunIdForm.matches(r.graphRunId) &&
+          expected != r.graphRunId
+      do c.add(StableIdMismatch("graphRunId", r.graphRunId, expected))
+    }
+
+  /** A relative path with '/' separators, no empty, '.', or '..' segment, no scheme or drive. */
+  private def relativePath(c: Checks, field: String, p: String): Unit =
+    val ok = p != null && p.nonEmpty && !p.startsWith("/") && !p.contains('\\') &&
+      !p.matches("^[A-Za-z][A-Za-z0-9+.\\-]*:.*") &&
+      p.split("/", -1).forall(s => s.nonEmpty && s != "." && s != "..") &&
+      p.forall(ch => ch > ' ' && ch != '\u007f')
+    c.require(ok, field, "must be a relative path with no '.', '..', or empty segment")
+
+  def loadManifest(r: LoadManifest): Vector[ValidationError] =
+    checked("LoadManifest") { c =>
+      c.schema(r.schemaVersion, SchemaVersions.LoadManifest)
+      c.matches("graphRunId", r.graphRunId, "run ID", IdFormats.RunIdForm)
+      if r.target == null then c.add(BlankField("target"))
+      c.require(r.tables.nonEmpty, "tables", "must list at least one table")
+      r.tables.zipWithIndex.foreach { (t, i) =>
+        val f = s"tables[$i]"
+        c.token(s"$f.tableName", t.tableName)
+        relativePath(c, s"$f.path", t.path)
+        c.require(
+          SchemaVersions.all.contains(t.schemaVersion),
+          s"$f.schemaVersion",
+          "must be a current core schema version"
+        )
+        t.partitionColumns.foreach(c.token(s"$f.partitionColumns", _))
+        c.require(
+          t.partitionColumns.distinct.size == t.partitionColumns.size,
+          s"$f.partitionColumns",
+          "must be distinct"
+        )
+        c.require(t.rowCount >= 0, s"$f.rowCount", "must be >= 0")
+        c.require(t.rowCount == 0 || t.files.nonEmpty, s"$f.files", "rows need at least one file")
+        t.files.zipWithIndex.foreach { (file, j) =>
+          val ff = s"$f.files[$j]"
+          relativePath(c, s"$ff.path", file.path)
+          c.require(
+            t.path != null && file.path != null && file.path.startsWith(t.path + "/"),
+            s"$ff.path",
+            "must lie under the table path"
+          )
+          c.matches(s"$ff.sha256", file.sha256, "SHA-256 (64 lower-case hex)", IdFormats.Sha256Hex)
+          c.require(file.bytes >= 0, s"$ff.bytes", "must be >= 0")
+        }
+        c.require(
+          t.files.map(_.path).distinct.size == t.files.size,
+          s"$f.files",
+          "file paths must be distinct"
+        )
+      }
+      c.require(
+        r.tables.map(_.tableName).distinct.size == r.tables.size,
+        "tables",
+        "table names must be distinct"
+      )
+    }

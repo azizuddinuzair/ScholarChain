@@ -14,12 +14,14 @@
 #   python3 -I modules/core/src/test/resources/golden/ids.py \
 #       --write-fixtures modules/core/src/test/resources/wire
 #       also (re)writes the current frozen wire examples (the current *-v2.json files,
-#       run-manifest-v1.json, match-candidate-v3.json, and the Phase 4 mention-level v1 records:
+#       run-manifest-v1.json, match-candidate-v3.json, the Phase 4 mention-level v1 records:
 #       author-paper, mention-team, mention-pair-candidate, source-author-profile, work-text,
-#       reject). The retired data-record fixtures (work-v1.json, coauthor-edge-v1.json,
-#       researcher-metrics-v1.json, match-decision-v1.json, evidence-v1.json,
-#       match-candidate-v2.json) are never rewritten: they are frozen old-version payloads that
-#       WireSuite proves are rejected.
+#       reject, and the Phase 6 graph records: canonical-researcher-v3, coauthor-edge-v3,
+#       researcher-metrics-v3, and the graph v1 records). The retired data-record fixtures
+#       (work-v1.json, coauthor-edge-v1.json, researcher-metrics-v1.json, match-decision-v1.json,
+#       evidence-v1.json, match-candidate-v2.json, and since Phase 6 canonical-researcher-v2.json,
+#       coauthor-edge-v2.json, researcher-metrics-v2.json) are never rewritten: they are frozen
+#       old-version payloads that WireSuite proves are rejected.
 #
 # Formulas (see StableIds.scala):
 #   hash(tag, c1..cn) = lowercase hex SHA-256 of frame(tag) ++ frame(c1) ++ ... ++ frame(cn),
@@ -141,6 +143,25 @@ REJECT_RAW_HASH = "sha256:" + plain(REJECT_RAW)
 # Mention-to-mention candidate across two works, stored in canonical order.
 CANDIDATE_PAIR = sorted([MENTIONS[0], MENTION_2024_0])
 
+# ---- Phase 6 step 1: graph contracts --------------------------------------------------------------
+# CanonicalResearcherId: the sc:researcher anchor is "dblp-person:" + the smallest DBLP person name.
+R3 = "sc:researcher:sc-id-v1:" + h("scholarchain:researcher-identity",
+                                   ["sc-id-v1", "dblp-person:Example Author Two"])
+WINDOW_ID = "y2021-2025"
+EDGE_23 = "sc:coauthor-edge:" + h("scholarchain:coauthor-edge",
+                                  sorted([R2, R3]) + ["2021", "2025", GRAPH_POLICY])
+# Component and community IDs: (start, end, policy, smallest member / label researcher ID).
+COMPONENT = "sc:component:" + h("scholarchain:component", ["2021", "2025", GRAPH_POLICY, R1])
+COMMUNITY = "sc:community:" + h("scholarchain:community", ["2021", "2025", GRAPH_POLICY, R1])
+COMMUNITY_3 = "sc:community:" + h("scholarchain:community", ["2021", "2025", GRAPH_POLICY, R3])
+PATH = "sc:path-evidence:" + h("scholarchain:path-evidence",
+                               ["2021", "2025", GRAPH_POLICY, R1, R3, "6"])
+RUN_ID_2 = run_id(RUN_INPUTS, 2)
+GRAPH_INPUT_RUNS = {"hadoop": RUN_ID, "entityResolution": RUN_ID_2}
+GRAPH_RUN = "sc:run:" + h("scholarchain:graph-run",
+                          [GRAPH_POLICY, CONFIG_HASH] + smap(GRAPH_INPUT_RUNS))
+PARQUET_SHA = plain("example parquet bytes")
+
 
 def source_ref(dataset, record_id, snapshot):
     return {"dataset": dataset, "sourceRecordId": record_id, "snapshot": snapshot}
@@ -154,10 +175,10 @@ def canonical(refs):
     return sorted(unique, key=lambda r: (r["dataset"], r["sourceRecordId"], r["snapshot"]))
 
 
-def prov(schema, policy=None, record_id=DBLP_KEY, sources=None):
+def prov(schema, policy=None, record_id=DBLP_KEY, sources=None, run=RUN_ID):
     return {
         "sources": canonical(sources or [source_ref("DBLP", record_id, SNAPSHOT)]),
-        "runId": RUN_ID,
+        "runId": run,
         "policyVersion": policy,
         "modelVersion": None,
         "promptVersion": None,
@@ -291,7 +312,7 @@ def fixtures():
         "features": {"nameSimilarity": 0.97}, "score": 0.8,
         "provenance": prov("match-candidate-v3", "er-v1"),
     }
-    return {
+    current = {
         "author-paper-v1.json": author_paper,
         "mention-team-v1.json": team,
         "mention-pair-candidate-v1.json": pair,
@@ -300,12 +321,222 @@ def fixtures():
         "reject-v1.json": reject,
         "match-candidate-v3.json": candidate,
         "work-v2.json": work,
-        "canonical-researcher-v2.json": researcher,
-        "coauthor-edge-v2.json": edge,
-        "researcher-metrics-v2.json": metrics,
         "match-decision-v2.json": decision,
         "evidence-v2.json": evidence,
         "run-manifest-v1.json": manifest,
+    }
+    # canonical-researcher-v2, coauthor-edge-v2, and researcher-metrics-v2 were retired in Phase 6:
+    # their fixtures are frozen old-version payloads and are no longer written (the dicts above stay
+    # as the record of their shape).
+    del researcher, edge, metrics
+    current.update(graph_fixtures(window))
+    return current
+
+
+def graph_prov(schema, record_id, sources=None):
+    return prov(schema, GRAPH_POLICY, record_id, sources, run=GRAPH_RUN)
+
+
+def graph_fixtures(window):
+    """Phase 6 graph contracts (mirror TestData.scala)."""
+    dated = {"windowId": WINDOW_ID, "window": window}
+    researcher = {
+        "schemaVersion": "canonical-researcher-v3", "researcherId": R1,
+        "displayName": "Josiah Carberry", "orcid": ORCID_ID, "openAlexAuthorId": OPENALEX_AUTHOR,
+        "dblpPersonKey": None, "mentionIds": [MENTIONS[0], MENTION_2024_0],
+        "institutionIds": ["ror:example-institution"], "identityConfidence": 0.99,
+        "identityStatus": "UNRESOLVED",
+        "dblpPersonNames": ["Josiah Carberry", "Josiah Carberry 0001"],
+        "externalIds": [{"idType": "OPENALEX", "value": OPENALEX_AUTHOR},
+                        {"idType": "ORCID", "value": ORCID_ID}],
+        "mergeStatus": "MERGED", "mergeClusterSize": 2, "internalRejectedPairCount": 0,
+        "acceptedDecisionCount": 3, "unresolvedDecisionCount": 1, "conflictDecisionCount": 0,
+        "rejectedDecisionCount": 2,
+        "provenance": graph_prov("canonical-researcher-v3", DBLP_KEY, sources=[
+            source_ref("DBLP", DBLP_KEY, SNAPSHOT),
+            source_ref("DBLP", DBLP_KEY_2024, SNAPSHOT),
+            source_ref("ORCID", ORCID_ID, ORCID_SNAPSHOT),
+        ]),
+    }
+    resolution = {
+        "schemaVersion": "mention-resolution-v1", "mentionId": MENTIONS[0], "workId": WORK_DOI,
+        "authorPosition": 0, "researcherId": R1, "dblpPersonName": "Josiah Carberry",
+        "resolutionPath": "ACCEPTED_LINK_MERGE", "mergeStatus": "MERGED",
+        "acceptedMatchPaths": ["EXACT_ID", "PROBABILISTIC"], "confidence": 1.0,
+        "resolutionStatus": "ACCEPTED", "acceptedDecisionCount": 2,
+        "unresolvedDecisionCount": 0, "conflictDecisionCount": 0, "rejectedDecisionCount": 1,
+        "provenance": graph_prov("mention-resolution-v1", DBLP_KEY),
+    }
+    edge = {
+        "schemaVersion": "coauthor-edge-v3", "edgeId": EDGE_ID, "researcherA": R1,
+        "researcherB": R2, **dated, "jointPublicationCount": 2,
+        "firstCollaborationYear": 2023, "lastCollaborationYear": 2024,
+        "representativeWorkIds": [WORK_DOI, WORK_DBLP_2024], "supportRowCount": 2,
+        "provenance": graph_prov("coauthor-edge-v3", EDGE_ID),
+    }
+    support = {
+        "schemaVersion": "coauthor-edge-support-v1", "edgeId": EDGE_ID, "researcherA": R1,
+        "researcherB": R2, **dated, "workId": WORK_DOI, "year": 2023,
+        "provenance": graph_prov("coauthor-edge-support-v1", EDGE_ID),
+    }
+    metrics = {
+        "schemaVersion": "researcher-metrics-v3", "researcherId": R1, **dated,
+        "publicationCount": 2, "distinctCoauthorCount": 2, "totalCoauthorOccurrences": 4,
+        "averageCoauthorsPerPaper": 2.0, "maximumCoauthorsOnOnePaper": 2,
+        "maximumTeamWorkIds": sorted([WORK_DOI, WORK_DBLP_2024]), "maximumTeamWorkCount": 2,
+        "weightedDegree": 3, "componentId": COMPONENT, "componentSize": 3,
+        "inLargestComponent": True, "communityId": COMMUNITY, "communitySize": 2,
+        "approximateBetweenness": None, "crossCommunityDegree": 1,
+        "distinctOtherCommunityCount": 1, "participationCoefficient": 0.5, "bridgeScore": 0.5,
+        "coreness": 2, "provenance": graph_prov("researcher-metrics-v3", R1),
+    }
+    components = {
+        "schemaVersion": "component-summary-v1", **dated, "researcherCount": 4,
+        "componentCount": 2, "largestComponentId": COMPONENT, "largestComponentSize": 3,
+        "largestComponentFraction": 0.75, "singletonCount": 1,
+        "sizeHistogram": [{"minSize": 1, "maxSize": 1, "count": 1},
+                          {"minSize": 2, "maxSize": 5, "count": 1},
+                          {"minSize": 6, "maxSize": None, "count": 0}],
+        "iterations": 3, "converged": True,
+        "provenance": graph_prov("component-summary-v1", WINDOW_ID),
+    }
+    community = {
+        "schemaVersion": "community-v1", "communityId": COMMUNITY, **dated,
+        "labelResearcherId": R1, "componentId": COMPONENT, "memberCount": 2,
+        "internalEdgeCount": 1, "internalJointPublicationCount": 2, "crossCommunityEdgeCount": 1,
+        "provenance": graph_prov("community-v1", COMMUNITY),
+    }
+    link_pair = sorted([COMMUNITY, COMMUNITY_3])
+    link = {
+        "schemaVersion": "community-link-v1", "communityA": link_pair[0],
+        "communityB": link_pair[1], **dated, "edgeCount": 1, "jointPublicationCount": 1,
+        "provenance": graph_prov("community-link-v1", link_pair[0]),
+    }
+    path = {
+        "schemaVersion": "path-evidence-v1", "pathEvidenceId": PATH, **dated,
+        "sourceResearcherId": R1, "targetResearcherId": R3, "selections": ["TOP_K", "EXPLICIT"],
+        "maxDepth": 6, "status": "CONNECTED", "hopCount": 2, "researcherIds": [R1, R2, R3],
+        "hops": [
+            {"fromResearcherId": R1, "toResearcherId": R2, "edgeId": EDGE_ID,
+             "jointPublicationCount": 2, "firstCollaborationYear": 2023,
+             "lastCollaborationYear": 2024, "representativeWorkIds": [WORK_DOI, WORK_DBLP_2024]},
+            {"fromResearcherId": R2, "toResearcherId": R3, "edgeId": EDGE_23,
+             "jointPublicationCount": 1, "firstCollaborationYear": 2024,
+             "lastCollaborationYear": 2024, "representativeWorkIds": [WORK_DBLP_2024]},
+        ],
+        "provenance": graph_prov("path-evidence-v1", PATH),
+    }
+    distance = {
+        "schemaVersion": "distance-estimate-v1", **dated, "componentId": COMPONENT,
+        "componentSize": 3, "requestedSources": 2, "sourcesUsed": 2, "seed": 441, "depthCap": 12,
+        "distanceHistogram": [{"distance": 1, "pairCount": 3}, {"distance": 2, "pairCount": 1}],
+        "unreachedWithinCap": 0, "estimatedAveragePathLength": 1.25, "effectiveDiameter90": 2,
+        "truncated": False, "provenance": graph_prov("distance-estimate-v1", COMPONENT),
+    }
+    trend = {
+        "schemaVersion": "temporal-trend-v1", **dated, "researcherCount": 4, "workCount": 2,
+        "authoredEdgeCount": 5, "coauthorEdgeCount": 3, "meanTeamSize": 2.5, "maxTeamSize": 3,
+        "largestComponentFraction": 0.75, "communityCount": 2, "meanCoreness": 1.25,
+        "yearlessWorksExcluded": 1, "provenance": graph_prov("temporal-trend-v1", WINDOW_ID),
+    }
+    delta = {
+        "schemaVersion": "researcher-temporal-delta-v1", "researcherId": R1, "allYearsRank": 1,
+        "fromWindowId": "y2005-2014", "fromWindow": {"startYear": 2005, "endYear": 2014},
+        "toWindowId": "y2015-2026", "toWindow": {"startYear": 2015, "endYear": 2026},
+        "from": {"distinctCoauthorCount": 1, "averageCoauthorsPerPaper": 1.0,
+                 "maximumCoauthorsOnOnePaper": 1, "coreness": 1,
+                 "participationCoefficient": 0.0, "inLargestComponent": True},
+        "to": {"distinctCoauthorCount": 2, "averageCoauthorsPerPaper": 2.0,
+               "maximumCoauthorsOnOnePaper": 2, "coreness": 1,
+               "participationCoefficient": 0.5, "inLargestComponent": True},
+        "provenance": graph_prov("researcher-temporal-delta-v1", R1),
+    }
+    researcher_fact = {
+        "schemaVersion": "researcher-fact-v1", "researcherId": R1, **dated,
+        "displayName": "Josiah Carberry",
+        "dblpPersonNames": ["Josiah Carberry", "Josiah Carberry 0001"],
+        "externalIds": [{"idType": "ORCID", "value": ORCID_ID}],
+        "publicationCount": 2, "distinctCoauthorCount": 2, "averageCoauthorsPerPaper": 2.0,
+        "maximumCoauthorsOnOnePaper": 2, "weightedDegree": 3, "componentId": COMPONENT,
+        "componentSize": 3, "communityId": COMMUNITY, "coreness": 2,
+        "participationCoefficient": 0.5,
+        "topCoauthors": [{"researcherId": R2, "jointPublicationCount": 2},
+                         {"researcherId": R3, "jointPublicationCount": 1}],
+        "topVenues": [{"id": "dblp-venue:conf/example", "count": 2}],
+        "representativeWorkIds": [WORK_DOI, WORK_DBLP_2024], "topicIds": ["openalex:T10001"],
+        "institutionIds": ["ror:example-institution"],
+        "provenance": graph_prov("researcher-fact-v1", R1),
+    }
+    community_fact = {
+        "schemaVersion": "community-fact-v1", "communityId": COMMUNITY, **dated,
+        "memberCount": 2,
+        "topMembers": [{"researcherId": R1, "distinctCoauthorCount": 2},
+                       {"researcherId": R2, "distinctCoauthorCount": 1}],
+        "topVenues": [{"id": "dblp-venue:conf/example", "count": 2}], "topicIds": [],
+        "representativeWorkIds": [WORK_DOI], "crossCommunityEdgeCount": 1,
+        "provenance": graph_prov("community-fact-v1", COMMUNITY),
+    }
+    path_fact = {
+        "schemaVersion": "path-fact-v1", "pathEvidenceId": PATH, **dated,
+        "sourceResearcherId": R1, "targetResearcherId": R3, "status": "CONNECTED", "hopCount": 2,
+        "researcherIds": [R1, R2, R3],
+        "displayNames": ["Josiah Carberry", "Example Author One", "Example Author Two"],
+        "totalJointPublicationCount": 3, "firstCollaborationYear": 2023,
+        "lastCollaborationYear": 2024, "representativeWorkIds": [WORK_DOI, WORK_DBLP_2024],
+        "provenance": graph_prov("path-fact-v1", PATH),
+    }
+    work_fact = {
+        "schemaVersion": "work-fact-v1", "workId": WORK_DOI, **dated,
+        "title": "An Example Work for Contract Tests", "year": 2023,
+        "venueId": "dblp-venue:conf/example", "authorResearcherIds": [R1, R2, R3],
+        "teamSize": 3, "topicIds": [], "provenance": graph_prov("work-fact-v1", WORK_DOI),
+    }
+    run_manifest = {
+        "schemaVersion": "graph-run-manifest-v1", "graphRunId": GRAPH_RUN,
+        "graphPolicyVersion": GRAPH_POLICY,
+        "codeVersion": "4812d682ff6843cd813cc9983bf114b5460f31a3", "configHash": CONFIG_HASH,
+        "inputRuns": GRAPH_INPUT_RUNS,
+        "inputSchemaVersions": {"matchDecision": "match-decision-v4",
+                                "mentionTeam": "mention-team-v1"},
+        "inputPolicyVersions": {"entityResolution": "er-v1"},
+        "windows": [{"windowId": "all-years", "window": {"startYear": 1000, "endYear": 9999}},
+                    dated],
+        "parameters": {"maxMergeClusterSize": "25"},
+        "counters": {"selfPairsDropped": 3, "yearlessWorks": 1},
+        "invariants": [{"name": "authoredEndpointsExist", "passed": True,
+                        "detail": "0 dangling AUTHORED edges"}],
+        "stageMetrics": [{"stageId": 0, "attemptId": 0, "name": "parquet at GraphPipeline",
+                          "numTasks": 16, "shuffleReadBytes": 0, "shuffleWriteBytes": 1024,
+                          "durationMs": 1500}],
+    }
+    load_manifest = {
+        "schemaVersion": "load-manifest-v1", "graphRunId": GRAPH_RUN, "target": "NEPTUNE",
+        "tables": [{
+            "tableName": "coauthor-edges", "path": "edges/type=COAUTHORED_WITH",
+            "schemaVersion": "coauthor-edge-v3", "partitionColumns": ["window"], "rowCount": 3,
+            "files": [{"path": "edges/type=COAUTHORED_WITH/window=y2021-2025/part-00000.parquet",
+                       "sha256": PARQUET_SHA, "bytes": 2048}],
+        }],
+    }
+    return {
+        "canonical-researcher-v3.json": researcher,
+        "mention-resolution-v1.json": resolution,
+        "coauthor-edge-v3.json": edge,
+        "coauthor-edge-support-v1.json": support,
+        "researcher-metrics-v3.json": metrics,
+        "component-summary-v1.json": components,
+        "community-v1.json": community,
+        "community-link-v1.json": link,
+        "path-evidence-v1.json": path,
+        "distance-estimate-v1.json": distance,
+        "temporal-trend-v1.json": trend,
+        "researcher-temporal-delta-v1.json": delta,
+        "researcher-fact-v1.json": researcher_fact,
+        "community-fact-v1.json": community_fact,
+        "path-fact-v1.json": path_fact,
+        "work-fact-v1.json": work_fact,
+        "graph-run-manifest-v1.json": run_manifest,
+        "load-manifest-v1.json": load_manifest,
     }
 
 
@@ -332,6 +563,14 @@ def main(argv):
     print("WorkTextIdValue", WORK_TEXT_ID)
     print("RejectRawHash", REJECT_RAW_HASH)
     print("CandidatePair", CANDIDATE_PAIR)
+    print("R3", R3)
+    print("Edge23", EDGE_23)
+    print("ComponentIdValue", COMPONENT)
+    print("CommunityIdValue", COMMUNITY)
+    print("CommunityId3", COMMUNITY_3)
+    print("PathEvidenceIdValue", PATH)
+    print("GraphRunIdValue", GRAPH_RUN)
+    print("ParquetSha", PARQUET_SHA)
     # M2: locale-independent DOI lowercasing (the reviewer's Turkish-locale failure input).
     print("doiWorkId(10.1109/IGARSS52108.2023.10281729)",
           doi_work_id("10.1109/IGARSS52108.2023.10281729"))

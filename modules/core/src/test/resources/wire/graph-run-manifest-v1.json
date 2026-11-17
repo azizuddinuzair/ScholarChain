@@ -1,0 +1,59 @@
+{
+  "schemaVersion": "graph-run-manifest-v1",
+  "graphRunId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+  "graphPolicyVersion": "graph-v1",
+  "codeVersion": "4812d682ff6843cd813cc9983bf114b5460f31a3",
+  "configHash": "sha256:bb89a169c32b72a61a9202b2791579d2f02d47c58de6a87a47e626134b69fbe5",
+  "inputRuns": {
+    "hadoop": "sc:run:bf9cd6761c921a331f355f02b02fd166fcafbebd6b3421cb3961c845bc8f1d9f",
+    "entityResolution": "sc:run:371dfe967e3e1bf3513c258c368e9401edcc20a36a27907af226b49ac01c70bf"
+  },
+  "inputSchemaVersions": {
+    "matchDecision": "match-decision-v4",
+    "mentionTeam": "mention-team-v1"
+  },
+  "inputPolicyVersions": {
+    "entityResolution": "er-v1"
+  },
+  "windows": [
+    {
+      "windowId": "all-years",
+      "window": {
+        "startYear": 1000,
+        "endYear": 9999
+      }
+    },
+    {
+      "windowId": "y2021-2025",
+      "window": {
+        "startYear": 2021,
+        "endYear": 2025
+      }
+    }
+  ],
+  "parameters": {
+    "maxMergeClusterSize": "25"
+  },
+  "counters": {
+    "selfPairsDropped": 3,
+    "yearlessWorks": 1
+  },
+  "invariants": [
+    {
+      "name": "authoredEndpointsExist",
+      "passed": true,
+      "detail": "0 dangling AUTHORED edges"
+    }
+  ],
+  "stageMetrics": [
+    {
+      "stageId": 0,
+      "attemptId": 0,
+      "name": "parquet at GraphPipeline",
+      "numTasks": 16,
+      "shuffleReadBytes": 0,
+      "shuffleWriteBytes": 1024,
+      "durationMs": 1500
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "canonical-researcher-v3",
+  "researcherId": "sc:researcher:sc-id-v1:e1e89be1f4eec09f0c166008d8d2209046855970c952d29e96b65c86cbd205ca",
+  "displayName": "Example Author Two",
+  "orcid": null,
+  "openAlexAuthorId": null,
+  "dblpPersonKey": null,
+  "mentionIds": [
+    "sc:mention:8c9fd1cffa00aa2502ab0a31fe898e3021c5dc6445b0daa8a3e1237a7161a10f"
+  ],
+  "institutionIds": [],
+  "identityConfidence": 1.0,
+  "identityStatus": "ACCEPTED",
+  "dblpPersonNames": [
+    "Example Author Two"
+  ],
+  "externalIds": [],
+  "mergeStatus": "REJECTED_ID_CONFLICT",
+  "mergeClusterSize": 2,
+  "internalRejectedPairCount": 0,
+  "acceptedDecisionCount": 1,
+  "unresolvedDecisionCount": 0,
+  "conflictDecisionCount": 0,
+  "rejectedDecisionCount": 0,
+  "provenance": {
+    "sources": [
+      {
+        "dataset": "DBLP",
+        "sourceRecordId": "conf/example/Example2023",
+        "snapshot": "2026-11-01"
+      }
+    ],
+    "runId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+    "policyVersion": "graph-v1",
+    "modelVersion": null,
+    "promptVersion": null,
+    "schemaVersion": "canonical-researcher-v3"
+  }
+}

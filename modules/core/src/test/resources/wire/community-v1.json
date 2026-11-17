@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "community-v1",
+  "communityId": "sc:community:cdd06bcc0362252147546feeaea729b7d95d72e2f199155ec5c79d80e0681923",
+  "windowId": "y2021-2025",
+  "window": {
+    "startYear": 2021,
+    "endYear": 2025
+  },
+  "labelResearcherId": "orcid:0000-0002-1825-0097",
+  "componentId": "sc:component:e0cbef5617ffc9436701eff8d47698ea7306e63269ee118bf5582408e2f6f159",
+  "memberCount": 2,
+  "internalEdgeCount": 1,
+  "internalJointPublicationCount": 2,
+  "crossCommunityEdgeCount": 1,
+  "provenance": {
+    "sources": [
+      {
+        "dataset": "DBLP",
+        "sourceRecordId": "sc:community:cdd06bcc0362252147546feeaea729b7d95d72e2f199155ec5c79d80e0681923",
+        "snapshot": "2026-11-01"
+      }
+    ],
+    "runId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+    "policyVersion": "graph-v1",
+    "modelVersion": null,
+    "promptVersion": null,
+    "schemaVersion": "community-v1"
+  }
+}

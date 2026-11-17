@@ -18,7 +18,9 @@ final case class CoauthorPairCandidate(
     provenance: Provenance
 ) derives ReadWriter
 
-/** A consolidated undirected coauthorship edge for one graph window.
+/** A consolidated undirected coauthorship edge for one graph window (coauthor-edge-v3).
+  *
+  * v3 added `windowId` and the support pointer `supportRowCount`.
   *
   * @param edgeId
   *   `CoauthorEdgeId.of(researcherA, researcherB, window, provenance.policyVersion)`.
@@ -26,10 +28,16 @@ final case class CoauthorPairCandidate(
   *   lexicographically smaller researcher ID.
   * @param researcherB
   *   lexicographically larger researcher ID.
+  * @param windowId
+  *   ID of the configured window (lower-case letters, digits, and '-').
   * @param jointPublicationCount
   *   number of distinct works in the window that both researchers authored (the edge weight).
   * @param representativeWorkIds
-  *   a bounded, non-empty subset of the joint works.
+  *   a bounded, non-empty, distinct subset of the joint works.
+  * @param supportRowCount
+  *   support pointer: the edge's joint works are the [[CoauthorEdgeSupport]] rows
+  *   (coauthor-edge-support-v1) with this `edgeId`, exactly `supportRowCount` of them; equals
+  *   `jointPublicationCount`.
   */
 @upickle.implicits.allowUnknownKeys(false)
 final case class CoauthorEdge(
@@ -37,42 +45,72 @@ final case class CoauthorEdge(
     edgeId: String,
     researcherA: String,
     researcherB: String,
+    windowId: String,
     window: TimeWindow,
     jointPublicationCount: Long,
     firstCollaborationYear: Int,
     lastCollaborationYear: Int,
     representativeWorkIds: Vector[String],
+    supportRowCount: Long,
     provenance: Provenance
 ) derives ReadWriter
 
-/** Spark-computed collaboration measures for one researcher in one window. The measures are kept
-  * separate and never collapsed into one score.
+/** Spark-computed collaboration measures for one researcher in one window (researcher-metrics-v3).
+  * The measures are kept separate and never collapsed into one score.
+  *
+  * Team of a work w: its set of distinct canonical researchers; n_w is that set's size (two
+  * mentions on one work that resolve to one researcher count once).
+  *
+  * v3 added `windowId`, `maximumTeamWorkCount`, `inLargestComponent`, `communitySize`,
+  * `distinctOtherCommunityCount`, and `bridgeScore`; T_r and M_r now count distinct canonical
+  * researchers (n_w), not author positions; `maximumTeamWorkIds` is sorted and never empty.
   *
   * @param publicationCount
-  *   P_r.
+  *   P_r: distinct works in the window.
   * @param distinctCoauthorCount
-  *   C_r: distinct resolved coauthors.
+  *   C_r: distinct coauthors.
   * @param totalCoauthorOccurrences
-  *   T_r: sum over the researcher's works of (team size - 1), counting unresolved authors.
+  *   T_r = sum over the researcher's works of (n_w - 1), from team records.
   * @param averageCoauthorsPerPaper
   *   A_r = T_r / P_r.
   * @param maximumCoauthorsOnOnePaper
-  *   M_r: maximum (team size - 1) over the researcher's works.
+  *   M_r = maximum of (n_w - 1) over the researcher's works.
   * @param maximumTeamWorkIds
-  *   the works that reach M_r.
+  *   works that reach M_r, sorted ascending, capped by configuration (at least one).
+  * @param maximumTeamWorkCount
+  *   number of works that reach M_r, before the cap.
   * @param weightedDegree
-  *   W_r: sum of jointPublicationCount over the researcher's coauthor edges. C_r <= W_r <= T_r.
+  *   W_r = sum of jointPublicationCount over the researcher's coauthor edges. C_r <= W_r <= T_r;
+  *   W_r = T_r when every team is fully expanded into pairs.
   * @param componentId
-  *   connected component containing the researcher.
+  *   connected component containing the researcher (`ComponentId`).
   * @param componentSize
   *   number of researchers in that component.
+  * @param inLargestComponent
+  *   whether that component is the window's largest.
+  * @param communityId
+  *   label-propagation community (`CommunityId`); community IDs are not aligned across windows.
+  * @param communitySize
+  *   number of researchers in that community; at most `componentSize`.
   * @param approximateBetweenness
-  *   betweenness centrality or its documented approximation (algorithm in provenance policy).
+  *   reserved; None in Phase 6 (no betweenness is computed).
+  * @param crossCommunityDegree
+  *   coauthors in a community other than the researcher's own.
+  * @param distinctOtherCommunityCount
+  *   distinct communities, other than its own, among the researcher's coauthors.
+  * @param participationCoefficient
+  *   PC_r = 1 - sum over communities c of (k_rc / k_r)^2, k_r = C_r, k_rc = coauthors in c (own
+  *   community included). 0 when C_r <= 1. Depends on label propagation; not path-based.
+  * @param bridgeScore
+  *   equals `participationCoefficient` (Phase 6 bridge measure); read it alongside C_r.
+  * @param coreness
+  *   k-core number by iterated neighbour h-index.
   */
 @upickle.implicits.allowUnknownKeys(false)
 final case class ResearcherMetrics(
     schemaVersion: String,
     researcherId: String,
+    windowId: String,
     window: TimeWindow,
     publicationCount: Long,
     distinctCoauthorCount: Long,
@@ -80,13 +118,18 @@ final case class ResearcherMetrics(
     averageCoauthorsPerPaper: Double,
     maximumCoauthorsOnOnePaper: Long,
     maximumTeamWorkIds: Vector[String],
+    maximumTeamWorkCount: Long,
     weightedDegree: Long,
     componentId: String,
     componentSize: Long,
+    inLargestComponent: Boolean,
     communityId: Option[String],
+    communitySize: Option[Long],
     approximateBetweenness: Option[Double],
     crossCommunityDegree: Option[Long],
+    distinctOtherCommunityCount: Option[Long],
     participationCoefficient: Option[Double],
+    bridgeScore: Option[Double],
     coreness: Option[Int],
     provenance: Provenance
 ) derives ReadWriter

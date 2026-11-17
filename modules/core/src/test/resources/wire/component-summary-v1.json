@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "component-summary-v1",
+  "windowId": "y2021-2025",
+  "window": {
+    "startYear": 2021,
+    "endYear": 2025
+  },
+  "researcherCount": 4,
+  "componentCount": 2,
+  "largestComponentId": "sc:component:e0cbef5617ffc9436701eff8d47698ea7306e63269ee118bf5582408e2f6f159",
+  "largestComponentSize": 3,
+  "largestComponentFraction": 0.75,
+  "singletonCount": 1,
+  "sizeHistogram": [
+    {
+      "minSize": 1,
+      "maxSize": 1,
+      "count": 1
+    },
+    {
+      "minSize": 2,
+      "maxSize": 5,
+      "count": 1
+    },
+    {
+      "minSize": 6,
+      "maxSize": null,
+      "count": 0
+    }
+  ],
+  "iterations": 3,
+  "converged": true,
+  "provenance": {
+    "sources": [
+      {
+        "dataset": "DBLP",
+        "sourceRecordId": "y2021-2025",
+        "snapshot": "2026-11-01"
+      }
+    ],
+    "runId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+    "policyVersion": "graph-v1",
+    "modelVersion": null,
+    "promptVersion": null,
+    "schemaVersion": "component-summary-v1"
+  }
+}

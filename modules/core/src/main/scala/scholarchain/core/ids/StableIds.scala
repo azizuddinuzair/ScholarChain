@@ -84,6 +84,15 @@ object IdFormats:
   val RunIdForm = hashed("run")
   val SourceAuthorProfileIdForm = hashed("source-author-profile")
   val WorkTextIdForm = hashed("work-text")
+  val ComponentIdForm = hashed("component")
+  val CommunityIdForm = hashed("community")
+  val PathEvidenceIdForm = hashed("path-evidence")
+
+  /** Graph window IDs: lower-case letters, digits, and '-', starting with a letter or digit. */
+  val WindowIdForm = "[a-z0-9][a-z0-9\\-]*".r
+
+  /** A lowercase hex SHA-256 digest with no prefix (file digests in load manifests). */
+  val Sha256Hex = Hex64.r
 
   def isWorkId(s: String): Boolean =
     DoiWorkId.matches(s) || ArxivWorkId.matches(s) || DblpWorkId.matches(s) ||
@@ -284,6 +293,201 @@ object CoauthorEdgeId:
       "scholarchain:coauthor-edge",
       Seq(pair._1, pair._2, window.startYear.toString, window.endYear.toString, policyVersion)
     )
+
+/** DBLP person names: the base identity of the Phase 6 identity model.
+  *
+  * A DBLP author element's text is the DBLP person name, including the homonym number DBLP adds to
+  * disambiguate persons who share a name (for example `Wei Wang 0001`). The base identity is that
+  * string as written (Hadoop's `AuthorPaperRecord.rawName` for DBLP mentions), never normalized, so
+  * two DBLP persons never share a base identity.
+  */
+object DblpPersonName:
+  /** A trailing DBLP homonym number: whitespace, then exactly four digits, at the end. */
+  private val Homonym = raw"^(.*\S)\s+(\d{4})$$".r
+
+  /** The base identity of a DBLP mention: its raw name, unchanged. Blank names are rejected. */
+  def baseIdentity(rawName: String): Either[ValidationError, String] =
+    if rawName == null || rawName.trim.isEmpty then Left(BlankField("dblpPersonName"))
+    else Right(rawName)
+
+  /** The homonym number of a DBLP person name (for example `0001`), or None. */
+  def homonymNumber(name: String): Option[String] = name match
+    case Homonym(_, n) => Some(n)
+    case _             => None
+
+  /** The name without its homonym number (the name itself when it has none). */
+  def withoutHomonymNumber(name: String): String = name match
+    case Homonym(base, _) => base
+    case _                => name
+
+/** Canonical researcher IDs of a merged identity (Phase 6).
+  *
+  * Inputs: the researcher's DBLP person names (its base identities, at least one), the validated
+  * ORCID iDs and OpenAlex author IDs attached to it, and `sharedExternalIds`, the researcher-ID
+  * forms (`orcid:<iD>`, `openalex:A<digits>`) that more than one researcher of the same run
+  * carries.
+  *
+  * Rule:
+  *   1. If the researcher carries two or more distinct ORCID iDs, or two or more distinct OpenAlex
+  *      author IDs, its external identity is ambiguous: step 3.
+  *   2. Otherwise the candidate is `orcid:<iD>` when it has one ORCID iD, else `openalex:A<digits>`
+  *      when it has one OpenAlex author ID. A candidate that is not in `sharedExternalIds` is the
+  *      ID. A shared candidate never falls back to the other type: step 3.
+  *   3. Otherwise `ResearcherId.scholarChainIdentity(identityVersion, "dblp-person:" + n)`, where
+  *      `n` is the smallest DBLP person name under `String.compareTo`.
+  *
+  * No timestamp, run ID, or order of the inputs is used, and two researchers of one run never get
+  * the same ID: the anchor names are disjoint, and a shared external ID is never used.
+  */
+object CanonicalResearcherId:
+  val AnchorPrefix: String = "dblp-person:"
+
+  /** The `sc:researcher` anchor of a researcher with these DBLP person names. */
+  def anchor(dblpPersonNames: Seq[String]): Either[ValidationError, String] =
+    if dblpPersonNames.isEmpty then Left(InvalidField("dblpPersonNames", "must not be empty"))
+    else
+      dblpPersonNames.find(n => n == null || n.trim.isEmpty) match
+        case Some(_) => Left(BlankField("dblpPersonNames"))
+        case None    => Right(AnchorPrefix + dblpPersonNames.min)
+
+  private def openAlex(raw: String): Either[ValidationError, String] =
+    ResearcherId.fromOpenAlex(raw).map(_.stripPrefix("openalex:"))
+
+  def of(
+      identityVersion: String,
+      dblpPersonNames: Seq[String],
+      orcids: Seq[String],
+      openAlexAuthorIds: Seq[String],
+      sharedExternalIds: Seq[String]
+  ): Either[ValidationError, String] =
+    def all[A](xs: Seq[String], f: String => Either[ValidationError, A]) =
+      xs.foldLeft[Either[ValidationError, Vector[A]]](Right(Vector.empty)) { (acc, x) =>
+        for a <- acc; v <- f(x) yield a :+ v
+      }
+    for
+      a <- anchor(dblpPersonNames)
+      os <- all(orcids, Orcid.normalize).map(_.distinct)
+      xs <- all(openAlexAuthorIds, openAlex).map(_.distinct)
+      fallback <- ResearcherId.scholarChainIdentity(identityVersion, a)
+    yield
+      val shared = sharedExternalIds.toSet
+      val candidate =
+        if os.size > 1 || xs.size > 1 then None
+        else os.headOption.map("orcid:" + _).orElse(xs.headOption.map("openalex:" + _))
+      candidate.filterNot(shared.contains).getOrElse(fallback)
+
+/** Shared input checks of the graph ID functions below. */
+private object GraphIdParts:
+  /** Window hash components: start year, end year (as in [[CoauthorEdgeId]]). */
+  def windowComponents(window: TimeWindow): Either[ValidationError, Seq[String]] =
+    if window.startYear > window.endYear then
+      Left(InvalidTimeWindow("window", window.startYear, window.endYear))
+    else Right(Seq(window.startYear.toString, window.endYear.toString))
+
+  def policy(policyVersion: String): Either[ValidationError, String] =
+    if policyVersion == null || policyVersion.trim.isEmpty then Left(BlankField("policyVersion"))
+    else Right(policyVersion)
+
+  def nonBlankId(field: String, value: String): Either[ValidationError, String] =
+    if value == null || value.trim.isEmpty then Left(BlankField(field)) else Right(value)
+
+import GraphIdParts.*
+
+/** Component IDs: `sc:component:<hash>`, `hash = StableHash.hash("scholarchain:component",
+  * Seq(window.startYear, window.endYear, policyVersion, representative))`, where `representative`
+  * is the smallest researcher ID in the component (`String.compareTo`).
+  */
+object ComponentId:
+  def of(
+      window: TimeWindow,
+      policyVersion: String,
+      smallestResearcherId: String
+  ): Either[ValidationError, String] =
+    for
+      w <- windowComponents(window)
+      p <- policy(policyVersion)
+      r <- nonBlankId("smallestResearcherId", smallestResearcherId)
+    yield "sc:component:" + StableHash.hash("scholarchain:component", w ++ Seq(p, r))
+
+/** Community IDs: `sc:community:<hash>`, `hash = StableHash.hash("scholarchain:community",
+  * Seq(window.startYear, window.endYear, policyVersion, label))`, where `label` is the researcher
+  * ID that is the community's final label-propagation label.
+  */
+object CommunityId:
+  def of(
+      window: TimeWindow,
+      policyVersion: String,
+      labelResearcherId: String
+  ): Either[ValidationError, String] =
+    for
+      w <- windowComponents(window)
+      p <- policy(policyVersion)
+      r <- nonBlankId("labelResearcherId", labelResearcherId)
+    yield "sc:community:" + StableHash.hash("scholarchain:community", w ++ Seq(p, r))
+
+/** Path evidence IDs: `sc:path-evidence:<hash>`, `hash =
+  * StableHash.hash("scholarchain:path-evidence", Seq(window.startYear, window.endYear,
+  * policyVersion, source, target, maxDepth))`. Direction matters (the BFS runs from `source`, and
+  * smallest-ID parent tie-breaks depend on it); a self-pair and `maxDepth < 1` are rejected.
+  */
+object PathEvidenceId:
+  def of(
+      window: TimeWindow,
+      policyVersion: String,
+      sourceResearcherId: String,
+      targetResearcherId: String,
+      maxDepth: Int
+  ): Either[ValidationError, String] =
+    for
+      w <- windowComponents(window)
+      p <- policy(policyVersion)
+      s <- nonBlankId("sourceResearcherId", sourceResearcherId)
+      t <- nonBlankId("targetResearcherId", targetResearcherId)
+      _ <- if s == t then Left(SelfPair("sourceResearcherId/targetResearcherId", s)) else Right(())
+      _ <- if maxDepth < 1 then Left(InvalidField("maxDepth", "must be >= 1")) else Right(())
+    yield "sc:path-evidence:" + StableHash.hash(
+      "scholarchain:path-evidence",
+      w ++ Seq(p, s, t, maxDepth.toString)
+    )
+
+/** Graph run IDs: `sc:run:<hash>` (the run ID form every provenance uses), `hash =
+  * StableHash.hash("scholarchain:graph-run", Seq(graphPolicyVersion, configHash) ++
+  * map(inputRuns))`, where `map(m) = Seq(m.size) ++ (entries sorted by key, each as key then
+  * value)`. The tag differs from [[RunId]]'s, so a graph run ID never equals a pipeline run ID for
+  * the same strings. No timestamp, code version, or host value is an input: the same input runs,
+  * configuration, and graph policy give the same graph run ID.
+  */
+object GraphRunId:
+  def of(
+      inputRuns: Map[String, String],
+      configHash: String,
+      graphPolicyVersion: String
+  ): Either[ValidationError, String] =
+    val badRun = inputRuns.toVector.sortBy(_._1).find((_, v) => !IdFormats.RunIdForm.matches(v))
+    if inputRuns.isEmpty then Left(InvalidField("inputRuns", "must name at least one input run"))
+    else if inputRuns.keys.exists(_.trim.isEmpty) then Left(BlankField("inputRuns key"))
+    else if badRun.isDefined then
+      Left(MalformedStableId(s"inputRuns.${badRun.get._1}", badRun.get._2, "run ID"))
+    else if configHash == null || !IdFormats.TextHashForm.matches(configHash) then
+      Left(MalformedStableId("configHash", String.valueOf(configHash), "config hash"))
+    else if graphPolicyVersion == null || !graphPolicyVersion.matches(IdFormats.IdentityVersion)
+    then
+      Left(
+        MalformedStableId(
+          "graphPolicyVersion",
+          String.valueOf(graphPolicyVersion),
+          "policy version"
+        )
+      )
+    else
+      val runs =
+        inputRuns.size.toString +: inputRuns.toSeq.sortBy(_._1).flatMap((k, v) => Seq(k, v))
+      Right(
+        "sc:run:" + StableHash.hash(
+          "scholarchain:graph-run",
+          Seq(graphPolicyVersion, configHash) ++ runs
+        )
+      )
 
 /** Text hashes: `sha256:<lowercase hex SHA-256 of the UTF-8 text>` (no framing). */
 object TextHash:

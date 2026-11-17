@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "load-manifest-v1",
+  "graphRunId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+  "target": "NEPTUNE",
+  "tables": [
+    {
+      "tableName": "coauthor-edges",
+      "path": "edges/type=COAUTHORED_WITH",
+      "schemaVersion": "coauthor-edge-v3",
+      "partitionColumns": [
+        "window"
+      ],
+      "rowCount": 3,
+      "files": [
+        {
+          "path": "edges/type=COAUTHORED_WITH/window=y2021-2025/part-00000.parquet",
+          "sha256": "c66a0a194d56d0e7a50b44bb9500fa2e8afc3604ed10e4e48ec044df20a6fba6",
+          "bytes": 2048
+        }
+      ]
+    }
+  ]
+}

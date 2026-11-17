@@ -34,6 +34,22 @@ package scholarchain.core.wire
   *     profiles is valid, and a required `matchPath` (MatchPath: EXACT_ID,
   *     DETERMINISTIC_BIBLIOGRAPHIC, PROBABILISTIC, LLM_ADJUDICATED) that replaces the
   *     `MATCH_PATH:<path>` entry in `rulesFired` (now rejected). `match-decision-v3` is retired.
+  *   - Phase 6 step 1 (graph contracts): CanonicalResearcher moved to v3 (DBLP person names,
+  *     external IDs, merge status, cluster size, identity-uncertainty counts); CoauthorEdge moved
+  *     to v3 (`windowId` and the support pointer `supportRowCount`); ResearcherMetrics moved to v3
+  *     (`windowId`, `maximumTeamWorkCount`, `inLargestComponent`, `communitySize`,
+  *     `distinctOtherCommunityCount`, `bridgeScore`; T_r and M_r count distinct canonical
+  *     researchers). Their v2 versions are retired. New records at v1: MentionResolution,
+  *     CoauthorEdgeSupport, ComponentSummary, CommunityRecord (`community-v1`), CommunityLink,
+  *     PathEvidence, DistanceEstimate, TemporalTrendRow, ResearcherTemporalDelta, ResearcherFact,
+  *     CommunityFact, PathFact, WorkFact, GraphRunManifest and LoadManifest (both without
+  *     provenance).
+  *   - Phase 6 repair 01 (human rulings H1 and H2): MergeStatus gained REJECTED_ID_CONFLICT and
+  *     REJECTED_HOMONYM. CanonicalResearcher (`canonical-researcher-v3`) and MentionResolution
+  *     (`mention-resolution-v1`) keep their versions: both were introduced in Phase 6 step 1 and
+  *     had not been ratified or committed when the enum was extended, so no released wire format
+  *     changed. The existing frozen fixtures are unchanged; a frozen fixture per new value was
+  *     added.
   *
   * Old-version policy: reject, never migrate. Decoding a payload whose `schemaVersion` is not the
   * current version fails with `UnsupportedSchemaVersion` before the record is read. Every v1 data
@@ -42,12 +58,12 @@ package scholarchain.core.wire
   */
 object SchemaVersions:
   val Work = "work-v2"
-  val CanonicalResearcher = "canonical-researcher-v2"
+  val CanonicalResearcher = "canonical-researcher-v3"
   val Authorship = "authorship-v2"
   val PublicationTeam = "publication-team-v2"
   val CoauthorPairCandidate = "coauthor-pair-candidate-v2"
-  val CoauthorEdge = "coauthor-edge-v2"
-  val ResearcherMetrics = "researcher-metrics-v2"
+  val CoauthorEdge = "coauthor-edge-v3"
+  val ResearcherMetrics = "researcher-metrics-v3"
   val Venue = "venue-v2"
   val Institution = "institution-v2"
   val Topic = "topic-v2"
@@ -67,6 +83,42 @@ object SchemaVersions:
   val SourceAuthorProfile = "source-author-profile-v1"
   val WorkText = "work-text-v1"
   val Reject = "reject-v1"
+
+  // Phase 6 graph contracts.
+  val MentionResolution = "mention-resolution-v1"
+  val CoauthorEdgeSupport = "coauthor-edge-support-v1"
+  val ComponentSummary = "component-summary-v1"
+  val Community = "community-v1"
+  val CommunityLink = "community-link-v1"
+  val PathEvidence = "path-evidence-v1"
+  val DistanceEstimate = "distance-estimate-v1"
+  val TemporalTrend = "temporal-trend-v1"
+  val ResearcherTemporalDelta = "researcher-temporal-delta-v1"
+  val ResearcherFact = "researcher-fact-v1"
+  val CommunityFact = "community-fact-v1"
+  val PathFact = "path-fact-v1"
+  val WorkFact = "work-fact-v1"
+  val GraphRunManifest = "graph-run-manifest-v1"
+  val LoadManifest = "load-manifest-v1"
+
+  /** The Phase 6 graph record versions, in declaration order. */
+  val graph: Vector[String] = Vector(
+    MentionResolution,
+    CoauthorEdgeSupport,
+    ComponentSummary,
+    Community,
+    CommunityLink,
+    PathEvidence,
+    DistanceEstimate,
+    TemporalTrend,
+    ResearcherTemporalDelta,
+    ResearcherFact,
+    CommunityFact,
+    PathFact,
+    WorkFact,
+    GraphRunManifest,
+    LoadManifest
+  )
 
   val all: Vector[String] = Vector(
     Work,
@@ -95,7 +147,7 @@ object SchemaVersions:
     SourceAuthorProfile,
     WorkText,
     Reject
-  )
+  ) ++ graph
 
   /** Retired versions, by record type's current version. Payloads with these versions are rejected
     * (see the old-version policy above); the list exists so tests can prove it. Records that are
@@ -104,12 +156,9 @@ object SchemaVersions:
   val retired: Map[String, Set[String]] =
     Vector(
       Work,
-      CanonicalResearcher,
       Authorship,
       PublicationTeam,
       CoauthorPairCandidate,
-      CoauthorEdge,
-      ResearcherMetrics,
       Venue,
       Institution,
       Topic,
@@ -118,6 +167,9 @@ object SchemaVersions:
       EvidenceItem,
       EvidenceBundle
     ).map(v => v -> Set(v.stripSuffix("-v2") + "-v1")).toMap +
+      (CanonicalResearcher -> Set("canonical-researcher-v1", "canonical-researcher-v2")) +
+      (CoauthorEdge -> Set("coauthor-edge-v1", "coauthor-edge-v2")) +
+      (ResearcherMetrics -> Set("researcher-metrics-v1", "researcher-metrics-v2")) +
       (MatchCandidate -> Set("match-candidate-v1", "match-candidate-v2", "match-candidate-v3")) +
       (MatchDecision -> Set("match-decision-v1", "match-decision-v2", "match-decision-v3"))
 

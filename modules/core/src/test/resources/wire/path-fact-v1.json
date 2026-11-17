@@ -1,0 +1,44 @@
+{
+  "schemaVersion": "path-fact-v1",
+  "pathEvidenceId": "sc:path-evidence:0fbb8130e67bcba6c385e4c612d83eddea8a009763eddae10b35d246bea61d8a",
+  "windowId": "y2021-2025",
+  "window": {
+    "startYear": 2021,
+    "endYear": 2025
+  },
+  "sourceResearcherId": "orcid:0000-0002-1825-0097",
+  "targetResearcherId": "sc:researcher:sc-id-v1:e1e89be1f4eec09f0c166008d8d2209046855970c952d29e96b65c86cbd205ca",
+  "status": "CONNECTED",
+  "hopCount": 2,
+  "researcherIds": [
+    "orcid:0000-0002-1825-0097",
+    "sc:researcher:sc-id-v1:9435783c9590f2849354057bd528ab44f282ee787f2450c0fbf12b9866862ffb",
+    "sc:researcher:sc-id-v1:e1e89be1f4eec09f0c166008d8d2209046855970c952d29e96b65c86cbd205ca"
+  ],
+  "displayNames": [
+    "Josiah Carberry",
+    "Example Author One",
+    "Example Author Two"
+  ],
+  "totalJointPublicationCount": 3,
+  "firstCollaborationYear": 2023,
+  "lastCollaborationYear": 2024,
+  "representativeWorkIds": [
+    "doi:10.5555/scholarchain.test.0001",
+    "dblp:conf/example/Example2024"
+  ],
+  "provenance": {
+    "sources": [
+      {
+        "dataset": "DBLP",
+        "sourceRecordId": "sc:path-evidence:0fbb8130e67bcba6c385e4c612d83eddea8a009763eddae10b35d246bea61d8a",
+        "snapshot": "2026-11-01"
+      }
+    ],
+    "runId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+    "policyVersion": "graph-v1",
+    "modelVersion": null,
+    "promptVersion": null,
+    "schemaVersion": "path-fact-v1"
+  }
+}

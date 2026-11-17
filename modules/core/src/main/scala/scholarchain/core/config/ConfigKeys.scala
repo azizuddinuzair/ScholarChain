@@ -3,6 +3,24 @@ package scholarchain.core.config
 /** One configuration path and the environment variable that overrides it (if any). */
 final case class ConfigKey(path: String, envVar: Option[String])
 
+/** A setting removed from the configuration layout. A file that still sets `path`, or an
+  * environment that still sets `envVar` (even blank), is rejected rather than silently ignored.
+  *
+  * @param removedIn
+  *   config version that removed it.
+  * @param replacement
+  *   the setting that replaces it, if any.
+  * @param note
+  *   why it was removed, for settings without a replacement.
+  */
+final case class RemovedSetting(
+    path: String,
+    envVar: Option[String],
+    removedIn: String,
+    replacement: Option[ConfigKey],
+    note: String
+)
+
 /** Every configuration path the loader reads, with its overriding environment variable. This is the
   * complete environment-variable surface of the configuration. Only names live here; values come
   * from the environment or the versioned HOCON files.
@@ -16,9 +34,10 @@ object ConfigKeys:
 
   /** Config file schema versions this loader understands. config-v3 (Phase 5): the scoring policy
     * is file-only, `entityResolution.llm` is added, and `models.adjudicationModel` is removed
-    * (Session B step 3b, before config-v3 was first committed).
+    * (Session B step 3b, before config-v3 was first committed). config-v4 (Phase 6): the `spark`
+    * section is added and replaces the `graph` section (see [[Removed]]).
     */
-  val SupportedConfigVersions: Set[String] = Set("config-v3")
+  val SupportedConfigVersions: Set[String] = Set("config-v4")
 
   private def k(path: String, env: String) = ConfigKey(s"scholarchain.$path", Some(env))
   private def fileOnly(path: String) = ConfigKey(s"scholarchain.$path", None)
@@ -114,15 +133,73 @@ object ConfigKeys:
   val LocalOutputRoot = k("pipeline.local.outputRoot", "SCHOLARCHAIN_PIPELINE_LOCAL_OUTPUT_ROOT")
   val LocalMaxTasks = k("pipeline.local.maxTasks", "SCHOLARCHAIN_PIPELINE_LOCAL_MAX_TASKS")
 
-  val GraphPolicyVersion = k("graph.policyVersion", "SCHOLARCHAIN_GRAPH_POLICY_VERSION")
-  val GraphWindows = k("graph.windows", "SCHOLARCHAIN_GRAPH_WINDOWS")
-  val MaxRepresentativeWorkIds = fileOnly("graph.maxRepresentativeWorkIds")
-  val CommunityAlgorithm = k("graph.community.algorithm", "SCHOLARCHAIN_COMMUNITY_ALGORITHM")
-  val CommunityMaxIterations =
-    k("graph.community.maxIterations", "SCHOLARCHAIN_COMMUNITY_MAX_ITERATIONS")
-  val BridgeAlgorithm = k("graph.bridge.algorithm", "SCHOLARCHAIN_BRIDGE_ALGORITHM")
-  val BridgeSampleSize = k("graph.bridge.sampleSize", "SCHOLARCHAIN_BRIDGE_SAMPLE_SIZE")
-  val BridgeRandomSeed = k("graph.bridge.randomSeed", "SCHOLARCHAIN_BRIDGE_RANDOM_SEED")
+  // Spark graph pipeline (config-v4). Keys that shape the graph (policy version, windows, merge
+  // cap, output caps) are file-only: changing one is a reviewed change that bumps
+  // spark.graphPolicyVersion. Locations, partitioning, iteration caps, and sample sizes have
+  // environment overrides.
+  val SparkGraphPolicyVersion = fileOnly("spark.graphPolicyVersion")
+  val SparkWindows = fileOnly("spark.windows")
+  val SparkAllYearsWindowId = fileOnly("spark.allYearsWindowId")
+  val SparkMaxMergeClusterSize = fileOnly("spark.maxMergeClusterSize")
+  val SparkRepresentativeWorkCap = fileOnly("spark.representativeWorkCap")
+  val SparkMaxTeamWorkCap = fileOnly("spark.maxTeamWorkCap")
+  val SparkTemporalDeltaTopK =
+    k("spark.temporalDeltaTopK", "SCHOLARCHAIN_SPARK_TEMPORAL_DELTA_TOP_K")
+  val SparkErRunDir = k("spark.inputs.erRunDir", "SCHOLARCHAIN_SPARK_ER_RUN_DIR")
+  val SparkHadoopOutputRoot =
+    k("spark.inputs.hadoopOutputRoot", "SCHOLARCHAIN_SPARK_HADOOP_OUTPUT_ROOT")
+  val SparkOutputRoot = k("spark.outputRoot", "SCHOLARCHAIN_SPARK_OUTPUT_ROOT")
+  val SparkCheckpointDir = k("spark.checkpointDir", "SCHOLARCHAIN_SPARK_CHECKPOINT_DIR")
+  val SparkPartitions = k("spark.partitions", "SCHOLARCHAIN_SPARK_PARTITIONS")
+  val SparkCheckpointInterval =
+    k("spark.checkpointInterval", "SCHOLARCHAIN_SPARK_CHECKPOINT_INTERVAL")
+  val SparkCcMaxIterations =
+    k("spark.iterations.connectedComponents", "SCHOLARCHAIN_SPARK_CC_MAX_ITERATIONS")
+  val SparkLpaMaxIterations =
+    k("spark.iterations.labelPropagation", "SCHOLARCHAIN_SPARK_LPA_MAX_ITERATIONS")
+  val SparkKCoreMaxIterations =
+    k("spark.iterations.kCore", "SCHOLARCHAIN_SPARK_KCORE_MAX_ITERATIONS")
+  val SparkPathMaxDepth = k("spark.paths.maxDepth", "SCHOLARCHAIN_SPARK_PATH_MAX_DEPTH")
+  val SparkPathMaxSources = k("spark.paths.maxSources", "SCHOLARCHAIN_SPARK_PATH_MAX_SOURCES")
+  val SparkBenchmarkTopK = k("spark.benchmark.topK", "SCHOLARCHAIN_SPARK_BENCHMARK_TOP_K")
+  val SparkBenchmarkRandomPairs =
+    k("spark.benchmark.randomPairs", "SCHOLARCHAIN_SPARK_BENCHMARK_RANDOM_PAIRS")
+  val SparkBenchmarkSeed = k("spark.benchmark.seed", "SCHOLARCHAIN_SPARK_BENCHMARK_SEED")
+  val SparkBenchmarkExplicitPairs =
+    k("spark.benchmark.explicitPairs", "SCHOLARCHAIN_SPARK_BENCHMARK_EXPLICIT_PAIRS")
+  val SparkDistanceSampleSize =
+    k("spark.distance.sampleSize", "SCHOLARCHAIN_SPARK_DISTANCE_SAMPLE_SIZE")
+  val SparkDistanceSeed = k("spark.distance.seed", "SCHOLARCHAIN_SPARK_DISTANCE_SEED")
+  val SparkDistanceDepthCap = k("spark.distance.depthCap", "SCHOLARCHAIN_SPARK_DISTANCE_DEPTH_CAP")
+
+  /** Every spark key, in file order. */
+  val sparkKeys: Vector[ConfigKey] = Vector(
+    SparkGraphPolicyVersion,
+    SparkErRunDir,
+    SparkHadoopOutputRoot,
+    SparkOutputRoot,
+    SparkCheckpointDir,
+    SparkPartitions,
+    SparkCheckpointInterval,
+    SparkWindows,
+    SparkAllYearsWindowId,
+    SparkMaxMergeClusterSize,
+    SparkRepresentativeWorkCap,
+    SparkMaxTeamWorkCap,
+    SparkTemporalDeltaTopK,
+    SparkCcMaxIterations,
+    SparkLpaMaxIterations,
+    SparkKCoreMaxIterations,
+    SparkPathMaxDepth,
+    SparkPathMaxSources,
+    SparkBenchmarkTopK,
+    SparkBenchmarkRandomPairs,
+    SparkBenchmarkSeed,
+    SparkBenchmarkExplicitPairs,
+    SparkDistanceSampleSize,
+    SparkDistanceSeed,
+    SparkDistanceDepthCap
+  )
 
   val GraphLimit = k("retrieval.graphLimit", "SCHOLARCHAIN_RETRIEVAL_GRAPH_LIMIT")
   val VectorLimit = k("retrieval.vectorLimit", "SCHOLARCHAIN_RETRIEVAL_VECTOR_LIMIT")
@@ -135,21 +212,93 @@ object ConfigKeys:
   val SynthesisModel = k("models.synthesisModel", "SCHOLARCHAIN_SYNTHESIS_MODEL_ID")
   val VerificationModel = k("models.verificationModel", "SCHOLARCHAIN_VERIFICATION_MODEL_ID")
 
-  /** Settings removed from config-v3 (Phase 5 Session B step 3b, human ruling in repair 03), by
-    * environment variable name, with the setting that replaces them. `models.adjudicationModel` and
-    * `SCHOLARCHAIN_ADJUDICATION_MODEL_ID` are gone: `entityResolution.llm.model` is the single
-    * source for the adjudication model. A set variable is rejected rather than silently ignored.
+  private val NoBetweenness =
+    "no betweenness is computed in this layout; the bridge measure is the participation " +
+      "coefficient (spark.iterations.labelPropagation caps the label propagation it depends on)"
+
+  /** Every removed setting.
+    *   - config-v3 (Phase 5 Session B step 3b, human ruling in repair 03):
+    *     `models.adjudicationModel` and `SCHOLARCHAIN_ADJUDICATION_MODEL_ID`;
+    *     `entityResolution.llm.model` is the single source for the adjudication model.
+    *   - config-v4 (Phase 6 step 1): the `graph` section; the `spark` section replaces it.
     */
-  val RemovedEnvVars: Map[String, ConfigKey] = Map(
-    "SCHOLARCHAIN_ADJUDICATION_MODEL_ID" -> LlmModel
+  val Removed: Vector[RemovedSetting] = Vector(
+    RemovedSetting(
+      "scholarchain.models.adjudicationModel",
+      Some("SCHOLARCHAIN_ADJUDICATION_MODEL_ID"),
+      "config-v3",
+      Some(LlmModel),
+      ""
+    ),
+    RemovedSetting(
+      "scholarchain.graph.policyVersion",
+      Some("SCHOLARCHAIN_GRAPH_POLICY_VERSION"),
+      "config-v4",
+      Some(SparkGraphPolicyVersion),
+      ""
+    ),
+    RemovedSetting(
+      "scholarchain.graph.windows",
+      Some("SCHOLARCHAIN_GRAPH_WINDOWS"),
+      "config-v4",
+      Some(SparkWindows),
+      ""
+    ),
+    RemovedSetting(
+      "scholarchain.graph.maxRepresentativeWorkIds",
+      None,
+      "config-v4",
+      Some(SparkRepresentativeWorkCap),
+      ""
+    ),
+    RemovedSetting(
+      "scholarchain.graph.community.algorithm",
+      Some("SCHOLARCHAIN_COMMUNITY_ALGORITHM"),
+      "config-v4",
+      None,
+      "weighted synchronous label propagation is the only community algorithm (graph policy)"
+    ),
+    RemovedSetting(
+      "scholarchain.graph.community.maxIterations",
+      Some("SCHOLARCHAIN_COMMUNITY_MAX_ITERATIONS"),
+      "config-v4",
+      Some(SparkLpaMaxIterations),
+      ""
+    ),
+    RemovedSetting(
+      "scholarchain.graph.bridge.algorithm",
+      Some("SCHOLARCHAIN_BRIDGE_ALGORITHM"),
+      "config-v4",
+      None,
+      NoBetweenness
+    ),
+    RemovedSetting(
+      "scholarchain.graph.bridge.sampleSize",
+      Some("SCHOLARCHAIN_BRIDGE_SAMPLE_SIZE"),
+      "config-v4",
+      None,
+      NoBetweenness
+    ),
+    RemovedSetting(
+      "scholarchain.graph.bridge.randomSeed",
+      Some("SCHOLARCHAIN_BRIDGE_RANDOM_SEED"),
+      "config-v4",
+      None,
+      NoBetweenness
+    )
   )
 
-  /** Removed file paths, with the setting that replaces them. A file that still sets one is
-    * rejected rather than silently ignored.
-    */
-  val RemovedPaths: Map[String, ConfigKey] = Map(
-    "scholarchain.models.adjudicationModel" -> LlmModel
-  )
+  /** Removed settings by environment variable name. */
+  val RemovedByEnvVar: Map[String, RemovedSetting] =
+    Removed.flatMap(r => r.envVar.map(_ -> r)).toMap
+
+  /** Removed environment variables that have a replacement, with the replacing setting. */
+  val RemovedEnvVars: Map[String, ConfigKey] =
+    Removed.flatMap(r => for e <- r.envVar; k <- r.replacement yield e -> k).toMap
+
+  /** Removed file paths that have a replacement, with the replacing setting. */
+  val RemovedPaths: Map[String, ConfigKey] =
+    Removed.flatMap(r => r.replacement.map(r.path -> _)).toMap
 
   val SynchronousDeadlineMs =
     k("operations.synchronousDeadlineMs", "SCHOLARCHAIN_SYNCHRONOUS_DEADLINE_MS")
@@ -210,15 +359,8 @@ object ConfigKeys:
     DblpMaxRecordBytes,
     LocalInputRoot,
     LocalOutputRoot,
-    LocalMaxTasks,
-    GraphPolicyVersion,
-    GraphWindows,
-    MaxRepresentativeWorkIds,
-    CommunityAlgorithm,
-    CommunityMaxIterations,
-    BridgeAlgorithm,
-    BridgeSampleSize,
-    BridgeRandomSeed,
+    LocalMaxTasks
+  ) ++ sparkKeys ++ Vector(
     GraphLimit,
     VectorLimit,
     MaxPathDepth,
@@ -303,6 +445,25 @@ object ConfigRanges:
 
   /** Syntax of a job name in `pipeline.reducers.overrides`. */
   val JobName = "[a-z][a-z0-9\\-]*"
+
+  // ---- spark (config-v4) ----------------------------------------------------------------------
+
+  /** Years a window may name: the four-digit years core accepts on records. */
+  val WindowYears: Range.Inclusive = 1000 to 9999
+  val SparkPartitions: Range.Inclusive = 1 to 100000
+  val SparkCheckpointInterval: Range.Inclusive = 1 to 10000
+  val SparkMaxMergeClusterSize: Range.Inclusive = 1 to 1000000
+  val SparkRepresentativeWorkCap: Range.Inclusive = 1 to 1000
+  val SparkMaxTeamWorkCap: Range.Inclusive = 1 to 100000
+  val SparkTemporalDeltaTopK: Range.Inclusive = 1 to 10000000
+  val SparkIterations: Range.Inclusive = 1 to 100000
+
+  /** Hops of a bounded BFS (paths and distance estimates). */
+  val SparkDepth: Range.Inclusive = 1 to 64
+  val SparkPathMaxSources: Range.Inclusive = 1 to 100000
+  val SparkBenchmarkTopK: Range.Inclusive = 0 to 1000
+  val SparkBenchmarkRandomPairs: Range.Inclusive = 0 to 100000
+  val SparkDistanceSampleSize: Range.Inclusive = 1 to 100000
 
   /** Top-level element names of the `<dblp>` content model in `datasets/samples/dblp/dblp.dtd`. */
   val DblpTopLevelElements: Vector[String] = Vector(
