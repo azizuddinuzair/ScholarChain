@@ -1,7 +1,7 @@
 # Phase 01 — Human Gate
 
 **Date:** 2026-11-11
-**Reviewer:** [Your name]
+**Reviewer:** Uzair Azizuddin
 **Owning agent:** factory-engineer (review: code-reviewer)
 
 ## What I reviewed
@@ -146,3 +146,5 @@ and I ratify these files as the ScholarChain agent control plane.
 
 ## Accepted commit
 See commit.txt
+Addendum (recorded 2026-11-17): the reviewer-name placeholder above was filled in with the
+human's name on 2026-11-17. No other text was changed.
