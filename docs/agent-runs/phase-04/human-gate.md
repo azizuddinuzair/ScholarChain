@@ -179,3 +179,6 @@ See commit.txt.
 ### Fresh-clone verification (2026-11-15)
 A fresh clone of the phase commit passes sbt check (366 tests: hadoop 81, core 141,
 entityResolution 84, tests 60; verifyHadoopClasspath and verifyPlatformPin OK).
+
+Accepted commit hash (copied from commit.txt; addendum recorded 2026-11-17):
+ba5f8872ccbfc6388f1f20e1c082a995f3fafe84

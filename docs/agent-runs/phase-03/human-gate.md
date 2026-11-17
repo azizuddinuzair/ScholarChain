@@ -168,3 +168,6 @@ Session A.
 
 ## Accepted commit
 See commit.txt.
+
+Accepted commit hash (copied from commit.txt; addendum recorded 2026-11-17):
+fc485d87002f46f6c982cc4bbfcbab3995aa2160

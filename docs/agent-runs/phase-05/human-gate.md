@@ -381,7 +381,7 @@ BLOCKED-ON or FAILED stops the run and goes to the human. Guard rule and edit ru
 Session C code-reviewer: APPROVE (no critical or major findings). 23 live LLM calls (cap 150),
 prompt file matches what was sent, config hash matches, test split used once, no tuning.
 - The pre-session human-gate.md modification is the human's own edit (confirmed by the human).
-- Doubtful dev labels reviewed only; labels stay frozen. Known label errors (rows): <none / list>.
+- Doubtful dev labels reviewed only; labels stay frozen. Known label errors (rows): none listed. Labels were frozen as made; the fast single-annotator pass and the 41 UNSURE rows (work UNSURE 34 of 86) are recorded as label-quality limitations.
 - m1 (a fresh clone cannot rerun the evaluation without local target/ data), m2 (test-once guard is
   a flag only), m3 (AdjudicationInputs parity with the Hadoop inputs unverified): accepted as known
   limitations.
@@ -391,3 +391,19 @@ prompt file matches what was sent, config hash matches, test split used once, no
   work pairs reached the band). Reported as a limitation and an evaluated, rejected option.
 Phase 5 ACCEPTED.
 - Fresh-clone check (2026-11-16 16:07): sbt check [success], 548 s; core 188, entityResolutionLlm 62, entityResolution 183, tests 119, hadoop passed.
+
+## Ratification statement (recorded 2026-11-17 for the acceptance given on 2026-11-16)
+I, Uzair Azizuddin, reviewed the Phase 5 work orders, every agent and reviewer report in
+Sessions A, B and C and repair rounds 01 to 05, the human rulings, my own gold labels and my
+human-run evidence. Owning agents: factory-engineer (Session A, amendment 6),
+entity-resolution-engineer (Sessions B and C), with build-engineer, domain-engineer,
+hadoop-engineer and test-engineer for their owned files. Reviewer: code-reviewer (read-only).
+I ratified amendment 6 (Session A, committed as e6415fc on 2026-11-15) before Session B began,
+and I confirm that ratification here. I accept the Phase 5 entity-resolution subsystem, the
+review queue, the 200-row human gold set (frozen in its own commit before Session C) and the
+one-pass gold-set evaluation, with the ruling that LLM adjudication is evaluated but not
+applied, and with the decisions, incidents, carried items and remaining risks recorded in this
+file.
+
+## Accepted commit
+5d61c87e50710c8544d8cab1d18e88da098b713a (also in commit.txt).
