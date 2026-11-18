@@ -35,9 +35,12 @@ object ConfigKeys:
   /** Config file schema versions this loader understands. config-v3 (Phase 5): the scoring policy
     * is file-only, `entityResolution.llm` is added, and `models.adjudicationModel` is removed
     * (Session B step 3b, before config-v3 was first committed). config-v4 (Phase 6): the `spark`
-    * section is added and replaces the `graph` section (see [[Removed]]).
+    * section is added and replaces the `graph` section (see [[Removed]]). config-v5 (Phase 7): the
+    * `storage` section holds every store setting (live targets, Neptune, DynamoDB, S3 Vectors,
+    * retry, API call timeout) and replaces the top-level `neptune`, `dynamodb`, and `s3Vectors`
+    * sections and `application.region`; the `load` section is added.
     */
-  val SupportedConfigVersions: Set[String] = Set("config-v4")
+  val SupportedConfigVersions: Set[String] = Set("config-v5")
 
   private def k(path: String, env: String) = ConfigKey(s"scholarchain.$path", Some(env))
   private def fileOnly(path: String) = ConfigKey(s"scholarchain.$path", None)
@@ -45,26 +48,110 @@ object ConfigKeys:
   val ConfigVersion = fileOnly("configVersion")
 
   val Environment = k("application.environment", "SCHOLARCHAIN_ENVIRONMENT")
-  val Region = k("application.region", "AWS_REGION")
 
+  // Storage (config-v5). Live targets are ENVIRONMENT-ONLY (see envOnly): no file may set them,
+  // and they have no default.
+  val StorageRegion = k("storage.region", "AWS_REGION")
   val RawBucket = k("storage.rawBucket", "SCHOLARCHAIN_RAW_BUCKET")
   val CuratedBucket = k("storage.curatedBucket", "SCHOLARCHAIN_CURATED_BUCKET")
   val GraphBucket = k("storage.graphBucket", "SCHOLARCHAIN_GRAPH_BUCKET")
   val RagBucket = k("storage.ragBucket", "SCHOLARCHAIN_RAG_BUCKET")
+  val NeptuneEndpoint = k("storage.neptune.endpoint", "SCHOLARCHAIN_NEPTUNE_ENDPOINT")
+  val NeptuneLoaderRoleArn =
+    k("storage.neptune.loaderRoleArn", "SCHOLARCHAIN_NEPTUNE_LOADER_ROLE_ARN")
+  val VectorBucket = k("storage.s3Vectors.vectorBucket", "SCHOLARCHAIN_VECTOR_BUCKET")
 
-  val NeptuneEndpoint = k("neptune.endpoint", "SCHOLARCHAIN_NEPTUNE_ENDPOINT")
-  val NeptunePort = k("neptune.port", "SCHOLARCHAIN_NEPTUNE_PORT")
-  val NeptuneQueryTimeoutMs = k("neptune.queryTimeoutMs", "SCHOLARCHAIN_NEPTUNE_QUERY_TIMEOUT_MS")
+  /** Keys whose value comes only from the environment (never from a file, no default). */
+  val envOnly: Vector[ConfigKey] = Vector(
+    StorageRegion,
+    RawBucket,
+    CuratedBucket,
+    GraphBucket,
+    RagBucket,
+    NeptuneEndpoint,
+    NeptuneLoaderRoleArn,
+    VectorBucket
+  )
 
-  val MetricsTable = k("dynamodb.metricsTable", "SCHOLARCHAIN_DYNAMODB_METRICS_TABLE")
-  val EvidenceTable = k("dynamodb.evidenceTable", "SCHOLARCHAIN_DYNAMODB_EVIDENCE_TABLE")
+  val NeptunePort = k("storage.neptune.port", "SCHOLARCHAIN_NEPTUNE_PORT")
+  val NeptuneQueryTimeoutMs =
+    k("storage.neptune.queryTimeoutMs", "SCHOLARCHAIN_NEPTUNE_QUERY_TIMEOUT_MS")
+  val NeptuneMaxPathDepth = k("storage.neptune.maxPathDepth", "SCHOLARCHAIN_NEPTUNE_MAX_PATH_DEPTH")
+  val NeptuneMaxResultLimit =
+    k("storage.neptune.maxResultLimit", "SCHOLARCHAIN_NEPTUNE_MAX_RESULT_LIMIT")
+  val NeptuneLoadPollIntervalMs =
+    k("storage.neptune.loadPollIntervalMs", "SCHOLARCHAIN_NEPTUNE_LOAD_POLL_INTERVAL_MS")
+  val NeptuneLoadTimeoutMs =
+    k("storage.neptune.loadTimeoutMs", "SCHOLARCHAIN_NEPTUNE_LOAD_TIMEOUT_MS")
 
-  val VectorBucket = k("s3Vectors.vectorBucket", "SCHOLARCHAIN_VECTOR_BUCKET")
-  val ResearcherIndex = fileOnly("s3Vectors.indexes.researchers")
-  val CommunityIndex = fileOnly("s3Vectors.indexes.communities")
-  val AbstractIndex = fileOnly("s3Vectors.indexes.abstracts")
-  val PathIndex = fileOnly("s3Vectors.indexes.paths")
-  val TopicInstitutionIndex = fileOnly("s3Vectors.indexes.topicInstitutions")
+  val RunLedgerTable =
+    k("storage.dynamodb.tables.runLedger", "SCHOLARCHAIN_DYNAMODB_RUN_LEDGER_TABLE")
+  val EntityLinkCacheTable =
+    k("storage.dynamodb.tables.entityLinkCache", "SCHOLARCHAIN_DYNAMODB_ENTITY_LINK_CACHE_TABLE")
+  val QuerySessionTable =
+    k("storage.dynamodb.tables.querySession", "SCHOLARCHAIN_DYNAMODB_QUERY_SESSION_TABLE")
+  val EvidenceBundleTable =
+    k("storage.dynamodb.tables.evidenceBundle", "SCHOLARCHAIN_DYNAMODB_EVIDENCE_BUNDLE_TABLE")
+  val ArtifactRegistryTable =
+    k("storage.dynamodb.tables.artifactRegistry", "SCHOLARCHAIN_DYNAMODB_ARTIFACT_REGISTRY_TABLE")
+  val DynamoDbBatchSize = k("storage.dynamodb.batchSize", "SCHOLARCHAIN_DYNAMODB_BATCH_SIZE")
+  val QuerySessionTtlSeconds = fileOnly("storage.dynamodb.querySessionTtlSeconds")
+
+  val ResearcherProfileIndex = fileOnly("storage.s3Vectors.indexes.researcherProfile")
+  val CollaborationCommunityIndex = fileOnly("storage.s3Vectors.indexes.collaborationCommunity")
+  val PaperAbstractIndex = fileOnly("storage.s3Vectors.indexes.paperAbstract")
+  val CollaborationPathIndex = fileOnly("storage.s3Vectors.indexes.collaborationPath")
+  val TopicInstitutionSummaryIndex = fileOnly("storage.s3Vectors.indexes.topicInstitutionSummary")
+  val S3VectorsBatchSize = k("storage.s3Vectors.batchSize", "SCHOLARCHAIN_S3_VECTORS_BATCH_SIZE")
+  val S3VectorsMaxTopK = k("storage.s3Vectors.maxTopK", "SCHOLARCHAIN_S3_VECTORS_MAX_TOP_K")
+
+  val RetryMaxAttempts = k("storage.retry.maxAttempts", "SCHOLARCHAIN_STORAGE_RETRY_MAX_ATTEMPTS")
+  val RetryBaseBackoffMs =
+    k("storage.retry.baseBackoffMs", "SCHOLARCHAIN_STORAGE_RETRY_BASE_BACKOFF_MS")
+  val RetryMaxBackoffMs =
+    k("storage.retry.maxBackoffMs", "SCHOLARCHAIN_STORAGE_RETRY_MAX_BACKOFF_MS")
+  val RetryJitter = fileOnly("storage.retry.jitter")
+  val ApiCallTimeoutMs = k("storage.apiCallTimeoutMs", "SCHOLARCHAIN_STORAGE_API_CALL_TIMEOUT_MS")
+
+  val LoadOutputRoot = k("load.outputRoot", "SCHOLARCHAIN_LOAD_OUTPUT_ROOT")
+
+  /** Every storage and load key, in file order. */
+  val storageKeys: Vector[ConfigKey] = Vector(
+    StorageRegion,
+    RawBucket,
+    CuratedBucket,
+    GraphBucket,
+    RagBucket,
+    NeptuneEndpoint,
+    NeptuneLoaderRoleArn,
+    NeptunePort,
+    NeptuneQueryTimeoutMs,
+    NeptuneMaxPathDepth,
+    NeptuneMaxResultLimit,
+    NeptuneLoadPollIntervalMs,
+    NeptuneLoadTimeoutMs,
+    RunLedgerTable,
+    EntityLinkCacheTable,
+    QuerySessionTable,
+    EvidenceBundleTable,
+    ArtifactRegistryTable,
+    DynamoDbBatchSize,
+    QuerySessionTtlSeconds,
+    VectorBucket,
+    ResearcherProfileIndex,
+    CollaborationCommunityIndex,
+    PaperAbstractIndex,
+    CollaborationPathIndex,
+    TopicInstitutionSummaryIndex,
+    S3VectorsBatchSize,
+    S3VectorsMaxTopK,
+    RetryMaxAttempts,
+    RetryBaseBackoffMs,
+    RetryMaxBackoffMs,
+    RetryJitter,
+    ApiCallTimeoutMs,
+    LoadOutputRoot
+  )
 
   val ResearcherIdentityVersion = fileOnly("identity.researcherIdentityVersion")
 
@@ -286,7 +373,44 @@ object ConfigKeys:
       None,
       NoBetweenness
     )
-  )
+  ) ++ removedInV5
+
+  /** config-v5 (Phase 7 step 1): the `storage` section replaces the top-level `neptune`,
+    * `dynamodb`, and `s3Vectors` sections and `application.region`. Variables that are still read
+    * under the new paths (AWS_REGION, SCHOLARCHAIN_NEPTUNE_*, SCHOLARCHAIN_VECTOR_BUCKET) are not
+    * listed as removed variables; only the two retired table variables are.
+    */
+  private def removedInV5: Vector[RemovedSetting] =
+    def moved(path: String, to: ConfigKey) =
+      RemovedSetting(s"scholarchain.$path", None, "config-v5", Some(to), "")
+    Vector(
+      moved("application.region", StorageRegion),
+      moved("neptune.endpoint", NeptuneEndpoint),
+      moved("neptune.port", NeptunePort),
+      moved("neptune.queryTimeoutMs", NeptuneQueryTimeoutMs),
+      RemovedSetting(
+        "scholarchain.dynamodb.metricsTable",
+        Some("SCHOLARCHAIN_DYNAMODB_METRICS_TABLE"),
+        "config-v5",
+        None,
+        "the Phase 7 tables are RunLedger, EntityLinkCache, QuerySession, EvidenceBundle, and " +
+          "ArtifactRegistry (scholarchain.storage.dynamodb.tables); no metrics table is " +
+          "implemented (lightweight cut: metrics are read from Neptune)"
+      ),
+      RemovedSetting(
+        "scholarchain.dynamodb.evidenceTable",
+        Some("SCHOLARCHAIN_DYNAMODB_EVIDENCE_TABLE"),
+        "config-v5",
+        Some(EvidenceBundleTable),
+        ""
+      ),
+      moved("s3Vectors.vectorBucket", VectorBucket),
+      moved("s3Vectors.indexes.researchers", ResearcherProfileIndex),
+      moved("s3Vectors.indexes.communities", CollaborationCommunityIndex),
+      moved("s3Vectors.indexes.abstracts", PaperAbstractIndex),
+      moved("s3Vectors.indexes.paths", CollaborationPathIndex),
+      moved("s3Vectors.indexes.topicInstitutions", TopicInstitutionSummaryIndex)
+    )
 
   /** Removed settings by environment variable name. */
   val RemovedByEnvVar: Map[String, RemovedSetting] =
@@ -310,23 +434,8 @@ object ConfigKeys:
 
   val all: Vector[ConfigKey] = Vector(
     ConfigVersion,
-    Environment,
-    Region,
-    RawBucket,
-    CuratedBucket,
-    GraphBucket,
-    RagBucket,
-    NeptuneEndpoint,
-    NeptunePort,
-    NeptuneQueryTimeoutMs,
-    MetricsTable,
-    EvidenceTable,
-    VectorBucket,
-    ResearcherIndex,
-    CommunityIndex,
-    AbstractIndex,
-    PathIndex,
-    TopicInstitutionIndex,
+    Environment
+  ) ++ storageKeys ++ Vector(
     ResearcherIdentityVersion,
     ErPolicyVersion,
     ErAcceptThreshold,
@@ -464,6 +573,53 @@ object ConfigRanges:
   val SparkBenchmarkTopK: Range.Inclusive = 0 to 1000
   val SparkBenchmarkRandomPairs: Range.Inclusive = 0 to 100000
   val SparkDistanceSampleSize: Range.Inclusive = 1 to 100000
+
+  // ---- storage (config-v5) --------------------------------------------------------------------
+
+  /** AWS Region code, for example `us-east-1` or `us-gov-west-1`. */
+  val RegionForm = "[a-z]{2}(-[a-z]+)+-[0-9]{1,2}"
+
+  /** S3 general purpose bucket names: 3-63 characters, lower-case letters, digits, '.', '-'. */
+  val BucketNameForm = "[a-z0-9][a-z0-9.\\-]{1,61}[a-z0-9]"
+
+  /** S3 vector bucket names: 3-63 characters, lower-case letters, digits, '-'. */
+  val VectorBucketNameForm = "[a-z0-9][a-z0-9\\-]{1,61}[a-z0-9]"
+
+  /** A Neptune endpoint host name (no scheme, no port), at most 253 characters. */
+  val HostNameForm = "[a-z0-9]([a-z0-9\\-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9\\-]*[a-z0-9])?)+"
+
+  /** An IAM role ARN in any partition. */
+  val RoleArnForm = "arn:aws(-[a-z]+)*:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/\\-]{1,512}"
+
+  /** DynamoDB table names: 3-255 characters, letters, digits, '_', '-', '.'. */
+  val TableNameForm = "[A-Za-z0-9_.\\-]{3,255}"
+
+  val NeptunePort: Range.Inclusive = 1 to 65535
+  val NeptuneQueryTimeoutMs: Range.Inclusive = 100 to 600000
+
+  /** The bounded shortest-path template (T5) never searches deeper than 6 hops. */
+  val NeptuneMaxPathDepth: Range.Inclusive = 1 to 6
+
+  /** Read templates return at most 100 rows. */
+  val NeptuneMaxResultLimit: Range.Inclusive = 1 to 100
+  val NeptuneLoadPollIntervalMs: Range.Inclusive = 1000 to 600000
+  val NeptuneLoadTimeoutMs: Range.Inclusive = 60000 to 86400000
+
+  /** DynamoDB BatchWriteItem takes at most 25 items. */
+  val DynamoDbBatchSize: Range.Inclusive = 1 to 25
+
+  /** QuerySession TTL: 1 hour to 30 days. */
+  val QuerySessionTtlSeconds: Range.Inclusive = 3600 to 2592000
+
+  /** S3 Vectors PutVectors takes at most 500 vectors. */
+  val S3VectorsBatchSize: Range.Inclusive = 1 to 500
+
+  /** S3 Vectors QueryVectors top-K (the documented limit when checked, 2026-11-17). */
+  val S3VectorsMaxTopK: Range.Inclusive = 1 to 30
+
+  val RetryMaxAttempts: Range.Inclusive = 1 to 20
+  val RetryBackoffMs: Range.Inclusive = 1 to 300000
+  val ApiCallTimeoutMs: Range.Inclusive = 100 to 600000
 
   /** Top-level element names of the `<dblp>` content model in `datasets/samples/dblp/dblp.dtd`. */
   val DblpTopLevelElements: Vector[String] = Vector(

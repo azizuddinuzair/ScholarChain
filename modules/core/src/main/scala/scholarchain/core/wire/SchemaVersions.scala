@@ -50,6 +50,11 @@ package scholarchain.core.wire
   *     had not been ratified or committed when the enum was extended, so no released wire format
   *     changed. The existing frozen fixtures are unchanged; a frozen fixture per new value was
   *     added.
+  *   - Phase 7 step 1 (storage contracts): new operational record LoadFilesManifest
+  *     (`load-files-manifest-v1`, no provenance), the manifest of the Phase 7 load files. The
+  *     storage contracts themselves (Neptune CSV, DynamoDB items, S3 layout, S3 Vectors metadata)
+  *     are versioned in `scholarchain.core.storage.StorageContractVersions`. No existing wire
+  *     format changed.
   *
   * Old-version policy: reject, never migrate. Decoding a payload whose `schemaVersion` is not the
   * current version fails with `UnsupportedSchemaVersion` before the record is read. Every v1 data
@@ -101,6 +106,9 @@ object SchemaVersions:
   val GraphRunManifest = "graph-run-manifest-v1"
   val LoadManifest = "load-manifest-v1"
 
+  // Phase 7 storage contracts.
+  val LoadFilesManifest = "load-files-manifest-v1"
+
   /** The Phase 6 graph record versions, in declaration order. */
   val graph: Vector[String] = Vector(
     MentionResolution,
@@ -147,7 +155,7 @@ object SchemaVersions:
     SourceAuthorProfile,
     WorkText,
     Reject
-  ) ++ graph
+  ) ++ graph :+ LoadFilesManifest
 
   /** Retired versions, by record type's current version. Payloads with these versions are rejected
     * (see the old-version policy above); the list exists so tests can prove it. Records that are

@@ -5,27 +5,189 @@ import scholarchain.core.model.NamedWindow
 // Typed configuration. Every value comes from environment variables or versioned HOCON files
 // (config/scholarchain.conf and files that include it); none is hardcoded in code.
 
-final case class ApplicationConfig(environment: String, region: String)
+/** `region` moved to [[StorageTargets.region]] in config-v5. */
+final case class ApplicationConfig(environment: String)
 
+/** Live AWS targets (config-v5). ENVIRONMENT-ONLY: each value comes only from its environment
+  * variable, never from a file, and has no default. A file that sets one of these paths is
+  * rejected. When a value is absent, a live adapter that needs it refuses to start
+  * ([[StorageConfig.liveCheck]]) and local runs use the fakes.
+  */
+final case class StorageTargets(
+    region: Option[String],
+    rawBucket: Option[String],
+    curatedBucket: Option[String],
+    graphBucket: Option[String],
+    ragBucket: Option[String],
+    vectorBucket: Option[String],
+    neptuneEndpoint: Option[String],
+    neptuneLoaderRoleArn: Option[String]
+)
+
+/** Neptune settings.
+  *
+  * @param queryTimeoutMs
+  *   timeout of one read template query.
+  * @param maxPathDepth
+  *   largest hop count of the bounded shortest-path template (T5); in [1, 6].
+  * @param maxResultLimit
+  *   largest result limit any read template accepts; in [1, 100].
+  * @param loadPollIntervalMs
+  *   interval between bulk-load status polls.
+  * @param loadTimeoutMs
+  *   bound on waiting for one bulk-load job; at least `loadPollIntervalMs`.
+  */
+final case class NeptuneSettings(
+    port: Int,
+    queryTimeoutMs: Long,
+    maxPathDepth: Int,
+    maxResultLimit: Int,
+    loadPollIntervalMs: Long,
+    loadTimeoutMs: Long
+)
+
+/** AWS names of the five DynamoDB tables (dynamodb-items-v1). Optional, no defaults: they come from
+  * the environment or an environment-specific config file; a live DynamoDB adapter refuses to start
+  * without all five.
+  */
+final case class DynamoDbTables(
+    runLedger: Option[String],
+    entityLinkCache: Option[String],
+    querySession: Option[String],
+    evidenceBundle: Option[String],
+    artifactRegistry: Option[String]
+)
+
+/** DynamoDB settings. `batchSize` is in [1, 25] (the BatchWriteItem limit);
+  * `querySessionTtlSeconds` sets `QuerySession.expiresAt`.
+  */
+final case class DynamoDbSettings(
+    tables: DynamoDbTables,
+    batchSize: Int,
+    querySessionTtlSeconds: Long
+)
+
+/** Versioned S3 Vectors index names, one per document type. */
+final case class VectorIndexNames(
+    researcherProfile: String,
+    collaborationCommunity: String,
+    paperAbstract: String,
+    collaborationPath: String,
+    topicInstitutionSummary: String
+):
+  def all: Vector[String] =
+    Vector(
+      researcherProfile,
+      collaborationCommunity,
+      paperAbstract,
+      collaborationPath,
+      topicInstitutionSummary
+    )
+
+/** S3 Vectors settings. `batchSize` is in [1, 500] (the PutVectors limit); `maxTopK` in [1, 30]. */
+final case class S3VectorsSettings(indexes: VectorIndexNames, batchSize: Int, maxTopK: Int)
+
+/** Backoff jitter. FULL: each delay is uniform in [0, ceiling]. NONE: each delay is the ceiling. */
+enum JitterMode(val configName: String):
+  case FULL extends JitterMode("full")
+  case NONE extends JitterMode("none")
+
+object JitterMode:
+  def fromConfigName(name: String): Option[JitterMode] = values.find(_.configName == name)
+
+/** Retry policy of every storage adapter call that fails transiently.
+  *
+  * @param maxAttempts
+  *   attempts in total, the first included; in [1, 20].
+  */
+final case class RetryPolicy(
+    maxAttempts: Int,
+    baseBackoffMs: Long,
+    maxBackoffMs: Long,
+    jitter: JitterMode
+):
+  /** Ceiling of the delay before retry `retry` (1 = the first retry):
+    * `min(maxBackoffMs, baseBackoffMs * 2^(retry - 1))`.
+    */
+  def backoffCeilingMs(retry: Int): Long =
+    if retry < 1 then 0L
+    else
+      val shift = math.min(retry - 1, 62)
+      val raw = if baseBackoffMs > (Long.MaxValue >> shift) then Long.MaxValue
+      else baseBackoffMs << shift
+      math.min(maxBackoffMs, raw)
+
+/** A live adapter kind, for [[StorageConfig.liveCheck]]. */
+enum LiveStore:
+  case S3, DYNAMODB, NEPTUNE_QUERY, NEPTUNE_BULK_LOAD, S3_VECTORS
+
+/** Storage section (config-v5): live targets, per-store settings, retry policy, and the timeout of
+  * one AWS API call.
+  */
 final case class StorageConfig(
-    rawBucket: String,
-    curatedBucket: String,
-    graphBucket: String,
-    ragBucket: String
-)
+    targets: StorageTargets,
+    neptune: NeptuneSettings,
+    dynamodb: DynamoDbSettings,
+    s3Vectors: S3VectorsSettings,
+    retry: RetryPolicy,
+    apiCallTimeoutMs: Long
+):
+  /** Right when every setting a live adapter of `store` needs is present; otherwise one error per
+    * missing setting, naming its environment variable (never a value). Required settings:
+    *   - S3: region and the four bucket names (raw, curated, graph, rag).
+    *   - DYNAMODB: region and the five table names.
+    *   - NEPTUNE_QUERY: region and the Neptune endpoint.
+    *   - NEPTUNE_BULK_LOAD: region, Neptune endpoint, loader role ARN, and the graph bucket (the
+    *     load source).
+    *   - S3_VECTORS: region and the vector bucket.
+    */
+  def liveCheck(store: LiveStore): Either[Vector[ConfigError], Unit] =
+    import ConfigKeys.*
+    val t = targets
+    val tb = dynamodb.tables
+    val needed: Vector[(ConfigKey, Option[String])] = store match
+      case LiveStore.S3 =>
+        Vector(
+          StorageRegion -> t.region,
+          RawBucket -> t.rawBucket,
+          CuratedBucket -> t.curatedBucket,
+          GraphBucket -> t.graphBucket,
+          RagBucket -> t.ragBucket
+        )
+      case LiveStore.DYNAMODB =>
+        Vector(
+          StorageRegion -> t.region,
+          RunLedgerTable -> tb.runLedger,
+          EntityLinkCacheTable -> tb.entityLinkCache,
+          QuerySessionTable -> tb.querySession,
+          EvidenceBundleTable -> tb.evidenceBundle,
+          ArtifactRegistryTable -> tb.artifactRegistry
+        )
+      case LiveStore.NEPTUNE_QUERY =>
+        Vector(StorageRegion -> t.region, NeptuneEndpoint -> t.neptuneEndpoint)
+      case LiveStore.NEPTUNE_BULK_LOAD =>
+        Vector(
+          StorageRegion -> t.region,
+          NeptuneEndpoint -> t.neptuneEndpoint,
+          NeptuneLoaderRoleArn -> t.neptuneLoaderRoleArn,
+          GraphBucket -> t.graphBucket
+        )
+      case LiveStore.S3_VECTORS =>
+        Vector(StorageRegion -> t.region, VectorBucket -> t.vectorBucket)
+    val missing = needed.collect { case (k, None) =>
+      ConfigError(
+        k.path,
+        k.envVar,
+        s"The live $store adapter refuses to start: '${k.path}' is not set. Set environment " +
+          s"variable ${k.envVar.getOrElse("(none)")}, or use the local fakes."
+      )
+    }
+    if missing.isEmpty then Right(()) else Left(missing)
 
-final case class NeptuneConfig(endpoint: String, port: Int, queryTimeoutMs: Long)
-
-final case class DynamoDbConfig(metricsTable: String, evidenceTable: String)
-
-final case class S3VectorsConfig(
-    vectorBucket: String,
-    researcherIndex: String,
-    communityIndex: String,
-    abstractIndex: String,
-    pathIndex: String,
-    topicInstitutionIndex: String
-)
+/** Local load-file output (Phase 7). `outputRoot` must not equal, lie inside, or contain the Spark
+  * output root, so load files are never written inside a graph run directory.
+  */
+final case class LoadConfig(outputRoot: String)
 
 /** `researcherIdentityVersion` is the version in `sc:researcher:<version>:<hash>` IDs. */
 final case class IdentityConfig(researcherIdentityVersion: String)
@@ -276,9 +438,7 @@ final case class ScholarChainConfig(
     configVersion: String,
     application: ApplicationConfig,
     storage: StorageConfig,
-    neptune: NeptuneConfig,
-    dynamodb: DynamoDbConfig,
-    s3Vectors: S3VectorsConfig,
+    load: LoadConfig,
     identity: IdentityConfig,
     entityResolution: EntityResolutionConfig,
     pipeline: PipelineConfig,

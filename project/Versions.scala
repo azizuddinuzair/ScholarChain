@@ -29,4 +29,8 @@ object Versions {
   // HOCON configuration loader (com.typesafe:config), a plain Java library with no dependencies
   // outside Test scope. Human decision, Phase 3 Session B.
   val typesafeConfig = "1.4.10"
+
+  // AWS SDK for Java 2.x (software.amazon.awssdk): s3, dynamodb, neptunedata and s3vectors share
+  // this one version. Phase 7 step 4. Compile scope on storage and its dependents only.
+  val awsSdkV2 = "2.46.12"
 }

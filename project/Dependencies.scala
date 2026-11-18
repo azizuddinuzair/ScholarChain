@@ -33,6 +33,18 @@ object Dependencies {
   val sparkCore: ModuleID = spark("spark-core")
   val sparkSql: ModuleID = spark("spark-sql")
 
+  // AWS SDK for Java 2.x service clients (plain Java artifacts), all under one version key
+  // (Phase 7 step 3). Wired into storage only; no batch project may depend on storage, and
+  // verifyHadoopClasspath fails if any software.amazon artifact reaches entityResolution or
+  // hadoop.
+  private def awsSdkV2(name: String): ModuleID =
+    "software.amazon.awssdk" % name % Versions.awsSdkV2
+
+  val awsS3: ModuleID = awsSdkV2("s3")
+  val awsDynamoDb: ModuleID = awsSdkV2("dynamodb")
+  val awsNeptuneData: ModuleID = awsSdkV2("neptunedata")
+  val awsS3Vectors: ModuleID = awsSdkV2("s3vectors")
+
   // ---- Scoped groups -----------------------------------------------------------------------
 
   // Decision 22, Test configuration only (Phase 3 repair 01, m8). munit 1.3.6 and munit-diff
@@ -56,6 +68,9 @@ object Dependencies {
 
   val loggingRuntime: Seq[ModuleID] = Seq(logbackClassic % Runtime)
 
+  // Compile scope (sbt's default). storage only.
+  val awsStorageClients: Seq[ModuleID] = Seq(awsS3, awsDynamoDb, awsNeptuneData, awsS3Vectors)
+
   // ---- Module wiring -----------------------------------------------------------------------
 
   val core: Seq[ModuleID] = Seq(upickle, typesafeConfig(Versions.typesafeConfig)) ++ testFramework
@@ -73,7 +88,8 @@ object Dependencies {
   // Spark analytics: Spark (and the Hadoop it brings) is Provided; no logging backend.
   val sparkAnalytics: Seq[ModuleID] = sparkProvided ++ testFramework
 
-  val storage: Seq[ModuleID] = loggingRuntime ++ testFramework
+  // Storage adapters (Phase 7): S3, DynamoDB, Neptune (neptunedata), and S3 Vectors clients.
+  val storage: Seq[ModuleID] = awsStorageClients ++ loggingRuntime ++ testFramework
 
   val rag: Seq[ModuleID] = loggingRuntime ++ testFramework
 

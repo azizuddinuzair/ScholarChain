@@ -21,18 +21,12 @@ class ConfigLoaderSuite extends munit.FunSuite:
 
   private val defaultsFile = repoRoot.resolve("config/scholarchain.conf")
 
-  /** The environment-specific values that have no default in config/scholarchain.conf. */
+  /** The environment-specific values that have no default in config/scholarchain.conf and are
+    * required. Since config-v5 the storage live targets (region, buckets, Neptune endpoint, loader
+    * role ARN) and the DynamoDB table names are optional: a live adapter checks them.
+    */
   private val requiredEnv: Map[String, String] = Map(
     "SCHOLARCHAIN_ENVIRONMENT" -> "test-env",
-    "AWS_REGION" -> "test-region",
-    "SCHOLARCHAIN_RAW_BUCKET" -> "test-raw",
-    "SCHOLARCHAIN_CURATED_BUCKET" -> "test-curated",
-    "SCHOLARCHAIN_GRAPH_BUCKET" -> "test-graph",
-    "SCHOLARCHAIN_RAG_BUCKET" -> "test-rag",
-    "SCHOLARCHAIN_NEPTUNE_ENDPOINT" -> "test-neptune",
-    "SCHOLARCHAIN_DYNAMODB_METRICS_TABLE" -> "test-metrics",
-    "SCHOLARCHAIN_DYNAMODB_EVIDENCE_TABLE" -> "test-evidence",
-    "SCHOLARCHAIN_VECTOR_BUCKET" -> "test-vectors",
     "SCHOLARCHAIN_EMBEDDING_MODEL_ID" -> "test-embedding",
     "SCHOLARCHAIN_SYNTHESIS_MODEL_ID" -> "test-synthesis",
     "SCHOLARCHAIN_VERIFICATION_MODEL_ID" -> "test-verification"
@@ -60,12 +54,12 @@ class ConfigLoaderSuite extends munit.FunSuite:
 
   test("loads config/scholarchain.conf defaults plus required environment values") {
     val c = loaded(requiredEnv)
-    assertEquals(c.configVersion, "config-v4")
-    assertEquals(c.storage.rawBucket, "test-raw")
+    assertEquals(c.configVersion, "config-v5")
+    assertEquals(c.storage.targets.rawBucket, None)
     assertEquals(c.models.synthesisModel, "test-synthesis")
     assertEquals(c.entityResolution.acceptThreshold, 0.93)
     assertEquals(c.entityResolution.policyVersion, "er-v1")
-    assertEquals(c.neptune.port, 8182)
+    assertEquals(c.storage.neptune.port, 8182)
     assertEquals(c.spark.windows.head, NamedWindow("all-years", TimeWindow(1000, 9999)))
     assertEquals(c.spark.windows.size, 4)
     assertEquals(c.spark.graphPolicyVersion, "graph-v1")
@@ -80,7 +74,7 @@ class ConfigLoaderSuite extends munit.FunSuite:
         "SCHOLARCHAIN_SPARK_PARTITIONS" -> "8"
       )
     )
-    assertEquals(c.neptune.port, 9999)
+    assertEquals(c.storage.neptune.port, 9999)
     assertEquals(c.spark.partitions, 8)
   }
 
@@ -119,8 +113,33 @@ class ConfigLoaderSuite extends munit.FunSuite:
   }
 
   private val fullEnv: Map[String, String] = requiredEnv ++ Map(
+    "AWS_REGION" -> "eu-west-1",
+    "SCHOLARCHAIN_RAW_BUCKET" -> "test-raw", // environment-only (config-v5)
+    "SCHOLARCHAIN_CURATED_BUCKET" -> "test-curated",
+    "SCHOLARCHAIN_GRAPH_BUCKET" -> "test-graph",
+    "SCHOLARCHAIN_RAG_BUCKET" -> "test-rag",
+    "SCHOLARCHAIN_VECTOR_BUCKET" -> "test-vectors",
+    "SCHOLARCHAIN_NEPTUNE_ENDPOINT" -> "test-neptune.cluster.example",
+    "SCHOLARCHAIN_NEPTUNE_LOADER_ROLE_ARN" -> "arn:aws:iam::000000000000:role/test-loader",
     "SCHOLARCHAIN_NEPTUNE_PORT" -> "9999",
     "SCHOLARCHAIN_NEPTUNE_QUERY_TIMEOUT_MS" -> "1234",
+    "SCHOLARCHAIN_NEPTUNE_MAX_PATH_DEPTH" -> "5",
+    "SCHOLARCHAIN_NEPTUNE_MAX_RESULT_LIMIT" -> "50",
+    "SCHOLARCHAIN_NEPTUNE_LOAD_POLL_INTERVAL_MS" -> "2000",
+    "SCHOLARCHAIN_NEPTUNE_LOAD_TIMEOUT_MS" -> "120000",
+    "SCHOLARCHAIN_DYNAMODB_RUN_LEDGER_TABLE" -> "test-run-ledger",
+    "SCHOLARCHAIN_DYNAMODB_ENTITY_LINK_CACHE_TABLE" -> "test-entity-link-cache",
+    "SCHOLARCHAIN_DYNAMODB_QUERY_SESSION_TABLE" -> "test-query-session",
+    "SCHOLARCHAIN_DYNAMODB_EVIDENCE_BUNDLE_TABLE" -> "test-evidence-bundle",
+    "SCHOLARCHAIN_DYNAMODB_ARTIFACT_REGISTRY_TABLE" -> "test-artifact-registry",
+    "SCHOLARCHAIN_DYNAMODB_BATCH_SIZE" -> "10",
+    "SCHOLARCHAIN_S3_VECTORS_BATCH_SIZE" -> "100",
+    "SCHOLARCHAIN_S3_VECTORS_MAX_TOP_K" -> "20",
+    "SCHOLARCHAIN_STORAGE_RETRY_MAX_ATTEMPTS" -> "3",
+    "SCHOLARCHAIN_STORAGE_RETRY_BASE_BACKOFF_MS" -> "100",
+    "SCHOLARCHAIN_STORAGE_RETRY_MAX_BACKOFF_MS" -> "1000",
+    "SCHOLARCHAIN_STORAGE_API_CALL_TIMEOUT_MS" -> "4321",
+    "SCHOLARCHAIN_LOAD_OUTPUT_ROOT" -> "target/test-load",
     "SCHOLARCHAIN_ER_MAX_BLOCK_SIZE" -> "50",
     "SCHOLARCHAIN_ER_MAX_SPLIT_INPUT_SIZE" -> "5000",
     "SCHOLARCHAIN_ER_RESEARCHER_FALLBACK_ORDER" -> "RESEARCHER_AFFILIATION",
@@ -158,7 +177,7 @@ class ConfigLoaderSuite extends munit.FunSuite:
     "SCHOLARCHAIN_SPARK_DISTANCE_DEPTH_CAP" -> "5",
     "SCHOLARCHAIN_RETRIEVAL_GRAPH_LIMIT" -> "21",
     "SCHOLARCHAIN_RETRIEVAL_VECTOR_LIMIT" -> "22",
-    "SCHOLARCHAIN_RETRIEVAL_MAX_PATH_DEPTH" -> "3",
+    "SCHOLARCHAIN_RETRIEVAL_MAX_PATH_DEPTH" -> "3", // at most SCHOLARCHAIN_NEPTUNE_MAX_PATH_DEPTH
     "SCHOLARCHAIN_RETRIEVAL_CONTEXT_TOKEN_BUDGET" -> "999",
     "SCHOLARCHAIN_SYNCHRONOUS_DEADLINE_MS" -> "777",
     "SCHOLARCHAIN_MAX_WORKFLOW_RETRIES" -> "1",
@@ -215,19 +234,46 @@ class ConfigLoaderSuite extends munit.FunSuite:
   )
 
   private val fullExpected = ScholarChainConfig(
-    "config-v4",
-    ApplicationConfig("test-env", "test-region"),
-    StorageConfig("test-raw", "test-curated", "test-graph", "test-rag"),
-    NeptuneConfig("test-neptune", 9999, 1234L),
-    DynamoDbConfig("test-metrics", "test-evidence"),
-    S3VectorsConfig(
-      "test-vectors",
-      "researcher-profile-v1",
-      "collaboration-community-v1",
-      "paper-abstract-v1",
-      "collaboration-path-v1",
-      "topic-institution-summary-v1"
+    "config-v5",
+    ApplicationConfig("test-env"),
+    StorageConfig(
+      StorageTargets(
+        Some("eu-west-1"),
+        Some("test-raw"),
+        Some("test-curated"),
+        Some("test-graph"),
+        Some("test-rag"),
+        Some("test-vectors"),
+        Some("test-neptune.cluster.example"),
+        Some("arn:aws:iam::000000000000:role/test-loader")
+      ),
+      NeptuneSettings(9999, 1234L, 5, 50, 2000L, 120000L),
+      DynamoDbSettings(
+        DynamoDbTables(
+          Some("test-run-ledger"),
+          Some("test-entity-link-cache"),
+          Some("test-query-session"),
+          Some("test-evidence-bundle"),
+          Some("test-artifact-registry")
+        ),
+        10,
+        604800L // file-only
+      ),
+      S3VectorsSettings(
+        VectorIndexNames(
+          "researcher-profile-v1",
+          "collaboration-community-v1",
+          "paper-abstract-v1",
+          "collaboration-path-v1",
+          "topic-institution-summary-v1"
+        ),
+        100,
+        20
+      ),
+      RetryPolicy(3, 100L, 1000L, JitterMode.FULL), // jitter is file-only
+      4321L
     ),
+    LoadConfig("target/test-load"),
     IdentityConfig("sc-id-v1"),
     // The scoring policy and LLM settings are file-only: the file defaults, whatever the env says.
     EntityResolutionConfig(
@@ -286,10 +332,13 @@ class ConfigLoaderSuite extends munit.FunSuite:
   }
 
   test("a missing required value fails and names its environment variable") {
-    val errors = errorsFor(requiredEnv - "SCHOLARCHAIN_RAW_BUCKET")
-    assertEquals(errors.map(_.envVar), Vector(Some("SCHOLARCHAIN_RAW_BUCKET")))
-    assert(errors.head.message.contains("Set environment variable SCHOLARCHAIN_RAW_BUCKET"), errors)
-    assert(errors.head.message.contains("scholarchain.storage.rawBucket"), errors)
+    val errors = errorsFor(requiredEnv - "SCHOLARCHAIN_ENVIRONMENT")
+    assertEquals(errors.map(_.envVar), Vector(Some("SCHOLARCHAIN_ENVIRONMENT")))
+    assert(
+      errors.head.message.contains("Set environment variable SCHOLARCHAIN_ENVIRONMENT"),
+      errors
+    )
+    assert(errors.head.message.contains("scholarchain.application.environment"), errors)
   }
 
   test("every required value is reported at once, and a blank value counts as missing") {
@@ -388,7 +437,7 @@ class ConfigLoaderSuite extends munit.FunSuite:
 
   tempDir.test("an unsupported configVersion is rejected, including the old config-v1 layout") {
     dir =>
-      Vector("config-v99", "config-v1", "config-v2", "config-v3").foreach { version =>
+      Vector("config-v99", "config-v1", "config-v2", "config-v3", "config-v4").foreach { version =>
         val f = write(
           dir,
           s"$version.conf",
@@ -398,7 +447,7 @@ class ConfigLoaderSuite extends munit.FunSuite:
         )
         val errors = errorsFor(requiredEnv + ("SCHOLARCHAIN_CONFIG_FILE" -> f.toString))
         assertEquals(errors.map(_.path), Vector("scholarchain.configVersion"), version)
-        assert(errors.head.message.contains("config-v4"), errors)
+        assert(errors.head.message.contains("config-v5"), errors)
       }
   }
 
@@ -408,11 +457,13 @@ class ConfigLoaderSuite extends munit.FunSuite:
       dir,
       "home.conf",
       s"""include file("${defaultsFile.toString.replace("\\", "\\\\")}")
-                                       |scholarchain.application.region = $${?HOME}
+                                       |scholarchain.application.environment = $${?HOME}
                                        |""".stripMargin
     )
-    val errors = errorsFor(requiredEnv - "AWS_REGION" + ("SCHOLARCHAIN_CONFIG_FILE" -> f.toString))
-    assertEquals(errors.map(_.path), Vector("scholarchain.application.region"))
+    val errors = errorsFor(
+      requiredEnv - "SCHOLARCHAIN_ENVIRONMENT" + ("SCHOLARCHAIN_CONFIG_FILE" -> f.toString)
+    )
+    assertEquals(errors.map(_.path), Vector("scholarchain.application.environment"))
   }
 
   test("the selected file must exist, and the error names SCHOLARCHAIN_CONFIG_FILE") {
@@ -586,7 +637,7 @@ class ConfigLoaderSuite extends munit.FunSuite:
         "SCHOLARCHAIN_SPARK_OUTPUT_ROOT" -> blank
       )
       val c = loaded(env)
-      assertEquals(c.neptune.port, 8182)
+      assertEquals(c.storage.neptune.port, 8182)
       assertEquals(c.entityResolution.blocking.maxBlockSize, 200)
       assertEquals(c.spark.partitions, 16)
       assertEquals(c.spark.outputRoot, "target/graph")
@@ -594,13 +645,13 @@ class ConfigLoaderSuite extends munit.FunSuite:
       val fileOnly = ConfigLoader
         .loadWith(env, repoRoot, applyEnvironmentOverrides = false)
         .fold(es => fail(es.map(_.message).mkString("\n")), identity)
-      assertEquals(fileOnly.neptune.port, 8182)
+      assertEquals(fileOnly.storage.neptune.port, 8182)
     }
   }
 
   test("an empty environment value for a required setting reports it as missing") {
-    val errors = errorsFor(requiredEnv + ("SCHOLARCHAIN_RAW_BUCKET" -> ""))
-    assertEquals(errors.map(_.envVar), Vector(Some("SCHOLARCHAIN_RAW_BUCKET")))
+    val errors = errorsFor(requiredEnv + ("SCHOLARCHAIN_SYNTHESIS_MODEL_ID" -> ""))
+    assertEquals(errors.map(_.envVar), Vector(Some("SCHOLARCHAIN_SYNTHESIS_MODEL_ID")))
     assert(errors.head.message.contains("is missing (required)"), errors)
   }
 
@@ -913,25 +964,25 @@ class ConfigLoaderSuite extends munit.FunSuite:
     val c = loaded(env)
     val envSpecific = Vector(
       c.application.environment,
-      c.application.region,
-      c.storage.rawBucket,
-      c.storage.curatedBucket,
-      c.storage.graphBucket,
-      c.storage.ragBucket,
-      c.neptune.endpoint,
-      c.dynamodb.metricsTable,
-      c.dynamodb.evidenceTable,
-      c.s3Vectors.vectorBucket,
       c.models.embeddingModel,
       c.models.synthesisModel,
       c.models.verificationModel
     ) ++ c.secrets.apiAuthSecretId
     envSpecific.foreach(v => assert(v.startsWith("PLACEHOLDER_"), v))
-    assertEquals(envSpecific.size, 14)
-    // Environment variables still win over placeholders.
+    assertEquals(envSpecific.size, 5)
+    // Storage live targets are environment-only (config-v5): the placeholder file sets none, so
+    // live adapters refuse to start and local runs use fakes. Table names have no placeholder.
+    assertEquals(c.storage.targets, StorageTargets(None, None, None, None, None, None, None, None))
+    assertEquals(c.storage.dynamodb.tables, DynamoDbTables(None, None, None, None, None))
+    LiveStore.values.foreach(s => assert(c.storage.liveCheck(s).isLeft, s.toString))
+    // Environment variables still win over placeholders, and supply the environment-only targets.
     assertEquals(
-      loaded(env + ("SCHOLARCHAIN_RAW_BUCKET" -> "real-from-shell")).storage.rawBucket,
+      loaded(env + ("SCHOLARCHAIN_ENVIRONMENT" -> "real-from-shell")).application.environment,
       "real-from-shell"
+    )
+    assertEquals(
+      loaded(env + ("SCHOLARCHAIN_RAW_BUCKET" -> "real-from-shell")).storage.targets.rawBucket,
+      Some("real-from-shell")
     )
     // The placeholder file inherits the pinned LLM settings from scholarchain.conf.
     assertEquals(c.entityResolution.llm, defaultLlm)

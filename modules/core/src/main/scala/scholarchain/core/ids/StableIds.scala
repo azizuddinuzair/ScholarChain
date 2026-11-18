@@ -88,6 +88,11 @@ object IdFormats:
   val CommunityIdForm = hashed("community")
   val PathEvidenceIdForm = hashed("path-evidence")
 
+  // Phase 7 storage contracts.
+  val ResearcherMetricsNodeIdForm = hashed("researcher-metrics")
+  val NeptuneRelationshipIdForm = hashed("neptune-rel")
+  val VectorKeyForm = hashed("vector")
+
   /** Graph window IDs: lower-case letters, digits, and '-', starting with a letter or digit. */
   val WindowIdForm = "[a-z0-9][a-z0-9\\-]*".r
 
@@ -486,6 +491,96 @@ object GraphRunId:
         "sc:run:" + StableHash.hash(
           "scholarchain:graph-run",
           Seq(graphPolicyVersion, configHash) ++ runs
+        )
+      )
+
+/** ResearcherMetrics node IDs (neptune-load-v1): `sc:researcher-metrics:<hash>`, `hash =
+  * StableHash.hash("scholarchain:researcher-metrics", Seq(researcherId, windowId))`. One node per
+  * researcher and window. The researcher ID must be a well-formed researcher ID and the window ID a
+  * window ID; no run ID or clock is an input, so reloading the same metrics row gives the same
+  * node.
+  */
+object ResearcherMetricsNodeId:
+  def of(researcherId: String, windowId: String): Either[ValidationError, String] =
+    if researcherId == null || !IdFormats.isResearcherId(researcherId) then
+      Left(MalformedStableId("researcherId", String.valueOf(researcherId), "researcher ID"))
+    else if windowId == null || !IdFormats.WindowIdForm.matches(windowId) then
+      Left(MalformedStableId("windowId", String.valueOf(windowId), "window ID"))
+    else
+      Right(
+        "sc:researcher-metrics:" +
+          StableHash.hash("scholarchain:researcher-metrics", Seq(researcherId, windowId))
+      )
+
+/** Neptune relationship IDs (neptune-load-v1) for relationship types whose source rows carry no
+  * stable ID of their own (every type except COAUTHORED_WITH, whose ID is the coauthor edge ID):
+  * `sc:neptune-rel:<hash>`, `hash = StableHash.hash("scholarchain:neptune-relationship",
+  * Seq(relationshipType, startId, endId, n) ++ discriminator)`, where `n` is 0 or 1 (whether a
+  * discriminator is given). Direction matters (start then end). The discriminator separates
+  * relationships between the same two nodes, for example the mention ID of an AUTHORED relationship
+  * (one per author mention). Self-relationships and blank IDs are rejected.
+  */
+object NeptuneRelationshipId:
+  private val TypeForm = "[A-Z][A-Z_]*".r
+
+  def of(
+      relationshipType: String,
+      startId: String,
+      endId: String,
+      discriminator: Option[String]
+  ): Either[ValidationError, String] =
+    if relationshipType == null || !TypeForm.matches(relationshipType) then
+      Left(
+        MalformedStableId(
+          "relationshipType",
+          String.valueOf(relationshipType),
+          "relationship type"
+        )
+      )
+    else if startId == null || startId.trim.isEmpty then Left(BlankField("startId"))
+    else if endId == null || endId.trim.isEmpty then Left(BlankField("endId"))
+    else if startId == endId then Left(SelfPair("startId/endId", startId))
+    else if discriminator.exists(d => d == null || d.trim.isEmpty) then
+      Left(BlankField("discriminator"))
+    else
+      Right(
+        "sc:neptune-rel:" + StableHash.hash(
+          "scholarchain:neptune-relationship",
+          Seq(relationshipType, startId, endId, discriminator.size.toString) ++ discriminator
+        )
+      )
+
+/** Vector keys (s3-vectors-metadata-v1): `sc:vector:<hash>`, `hash =
+  * StableHash.hash("scholarchain:vector", Seq(documentType, entityId, windowId,
+  * embeddingModelVersion, textHash))`. The key is content-addressed: the same key always names the
+  * same text embedded by the same model, so a key can never silently refer to different text, and a
+  * reload of unchanged vectors writes the same keys.
+  */
+object VectorKey:
+  private val DocumentTypeForm = "[a-z][a-z0-9\\-]*".r
+
+  def of(
+      documentType: String,
+      entityId: String,
+      windowId: String,
+      embeddingModelVersion: String,
+      textHash: String
+  ): Either[ValidationError, String] =
+    if documentType == null || !DocumentTypeForm.matches(documentType) then
+      Left(MalformedStableId("documentType", String.valueOf(documentType), "document type"))
+    else if entityId == null || !IdFormats.isEntityId(entityId) then
+      Left(MalformedStableId("entityId", String.valueOf(entityId), "entity ID"))
+    else if windowId == null || !IdFormats.WindowIdForm.matches(windowId) then
+      Left(MalformedStableId("windowId", String.valueOf(windowId), "window ID"))
+    else if embeddingModelVersion == null || embeddingModelVersion.trim.isEmpty then
+      Left(BlankField("embeddingModelVersion"))
+    else if textHash == null || !IdFormats.TextHashForm.matches(textHash) then
+      Left(MalformedStableId("textHash", String.valueOf(textHash), "text hash"))
+    else
+      Right(
+        "sc:vector:" + StableHash.hash(
+          "scholarchain:vector",
+          Seq(documentType, entityId, windowId, embeddingModelVersion, textHash)
         )
       )
 

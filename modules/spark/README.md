@@ -381,6 +381,65 @@ Plan: two aggregations (teams exploded by researcher, and edges by endpoint) and
   - every table named by a load manifest was written.
 - Format conversion and loaders are Phase 7.
 
+## Phase 7 stage `load-files` (`LoadFilesJob`)
+
+```
+sbt "sparkAnalytics/runMain scholarchain.spark.GraphPipelineMain --stages load-files \
+     --graph-run-dir target/graph/run=<hex> --config config/local-placeholders.conf --master local[2]"
+```
+
+- Runs alone. It needs no code version and reads an existing, accepted graph run. It never writes inside the
+  run directory.
+- **Inputs, all verified before any row is read:**
+  - The graph run ID comes from `graph-run-manifest.json`. It is never recomputed from the current
+    configuration (Phase 7 repair 01, ruling H4).
+  - A run with a failed invariant is refused.
+  - Tables come from `load-manifests/s3.json`: path, schema version, files, sizes, and SHA-256s. Every listed
+    file is re-hashed, and Spark reads exactly those files. Each table's row count must equal the manifest.
+- **Output**, under `scholarchain.load.outputRoot` (default `target/load`) at `run=<hex>/` (core
+  `LoadFilesLayout`):
+  - `neptune/nodes/<Label>/part-NNNNN.csv` and `neptune/edges/<TYPE>/part-NNNNN.csv`: core
+    `neptune-load-v1`, built only with the core row builders. RFC 4180, UTF-8, LF, a header in every part
+    file, rows sorted by `:ID`.
+  - `dynamodb/EntityLinkCache.jsonl`: `dynamodb-items-v1`, non-UNMERGED mentions only
+    (`EntityLinkCacheItem.include`), sorted by mentionId and then researcherId.
+  - `load-files-manifest.json`, written last: every file with rows, bytes, and SHA-256, the source graph run
+    ID, and the contract versions.
+- **Sources.**
+  - Researcher and AFFILIATED_WITH: `researcher`.
+  - Work, PUBLISHED_IN, and HAS_TOPIC: `work`.
+  - Venue, Topic, and Institution: their node tables.
+  - ResearcherMetrics and HAS_METRICS: `researcher-metrics`.
+  - AUTHORED: `authored`.
+  - COAUTHORED_WITH: `coauthor`, one relationship per window, ID = edgeId.
+  - EntityLinkCache: `resolves-to`.
+- **CR and LF (ruling H3).** In every Neptune string property, each CR and each LF becomes one space before
+  writing. The changed values are counted per element. Commas, double quotes, and non-ASCII are kept and
+  quoted per RFC 4180 (embedded quotes doubled). Every CSV record is therefore one physical line.
+- **Checks.** These all run before anything is written. A violation throws, and nothing is written.
+  - Every row encodes under the core contract.
+  - Node IDs are unique per label and across labels. Relationship IDs are unique per type and across types.
+  - Every relationship's start and end ID is a node of its contract labels.
+  - EntityLinkCache keys are unique.
+- **Writes.**
+  - The run directory must not exist, and must not lie inside (or contain) the graph run directory.
+  - Spark writes into `.staging-run=<hex>` beside it, which must not exist either. Part files are renamed
+    into place with the raw file system, so no checksum files are written. Then the staging directory,
+    which holds only this invocation's Spark marker and checksum files, is removed.
+  - No pre-existing path is deleted or overwritten.
+- **Plan.**
+  - Each element's encoded lines are persisted `DISK_ONLY`. The checks are counts, `distinct`, and
+    `subtract`. Writing is a `sortByKey` into ceil(rows / 250,000) files (at least 1, at most
+    `spark.partitions`).
+  - The driver holds only counts, up to 5 examples per violated check, and file listings. Files are hashed
+    by streaming.
+  - Same inputs give byte-identical files (observed on the accepted run).
+- **Tests.** `LoadFilesSuite` covers the H3 replacement, CLI parsing, layout and manifest (rows, bytes,
+  SHA-256, no stray files), and an RFC 4180 parse-back of every line. It also covers counts against the
+  source tables, endpoints, ID equality with Spark output, and COAUTHORED_WITH values against the edges. It
+  also covers nameKeys, EntityLinkCache selection, the overwrite and inside-run refusals, source tampering,
+  hostile titles, a contract failure, and a dangling PUBLISHED_IN.
+
 ## Partitioning and driver memory
 
 - `spark.sql.shuffle.partitions` = `spark.partitions` (default 16 for the bounded local run). The coauthor

@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "load-files-manifest-v1",
+  "graphRunId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+  "contractVersions": {
+    "neptune-load": "neptune-load-v1",
+    "dynamodb-items": "dynamodb-items-v1",
+    "s3-layout": "s3-layout-v1",
+    "s3-vectors-metadata": "s3-vectors-metadata-v1",
+    "name-key": "name-key-v1"
+  },
+  "files": [
+    {
+      "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/neptune/nodes/Researcher/part-00000.csv",
+      "target": "NEPTUNE",
+      "element": "Researcher",
+      "rowCount": 2,
+      "bytes": 512,
+      "sha256": "c66a0a194d56d0e7a50b44bb9500fa2e8afc3604ed10e4e48ec044df20a6fba6"
+    },
+    {
+      "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/neptune/edges/COAUTHORED_WITH/part-00000.csv",
+      "target": "NEPTUNE",
+      "element": "COAUTHORED_WITH",
+      "rowCount": 1,
+      "bytes": 300,
+      "sha256": "c66a0a194d56d0e7a50b44bb9500fa2e8afc3604ed10e4e48ec044df20a6fba6"
+    },
+    {
+      "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/dynamodb/EntityLinkCache.jsonl",
+      "target": "DYNAMODB",
+      "element": "EntityLinkCache",
+      "rowCount": 1,
+      "bytes": 700,
+      "sha256": "c66a0a194d56d0e7a50b44bb9500fa2e8afc3604ed10e4e48ec044df20a6fba6"
+    }
+  ]
+}

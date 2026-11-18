@@ -162,6 +162,59 @@ GRAPH_RUN = "sc:run:" + h("scholarchain:graph-run",
                           [GRAPH_POLICY, CONFIG_HASH] + smap(GRAPH_INPUT_RUNS))
 PARQUET_SHA = plain("example parquet bytes")
 
+# ---- Phase 7 step 1: storage contracts --------------------------------------------------------
+# ResearcherMetrics node: (researcherId, windowId).
+METRICS_NODE = "sc:researcher-metrics:" + h("scholarchain:researcher-metrics", [R1, WINDOW_ID])
+# Neptune relationship: (type, start, end, n) ++ discriminator, n = 0 or 1.
+AUTHORED_REL = "sc:neptune-rel:" + h("scholarchain:neptune-relationship",
+                                     ["AUTHORED", R1, WORK_DOI, "1", MENTIONS[0]])
+HAS_METRICS_REL = "sc:neptune-rel:" + h("scholarchain:neptune-relationship",
+                                        ["HAS_METRICS", R1, METRICS_NODE, "0"])
+PUBLISHED_IN_REL = "sc:neptune-rel:" + h("scholarchain:neptune-relationship",
+                                         ["PUBLISHED_IN", WORK_DOI, "dblp-venue:conf/example", "0"])
+# Vector key: (documentType, entityId, windowId, embeddingModelVersion, textHash).
+VECTOR_KEY = "sc:vector:" + h("scholarchain:vector",
+                              ["researcher-profile", R1, WINDOW_ID, "test-embedding-v1", TEXT_HASH])
+
+# NameKey (name-key-v1), reimplemented with the standard library unicodedata module.
+import unicodedata
+
+_FOLDS = {"ø": "o", "ł": "l", "đ": "d", "ð": "d", "ħ": "h", "ŧ": "t", "ı": "i", "ŀ": "l",
+          "ß": "ss", "æ": "ae", "œ": "oe", "þ": "th"}
+_APOSTROPHES = set("'‘’ʼ`´′")
+
+
+def _strip_marks(s):
+    return "".join(c for c in unicodedata.normalize("NFKD", s)
+                   if unicodedata.category(c) not in ("Mn", "Mc", "Me"))
+
+
+def name_key(name):
+    s = _strip_marks(_strip_marks(name).lower())
+    out = []
+    for c in s:
+        if c in _APOSTROPHES or unicodedata.category(c) == "Cf":
+            continue
+        if c in _FOLDS:
+            out.append(_FOLDS[c])
+        elif unicodedata.category(c).startswith("L") or unicodedata.category(c) == "Nd":
+            out.append(c)
+        else:
+            out.append(" ")
+    collapsed = " ".join(p for p in "".join(out).split(" ") if p)
+    parts = collapsed.rsplit(" ", 1)
+    if len(parts) == 2 and len(parts[1]) == 4 and all("0" <= d <= "9" for d in parts[1]):
+        return parts[0]
+    return collapsed
+
+
+NAME_KEY_CASES = [
+    "Wei Wang 0001", "Wei Wang", "José García-Márquez", "Jean-Pierre O'Brien",
+    "Søren Kierkegaard", "Łukasz Żuk", "  Müller,   Hans ", "Ｗｅｉ　Ｗａｎｇ",
+    "A;B", "İsmail Yılmaz", "Wei Wang 001", "Wei 0001 Wang", "0001", "---", "Zoë​Smith",
+    "Æsir Straße", "Dvořák, Antonín 0042",
+]
+
 
 def source_ref(dataset, record_id, snapshot):
     return {"dataset": dataset, "sourceRecordId": record_id, "snapshot": snapshot}
@@ -571,6 +624,13 @@ def main(argv):
     print("PathEvidenceIdValue", PATH)
     print("GraphRunIdValue", GRAPH_RUN)
     print("ParquetSha", PARQUET_SHA)
+    print("MetricsNodeId", METRICS_NODE)
+    print("AuthoredRelId", AUTHORED_REL)
+    print("HasMetricsRelId", HAS_METRICS_REL)
+    print("PublishedInRelId", PUBLISHED_IN_REL)
+    print("VectorKeyValue", VECTOR_KEY)
+    for n in NAME_KEY_CASES:
+        print("nameKey", json.dumps(n), "->", json.dumps(name_key(n), ensure_ascii=False))
     # M2: locale-independent DOI lowercasing (the reviewer's Turkish-locale failure input).
     print("doiWorkId(10.1109/IGARSS52108.2023.10281729)",
           doi_work_id("10.1109/IGARSS52108.2023.10281729"))

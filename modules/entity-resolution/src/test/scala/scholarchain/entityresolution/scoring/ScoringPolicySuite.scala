@@ -79,16 +79,8 @@ class ScoringPolicySuite extends munit.FunSuite:
       (0.9, 0.3, 0.6, 0.8)
     )
     val env = Map(
+      // config-v5 requires only these four variables (Phase 7 repair 01, ruling H2).
       "SCHOLARCHAIN_ENVIRONMENT" -> "test-env",
-      "AWS_REGION" -> "test-region",
-      "SCHOLARCHAIN_RAW_BUCKET" -> "r",
-      "SCHOLARCHAIN_CURATED_BUCKET" -> "c",
-      "SCHOLARCHAIN_GRAPH_BUCKET" -> "g",
-      "SCHOLARCHAIN_RAG_BUCKET" -> "a",
-      "SCHOLARCHAIN_NEPTUNE_ENDPOINT" -> "n",
-      "SCHOLARCHAIN_DYNAMODB_METRICS_TABLE" -> "m",
-      "SCHOLARCHAIN_DYNAMODB_EVIDENCE_TABLE" -> "e",
-      "SCHOLARCHAIN_VECTOR_BUCKET" -> "v",
       "SCHOLARCHAIN_EMBEDDING_MODEL_ID" -> "x",
       "SCHOLARCHAIN_SYNTHESIS_MODEL_ID" -> "y",
       "SCHOLARCHAIN_VERIFICATION_MODEL_ID" -> "z"

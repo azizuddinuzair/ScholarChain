@@ -5,6 +5,7 @@ import java.nio.file.Paths
 import org.apache.spark.sql.SparkSession
 
 import scholarchain.core.config.{ConfigKeys, ConfigLoader}
+import scholarchain.core.storage.LoadFilesLayout
 
 /** Entry point of the graph pipeline.
   *
@@ -20,35 +21,71 @@ import scholarchain.core.config.{ConfigKeys, ConfigLoader}
   *     spark-submit, which sets the master.
   *   - `--code-version`: recorded in the graph run manifest (the git SHA of the code).
   *
+  * Phase 7 load files (runs alone, reads an existing accepted graph run, writes under
+  * `scholarchain.load.outputRoot`; [[LoadFilesJob]]):
+  * {{{
+  * GraphPipelineMain --stages load-files --graph-run-dir <dir> [--config <file>] [--master <m>]
+  * }}}
+  *
   * Exit codes: 0 when every invariant passed; 3 when the run completed and wrote its manifest but
   * at least one invariant failed (for example an iteration cap reached without convergence); 2 for
   * usage or configuration errors. Other failures throw.
   */
 object GraphPipelineMain:
 
+  /** `loadFilesFrom` is set for the Phase 7 `load-files` stage (`--stages load-files
+    * --graph-run-dir <dir>`), which runs alone and needs no code version; `stages` is then empty.
+    */
   final case class Args(
       configFile: Option[String],
       stages: Vector[Stage],
       master: Option[String],
-      codeVersion: String
+      codeVersion: String,
+      loadFilesFrom: Option[String] = None
   )
 
   def parse(args: Seq[String]): Either[String, Args] =
+    val known = Set("config", "stages", "master", "code-version", "graph-run-dir")
     def loop(rest: List[String], acc: Map[String, String]): Either[String, Map[String, String]] =
       rest match
         case Nil                                                                       => Right(acc)
         case flag :: value :: tail if flag.startsWith("--") && !value.startsWith("--") =>
           val key = flag.stripPrefix("--")
-          if !Set("config", "stages", "master", "code-version").contains(key) then
-            Left(s"unknown option $flag")
+          if !known.contains(key) then Left(s"unknown option $flag")
           else if acc.contains(key) then Left(s"option $flag given twice")
           else loop(tail, acc + (key -> value))
         case other :: _ => Left(s"unexpected argument '$other' (options take one value each)")
-    for
-      m <- loop(args.toList, Map.empty)
-      code <- m.get("code-version").filter(_.trim.nonEmpty).toRight("--code-version is required")
-      stages <- m.get("stages").fold(Right(Stage.values.toVector))(Stage.parse)
-    yield Args(m.get("config"), stages, m.get("master"), code)
+    def listed(m: Map[String, String]): Vector[String] =
+      m.get("stages").toVector.flatMap(_.split(",").map(_.trim).filter(_.nonEmpty))
+    loop(args.toList, Map.empty).flatMap { m =>
+      val ids = listed(m)
+      if ids.contains(LoadFilesJob.StageId) then
+        if ids != Vector(LoadFilesJob.StageId) then
+          Left(s"stage ${LoadFilesJob.StageId} runs alone (it reads an existing graph run)")
+        else
+          m.get("graph-run-dir")
+            .filter(_.trim.nonEmpty)
+            .toRight(s"--stages ${LoadFilesJob.StageId} needs --graph-run-dir <dir>")
+            .map(dir =>
+              Args(
+                m.get("config"),
+                Vector.empty,
+                m.get("master"),
+                m.getOrElse("code-version", ""),
+                Some(dir)
+              )
+            )
+      else if m.contains("graph-run-dir") then
+        Left(s"--graph-run-dir is used only with --stages ${LoadFilesJob.StageId}")
+      else
+        for
+          code <- m
+            .get("code-version")
+            .filter(_.trim.nonEmpty)
+            .toRight("--code-version is required")
+          stages <- m.get("stages").fold(Right(Stage.values.toVector))(Stage.parse)
+        yield Args(m.get("config"), stages, m.get("master"), code)
+    }
 
   def main(argv: Array[String]): Unit =
     val args = parse(argv.toSeq) match
@@ -78,6 +115,29 @@ object GraphPipelineMain:
     val spark = args.master.fold(builder)(m => builder.master(m)).getOrCreate()
     spark.sparkContext.setCheckpointDir(settings.spark.checkpointDir)
     try
+      args.loadFilesFrom.foreach { dir =>
+        val started = System.nanoTime()
+        val r = LoadFilesJob.run(spark, dir, config.load.outputRoot, settings.spark.partitions)
+        val seconds = (System.nanoTime() - started) / 1e9
+        println(s"graph run ${r.graphRunId}")
+        println(s"load-file directory ${r.outRunDir}")
+        r.elements.foreach(e =>
+          println(
+            s"element ${e.target} ${e.element}: rows=${e.rows} bytes=${e.bytes} files=${e.files} " +
+              s"replacedLineBreakValues=${e.replacedValues}"
+          )
+        )
+        println(s"total nodes ${r.nodeCount}")
+        println(s"total relationships ${r.relationshipCount}")
+        println(s"replacedLineBreakValues total ${r.elements.map(_.replacedValues).sum}")
+        r.manifest.files.foreach(f =>
+          println(s"file ${f.path} rows=${f.rowCount} bytes=${f.bytes} sha256=${f.sha256}")
+        )
+        println(s"manifest ${LoadFilesLayout.ManifestFile} sha256=${r.manifestSha256}")
+        println(f"wall time $seconds%.1f s")
+        spark.stop()
+        sys.exit(0)
+      }
       val started = System.nanoTime()
       val inputs = GraphInputs.load(
         spark,

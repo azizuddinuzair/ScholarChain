@@ -23,6 +23,12 @@ import scholarchain.core.model.{NamedWindow, TimeWindow}
   *      substitutions it declares.
   *   3. Defaults written in that file (or in the files it includes).
   *
+  * Environment-only keys ([[ConfigKeys.envOnly]]: the Region, bucket names, Neptune endpoint, and
+  * Neptune loader role ARN) skip steps 2 and 3: their value is read only from the injected
+  * environment, they have no default, and a file that sets one of their paths is rejected. Absent
+  * values are allowed (`None`); a live adapter that needs one refuses to start
+  * ([[StorageConfig.liveCheck]]).
+  *
   * File-only keys (no environment variable in [[ConfigKeys]]) skip step 1. The entity-resolution
   * scoring policy and every LLM adjudication setting are file-only, and the loader refuses to load
   * at all when any environment variable whose name starts with `SCHOLARCHAIN_ER_` is present (even
@@ -88,7 +94,7 @@ object ConfigLoader:
             val effective =
               if applyEnvironmentOverrides then environmentOverrides(env).withFallback(resolved)
               else resolved
-            Reader(effective, file.toString, workingDir).read()
+            Reader(effective, file.toString, workingDir, env).read()
           catch
             case e: ConfigException =>
               fileError(s"Cannot load configuration file $file: ${e.getMessage}")
@@ -170,8 +176,10 @@ object ConfigLoader:
       .resolve(ConfigResolveOptions.defaults().setUseSystemEnvironment(false))
 
   private def environmentOverrides(env: Map[String, String]): Config =
+    val envOnly = ConfigKeys.envOnly.toSet
     val overrides = for
       key <- ConfigKeys.all
+      if !envOnly.contains(key)
       name <- key.envVar
       value <- env.get(name)
       if value.trim.nonEmpty
@@ -278,10 +286,17 @@ object ConfigLoader:
       ConfigFactory.parseFile(target.toFile, options).root()
 
   /** Typed reads that collect every error instead of stopping at the first. */
-  private final class Reader(conf: Config, file: String, workingDir: Path):
+  private final class Reader(
+      conf: Config,
+      file: String,
+      workingDir: Path,
+      env: Map[String, String]
+  ):
     private val errors = Vector.newBuilder[ConfigError]
 
     private def where(k: ConfigKey): String = k.envVar match
+      case Some(v) if ConfigKeys.envOnly.contains(k) =>
+        s"Set environment variable $v (environment-only: no file may set '${k.path}')"
       case Some(v) => s"Set environment variable $v, or set '${k.path}' in $file"
       case None    => s"Set '${k.path}' in $file (no environment variable overrides it)"
 
@@ -769,6 +784,130 @@ object ConfigLoader:
       then error(LlmPromptFieldTokenBudget, s"must be below numCtx ('${LlmNumCtx.path}')")
       c
 
+    // ---- storage (config-v5) --------------------------------------------------------------------
+
+    /** An environment-only value: read from the injected environment only (blank is absent). A file
+      * that sets the path is an error. When present, the value must match `form`; messages never
+      * echo the value.
+      */
+    def envValue(k: ConfigKey, form: String, what: String): Option[String] =
+      if conf.hasPath(k.path) then
+        errors += ConfigError(
+          k.path,
+          k.envVar,
+          s"Configuration '${k.path}' is environment-only and must not be set in a file. Remove " +
+            s"it from $file (and from any file it includes), and set environment variable " +
+            s"${k.envVar.getOrElse("(none)")} instead."
+        )
+      val value = k.envVar.flatMap(env.get).map(_.trim).filter(_.nonEmpty)
+      value.filterNot(_.matches(form)).foreach(_ => error(k, s"must be $what"))
+      value
+
+    /** An optional value from the file or the environment, matching `form` when present. */
+    def optFormatted(k: ConfigKey, form: String, what: String): Option[String] =
+      val v = optStr(k).map(_.trim)
+      v.filterNot(_.matches(form)).foreach(_ => error(k, s"must be $what"))
+      v
+
+    def formatted(k: ConfigKey, form: String, what: String): String =
+      val v = str(k)
+      if v.trim.nonEmpty && !v.matches(form) then error(k, s"must be $what")
+      v
+
+    def jitter(k: ConfigKey): JitterMode =
+      val s = text(k)
+      JitterMode.fromConfigName(s).getOrElse {
+        if conf.hasPath(k.path) then
+          error(k, "must be one of " + JitterMode.values.map(_.configName).mkString(", "))
+        JitterMode.FULL
+      }
+
+    def storage(): StorageConfig =
+      import ConfigKeys.*
+      val bucket = "an S3 bucket name (3-63 lower-case letters, digits, '.', '-')"
+      val targets = StorageTargets(
+        region = envValue(StorageRegion, ConfigRanges.RegionForm, "an AWS Region code"),
+        rawBucket = envValue(RawBucket, ConfigRanges.BucketNameForm, bucket),
+        curatedBucket = envValue(CuratedBucket, ConfigRanges.BucketNameForm, bucket),
+        graphBucket = envValue(GraphBucket, ConfigRanges.BucketNameForm, bucket),
+        ragBucket = envValue(RagBucket, ConfigRanges.BucketNameForm, bucket),
+        vectorBucket = envValue(
+          VectorBucket,
+          ConfigRanges.VectorBucketNameForm,
+          "an S3 vector bucket name (3-63 lower-case letters, digits, '-')"
+        ),
+        neptuneEndpoint = envValue(
+          NeptuneEndpoint,
+          s"(?=.{1,253}$$)${ConfigRanges.HostNameForm}",
+          "a host name of at most 253 characters with no scheme or port"
+        ),
+        neptuneLoaderRoleArn =
+          envValue(NeptuneLoaderRoleArn, ConfigRanges.RoleArnForm, "an IAM role ARN")
+      )
+      val tableForm = ConfigRanges.TableNameForm
+      val table = "a DynamoDB table name (3-255 letters, digits, '_', '-', '.')"
+      val tables = DynamoDbTables(
+        optFormatted(RunLedgerTable, tableForm, table),
+        optFormatted(EntityLinkCacheTable, tableForm, table),
+        optFormatted(QuerySessionTable, tableForm, table),
+        optFormatted(EvidenceBundleTable, tableForm, table),
+        optFormatted(ArtifactRegistryTable, tableForm, table)
+      )
+      val present = tables.productIterator.collect { case Some(s: String) => s }.toVector
+      if present.distinct.size != present.size then
+        error(RunLedgerTable, "and the other table names must name five different tables")
+      val index = "an S3 Vectors index name (3-63 lower-case letters, digits, '.', '-')"
+      val indexForm = ConfigRanges.BucketNameForm // same character rule and length as index names
+      val indexes = VectorIndexNames(
+        formatted(ResearcherProfileIndex, indexForm, index),
+        formatted(CollaborationCommunityIndex, indexForm, index),
+        formatted(PaperAbstractIndex, indexForm, index),
+        formatted(CollaborationPathIndex, indexForm, index),
+        formatted(TopicInstitutionSummaryIndex, indexForm, index)
+      )
+      if indexes.all.forall(_.trim.nonEmpty) && indexes.all.distinct.size != indexes.all.size then
+        error(ResearcherProfileIndex, "and the other index names must be five different names")
+      val neptune = NeptuneSettings(
+        intIn(NeptunePort, ConfigRanges.NeptunePort),
+        intIn(NeptuneQueryTimeoutMs, ConfigRanges.NeptuneQueryTimeoutMs).toLong,
+        intIn(NeptuneMaxPathDepth, ConfigRanges.NeptuneMaxPathDepth),
+        intIn(NeptuneMaxResultLimit, ConfigRanges.NeptuneMaxResultLimit),
+        intIn(NeptuneLoadPollIntervalMs, ConfigRanges.NeptuneLoadPollIntervalMs).toLong,
+        intIn(NeptuneLoadTimeoutMs, ConfigRanges.NeptuneLoadTimeoutMs).toLong
+      )
+      if conf.hasPath(NeptuneLoadTimeoutMs.path) && conf.hasPath(NeptuneLoadPollIntervalMs.path) &&
+        neptune.loadTimeoutMs < neptune.loadPollIntervalMs
+      then
+        error(
+          NeptuneLoadTimeoutMs,
+          s"must be at least the poll interval ('${NeptuneLoadPollIntervalMs.path}')"
+        )
+      val retry = RetryPolicy(
+        intIn(RetryMaxAttempts, ConfigRanges.RetryMaxAttempts),
+        intIn(RetryBaseBackoffMs, ConfigRanges.RetryBackoffMs).toLong,
+        intIn(RetryMaxBackoffMs, ConfigRanges.RetryBackoffMs).toLong,
+        jitter(RetryJitter)
+      )
+      if conf.hasPath(RetryBaseBackoffMs.path) && conf.hasPath(RetryMaxBackoffMs.path) &&
+        retry.maxBackoffMs < retry.baseBackoffMs
+      then error(RetryMaxBackoffMs, s"must be at least '${RetryBaseBackoffMs.path}'")
+      StorageConfig(
+        targets,
+        neptune,
+        DynamoDbSettings(
+          tables,
+          intIn(DynamoDbBatchSize, ConfigRanges.DynamoDbBatchSize),
+          intIn(QuerySessionTtlSeconds, ConfigRanges.QuerySessionTtlSeconds).toLong
+        ),
+        S3VectorsSettings(
+          indexes,
+          intIn(S3VectorsBatchSize, ConfigRanges.S3VectorsBatchSize),
+          intIn(S3VectorsMaxTopK, ConfigRanges.S3VectorsMaxTopK)
+        ),
+        retry,
+        intIn(ApiCallTimeoutMs, ConfigRanges.ApiCallTimeoutMs).toLong
+      )
+
     def read(): Either[Vector[ConfigError], ScholarChainConfig] =
       import ConfigKeys.*
       val version = str(ConfigVersion)
@@ -865,29 +1004,19 @@ object ConfigLoader:
           ErLlmBandMin,
           "violates rejectThreshold <= llmBandMin <= llmBandMax <= acceptThreshold"
         )
+      val storageConfig = storage()
+      val sparkConfig = spark()
+      val load = LoadConfig(sparkPath(LoadOutputRoot))
+      checkSeparate(LoadOutputRoot -> load.outputRoot, SparkOutputRoot -> sparkConfig.outputRoot)
       val config = ScholarChainConfig(
         configVersion = version,
-        application = ApplicationConfig(str(Environment), str(Region)),
-        storage =
-          StorageConfig(str(RawBucket), str(CuratedBucket), str(GraphBucket), str(RagBucket)),
-        neptune = NeptuneConfig(
-          str(NeptuneEndpoint),
-          int(NeptunePort, 1),
-          long(NeptuneQueryTimeoutMs, 1)
-        ),
-        dynamodb = DynamoDbConfig(str(MetricsTable), str(EvidenceTable)),
-        s3Vectors = S3VectorsConfig(
-          str(VectorBucket),
-          str(ResearcherIndex),
-          str(CommunityIndex),
-          str(AbstractIndex),
-          str(PathIndex),
-          str(TopicInstitutionIndex)
-        ),
+        application = ApplicationConfig(str(Environment)),
+        storage = storageConfig,
+        load = load,
         identity = IdentityConfig(str(ResearcherIdentityVersion)),
         entityResolution = er,
         pipeline = pipeline,
-        spark = spark(),
+        spark = sparkConfig,
         retrieval = RetrievalConfig(
           int(GraphLimit, 1),
           int(VectorLimit, 0),
@@ -907,5 +1036,14 @@ object ConfigLoader:
         ),
         secrets = SecretsConfig(optStr(ApiAuthSecretId))
       )
+      if conf.hasPath(MaxPathDepth.path) && conf.hasPath(NeptuneMaxPathDepth.path) &&
+        config.retrieval.maxPathDepth >= 1 &&
+        ConfigRanges.NeptuneMaxPathDepth.contains(config.storage.neptune.maxPathDepth) &&
+        config.retrieval.maxPathDepth > config.storage.neptune.maxPathDepth
+      then
+        error(
+          MaxPathDepth,
+          s"must not exceed the Neptune path bound ('${NeptuneMaxPathDepth.path}')"
+        )
       val all = errors.result()
       if all.isEmpty then Right(config) else Left(all)
