@@ -104,3 +104,35 @@ ACCEPTED.
 
 The fresh-clone verification, the ratification statement and the accepted commit hash are appended
 after the phase commit (the hash is also in commit.txt).
+
+## Fresh-clone verification (2026-11-17)
+Fresh clone of commit c77fddd51836e6979c00011cd328f91b3d8946d6, sbt -batch check; observed lines:
+
+    [success] Total time: 5 s, completed Nov 17, 2026, 11:16:50 PM
+    [success] Total time: 0 s, completed Nov 17, 2026, 11:16:50 PM
+    [success] Total time: 36 s, completed Nov 17, 2026, 11:17:26 PM
+    [success] Total time: 6 s, completed Nov 17, 2026, 11:17:32 PM
+    [info] verifyPlatformPin: OK (27 classpaths; Versions.scala3 3.3.7 is a 3.3.x patch; scala3-library_3 3.3.7; scala-library <= 2.13.17 on cluster-facing classpaths; Spark 4.1.x <= 4.1.1; Hadoop 3.4.x <= 3.4.2)
+    [success] Total time: 0 s, completed Nov 17, 2026, 11:17:32 PM
+    [info] Passed: Total 92, Failed 0, Errors 0, Passed 92, Ignored 1
+    [info] Passed: Total 95, Failed 0, Errors 0, Passed 95
+    [info] Passed: Total 294, Failed 0, Errors 0, Passed 294
+    [info] Passed: Total 62, Failed 0, Errors 0, Passed 62
+    [info] Passed: Total 183, Failed 0, Errors 0, Passed 183
+    [info] Passed: Total 119, Failed 0, Errors 0, Passed 119
+    [info] Passed: Total 111, Failed 0, Errors 0, Passed 111
+    [info] verifyHadoopClasspath: OK (no AWS SDK, hadoop-aws, or LLM client libraries)
+    [info] verifyPlatformPin: OK (27 classpaths; Versions.scala3 3.3.7 is a 3.3.x patch; scala3-library_3 3.3.7; scala-library <= 2.13.17 on cluster-facing classpaths; Spark 4.1.x <= 4.1.1; Hadoop 3.4.x <= 3.4.2)
+    [success] Total time: 698 s (0:11:38.0), completed Nov 17, 2026, 11:29:10 PM
+
+## Ratification statement
+I, Uzair Azizuddin, reviewed the Phase 7 work order, repair-01 and its rulings H1-H4, the step 1, R-1, 2,
+3, 4, 5a and 5b reports, the step 6 review, and the human-run evidence recorded above. I accept the Phase 7
+storage contracts, load-file export, AWS SDK dependency and storage adapters at commit c77fddd51836e6979c00011cd328f91b3d8946d6, with the
+human rulings, carried minors and remaining risks recorded in this file. No constitutional file changed in
+this phase. The accepted load files are target/load/run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11
+(manifest SHA-256 1fc919864c37971819fe28cd716152637816e655a66fbbe32dc8d5e7e7d2acb4; local, not committed);
+the AWS window uploads them.
+
+## Accepted commit
+c77fddd51836e6979c00011cd328f91b3d8946d6 (also in commit.txt).
