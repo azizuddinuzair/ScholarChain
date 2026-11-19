@@ -5,6 +5,7 @@ import java.nio.file.Paths
 import org.apache.spark.sql.SparkSession
 
 import scholarchain.core.config.{ConfigKeys, ConfigLoader}
+import scholarchain.core.semantic.FactFilesLayout
 import scholarchain.core.storage.LoadFilesLayout
 
 /** Entry point of the graph pipeline.
@@ -27,25 +28,50 @@ import scholarchain.core.storage.LoadFilesLayout
   * GraphPipelineMain --stages load-files --graph-run-dir <dir> [--config <file>] [--master <m>]
   * }}}
   *
+  * Phase 8 fact files and the J08 pair cross-check (each runs alone and reads an existing accepted
+  * graph run; [[FactFilesJob]], [[PairCrosscheckJob]]):
+  * {{{
+  * GraphPipelineMain --stages fact-files --graph-run-dir <dir> [--config <file>] [--master <m>]
+  * GraphPipelineMain --stages pair-crosscheck --graph-run-dir <dir> [--crosscheck-root <dir>]
+  *                   [--config <file>] [--master <m>]
+  * }}}
+  * Fact files go under `scholarchain.embeddingOutput.factFileRoot`; the cross-check reads the J08
+  * output of the Hadoop run the graph run manifest records, under
+  * `scholarchain.spark.inputs.hadoopOutputRoot`, and writes under `--crosscheck-root` (default
+  * [[DefaultCrosscheckRoot]], the location the Phase 8 work order names).
+  *
   * Exit codes: 0 when every invariant passed; 3 when the run completed and wrote its manifest but
-  * at least one invariant failed (for example an iteration cap reached without convergence); 2 for
-  * usage or configuration errors. Other failures throw.
+  * at least one invariant failed (for example an iteration cap reached without convergence), or
+  * when the pair cross-check wrote its result but found a disagreement; 2 for usage or
+  * configuration errors. Other failures throw.
   */
 object GraphPipelineMain:
 
-  /** `loadFilesFrom` is set for the Phase 7 `load-files` stage (`--stages load-files
-    * --graph-run-dir <dir>`), which runs alone and needs no code version; `stages` is then empty.
+  /** Stages that run alone against an existing graph run (`--graph-run-dir`). */
+  val StandaloneStages: Vector[String] =
+    Vector(LoadFilesJob.StageId, FactFilesJob.StageId, PairCrosscheckJob.StageId)
+
+  val DefaultCrosscheckRoot: String = "target/crosscheck"
+
+  /** `standalone` is set for a stage that runs alone (`--stages <stage> --graph-run-dir <dir>`):
+    * the Phase 7 `load-files` stage or a Phase 8 stage. It needs no code version, and `stages` is
+    * then empty.
     */
   final case class Args(
       configFile: Option[String],
       stages: Vector[Stage],
       master: Option[String],
       codeVersion: String,
-      loadFilesFrom: Option[String] = None
-  )
+      standalone: Option[(String, String)] = None,
+      crosscheckRoot: String = DefaultCrosscheckRoot
+  ):
+    /** The graph run directory when the stage is `load-files`. */
+    def loadFilesFrom: Option[String] =
+      standalone.collect { case (s, dir) if s == LoadFilesJob.StageId => dir }
 
   def parse(args: Seq[String]): Either[String, Args] =
-    val known = Set("config", "stages", "master", "code-version", "graph-run-dir")
+    val known =
+      Set("config", "stages", "master", "code-version", "graph-run-dir", "crosscheck-root")
     def loop(rest: List[String], acc: Map[String, String]): Either[String, Map[String, String]] =
       rest match
         case Nil                                                                       => Right(acc)
@@ -59,24 +85,34 @@ object GraphPipelineMain:
       m.get("stages").toVector.flatMap(_.split(",").map(_.trim).filter(_.nonEmpty))
     loop(args.toList, Map.empty).flatMap { m =>
       val ids = listed(m)
-      if ids.contains(LoadFilesJob.StageId) then
-        if ids != Vector(LoadFilesJob.StageId) then
-          Left(s"stage ${LoadFilesJob.StageId} runs alone (it reads an existing graph run)")
+      val standalone = ids.filter(StandaloneStages.contains)
+      if m.contains("crosscheck-root") && ids != Vector(PairCrosscheckJob.StageId) then
+        Left(s"--crosscheck-root is used only with --stages ${PairCrosscheckJob.StageId}")
+      else if standalone.nonEmpty then
+        val stage = standalone.head
+        if ids != Vector(stage) then
+          Left(s"stage $stage runs alone (it reads an existing graph run)")
         else
           m.get("graph-run-dir")
             .filter(_.trim.nonEmpty)
-            .toRight(s"--stages ${LoadFilesJob.StageId} needs --graph-run-dir <dir>")
-            .map(dir =>
-              Args(
-                m.get("config"),
-                Vector.empty,
-                m.get("master"),
-                m.getOrElse("code-version", ""),
-                Some(dir)
-              )
-            )
+            .toRight(s"--stages $stage needs --graph-run-dir <dir>")
+            .flatMap { dir =>
+              val root = m.getOrElse("crosscheck-root", DefaultCrosscheckRoot)
+              if root.trim.isEmpty then Left("--crosscheck-root must not be blank")
+              else
+                Right(
+                  Args(
+                    m.get("config"),
+                    Vector.empty,
+                    m.get("master"),
+                    m.getOrElse("code-version", ""),
+                    Some(stage -> dir),
+                    root
+                  )
+                )
+            }
       else if m.contains("graph-run-dir") then
-        Left(s"--graph-run-dir is used only with --stages ${LoadFilesJob.StageId}")
+        Left(s"--graph-run-dir is used only with --stages ${StandaloneStages.mkString(" | ")}")
       else
         for
           code <- m
@@ -115,6 +151,54 @@ object GraphPipelineMain:
     val spark = args.master.fold(builder)(m => builder.master(m)).getOrCreate()
     spark.sparkContext.setCheckpointDir(settings.spark.checkpointDir)
     try
+      args.standalone.foreach {
+        case (FactFilesJob.StageId, dir) =>
+          val started = System.nanoTime()
+          val r = FactFilesJob.run(
+            spark,
+            dir,
+            config.embeddingOutput.factFileRoot,
+            settings.spark.allYearsWindowId,
+            settings.spark.partitions
+          )
+          val seconds = (System.nanoTime() - started) / 1e9
+          println(s"graph run ${r.graphRunId}")
+          println(s"selected window ${r.selectedWindowId}")
+          println(s"fact-file directory ${r.outRunDir}")
+          r.files.foreach(f =>
+            println(
+              s"file ${f.entry.path} rows=${f.entry.rowCount} bytes=${f.entry.bytes} " +
+                s"sha256=${f.entry.sha256}"
+            )
+          )
+          r.manifest.sourceTables.foreach(t =>
+            println(
+              s"source ${t.tableName} ${t.schemaVersion} rows=${t.rowCount} " +
+                s"filesVerified=${t.files.size}"
+            )
+          )
+          r.counters.foreach((k, v) => println(s"counter $k = $v"))
+          println(s"manifest ${FactFilesLayout.ManifestFileName} sha256=${r.manifestSha256}")
+          println(f"wall time $seconds%.1f s")
+          spark.stop()
+          sys.exit(0)
+        case (PairCrosscheckJob.StageId, dir) =>
+          val started = System.nanoTime()
+          val r = PairCrosscheckJob.run(
+            spark,
+            dir,
+            settings.spark.inputs.hadoopOutputRoot,
+            args.crosscheckRoot,
+            settings.spark.allYearsWindowId
+          )
+          val seconds = (System.nanoTime() - started) / 1e9
+          print(r.json)
+          println(s"result ${r.outFile}")
+          println(f"wall time $seconds%.1f s")
+          spark.stop()
+          sys.exit(if r.agreement then 0 else 3)
+        case _ => ()
+      }
       args.loadFilesFrom.foreach { dir =>
         val started = System.nanoTime()
         val r = LoadFilesJob.run(spark, dir, config.load.outputRoot, settings.spark.partitions)

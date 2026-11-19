@@ -440,6 +440,75 @@ sbt "sparkAnalytics/runMain scholarchain.spark.GraphPipelineMain --stages load-f
   also covers nameKeys, EntityLinkCache selection, the overwrite and inside-run refusals, source tampering,
   hostile titles, a contract failure, and a dangling PUBLISHED_IN.
 
+## Phase 8 stage `fact-files` (`FactFilesJob`)
+
+```text
+GraphPipelineMain --stages fact-files --graph-run-dir <graph run dir> [--config <file>] [--master <m>]
+```
+
+- **Inputs.** Like `load-files`, it runs alone on an accepted graph run. The graph run ID comes from
+  `graph-run-manifest.json`. Every table it reads is verified file by file (size and SHA-256) and by row
+  count against `load-manifests/s3.json` before a row is read:
+  - the fact tables `researcher-fact`, `community-fact`, `work-fact`, `path-fact`, `institution`, `topic`;
+  - the joined tables of ruling H2 (Phase 8 repair 01): `researcher`, `venue`, `path-evidence`.
+  - The all-years window ID is `spark.allYearsWindowId`. It must be a window of the graph run manifest and
+    cover every other window there.
+- **Selection.** One fact-file-v1 row per:
+  - all-years researcher fact;
+  - all-years community fact;
+  - all-years work fact (ruling H1: works without an author team have none);
+  - path fact;
+  - institution node and topic node (these carry the all-years window ID).
+- **H2 joins** (only here; the templates never join):
+  - researcher identity fields: `mergeStatus`, `identityStatus`, `mergeClusterSize`, `identityConfidence`;
+  - paper author display names, the first 25 of `authorResearcherIds` in order, plus `authorCount`;
+  - venue names for papers and for community top venues (a venue without a node is omitted);
+  - path hops from `path-evidence`.
+  - A researcher fact without a node, an author without a display name, or a path fact without evidence
+    is a contract failure. Such rows are never dropped silently.
+- **Output.** `<embeddingOutput.factFileRoot>/run=<graph run hex>/<document type>.jsonl` plus
+  `fact-files-manifest.json`, which is written last.
+  - The manifest lists each file's rows, bytes and SHA-256, every source table with the files it
+    verified, and the 16 field sources.
+  - Rows are sorted by entityId, one compact JSON object per line.
+  - The output holds no clock or path, so a re-export is byte-identical.
+- **Checks before writing:**
+  - every row passes the core fact-file-v1 validator;
+  - entity IDs are unique per file;
+  - each file's row count equals its selected source rows.
+  - Any violation throws, and nothing is written.
+- **Writes.** The run directory and `.staging-run=<hex>` must not exist. Sorted part files go to
+  staging. Each final file is their concatenation in partition order, streamed and hashed. Staging is
+  then removed.
+- **Driver.** It holds counts, up to 5 examples per check, and file listings.
+
+## Phase 8 stage `pair-crosscheck` (`PairCrosscheckJob`)
+
+```text
+GraphPipelineMain --stages pair-crosscheck --graph-run-dir <graph run dir> [--crosscheck-root <dir>]
+                  [--config <file>] [--master <m>]
+```
+
+- **Read-only.** The human explicitly allowed this cross-check. Coauthor edges are still built only
+  from J07 teams (Phase 6 ruling), and nothing here feeds a graph table.
+- **Inputs.**
+  - The J08 `mention-pair-candidate-v1` output of the Hadoop run recorded in the graph run manifest
+    (`inputRuns.hadoop`), under `spark.inputs.hadoopOutputRoot`. Each row's schema version and run ID are
+    checked, and the record count is checked against `run-outputs.json`.
+  - The graph run's `resolves-to`, `coauthor-support` and `coauthor` tables, verified against `s3.json`.
+- **Method.**
+  - Each J08 mention is mapped to its researcher. Unresolved mentions are counted and set aside, never
+    force-mapped.
+  - Self-pairs are dropped and counted, and pair order is canonicalized.
+  - Yearless works fall outside the all-years window. They are counted and set aside.
+  - The rest is reduced to distinct (pair, work) keys and compared with the all-years support rows. Per
+    pair, distinct J08 works are compared with the edge's `jointPublicationCount`.
+  - The largest J08 team is checked key by key.
+- **Output.** `<crosscheck root, default target/crosscheck>/run=<graph run hex>/pair-crosscheck.json`, in
+  the module-internal format `pair-crosscheck-v1`. It is never overwritten.
+  - It holds the counts, up to 5 sorted examples per disagreement, the inputs, and `agreement`.
+  - The exit code is 3 when `agreement` is false.
+
 ## Partitioning and driver memory
 
 - `spark.sql.shuffle.partitions` = `spark.partitions` (default 16 for the bounded local run). The coauthor
@@ -467,3 +536,15 @@ sbt "sparkAnalytics/runMain scholarchain.spark.GraphPipelineMain --stages load-f
   - `MergeGuardSuite`: the repair-01 merge guards on the shared fixture plus 16 single-author works
     (REJECTED_HOMONYM, REJECTED_ID_CONFLICT, the guard order, same-number and same-ORCID merges, and
     CONFLICT-only and REJECTED-only pairs that stay UNMERGED, with the merge-graph edge count).
+  - `FactFilesSuite`: Phase 8 fact files, covering:
+    - hand-checked counts per type, sort order, and the manifest against `s3.json`;
+    - every value against its source row, plus the H2 joins (identity, author names, venue names, hops);
+    - byte-identical re-export;
+    - refusal of an existing root, an unknown window, or a tampered joined table;
+    - the 25-author cap on a 30-author work, and a missing author node as a contract failure.
+  - `PairCrosscheckSuite`: the J08 cross-check on a J08 output derived from the fixture teams, covering:
+    - hand-checked counts (28 pairs, 1 self-pair, 1 yearless pair, 25 keys, 19 pairs) and the largest team;
+    - a hand-made disagreement (one key only on each side, one count difference);
+    - an unresolved mention;
+    - the J08 count, schema and run-ID guards;
+    - no overwrite.

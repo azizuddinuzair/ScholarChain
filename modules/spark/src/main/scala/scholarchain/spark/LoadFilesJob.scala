@@ -53,8 +53,21 @@ final case class LoadFilesResult(
   def relationshipCount: Long =
     elements.filter(e => NeptuneRelType.values.exists(_.toString == e.element)).map(_.rows).sum
 
-/** The source tables of one accepted graph run, located and verified through its manifests. */
-final case class SourceRun(graphRunId: String, graphRunDir: String, tables: Map[String, DataFrame])
+/** The source tables of one accepted graph run, located and verified through its manifests.
+  *
+  * @param manifest
+  *   the run's `graph-run-manifest.json` (set by [[LoadFilesJob.openSource]]).
+  * @param loadTables
+  *   the `load-manifests/s3.json` entry of every opened table (path, schema version, row count, and
+  *   the files whose sizes and SHA-256 were verified before reading).
+  */
+final case class SourceRun(
+    graphRunId: String,
+    graphRunDir: String,
+    tables: Map[String, DataFrame],
+    manifest: Option[GraphRunManifest] = None,
+    loadTables: Map[String, LoadTable] = Map.empty
+)
 
 /** Phase 7 stage `load-files`: exports Neptune bulk-load CSV and the EntityLinkCache JSONL from an
   * existing, accepted graph run, plus `load-files-manifest.json`.
@@ -304,9 +317,15 @@ object LoadFilesJob:
 
   /** Opens and verifies an accepted graph run: graph run ID from `graph-run-manifest.json` (H4),
     * tables from `load-manifests/s3.json`, every listed file checked for size and SHA-256, every
-    * table's row count checked against the manifest.
+    * table's row count checked against the manifest. Only the tables in `required` (table name ->
+    * schema version the caller reads) are opened; the default is the Phase 7 load-file set. The
+    * Phase 8 stages ([[FactFilesJob]], [[PairCrosscheckJob]]) pass their own sets.
     */
-  def openSource(spark: SparkSession, graphRunDir: String): SourceRun =
+  def openSource(
+      spark: SparkSession,
+      graphRunDir: String,
+      required: Map[String, String] = requiredTables
+  ): SourceRun =
     val runPath0 = new Path(graphRunDir)
     val fs = runPath0.getFileSystem(spark.sparkContext.hadoopConfiguration)
     val runPath = fs.makeQualified(runPath0)
@@ -335,7 +354,7 @@ object LoadFilesJob:
       fail(s"$s3Path names graph run ${lm.graphRunId}, the run manifest $graphRunId")
     val outputRoot = runPath.getParent
     val byName = lm.tables.groupBy(_.tableName)
-    val tables = requiredTables.toVector.sortBy(_._1).map { (name, version) =>
+    val tables = required.toVector.sortBy(_._1).map { (name, version) =>
       val t: LoadTable = byName.get(name) match
         case Some(Vector(one)) => one
         case Some(_)           => fail(s"$s3Path lists table $name more than once")
@@ -361,9 +380,15 @@ object LoadFilesJob:
         else spark.read.option("basePath", tablePath.toString).parquet(files*)
       val n = if files.isEmpty then 0L else df.count()
       if n != t.rowCount then fail(s"table $name has $n rows, the manifest ${t.rowCount}")
-      name -> df
+      (name, df, t)
     }
-    SourceRun(graphRunId, runPath.toString, tables.toMap)
+    SourceRun(
+      graphRunId,
+      runPath.toString,
+      tables.map((n, df, _) => n -> df).toMap,
+      Some(gm),
+      tables.map((n, _, t) => n -> t).toMap
+    )
 
   // ---- export ----------------------------------------------------------------------------------
 

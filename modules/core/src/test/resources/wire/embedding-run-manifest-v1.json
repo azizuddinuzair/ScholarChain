@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "embedding-run-manifest-v1",
+  "embeddingRunId": "sc:run:1a1e1dd7276a49b3384c3f8f574d4036e3cd10937cc7abb8c38812731c235d59",
+  "graphRunId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+  "factFilesManifestSha256": "c66a0a194d56d0e7a50b44bb9500fa2e8afc3604ed10e4e48ec044df20a6fba6",
+  "templateVersion": "semantic-templates-v1",
+  "provider": "VOYAGE",
+  "model": "voyage-4",
+  "dimension": 1024,
+  "dtype": "FLOAT",
+  "embeddingModelVersion": "voyage-4/1024/float",
+  "inputCounts": [
+    {
+      "index": "researcher-profile-v1",
+      "documentType": "researcher-profile",
+      "documents": 3,
+      "alreadyEmbedded": 1,
+      "embedded": 2,
+      "failed": 0
+    }
+  ],
+  "requests": 3,
+  "totalTokens": 120,
+  "retries": 1,
+  "failures": 1,
+  "tokenCap": 150000000,
+  "freeAllowanceTokens": 200000000,
+  "pricePerMillionTokensUsd": 0.06,
+  "estimatedTokens": 150,
+  "estimatedDollars": 0.0,
+  "actualDollars": 0.0,
+  "startedAt": "2026-11-18T10:00:00Z",
+  "endedAt": "2026-11-18T10:05:00Z",
+  "status": "COMPLETED",
+  "outputRoots": {
+    "objectStoreRoot": "target/embeddings/run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/objects",
+    "vectorStoreRoot": "target/embeddings/run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/vectors",
+    "spendLedgerPath": "target/embeddings/run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/spend-ledger.jsonl"
+  }
+}

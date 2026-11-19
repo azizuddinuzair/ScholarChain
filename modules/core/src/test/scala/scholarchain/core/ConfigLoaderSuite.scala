@@ -54,7 +54,7 @@ class ConfigLoaderSuite extends munit.FunSuite:
 
   test("loads config/scholarchain.conf defaults plus required environment values") {
     val c = loaded(requiredEnv)
-    assertEquals(c.configVersion, "config-v5")
+    assertEquals(c.configVersion, "config-v6")
     assertEquals(c.storage.targets.rawBucket, None)
     assertEquals(c.models.synthesisModel, "test-synthesis")
     assertEquals(c.entityResolution.acceptThreshold, 0.93)
@@ -175,6 +175,8 @@ class ConfigLoaderSuite extends munit.FunSuite:
     "SCHOLARCHAIN_SPARK_DISTANCE_SAMPLE_SIZE" -> "11",
     "SCHOLARCHAIN_SPARK_DISTANCE_SEED" -> "17",
     "SCHOLARCHAIN_SPARK_DISTANCE_DEPTH_CAP" -> "5",
+    "SCHOLARCHAIN_EMBEDDING_OUTPUT_ROOT" -> "target/test-embeddings",
+    "SCHOLARCHAIN_FACT_FILE_ROOT" -> "target/test-facts",
     "SCHOLARCHAIN_RETRIEVAL_GRAPH_LIMIT" -> "21",
     "SCHOLARCHAIN_RETRIEVAL_VECTOR_LIMIT" -> "22",
     "SCHOLARCHAIN_RETRIEVAL_MAX_PATH_DEPTH" -> "3", // at most SCHOLARCHAIN_NEPTUNE_MAX_PATH_DEPTH
@@ -234,7 +236,7 @@ class ConfigLoaderSuite extends munit.FunSuite:
   )
 
   private val fullExpected = ScholarChainConfig(
-    "config-v5",
+    "config-v6",
     ApplicationConfig("test-env"),
     StorageConfig(
       StorageTargets(
@@ -308,6 +310,9 @@ class ConfigLoaderSuite extends munit.FunSuite:
       benchmark = BenchmarkPairsConfig(3, 2, 13L, Vector(ResearcherPair(TestData.R1, TestData.R2))),
       distance = DistanceEstimateConfig(11, 17L, 5)
     ),
+    // Every embedding key is file-only: the file defaults, whatever the environment says.
+    EmbeddingConfigSuite.defaultEmbedding,
+    EmbeddingOutputConfig("target/test-embeddings", "target/test-facts"),
     RetrievalConfig(21, 22, 3, 999, "fusion-v1"),
     ModelsConfig("test-embedding", "test-synthesis", "test-verification"),
     OperationsConfig(777L, 1, 4),
@@ -437,18 +442,19 @@ class ConfigLoaderSuite extends munit.FunSuite:
 
   tempDir.test("an unsupported configVersion is rejected, including the old config-v1 layout") {
     dir =>
-      Vector("config-v99", "config-v1", "config-v2", "config-v3", "config-v4").foreach { version =>
-        val f = write(
-          dir,
-          s"$version.conf",
-          s"""include file("${defaultsFile.toString.replace("\\", "\\\\")}")
+      Vector("config-v99", "config-v1", "config-v2", "config-v3", "config-v4", "config-v5")
+        .foreach { version =>
+          val f = write(
+            dir,
+            s"$version.conf",
+            s"""include file("${defaultsFile.toString.replace("\\", "\\\\")}")
              |scholarchain.configVersion = "$version"
              |""".stripMargin
-        )
-        val errors = errorsFor(requiredEnv + ("SCHOLARCHAIN_CONFIG_FILE" -> f.toString))
-        assertEquals(errors.map(_.path), Vector("scholarchain.configVersion"), version)
-        assert(errors.head.message.contains("config-v5"), errors)
-      }
+          )
+          val errors = errorsFor(requiredEnv + ("SCHOLARCHAIN_CONFIG_FILE" -> f.toString))
+          assertEquals(errors.map(_.path), Vector("scholarchain.configVersion"), version)
+          assert(errors.head.message.contains("config-v6"), errors)
+        }
   }
 
   tempDir.test("the process environment is never consulted, only the injected map") { dir =>

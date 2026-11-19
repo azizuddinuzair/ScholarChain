@@ -409,6 +409,135 @@ final case class SparkConfig(
   def datedWindows: Vector[NamedWindow] =
     windows.filterNot(_.windowId == allYearsWindowId).sortBy(_.window.startYear)
 
+/** Embedding provider named in configuration (`scholarchain.embedding.provider`). BEDROCK is
+  * accepted by the loader, but its adapter arrives in Phase 9: [[EmbeddingConfig.requireAdapter]]
+  * refuses it with a clear message. FAKE is the deterministic, network-free test embedder.
+  */
+enum EmbeddingProvider derives upickle.default.ReadWriter:
+  case VOYAGE, BEDROCK, FAKE
+
+  def configName: String = toString.toLowerCase(java.util.Locale.ROOT)
+
+object EmbeddingProvider:
+  def fromConfigName(name: String): Option[EmbeddingProvider] = values.find(_.configName == name)
+
+/** Vector element type requested from the provider. Only FLOAT is supported: the local and S3
+  * Vectors stores hold float32 vectors.
+  */
+enum EmbeddingDtype derives upickle.default.ReadWriter:
+  case FLOAT
+
+  def configName: String = toString.toLowerCase(java.util.Locale.ROOT)
+
+object EmbeddingDtype:
+  def fromConfigName(name: String): Option[EmbeddingDtype] = values.find(_.configName == name)
+
+/** Request throttle of the embedding batch runner. */
+final case class EmbeddingThrottle(requestsPerMinute: Int, tokensPerMinute: Long)
+
+/** Character-to-token divisors for estimates made before any API call. `conservativeCharsPerToken`
+  * gives the larger (cap-enforcing) estimate and is at most `typicalCharsPerToken`.
+  */
+final case class EmbeddingEstimate(conservativeCharsPerToken: Int, typicalCharsPerToken: Int):
+  /** `ceil(chars / conservativeCharsPerToken)`: the estimate the token cap is enforced with. */
+  def conservativeTokens(chars: Long): Long = ceilDiv(chars, conservativeCharsPerToken)
+
+  /** `ceil(chars / typicalCharsPerToken)`. */
+  def typicalTokens(chars: Long): Long = ceilDiv(chars, typicalCharsPerToken)
+
+  private def ceilDiv(chars: Long, d: Int): Long =
+    if chars <= 0L then 0L else (chars - 1L) / d.toLong + 1L
+
+/** Embedding settings (config-v6, Phase 8). Every key is FILE-ONLY: no environment variable changes
+  * the model, the request limits, the throttle, or the spend controls.
+  *
+  * @param provider
+  *   voyage, bedrock (refused until Phase 9), or fake.
+  * @param model
+  *   provider model name, for example `voyage-4`.
+  * @param dimension
+  *   output dimension; for VOYAGE one of 256, 512, 1024, 2048.
+  * @param endpoint
+  *   embeddings URL: https, or http only for a loopback host (local stub servers); no user info,
+  *   query, or fragment.
+  * @param apiKeyEnvVar
+  *   NAME of the environment variable that holds the API key, never the key. The loader hides every
+  *   secret-shaped variable (see [[ConfigRanges.SecretEnvNameForm]]) from `${?VAR}` substitution,
+  *   and this name must have that shape, so a configuration file can never copy the key into a
+  *   setting.
+  * @param maxInputsPerRequest
+  *   texts per request; at most 1,000 (Voyage limit).
+  * @param maxTokensPerRequest
+  *   tokens per request; at most 320,000 (Voyage limit) and at most `throttle.tokensPerMinute`.
+  * @param tokenCap
+  *   largest number of tokens one embedding run may use (usage-reported tokens).
+  * @param freeAllowanceTokens
+  *   provider free tokens per account; tokens beyond it are priced at `pricePerMillionTokensUsd`.
+  * @param requestTimeoutMs
+  *   timeout of one HTTP request.
+  * @param maxRenderedTextChars
+  *   longest rendered semantic text, in characters.
+  */
+final case class EmbeddingConfig(
+    provider: EmbeddingProvider,
+    model: String,
+    dimension: Int,
+    dtype: EmbeddingDtype,
+    endpoint: String,
+    apiKeyEnvVar: String,
+    maxInputsPerRequest: Int,
+    maxTokensPerRequest: Long,
+    throttle: EmbeddingThrottle,
+    tokenCap: Long,
+    freeAllowanceTokens: Long,
+    pricePerMillionTokensUsd: Double,
+    estimate: EmbeddingEstimate,
+    retry: RetryPolicy,
+    requestTimeoutMs: Long,
+    maxRenderedTextChars: Int
+):
+  /** The embedding model version stored with every vector and in every vector key:
+    * `<prefix><model>/<dimension>/<dtype>`, where the prefix is empty for VOYAGE (for example
+    * `voyage-4/1024/float`), `fake:` for FAKE, and `bedrock:` for BEDROCK. The prefix keeps vectors
+    * of a fake or another provider from ever sharing a key with real Voyage vectors.
+    */
+  def embeddingModelVersion: String =
+    EmbeddingConfig.modelVersion(provider, model, dimension, dtype)
+
+  /** Right(provider) when an adapter for the configured provider exists in this phase. */
+  def requireAdapter: Either[ConfigError, EmbeddingProvider] = provider match
+    case EmbeddingProvider.BEDROCK =>
+      Left(
+        ConfigError(
+          ConfigKeys.EmbeddingProviderKey.path,
+          None,
+          s"Configuration '${ConfigKeys.EmbeddingProviderKey.path}' selects bedrock, but the " +
+            "Bedrock embedding adapter arrives in Phase 9. Set it to voyage or fake in the " +
+            "versioned configuration file."
+        )
+      )
+    case p => Right(p)
+
+object EmbeddingConfig:
+  def modelVersion(
+      provider: EmbeddingProvider,
+      model: String,
+      dimension: Int,
+      dtype: EmbeddingDtype
+  ): String =
+    val prefix = provider match
+      case EmbeddingProvider.VOYAGE  => ""
+      case EmbeddingProvider.FAKE    => "fake:"
+      case EmbeddingProvider.BEDROCK => "bedrock:"
+    s"$prefix$model/$dimension/${dtype.configName}"
+
+/** Local Phase 8 outputs. `factFileRoot` holds fact files (`run=<graph run hex>/`); `outputRoot`
+  * holds the local object and vector stores, the spend ledger, and the embedding run manifest. The
+  * two never equal, contain, or lie inside each other, the Spark output root, or the load output
+  * root.
+  */
+final case class EmbeddingOutputConfig(outputRoot: String, factFileRoot: String)
+
 final case class RetrievalConfig(
     graphLimit: Int,
     vectorLimit: Int,
@@ -443,6 +572,8 @@ final case class ScholarChainConfig(
     entityResolution: EntityResolutionConfig,
     pipeline: PipelineConfig,
     spark: SparkConfig,
+    embedding: EmbeddingConfig,
+    embeddingOutput: EmbeddingOutputConfig,
     retrieval: RetrievalConfig,
     models: ModelsConfig,
     operations: OperationsConfig,

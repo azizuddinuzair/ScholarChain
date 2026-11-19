@@ -1,0 +1,275 @@
+{
+  "schemaVersion": "fact-files-manifest-v1",
+  "graphRunId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+  "selectedWindowId": "all-years",
+  "files": [
+    {
+      "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/researcher-profile.jsonl",
+      "documentType": "researcher-profile",
+      "rowCount": 1,
+      "bytes": 2048,
+      "sha256": "c66a0a194d56d0e7a50b44bb9500fa2e8afc3604ed10e4e48ec044df20a6fba6"
+    },
+    {
+      "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/collaboration-community.jsonl",
+      "documentType": "collaboration-community",
+      "rowCount": 1,
+      "bytes": 1024,
+      "sha256": "c66a0a194d56d0e7a50b44bb9500fa2e8afc3604ed10e4e48ec044df20a6fba6"
+    },
+    {
+      "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/paper-abstract.jsonl",
+      "documentType": "paper-abstract",
+      "rowCount": 1,
+      "bytes": 1536,
+      "sha256": "c66a0a194d56d0e7a50b44bb9500fa2e8afc3604ed10e4e48ec044df20a6fba6"
+    },
+    {
+      "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/collaboration-path.jsonl",
+      "documentType": "collaboration-path",
+      "rowCount": 1,
+      "bytes": 900,
+      "sha256": "c66a0a194d56d0e7a50b44bb9500fa2e8afc3604ed10e4e48ec044df20a6fba6"
+    },
+    {
+      "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/topic-institution-summary.jsonl",
+      "documentType": "topic-institution-summary",
+      "rowCount": 2,
+      "bytes": 700,
+      "sha256": "c66a0a194d56d0e7a50b44bb9500fa2e8afc3604ed10e4e48ec044df20a6fba6"
+    }
+  ],
+  "sourceTables": [
+    {
+      "tableName": "researcher-fact",
+      "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/semantic-summaries/type=researcher-fact",
+      "schemaVersion": "researcher-fact-v1",
+      "rowCount": 4,
+      "files": [
+        {
+          "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/semantic-summaries/type=researcher-fact/part-00000.parquet",
+          "sha256": "c66a0a194d56d0e7a50b44bb9500fa2e8afc3604ed10e4e48ec044df20a6fba6",
+          "bytes": 4096
+        }
+      ]
+    },
+    {
+      "tableName": "researcher",
+      "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/nodes/type=researcher",
+      "schemaVersion": "canonical-researcher-v3",
+      "rowCount": 3,
+      "files": [
+        {
+          "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/nodes/type=researcher/part-00000.parquet",
+          "sha256": "c66a0a194d56d0e7a50b44bb9500fa2e8afc3604ed10e4e48ec044df20a6fba6",
+          "bytes": 4096
+        }
+      ]
+    },
+    {
+      "tableName": "community-fact",
+      "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/semantic-summaries/type=community-fact",
+      "schemaVersion": "community-fact-v1",
+      "rowCount": 2,
+      "files": [
+        {
+          "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/semantic-summaries/type=community-fact/part-00000.parquet",
+          "sha256": "c66a0a194d56d0e7a50b44bb9500fa2e8afc3604ed10e4e48ec044df20a6fba6",
+          "bytes": 4096
+        }
+      ]
+    },
+    {
+      "tableName": "venue",
+      "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/nodes/type=venue",
+      "schemaVersion": "venue-v2",
+      "rowCount": 1,
+      "files": [
+        {
+          "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/nodes/type=venue/part-00000.parquet",
+          "sha256": "c66a0a194d56d0e7a50b44bb9500fa2e8afc3604ed10e4e48ec044df20a6fba6",
+          "bytes": 4096
+        }
+      ]
+    },
+    {
+      "tableName": "work-fact",
+      "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/semantic-summaries/type=work-fact",
+      "schemaVersion": "work-fact-v1",
+      "rowCount": 2,
+      "files": [
+        {
+          "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/semantic-summaries/type=work-fact/part-00000.parquet",
+          "sha256": "c66a0a194d56d0e7a50b44bb9500fa2e8afc3604ed10e4e48ec044df20a6fba6",
+          "bytes": 4096
+        }
+      ]
+    },
+    {
+      "tableName": "path-fact",
+      "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/semantic-summaries/type=path-fact",
+      "schemaVersion": "path-fact-v1",
+      "rowCount": 1,
+      "files": [
+        {
+          "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/semantic-summaries/type=path-fact/part-00000.parquet",
+          "sha256": "c66a0a194d56d0e7a50b44bb9500fa2e8afc3604ed10e4e48ec044df20a6fba6",
+          "bytes": 4096
+        }
+      ]
+    },
+    {
+      "tableName": "path-evidence",
+      "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/path-evidence",
+      "schemaVersion": "path-evidence-v1",
+      "rowCount": 1,
+      "files": [
+        {
+          "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/path-evidence/part-00000.parquet",
+          "sha256": "c66a0a194d56d0e7a50b44bb9500fa2e8afc3604ed10e4e48ec044df20a6fba6",
+          "bytes": 4096
+        }
+      ]
+    },
+    {
+      "tableName": "institution",
+      "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/nodes/type=institution",
+      "schemaVersion": "institution-v2",
+      "rowCount": 1,
+      "files": [
+        {
+          "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/nodes/type=institution/part-00000.parquet",
+          "sha256": "c66a0a194d56d0e7a50b44bb9500fa2e8afc3604ed10e4e48ec044df20a6fba6",
+          "bytes": 4096
+        }
+      ]
+    },
+    {
+      "tableName": "topic",
+      "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/nodes/type=topic",
+      "schemaVersion": "topic-v2",
+      "rowCount": 1,
+      "files": [
+        {
+          "path": "run=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/nodes/type=topic/part-00000.parquet",
+          "sha256": "c66a0a194d56d0e7a50b44bb9500fa2e8afc3604ed10e4e48ec044df20a6fba6",
+          "bytes": 4096
+        }
+      ]
+    }
+  ],
+  "fieldSources": [
+    {
+      "documentType": "researcher-profile",
+      "field": "fact",
+      "tableName": "researcher-fact",
+      "sourceSchemaVersion": "researcher-fact-v1",
+      "sourceField": "*"
+    },
+    {
+      "documentType": "researcher-profile",
+      "field": "identity.mergeStatus",
+      "tableName": "researcher",
+      "sourceSchemaVersion": "canonical-researcher-v3",
+      "sourceField": "mergeStatus"
+    },
+    {
+      "documentType": "researcher-profile",
+      "field": "identity.identityStatus",
+      "tableName": "researcher",
+      "sourceSchemaVersion": "canonical-researcher-v3",
+      "sourceField": "identityStatus"
+    },
+    {
+      "documentType": "researcher-profile",
+      "field": "identity.mergeClusterSize",
+      "tableName": "researcher",
+      "sourceSchemaVersion": "canonical-researcher-v3",
+      "sourceField": "mergeClusterSize"
+    },
+    {
+      "documentType": "researcher-profile",
+      "field": "identity.identityConfidence",
+      "tableName": "researcher",
+      "sourceSchemaVersion": "canonical-researcher-v3",
+      "sourceField": "identityConfidence"
+    },
+    {
+      "documentType": "collaboration-community",
+      "field": "fact",
+      "tableName": "community-fact",
+      "sourceSchemaVersion": "community-fact-v1",
+      "sourceField": "*"
+    },
+    {
+      "documentType": "collaboration-community",
+      "field": "venueNames.name",
+      "tableName": "venue",
+      "sourceSchemaVersion": "venue-v2",
+      "sourceField": "name"
+    },
+    {
+      "documentType": "paper-abstract",
+      "field": "fact",
+      "tableName": "work-fact",
+      "sourceSchemaVersion": "work-fact-v1",
+      "sourceField": "*"
+    },
+    {
+      "documentType": "paper-abstract",
+      "field": "authors.researcherId",
+      "tableName": "work-fact",
+      "sourceSchemaVersion": "work-fact-v1",
+      "sourceField": "authorResearcherIds"
+    },
+    {
+      "documentType": "paper-abstract",
+      "field": "authors.displayName",
+      "tableName": "researcher",
+      "sourceSchemaVersion": "canonical-researcher-v3",
+      "sourceField": "displayName"
+    },
+    {
+      "documentType": "paper-abstract",
+      "field": "authorCount",
+      "tableName": "work-fact",
+      "sourceSchemaVersion": "work-fact-v1",
+      "sourceField": "teamSize"
+    },
+    {
+      "documentType": "paper-abstract",
+      "field": "venueName",
+      "tableName": "venue",
+      "sourceSchemaVersion": "venue-v2",
+      "sourceField": "name"
+    },
+    {
+      "documentType": "collaboration-path",
+      "field": "fact",
+      "tableName": "path-fact",
+      "sourceSchemaVersion": "path-fact-v1",
+      "sourceField": "*"
+    },
+    {
+      "documentType": "collaboration-path",
+      "field": "hops",
+      "tableName": "path-evidence",
+      "sourceSchemaVersion": "path-evidence-v1",
+      "sourceField": "hops"
+    },
+    {
+      "documentType": "topic-institution-summary",
+      "field": "institution",
+      "tableName": "institution",
+      "sourceSchemaVersion": "institution-v2",
+      "sourceField": "*"
+    },
+    {
+      "documentType": "topic-institution-summary",
+      "field": "topic",
+      "tableName": "topic",
+      "sourceSchemaVersion": "topic-v2",
+      "sourceField": "*"
+    }
+  ]
+}

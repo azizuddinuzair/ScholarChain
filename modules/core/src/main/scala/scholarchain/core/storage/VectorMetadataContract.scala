@@ -17,6 +17,23 @@ enum VectorDocumentType(val wireName: String):
   case COLLABORATION_PATH extends VectorDocumentType("collaboration-path")
   case TOPIC_INSTITUTION_SUMMARY extends VectorDocumentType("topic-institution-summary")
 
+object VectorDocumentType:
+  def fromWireName(name: String): Option[VectorDocumentType] = values.find(_.wireName == name)
+
+  /** JSON form (fact-file-v1, semantic-document-v1, embedding records): the wire name, the same
+    * string vector metadata and vector keys use (for example `researcher-profile`).
+    */
+  given upickle.default.ReadWriter[VectorDocumentType] =
+    upickle.default
+      .readwriter[String]
+      .bimap[VectorDocumentType](
+        _.wireName,
+        s =>
+          fromWireName(s).getOrElse(
+            throw new IllegalArgumentException("unknown document type")
+          )
+      )
+
 /** Metadata stored with one vector (s3-vectors-metadata-v1). Compact references only: the text
   * itself lives in ordinary S3 at `textS3Uri` (RAG bucket, [[S3Layout.semanticTextKey]]).
   *

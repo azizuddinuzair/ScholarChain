@@ -1,0 +1,91 @@
+{
+  "schemaVersion": "known-answer-queries-v1",
+  "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+  "topK": 5,
+  "queries": [
+    {
+      "id": "r01-lopez-martinez",
+      "text": "Carlos López-Martínez",
+      "documentType": "researcher-profile",
+      "expectedEntityId": "orcid:0000-0002-1366-9446",
+      "why": "researcher-profile.jsonl: the most distinct coauthors (151) among researchers with a unique display name and resolved identity"
+    },
+    {
+      "id": "r02-castillo",
+      "text": "Oscar Castillo",
+      "documentType": "researcher-profile",
+      "expectedEntityId": "orcid:0000-0002-7385-5689",
+      "why": "researcher-profile.jsonl: displayName Oscar Castillo 0001, the most publications (215) with a unique display name and resolved identity"
+    },
+    {
+      "id": "r03-kun-shan-chen",
+      "text": "Kun-Shan Chen",
+      "documentType": "researcher-profile",
+      "expectedEntityId": "sc:researcher:sc-id-v1:b9a98f3e5d4a4c909dec332a56342b5ecd70ac614279449ddb755c2a88dac3d1",
+      "why": "researcher-profile.jsonl: 130 distinct coauthors, 101 publications, unique display name, resolved identity"
+    },
+    {
+      "id": "r04-azzopardi",
+      "text": "Leif Azzopardi",
+      "documentType": "researcher-profile",
+      "expectedEntityId": "orcid:0000-0002-6900-0557",
+      "why": "researcher-profile.jsonl: 82 distinct coauthors, 60 publications, unique display name, resolved identity"
+    },
+    {
+      "id": "r05-anterrieu",
+      "text": "Eric Anterrieu",
+      "documentType": "researcher-profile",
+      "expectedEntityId": "orcid:0009-0007-2233-9098",
+      "why": "researcher-profile.jsonl: 129 distinct coauthors, 38 publications, unique display name, resolved identity"
+    },
+    {
+      "id": "p01-leaf-chlorophyll",
+      "text": "Leaf chlorophyll content estimation from Sentinel-2 MSI data",
+      "documentType": "paper-abstract",
+      "expectedEntityId": "doi:10.1109/igarss.2017.8127608",
+      "why": "paper-abstract.jsonl: unique title, IGARSS 2017, team size 7"
+    },
+    {
+      "id": "p02-railway-qos",
+      "text": "QoS-distinguished achievable rate region for high speed railway wireless communications",
+      "documentType": "paper-abstract",
+      "expectedEntityId": "doi:10.1109/wcnc.2015.7127782",
+      "why": "paper-abstract.jsonl: unique title, WCNC 2015, team size 4"
+    },
+    {
+      "id": "p03-bddc-galerkin",
+      "text": "BDDC for higher-order discontinuous Galerkin discretizations",
+      "documentType": "paper-abstract",
+      "expectedEntityId": "doi:10.1007/978-3-642-35275-1_66",
+      "why": "paper-abstract.jsonl: unique title, 2013, team size 2"
+    },
+    {
+      "id": "i01-goddard",
+      "text": "Goddard Space Flight Center",
+      "documentType": "topic-institution-summary",
+      "expectedEntityId": "openalex:I1306266525",
+      "why": "topic-institution-summary.jsonl: institution name"
+    },
+    {
+      "id": "i02-cambricon",
+      "text": "Cambricon",
+      "documentType": "topic-institution-summary",
+      "expectedEntityId": "openalex:I4401726770",
+      "why": "topic-institution-summary.jsonl: institution name Cambricon (China)"
+    },
+    {
+      "id": "c01-kerr-camps",
+      "text": "collaboration path between Yann Kerr and Adriano Camps",
+      "documentType": "collaboration-path",
+      "expectedEntityId": "sc:path-evidence:10508f8c9a4ddd427a505a77e61b260c574ec59b8e4829c4c353c8ab14562e27",
+      "why": "collaboration-path.jsonl: connected, hopCount 1, endpoints Yann Kerr and Adriano Camps"
+    },
+    {
+      "id": "c02-hajnsek-de-rijke",
+      "text": "how is Irena Hajnsek connected to Maarten de Rijke",
+      "documentType": "collaboration-path",
+      "expectedEntityId": "sc:path-evidence:2c17c108c7b094b8b1408609404eb890138c217ee29c69276bd8a37d463a313a",
+      "why": "collaboration-path.jsonl: connected, hopCount 3, endpoints Irena Hajnsek and Maarten de Rijke"
+    }
+  ]
+}

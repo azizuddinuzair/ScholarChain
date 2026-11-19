@@ -80,7 +80,7 @@ object GraphInputs:
   private def readText(fs: FileSystem, p: Path): String =
     Using.resource(fs.open(p))(in => new String(in.readAllBytes(), StandardCharsets.UTF_8))
 
-  private def manifest(fs: FileSystem, p: Path): RunManifest =
+  private[spark] def manifest(fs: FileSystem, p: Path): RunManifest =
     if !fs.exists(p) then throw new IllegalStateException(s"Run manifest $p does not exist.")
     Wire.decode[RunManifest](readText(fs, p)) match
       case Right(m)     => m
@@ -185,7 +185,7 @@ object GraphInputs:
     )
 
   /** `<root>/snapshot=dblp-<snapshot>/run=<hex>`: exactly one such directory must exist. */
-  private def locateHadoopRun(
+  private[spark] def locateHadoopRun(
       root: Path,
       runId: String,
       conf: org.apache.hadoop.conf.Configuration
@@ -205,7 +205,7 @@ object GraphInputs:
         )
 
   /** Record count per output path from `run-outputs.json` (empty when the file is absent). */
-  private def hadoopOutputCounts(fs: FileSystem, p: Path): Map[String, Long] =
+  private[spark] def hadoopOutputCounts(fs: FileSystem, p: Path): Map[String, Long] =
     if !fs.exists(p) then Map.empty
     else
       val json = ujson.read(readText(fs, p))

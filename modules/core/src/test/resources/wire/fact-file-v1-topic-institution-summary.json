@@ -1,0 +1,43 @@
+{
+  "schemaVersion": "fact-file-v1",
+  "documentType": "topic-institution-summary",
+  "entityId": "ror:example-institution",
+  "windowId": "all-years",
+  "subject": "INSTITUTION",
+  "institution": {
+    "schemaVersion": "institution-v2",
+    "institutionId": "ror:example-institution",
+    "name": "Example Institution",
+    "rorId": "example-institution",
+    "countryCode": "US",
+    "provenance": {
+      "sources": [
+        {
+          "dataset": "DBLP",
+          "sourceRecordId": "example-institution",
+          "snapshot": "2026-11-01"
+        }
+      ],
+      "runId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+      "policyVersion": "graph-v1",
+      "modelVersion": null,
+      "promptVersion": null,
+      "schemaVersion": "institution-v2"
+    }
+  },
+  "topic": null,
+  "provenance": {
+    "sources": [
+      {
+        "dataset": "DBLP",
+        "sourceRecordId": "example-institution",
+        "snapshot": "2026-11-01"
+      }
+    ],
+    "runId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+    "policyVersion": "graph-v1",
+    "modelVersion": null,
+    "promptVersion": null,
+    "schemaVersion": "fact-file-v1"
+  }
+}

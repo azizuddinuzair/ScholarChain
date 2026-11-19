@@ -19,6 +19,8 @@ Contracts come from `core` (`scholarchain.core.storage`): `neptune-load-v1`, `dy
 | Neptune | `graph.GraphStore` | `InMemoryGraphStore` | `NeptuneGraphStore.create(config, READ or LOAD)` | READ: `AWS_REGION`, `SCHOLARCHAIN_NEPTUNE_ENDPOINT`; LOAD also `SCHOLARCHAIN_NEPTUNE_LOADER_ROLE_ARN`, `SCHOLARCHAIN_GRAPH_BUCKET` |
 | S3 Vectors | `vector.VectorStore` | `InMemoryVectorStore` | `S3VectorsBackend.store` | `AWS_REGION`, `SCHOLARCHAIN_VECTOR_BUCKET` |
 
+The local file-backed object and vector backends (Phase 8a) are described under "Local stores and the embedding batch runner".
+
 Live adapters check configuration with `StorageConfig.liveCheck` before they build a client. A
 missing value gives `Left` with one error per missing environment variable. No Region, bucket,
 endpoint, ARN, or account ID appears in the source; a test scans for them. Runtime services use
@@ -167,6 +169,92 @@ Unverified until the AWS window:
   - Gremlin access to openCypher-loaded data.
   - The untyped GraphSON 3 serializer for `neptunedata` ExecuteGremlinQuery.
   - The meaning of the loader's `totalRecords`; `LoadJobReport.countsMatch` reports a difference rather than failing.
+
+## Local stores and the embedding batch runner (Phase 8a)
+
+Phase 8a writes texts and vectors to local, file-backed stores. They are laid out exactly as S3
+and S3 Vectors will hold them, and they make no AWS call. The upload (8b) copies keys one to one.
+
+| Store | Backend | Port semantics | On-disk layout |
+|---|---|---|---|
+| Objects | `objectstore.LocalObjectBackend` (`LocalObjectBackend.store`) | `HashCheckedObjectStore`, as for S3 and the fake | `<root>/<bucket role>/<key>` plus the sidecar `<key>.scmeta` (size and `sc-*` metadata) |
+| Vectors | `vector.LocalVectorBackend` (`LocalVectorBackend.store`) | `CheckedVectorStore`, as for S3 Vectors and the fake | `<root>/<index>/index.json`, `vectors.f32`, `metadata.jsonl`, `keys.tsv` (layout `local-vectors-v1`) |
+
+- **Identical re-put:** Unchanged.
+- **Changed object or vector under an existing key:** Conflict, detected before any write. Each backend also refuses to replace committed content itself.
+- **Reads:** check SHA-256. For objects, the recorded `sc-sha256`. For vectors, the SHA-256 of the vector's bytes in `keys.tsv`.
+- **Vectors:**
+  - Little-endian float32, `dimension` values per vector, stored in ordinal order.
+  - The ordinal of a vector is its line number in `keys.tsv`.
+  - A complete `keys.tsv` line is the commit point. Vector and metadata bytes are written and flushed before it.
+  - Bytes past the last complete line come from an interrupted append. They are uncommitted, and the next append truncates them (counted in `uncommittedBytesDiscarded`).
+  - Committed bytes are never rewritten.
+- **Objects:** the sidecar is written first, then the object is moved into place. The object file is the commit point.
+- **Query:**
+  - Exact cosine top-K (distance `1 - cos`, ties by key), with top-K in [1, 30].
+  - Equality filters on filterable keys only.
+  - The vectors file is streamed in 8 MiB chunks.
+- **Writers:** one process writes a root at a time; the runner holds `<root>/.lock`.
+- **Metadata lookup:** `VectorStore.getMetadata` returns stored metadata without vector data. The live backend sends GetVectors with `returnData=false`.
+
+### Text objects
+
+- **Key:** `texts/<index>/run_id=<graph run hex>/<sha256 hex>.json` in the RAG bucket (s3-layout-v1).
+- **Body:** `{"textHash":"sha256:<hex>","renderedText":"..."}` (`embedding.SemanticTextObject`). It depends on the text only, so two documents with the same text share one object.
+- **Provenance:**
+  - run ID: the graph run
+  - schema version: the template version
+  - source: `fact-files/run=<hex>/<documentType>.jsonl`
+
+### `embedding.EmbeddingBatchRunner`
+
+It uses only the core `Embedder` port, the `ObjectStore` port, and the `VectorStore` port.
+
+1. **Check pass, before any request.** Every document must pass these checks:
+   - semantic-document-v1, the configured length, and the configured index
+   - graph run, template version, and model version
+   - its s3-vectors-metadata-v1 metadata
+   - its vector key must be distinct
+
+   Stored keys are looked up in groups of 100:
+   - A stored key whose metadata names another text hash is refused as a forged collision.
+   - Any refusal is `Left`, and no request is made.
+2. **Resume.** A document whose vector key is stored is skipped. The key contains the text hash and the model version.
+3. **Requests.**
+   - At most `maxInputsPerRequest` texts per request.
+   - At most `maxTokensPerRequest` conservatively estimated tokens (`ceil(characters / 3)` per text).
+   - One index per request.
+4. **Token cap.**
+   - Before every attempt, the run stops (`STOPPED_AT_CAP`, resumable) when the ledger's tokens plus the request's estimate could pass the cap.
+   - After every response, the usage-reported tokens are added, and the run stops when it reaches the cap.
+   - The cap bounds the whole run: every invocation's ledger lines.
+5. **Throttle.** A sliding 60-second window keeps requests within `requestsPerMinute` and tokens within `tokensPerMinute`.
+6. **Retries.**
+   - Transient failures are retried up to `retry.maxAttempts`, with full-jitter backoff.
+   - The provider's Retry-After hint is honoured, up to `maxBackoffMs`.
+   - A permanent failure stops the run (`STOPPED_ON_FAILURE`), and so does a transient one after the last attempt.
+7. **Writes, in order.**
+   1. One spend-ledger line per attempt.
+   2. Each text to the object store.
+   3. Each vector, with metadata whose `textS3Uri` points at that text.
+8. **End of each invocation.** A new `manifests/attempt=NNN/` directory holds:
+   - `embedding-run-manifest.json`: validated, with totals equal to the ledger's.
+   - `run-ledger.jsonl`: RunLedger rows `manifest` (only when COMPLETED), `step#001`, `load#s3`, and `load#s3_vectors`.
+
+| Path under the run root (`EmbeddingRunLayout`) | Content |
+|---|---|
+| `objects/` | local object store (texts under `objects/rag/texts/...`) |
+| `vectors/` | local vector store |
+| `spend-ledger.jsonl` | spend-ledger-v1, append-only across invocations |
+| `manifests/attempt=NNN/` | per invocation; created new, never overwritten |
+
+**Dry run (`dryRun`).** It takes no embedder, so it makes no request and writes nothing. For each index and in total, it reports:
+- documents, already embedded, and pending
+- pending characters
+- conservative tokens (characters / 3) and typical tokens (characters / 4)
+- requests, packed exactly as the run packs them
+- seconds at the throttle
+- dollars beyond the free allowance, after the ledger's tokens
 
 ## Real-data preflight
 

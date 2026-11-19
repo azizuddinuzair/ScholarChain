@@ -176,6 +176,20 @@ PUBLISHED_IN_REL = "sc:neptune-rel:" + h("scholarchain:neptune-relationship",
 VECTOR_KEY = "sc:vector:" + h("scholarchain:vector",
                               ["researcher-profile", R1, WINDOW_ID, "test-embedding-v1", TEXT_HASH])
 
+# ---- Phase 8 step 1: semantic-context and embedding contracts -----------------------------------
+# Embedding run: (graphRunId, factFilesManifestSha256, templateVersion, embeddingModelVersion).
+TEMPLATE_VERSION = "semantic-templates-v1"
+VOYAGE_MODEL_VERSION = "voyage-4/1024/float"
+EMBEDDING_RUN = "sc:run:" + h("scholarchain:embedding-run",
+                              [GRAPH_RUN, PARQUET_SHA, TEMPLATE_VERSION, VOYAGE_MODEL_VERSION])
+SEMANTIC_TEXT = ("Researcher profile: Josiah Carberry (ORCID 0000-0002-1825-0097), 2021-2025. "
+                 "2 publications, 2 distinct coauthors. Identity not fully resolved: this name "
+                 "may cover more than one person.")
+SEMANTIC_TEXT_HASH = "sha256:" + plain(SEMANTIC_TEXT)
+SEMANTIC_VECTOR_KEY = "sc:vector:" + h("scholarchain:vector",
+                                       ["researcher-profile", R1, WINDOW_ID, VOYAGE_MODEL_VERSION,
+                                        SEMANTIC_TEXT_HASH])
+
 # NameKey (name-key-v1), reimplemented with the standard library unicodedata module.
 import unicodedata
 
@@ -629,6 +643,9 @@ def main(argv):
     print("HasMetricsRelId", HAS_METRICS_REL)
     print("PublishedInRelId", PUBLISHED_IN_REL)
     print("VectorKeyValue", VECTOR_KEY)
+    print("EmbeddingRunIdValue", EMBEDDING_RUN)
+    print("SemanticTextHash", SEMANTIC_TEXT_HASH)
+    print("SemanticVectorKey", SEMANTIC_VECTOR_KEY)
     for n in NAME_KEY_CASES:
         print("nameKey", json.dumps(n), "->", json.dumps(name_key(n), ensure_ascii=False))
     # M2: locale-independent DOI lowercasing (the reviewer's Turkish-locale failure input).

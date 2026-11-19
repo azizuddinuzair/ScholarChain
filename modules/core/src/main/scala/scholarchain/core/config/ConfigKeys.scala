@@ -38,9 +38,10 @@ object ConfigKeys:
     * section is added and replaces the `graph` section (see [[Removed]]). config-v5 (Phase 7): the
     * `storage` section holds every store setting (live targets, Neptune, DynamoDB, S3 Vectors,
     * retry, API call timeout) and replaces the top-level `neptune`, `dynamodb`, and `s3Vectors`
-    * sections and `application.region`; the `load` section is added.
+    * sections and `application.region`; the `load` section is added. config-v6 (Phase 8): the
+    * file-only `embedding` section and the `embeddingOutput` section are added.
     */
-  val SupportedConfigVersions: Set[String] = Set("config-v5")
+  val SupportedConfigVersions: Set[String] = Set("config-v6")
 
   private def k(path: String, env: String) = ConfigKey(s"scholarchain.$path", Some(env))
   private def fileOnly(path: String) = ConfigKey(s"scholarchain.$path", None)
@@ -288,6 +289,60 @@ object ConfigKeys:
     SparkDistanceDepthCap
   )
 
+  // Embeddings (config-v6, Phase 8). Every embedding key is file-only: no environment variable
+  // changes the model, request limits, throttle, or spend controls. Only the two local output
+  // roots have environment overrides.
+  val EmbeddingProviderKey = fileOnly("embedding.provider")
+  val EmbeddingModelKey = fileOnly("embedding.model")
+  val EmbeddingDimension = fileOnly("embedding.dimension")
+  val EmbeddingDtypeKey = fileOnly("embedding.dtype")
+  val EmbeddingEndpoint = fileOnly("embedding.endpoint")
+  val EmbeddingApiKeyEnvVar = fileOnly("embedding.apiKeyEnvVar")
+  val EmbeddingMaxInputsPerRequest = fileOnly("embedding.maxInputsPerRequest")
+  val EmbeddingMaxTokensPerRequest = fileOnly("embedding.maxTokensPerRequest")
+  val EmbeddingRequestsPerMinute = fileOnly("embedding.throttle.requestsPerMinute")
+  val EmbeddingTokensPerMinute = fileOnly("embedding.throttle.tokensPerMinute")
+  val EmbeddingTokenCap = fileOnly("embedding.tokenCap")
+  val EmbeddingFreeAllowanceTokens = fileOnly("embedding.freeAllowanceTokens")
+  val EmbeddingPricePerMillionTokensUsd = fileOnly("embedding.pricePerMillionTokensUsd")
+  val EmbeddingConservativeCharsPerToken = fileOnly("embedding.estimate.conservativeCharsPerToken")
+  val EmbeddingTypicalCharsPerToken = fileOnly("embedding.estimate.typicalCharsPerToken")
+  val EmbeddingRetryMaxAttempts = fileOnly("embedding.retry.maxAttempts")
+  val EmbeddingRetryBaseBackoffMs = fileOnly("embedding.retry.baseBackoffMs")
+  val EmbeddingRetryMaxBackoffMs = fileOnly("embedding.retry.maxBackoffMs")
+  val EmbeddingRetryJitter = fileOnly("embedding.retry.jitter")
+  val EmbeddingRequestTimeoutMs = fileOnly("embedding.requestTimeoutMs")
+  val EmbeddingMaxRenderedTextChars = fileOnly("embedding.maxRenderedTextChars")
+  val EmbeddingOutputRoot = k("embeddingOutput.outputRoot", "SCHOLARCHAIN_EMBEDDING_OUTPUT_ROOT")
+  val FactFileRoot = k("embeddingOutput.factFileRoot", "SCHOLARCHAIN_FACT_FILE_ROOT")
+
+  /** Every embedding and embedding-output key, in file order. */
+  val embeddingKeys: Vector[ConfigKey] = Vector(
+    EmbeddingProviderKey,
+    EmbeddingModelKey,
+    EmbeddingDimension,
+    EmbeddingDtypeKey,
+    EmbeddingEndpoint,
+    EmbeddingApiKeyEnvVar,
+    EmbeddingMaxInputsPerRequest,
+    EmbeddingMaxTokensPerRequest,
+    EmbeddingRequestsPerMinute,
+    EmbeddingTokensPerMinute,
+    EmbeddingTokenCap,
+    EmbeddingFreeAllowanceTokens,
+    EmbeddingPricePerMillionTokensUsd,
+    EmbeddingConservativeCharsPerToken,
+    EmbeddingTypicalCharsPerToken,
+    EmbeddingRetryMaxAttempts,
+    EmbeddingRetryBaseBackoffMs,
+    EmbeddingRetryMaxBackoffMs,
+    EmbeddingRetryJitter,
+    EmbeddingRequestTimeoutMs,
+    EmbeddingMaxRenderedTextChars,
+    EmbeddingOutputRoot,
+    FactFileRoot
+  )
+
   val GraphLimit = k("retrieval.graphLimit", "SCHOLARCHAIN_RETRIEVAL_GRAPH_LIMIT")
   val VectorLimit = k("retrieval.vectorLimit", "SCHOLARCHAIN_RETRIEVAL_VECTOR_LIMIT")
   val MaxPathDepth = k("retrieval.maxPathDepth", "SCHOLARCHAIN_RETRIEVAL_MAX_PATH_DEPTH")
@@ -469,7 +524,7 @@ object ConfigKeys:
     LocalInputRoot,
     LocalOutputRoot,
     LocalMaxTasks
-  ) ++ sparkKeys ++ Vector(
+  ) ++ sparkKeys ++ embeddingKeys ++ Vector(
     GraphLimit,
     VectorLimit,
     MaxPathDepth,
@@ -620,6 +675,51 @@ object ConfigRanges:
   val RetryMaxAttempts: Range.Inclusive = 1 to 20
   val RetryBackoffMs: Range.Inclusive = 1 to 300000
   val ApiCallTimeoutMs: Range.Inclusive = 100 to 600000
+
+  // ---- embedding (config-v6) ------------------------------------------------------------------
+
+  /** Environment variable names that look like secrets. The loader never offers such a variable to
+    * `${?VAR}` substitution, so no configuration file can copy a secret into a setting, and
+    * `scholarchain.embedding.apiKeyEnvVar` must name a variable of this shape.
+    */
+  val SecretEnvNameForm: String =
+    "[A-Z_][A-Z0-9_]*(_API_KEY|_SECRET|_SECRET_KEY|_SECRET_ACCESS_KEY|_TOKEN|_SESSION_TOKEN|" +
+      "_PASSWORD|_CREDENTIALS|_PRIVATE_KEY)"
+
+  /** Output dimensions Voyage accepts for its voyage-4 family (checked 2026-11-18). */
+  val VoyageDimensions: Set[Int] = Set(256, 512, 1024, 2048)
+
+  /** Vector dimensions any provider may use (the S3 Vectors range). */
+  val EmbeddingDimension: Range.Inclusive = 1 to 4096
+
+  /** Voyage voyage-4 request limits (checked 2026-11-18): at most 1,000 inputs and 320,000 tokens.
+    */
+  val EmbeddingMaxInputsPerRequest: Range.Inclusive = 1 to 1000
+  val EmbeddingMaxTokensPerRequestMax: Long = 320000L
+
+  /** Voyage usage tier 1 limits for voyage-4 (checked 2026-11-18): 2,000 requests and 8M tokens per
+    * minute. The configured throttle may not exceed them.
+    */
+  val EmbeddingRequestsPerMinute: Range.Inclusive = 1 to 2000
+  val EmbeddingTokensPerMinuteMax: Long = 8000000L
+
+  /** Bound on a configured per-run token cap. */
+  val EmbeddingTokenCapMax: Long = 1000000000L
+
+  /** Bound on a configured free allowance. */
+  val EmbeddingFreeAllowanceMax: Long = 100000000000L
+
+  /** Bound on a configured price per million tokens, in US dollars. */
+  val EmbeddingPriceMax: Double = 1000.0
+
+  /** Characters per token used for estimates. */
+  val EmbeddingCharsPerToken: Range.Inclusive = 1 to 16
+
+  val EmbeddingRequestTimeoutMs: Range.Inclusive = 1000 to 600000
+  val EmbeddingMaxRenderedTextChars: Range.Inclusive = 1 to 100000
+
+  /** URL schemes accepted for the embedding endpoint (http only with a loopback host). */
+  val EmbeddingEndpointSchemes: Set[String] = Set("https", "http")
 
   /** Top-level element names of the `<dblp>` content model in `datasets/samples/dblp/dblp.dtd`. */
   val DblpTopLevelElements: Vector[String] = Vector(

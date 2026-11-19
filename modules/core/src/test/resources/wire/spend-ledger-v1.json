@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "spend-ledger-v1",
+  "embeddingRunId": "sc:run:1a1e1dd7276a49b3384c3f8f574d4036e3cd10937cc7abb8c38812731c235d59",
+  "sequence": 2,
+  "time": "2026-11-18T10:02:00Z",
+  "inputType": "DOCUMENT",
+  "index": "researcher-profile-v1",
+  "documents": 2,
+  "attempt": 2,
+  "outcome": "SUCCEEDED",
+  "tokens": 80,
+  "cumulativeTokens": 80,
+  "cumulativeEstimatedDollars": 0.0
+}

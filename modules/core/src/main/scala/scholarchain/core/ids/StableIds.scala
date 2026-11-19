@@ -584,6 +584,43 @@ object VectorKey:
         )
       )
 
+/** Embedding run IDs (embedding-run-manifest-v1, Phase 8): `sc:run:<hash>`, `hash =
+  * StableHash.hash("scholarchain:embedding-run", Seq(graphRunId, factFilesManifestSha256,
+  * templateVersion, embeddingModelVersion))`. The inputs fix exactly which texts are embedded by
+  * which model, so a resumed run (after a cap stop or a failure) keeps its ID and its vectors keep
+  * one `runId`. No clock, attempt counter, or host value is an input. The tag differs from the
+  * pipeline and graph run tags, so the ID never equals another run kind's ID for the same strings.
+  */
+object EmbeddingRunId:
+  def of(
+      graphRunId: String,
+      factFilesManifestSha256: String,
+      templateVersion: String,
+      embeddingModelVersion: String
+  ): Either[ValidationError, String] =
+    if graphRunId == null || !IdFormats.RunIdForm.matches(graphRunId) then
+      Left(MalformedStableId("graphRunId", String.valueOf(graphRunId), "run ID"))
+    else if factFilesManifestSha256 == null || !IdFormats.Sha256Hex.matches(factFilesManifestSha256)
+    then
+      Left(
+        MalformedStableId(
+          "factFilesManifestSha256",
+          String.valueOf(factFilesManifestSha256),
+          "SHA-256 (64 lower-case hex)"
+        )
+      )
+    else if templateVersion == null || !templateVersion.matches(IdFormats.IdentityVersion) then
+      Left(MalformedStableId("templateVersion", String.valueOf(templateVersion), "version"))
+    else if embeddingModelVersion == null || embeddingModelVersion.trim.isEmpty then
+      Left(BlankField("embeddingModelVersion"))
+    else
+      Right(
+        "sc:run:" + StableHash.hash(
+          "scholarchain:embedding-run",
+          Seq(graphRunId, factFilesManifestSha256, templateVersion, embeddingModelVersion)
+        )
+      )
+
 /** Text hashes: `sha256:<lowercase hex SHA-256 of the UTF-8 text>` (no framing). */
 object TextHash:
   def of(text: String): String = "sha256:" + StableHash.plainSha256(text)

@@ -1,0 +1,96 @@
+{
+  "schemaVersion": "fact-file-v1",
+  "documentType": "researcher-profile",
+  "entityId": "orcid:0000-0002-1825-0097",
+  "windowId": "y2021-2025",
+  "fact": {
+    "schemaVersion": "researcher-fact-v1",
+    "researcherId": "orcid:0000-0002-1825-0097",
+    "windowId": "y2021-2025",
+    "window": {
+      "startYear": 2021,
+      "endYear": 2025
+    },
+    "displayName": "Josiah Carberry",
+    "dblpPersonNames": [
+      "Josiah Carberry",
+      "Josiah Carberry 0001"
+    ],
+    "externalIds": [
+      {
+        "idType": "ORCID",
+        "value": "0000-0002-1825-0097"
+      }
+    ],
+    "publicationCount": 2,
+    "distinctCoauthorCount": 2,
+    "averageCoauthorsPerPaper": 2.0,
+    "maximumCoauthorsOnOnePaper": 2,
+    "weightedDegree": 3,
+    "componentId": "sc:component:e0cbef5617ffc9436701eff8d47698ea7306e63269ee118bf5582408e2f6f159",
+    "componentSize": 3,
+    "communityId": "sc:community:cdd06bcc0362252147546feeaea729b7d95d72e2f199155ec5c79d80e0681923",
+    "coreness": 2,
+    "participationCoefficient": 0.5,
+    "topCoauthors": [
+      {
+        "researcherId": "sc:researcher:sc-id-v1:9435783c9590f2849354057bd528ab44f282ee787f2450c0fbf12b9866862ffb",
+        "jointPublicationCount": 2
+      },
+      {
+        "researcherId": "sc:researcher:sc-id-v1:e1e89be1f4eec09f0c166008d8d2209046855970c952d29e96b65c86cbd205ca",
+        "jointPublicationCount": 1
+      }
+    ],
+    "topVenues": [
+      {
+        "id": "dblp-venue:conf/example",
+        "count": 2
+      }
+    ],
+    "representativeWorkIds": [
+      "doi:10.5555/scholarchain.test.0001",
+      "dblp:conf/example/Example2024"
+    ],
+    "topicIds": [
+      "openalex:T10001"
+    ],
+    "institutionIds": [
+      "ror:example-institution"
+    ],
+    "provenance": {
+      "sources": [
+        {
+          "dataset": "DBLP",
+          "sourceRecordId": "orcid:0000-0002-1825-0097",
+          "snapshot": "2026-11-01"
+        }
+      ],
+      "runId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+      "policyVersion": "graph-v1",
+      "modelVersion": null,
+      "promptVersion": null,
+      "schemaVersion": "researcher-fact-v1"
+    }
+  },
+  "identity": {
+    "mergeStatus": "MERGED",
+    "identityStatus": "UNRESOLVED",
+    "mergeClusterSize": 2,
+    "identityConfidence": 0.99
+  },
+  "provenance": {
+    "sources": [
+      {
+        "dataset": "DBLP",
+        "sourceRecordId": "orcid:0000-0002-1825-0097",
+        "snapshot": "2026-11-01"
+      }
+    ],
+    "runId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+    "policyVersion": "graph-v1",
+    "modelVersion": null,
+    "promptVersion": null,
+    "schemaVersion": "fact-file-v1"
+  }
+}

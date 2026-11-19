@@ -55,6 +55,12 @@ package scholarchain.core.wire
   *     storage contracts themselves (Neptune CSV, DynamoDB items, S3 layout, S3 Vectors metadata)
   *     are versioned in `scholarchain.core.storage.StorageContractVersions`. No existing wire
   *     format changed.
+  *   - Phase 8 step 1 (semantic-context and embedding contracts, repair 01 rulings H1 and H2): new
+  *     records at v1: the fact-file rows (`fact-file-v1`, one row type per document type, each with
+  *     provenance), FactFilesManifest (`fact-files-manifest-v1`, no provenance), SemanticDocument
+  *     (`semantic-document-v1`, with provenance), EmbeddingRunManifest
+  *     (`embedding-run-manifest-v1`, no provenance), and SpendLedgerLine (`spend-ledger-v1`, no
+  *     provenance). No existing wire format changed.
   *
   * Old-version policy: reject, never migrate. Decoding a payload whose `schemaVersion` is not the
   * current version fails with `UnsupportedSchemaVersion` before the record is read. Every v1 data
@@ -109,6 +115,17 @@ object SchemaVersions:
   // Phase 7 storage contracts.
   val LoadFilesManifest = "load-files-manifest-v1"
 
+  // Phase 8 semantic-context and embedding contracts.
+  val FactFile = "fact-file-v1"
+  val FactFilesManifest = "fact-files-manifest-v1"
+  val SemanticDocument = "semantic-document-v1"
+  val EmbeddingRunManifest = "embedding-run-manifest-v1"
+  val SpendLedger = "spend-ledger-v1"
+
+  /** The Phase 8 record versions, in declaration order. */
+  val semantic: Vector[String] =
+    Vector(FactFile, FactFilesManifest, SemanticDocument, EmbeddingRunManifest, SpendLedger)
+
   /** The Phase 6 graph record versions, in declaration order. */
   val graph: Vector[String] = Vector(
     MentionResolution,
@@ -155,7 +172,7 @@ object SchemaVersions:
     SourceAuthorProfile,
     WorkText,
     Reject
-  ) ++ graph :+ LoadFilesManifest
+  ) ++ graph ++ (LoadFilesManifest +: semantic)
 
   /** Retired versions, by record type's current version. Payloads with these versions are rejected
     * (see the old-version policy above); the list exists so tests can prove it. Records that are

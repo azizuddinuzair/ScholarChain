@@ -45,6 +45,11 @@ trait VectorStore:
 
   def getVectors(index: String, keys: Vector[String]): Either[String, Vector[VectorRecord]]
 
+  /** Metadata of the stored vectors among `keys` (at most [[VectorStore.MaxGetKeys]]), without
+    * their data; absent keys are omitted. Used to skip documents that are already embedded.
+    */
+  def getMetadata(index: String, keys: Vector[String]): Either[String, Map[String, VectorMetadata]]
+
 object VectorStore:
   /** Largest number of keys of one get (a bound of this adapter). */
   val MaxGetKeys: Int = 100
@@ -61,6 +66,12 @@ trait VectorBackend:
 
   /** Stored vectors among `keys` (absent keys are omitted). */
   def get(index: String, keys: Vector[String]): Vector[RawVector]
+
+  /** Metadata of the stored vectors among `keys` (absent keys are omitted). Backends that can skip
+    * reading vector data override this.
+    */
+  def getMetadata(index: String, keys: Vector[String]): Vector[(String, Map[String, String])] =
+    get(index, keys).map(v => v.key -> v.metadata)
 
   /** Writes (overwrites) the vectors. */
   def put(index: String, vectors: Vector[RawVector]): Unit
@@ -296,6 +307,27 @@ class CheckedVectorStore(
             yield xs :+ VectorRecord(raw.key, raw.data, m)
           }
         )
+      )
+
+  def getMetadata(
+      index: String,
+      keys: Vector[String]
+  ): Either[String, Map[String, VectorMetadata]] =
+    if keys == null || keys.size > VectorStore.MaxGetKeys then
+      Left(s"at most ${VectorStore.MaxGetKeys} keys per get")
+    else
+      indexDimension(index).flatMap(_ =>
+        if keys.isEmpty then Right(Map.empty)
+        else
+          attempt("GetVectors")(backend.getMetadata(index, keys)).flatMap(found =>
+            found.foldLeft[Either[String, Map[String, VectorMetadata]]](Right(Map.empty)) {
+              case (acc, (key, meta)) =>
+                for
+                  m <- acc
+                  md <- VectorMetadataCodec.fromMap(meta).left.map(e => s"vector $key: $e")
+                yield m + (key -> md)
+            }
+          )
       )
 
 /** In-memory S3 Vectors backend: brute-force cosine distance, ties broken by key. `failNext(n)`

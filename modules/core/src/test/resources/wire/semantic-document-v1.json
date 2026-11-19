@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "semantic-document-v1",
+  "index": "researcher-profile-v1",
+  "documentType": "researcher-profile",
+  "entityId": "orcid:0000-0002-1825-0097",
+  "windowId": "y2021-2025",
+  "sourceDataset": "DBLP",
+  "sourceRecordIds": [
+    "orcid:0000-0002-1825-0097"
+  ],
+  "templateVersion": "semantic-templates-v1",
+  "renderedText": "Researcher profile: Josiah Carberry (ORCID 0000-0002-1825-0097), 2021-2025. 2 publications, 2 distinct coauthors. Identity not fully resolved: this name may cover more than one person.",
+  "textHash": "sha256:07c8b78463bc64029068e6fb658a0bc83df2159f3aaee33a3c820f8a0384e2c9",
+  "graphRunId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+  "embeddingModelVersion": "voyage-4/1024/float",
+  "vectorKey": "sc:vector:48ffd2e7d2ac579e02bac717f8779445af562ae8f05350096520a19018edc6c8",
+  "provenance": {
+    "sources": [
+      {
+        "dataset": "DBLP",
+        "sourceRecordId": "orcid:0000-0002-1825-0097",
+        "snapshot": "2026-11-01"
+      }
+    ],
+    "runId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+    "policyVersion": "graph-v1",
+    "modelVersion": "voyage-4/1024/float",
+    "promptVersion": "semantic-templates-v1",
+    "schemaVersion": "semantic-document-v1"
+  }
+}

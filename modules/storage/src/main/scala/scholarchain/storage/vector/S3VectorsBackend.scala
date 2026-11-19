@@ -111,6 +111,30 @@ final class S3VectorsBackend private (client: S3VectorsClient, vectorBucket: Str
           .map(v => RawVector(v.key(), data(v.data()), metadataMap(v.metadata())))
       }
 
+  override def getMetadata(
+      index: String,
+      keys: Vector[String]
+  ): Vector[(String, Map[String, String])] =
+    if keys.isEmpty then Vector.empty
+    else
+      classify("GetVectors") {
+        client
+          .getVectors(
+            GetVectorsRequest
+              .builder()
+              .vectorBucketName(vectorBucket)
+              .indexName(index)
+              .keys(keys.asJava)
+              .returnData(false)
+              .returnMetadata(true)
+              .build()
+          )
+          .vectors()
+          .asScala
+          .toVector
+          .map(v => v.key() -> metadataMap(v.metadata()))
+      }
+
   def put(index: String, vectors: Vector[RawVector]): Unit =
     if vectors.nonEmpty then
       classify("PutVectors") {

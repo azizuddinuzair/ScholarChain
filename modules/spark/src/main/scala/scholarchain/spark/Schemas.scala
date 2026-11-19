@@ -96,6 +96,23 @@ object Schemas:
     )
   )
 
+  /** mention-pair-candidate-v1 (`MentionPairCandidate`, Hadoop J08). Read only by the Phase 8
+    * read-only cross-check ([[PairCrosscheckJob]]); the graph itself never reads J08.
+    */
+  val mentionPairCandidate: StructType = StructType(
+    Seq(
+      s("schemaVersion"),
+      s("workId"),
+      i("year"),
+      i("teamSize"),
+      s("mentionA"),
+      i("positionA"),
+      s("mentionB"),
+      i("positionB"),
+      provenanceField
+    )
+  )
+
   /** venue-v2 (`Venue`). */
   val venue: StructType = StructType(
     Seq(

@@ -47,6 +47,11 @@ import scholarchain.core.model.{NamedWindow, TimeWindow}
   * directories, `include url(...)`, `include classpath(...)`, any include name with a URL scheme,
   * and includes of missing files; it never falls back to a URL or classpath lookup (see
   * `GuardedIncluder`). Error messages never contain configuration values.
+  *
+  * Secret-shaped environment variables ([[ConfigRanges.SecretEnvNameForm]], for example
+  * `SCHOLARCHAIN_VOYAGE_API_KEY`) are never offered to `${?VAR}` substitution (config-v6): no file
+  * can copy a secret into a setting. Configuration holds only the NAME of the key variable
+  * (`scholarchain.embedding.apiKeyEnvVar`); the adapter reads the value itself.
   */
 object ConfigLoader:
 
@@ -167,9 +172,15 @@ object ConfigLoader:
     val parsed = ConfigFactory.parseFile(file, parseOptions)
     // Only upper-case names can be substitution targets; they cannot collide with the
     // lower-case `scholarchain` tree. A blank value counts as missing, so `${?VAR}` leaves the
-    // file default in place (or leaves a required setting missing).
+    // file default in place (or leaves a required setting missing). Secret-shaped names (for
+    // example SCHOLARCHAIN_VOYAGE_API_KEY) are never offered to substitution, so a file cannot copy
+    // a secret into a setting (Phase 8): `${?NAME}` of such a variable stays unresolved.
     val envRoot = ConfigFactory.parseMap(
-      env.filter((k, v) => k.matches(EnvName) && v.trim.nonEmpty).asJava
+      env
+        .filter((k, v) =>
+          k.matches(EnvName) && !k.matches(ConfigRanges.SecretEnvNameForm) && v.trim.nonEmpty
+        )
+        .asJava
     )
     parsed
       .withFallback(envRoot)
@@ -591,13 +602,20 @@ object ConfigLoader:
 
     /** `inner` must not equal, lie inside, or contain `outer` (both plain paths). */
     def checkSeparate(inner: (ConfigKey, String), outer: (ConfigKey, String)): Unit =
-      for a <- plain(inner._2); b <- plain(outer._2) do
-        if a.startsWith(b) || b.startsWith(a) then
-          error(
-            inner._1,
-            s"must not equal, lie inside, or contain '${outer._1.path}' (the defaults are " +
-              "separate directories under target/)"
-          )
+      val _ = separate(inner, outer)
+
+    /** [[checkSeparate]], returning false when it reported an error. */
+    def separate(inner: (ConfigKey, String), outer: (ConfigKey, String)): Boolean =
+      val overlap =
+        for a <- plain(inner._2); b <- plain(outer._2) yield a.startsWith(b) || b.startsWith(a)
+      if overlap.contains(true) then
+        error(
+          inner._1,
+          s"must not equal, lie inside, or contain '${outer._1.path}' (the defaults are " +
+            "separate directories under target/)"
+        )
+        false
+      else true
 
     /** `A|B` researcher pairs, comma-separated; blank is no pair. Each ID is a researcher ID, the
       * two differ, and no pair is listed twice (in either order). Stored in canonical order.
@@ -783,6 +801,167 @@ object ConfigLoader:
         c.promptFieldTokenBudget >= c.numCtx
       then error(LlmPromptFieldTokenBudget, s"must be below numCtx ('${LlmNumCtx.path}')")
       c
+
+    // ---- embedding (config-v6) ------------------------------------------------------------------
+
+    private def nonNegativeFinite(k: ConfigKey, max: Double): Double =
+      val v = raw(k, 0.0)(conf.getDouble)
+      if conf.hasPath(k.path) && !(v >= 0.0 && v <= max) then error(k, s"must be in [0, $max]")
+      v
+
+    /** An embeddings URL: https with any host, or http with a loopback host only (local stub
+      * servers); no user information, query, or fragment. Messages never echo the URL.
+      */
+    def embeddingEndpoint(k: ConfigKey): String =
+      val s = str(k)
+      if s.trim.nonEmpty then
+        val problem: Option[String] =
+          if !s.forall(c => c > ' ' && c < '\u007f') then
+            Some("must be an ASCII URL with no spaces or control characters")
+          else
+            try
+              val u = new URI(s)
+              val scheme = Option(u.getScheme).map(_.toLowerCase(Locale.ROOT))
+              val host = Option(u.getHost).map(_.toLowerCase(Locale.ROOT))
+              if u.isOpaque || !scheme.exists(ConfigRanges.EmbeddingEndpointSchemes.contains) then
+                Some("must be an https URL (http is accepted only for a loopback host)")
+              else if host.isEmpty then Some("must name a host")
+              else if u.getRawUserInfo != null then Some("must not contain user information")
+              else if u.getRawQuery != null || u.getRawFragment != null then
+                Some("must not have a query or fragment")
+              else if u.getPort != -1 && (u.getPort < 1 || u.getPort > 65535) then
+                Some("must have a port in [1, 65535]")
+              else if scheme.contains("http") && !host.exists(ConfigRanges.LoopbackHosts.contains)
+              then
+                Some(
+                  "must use https; http is accepted only for a loopback host (127.0.0.1, [::1], " +
+                    "localhost)"
+                )
+              else None
+            catch case NonFatal(_) => Some("is not a valid URL")
+        problem.foreach(p => error(k, p))
+      s
+
+    /** The NAME of the environment variable holding the API key. Never a value: it must have the
+      * secret-name shape, so the loader hides that variable from `${?VAR}` substitution, and it
+      * must not be a variable that a configuration key reads.
+      */
+    def apiKeyEnvVar(k: ConfigKey): String =
+      val s = str(k)
+      if s.trim.nonEmpty then
+        if !s.matches(ConfigRanges.SecretEnvNameForm) then
+          error(
+            k,
+            "must be the NAME of an environment variable (upper-case letters, digits, '_') that " +
+              "ends in _API_KEY, _TOKEN, _SECRET, or another secret suffix, for example " +
+              "SCHOLARCHAIN_VOYAGE_API_KEY; never the key itself"
+          )
+        else if ConfigKeys.environmentVariables.contains(s) then
+          error(k, "must not name a variable that a configuration key reads")
+      s
+
+    def embedding(): EmbeddingConfig =
+      import ConfigKeys.*
+      val providerName = text(EmbeddingProviderKey)
+      val provider = EmbeddingProvider.fromConfigName(providerName).getOrElse {
+        if conf.hasPath(EmbeddingProviderKey.path) then
+          error(
+            EmbeddingProviderKey,
+            "must be one of " + EmbeddingProvider.values.map(_.configName).mkString(", ")
+          )
+        EmbeddingProvider.FAKE
+      }
+      val dtypeName = text(EmbeddingDtypeKey)
+      val dtype = EmbeddingDtype.fromConfigName(dtypeName).getOrElse {
+        if conf.hasPath(EmbeddingDtypeKey.path) then
+          error(
+            EmbeddingDtypeKey,
+            "must be one of " + EmbeddingDtype.values.map(_.configName).mkString(", ")
+          )
+        EmbeddingDtype.FLOAT
+      }
+      val dimension = intIn(EmbeddingDimension, ConfigRanges.EmbeddingDimension)
+      if conf.hasPath(EmbeddingDimension.path) && provider == EmbeddingProvider.VOYAGE &&
+        ConfigRanges.EmbeddingDimension.contains(dimension) &&
+        !ConfigRanges.VoyageDimensions.contains(dimension)
+      then
+        error(
+          EmbeddingDimension,
+          "must be one of " + ConfigRanges.VoyageDimensions.toVector.sorted.mkString(", ") +
+            " for provider voyage"
+        )
+      val maxTokens =
+        longIn(EmbeddingMaxTokensPerRequest, 1L, ConfigRanges.EmbeddingMaxTokensPerRequestMax)
+      val throttle = EmbeddingThrottle(
+        intIn(EmbeddingRequestsPerMinute, ConfigRanges.EmbeddingRequestsPerMinute),
+        longIn(EmbeddingTokensPerMinute, 1L, ConfigRanges.EmbeddingTokensPerMinuteMax)
+      )
+      if conf.hasPath(EmbeddingMaxTokensPerRequest.path) &&
+        conf.hasPath(EmbeddingTokensPerMinute.path) && maxTokens > throttle.tokensPerMinute
+      then
+        error(
+          EmbeddingMaxTokensPerRequest,
+          s"must not exceed the token throttle ('${EmbeddingTokensPerMinute.path}'), or no " +
+            "request could ever be sent"
+        )
+      val estimate = EmbeddingEstimate(
+        intIn(EmbeddingConservativeCharsPerToken, ConfigRanges.EmbeddingCharsPerToken),
+        intIn(EmbeddingTypicalCharsPerToken, ConfigRanges.EmbeddingCharsPerToken)
+      )
+      if conf.hasPath(EmbeddingConservativeCharsPerToken.path) &&
+        conf.hasPath(EmbeddingTypicalCharsPerToken.path) &&
+        estimate.conservativeCharsPerToken > estimate.typicalCharsPerToken
+      then
+        error(
+          EmbeddingConservativeCharsPerToken,
+          s"must be at most '${EmbeddingTypicalCharsPerToken.path}' (the conservative estimate " +
+            "counts more tokens)"
+        )
+      val retry = RetryPolicy(
+        intIn(EmbeddingRetryMaxAttempts, ConfigRanges.RetryMaxAttempts),
+        intIn(EmbeddingRetryBaseBackoffMs, ConfigRanges.RetryBackoffMs).toLong,
+        intIn(EmbeddingRetryMaxBackoffMs, ConfigRanges.RetryBackoffMs).toLong,
+        jitter(EmbeddingRetryJitter)
+      )
+      if conf.hasPath(EmbeddingRetryBaseBackoffMs.path) &&
+        conf.hasPath(EmbeddingRetryMaxBackoffMs.path) && retry.maxBackoffMs < retry.baseBackoffMs
+      then
+        error(EmbeddingRetryMaxBackoffMs, s"must be at least '${EmbeddingRetryBaseBackoffMs.path}'")
+      val maxChars =
+        intIn(EmbeddingMaxRenderedTextChars, ConfigRanges.EmbeddingMaxRenderedTextChars)
+      if conf.hasPath(EmbeddingMaxRenderedTextChars.path) &&
+        conf.hasPath(EmbeddingMaxTokensPerRequest.path) &&
+        conf.hasPath(EmbeddingConservativeCharsPerToken.path) &&
+        ConfigRanges.EmbeddingCharsPerToken.contains(estimate.conservativeCharsPerToken) &&
+        estimate.conservativeTokens(maxChars.toLong) > maxTokens
+      then
+        error(
+          EmbeddingMaxRenderedTextChars,
+          "must fit in one request: its conservative token estimate exceeds " +
+            s"'${EmbeddingMaxTokensPerRequest.path}'"
+        )
+      EmbeddingConfig(
+        provider = provider,
+        model = modelName(EmbeddingModelKey),
+        dimension = dimension,
+        dtype = dtype,
+        endpoint = embeddingEndpoint(EmbeddingEndpoint),
+        apiKeyEnvVar = apiKeyEnvVar(EmbeddingApiKeyEnvVar),
+        maxInputsPerRequest =
+          intIn(EmbeddingMaxInputsPerRequest, ConfigRanges.EmbeddingMaxInputsPerRequest),
+        maxTokensPerRequest = maxTokens,
+        throttle = throttle,
+        tokenCap = longIn(EmbeddingTokenCap, 1L, ConfigRanges.EmbeddingTokenCapMax),
+        freeAllowanceTokens =
+          longIn(EmbeddingFreeAllowanceTokens, 0L, ConfigRanges.EmbeddingFreeAllowanceMax),
+        pricePerMillionTokensUsd =
+          nonNegativeFinite(EmbeddingPricePerMillionTokensUsd, ConfigRanges.EmbeddingPriceMax),
+        estimate = estimate,
+        retry = retry,
+        requestTimeoutMs =
+          intIn(EmbeddingRequestTimeoutMs, ConfigRanges.EmbeddingRequestTimeoutMs).toLong,
+        maxRenderedTextChars = maxChars
+      )
 
     // ---- storage (config-v5) --------------------------------------------------------------------
 
@@ -1007,7 +1186,21 @@ object ConfigLoader:
       val storageConfig = storage()
       val sparkConfig = spark()
       val load = LoadConfig(sparkPath(LoadOutputRoot))
-      checkSeparate(LoadOutputRoot -> load.outputRoot, SparkOutputRoot -> sparkConfig.outputRoot)
+      val loadOk =
+        separate(LoadOutputRoot -> load.outputRoot, SparkOutputRoot -> sparkConfig.outputRoot)
+      val embeddingConfig = embedding()
+      val embeddingOutput =
+        EmbeddingOutputConfig(sparkPath(EmbeddingOutputRoot), sparkPath(FactFileRoot))
+      // Each output root is compared with the roots before it (spark, load, embedding output);
+      // a root that already failed is not compared again, so one bad value reports one error.
+      val sparkRoot = SparkOutputRoot -> sparkConfig.outputRoot
+      val loadRoot = LoadOutputRoot -> load.outputRoot
+      val embeddingRoot = EmbeddingOutputRoot -> embeddingOutput.outputRoot
+      val factRoot = FactFileRoot -> embeddingOutput.factFileRoot
+      val embeddingOk =
+        separate(embeddingRoot, sparkRoot) & (!loadOk || separate(embeddingRoot, loadRoot))
+      val _ = separate(factRoot, sparkRoot) & (!loadOk || separate(factRoot, loadRoot)) &
+        (!embeddingOk || separate(factRoot, embeddingRoot))
       val config = ScholarChainConfig(
         configVersion = version,
         application = ApplicationConfig(str(Environment)),
@@ -1017,6 +1210,8 @@ object ConfigLoader:
         entityResolution = er,
         pipeline = pipeline,
         spark = sparkConfig,
+        embedding = embeddingConfig,
+        embeddingOutput = embeddingOutput,
         retrieval = RetrievalConfig(
           int(GraphLimit, 1),
           int(VectorLimit, 0),
