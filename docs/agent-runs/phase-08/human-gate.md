@@ -124,3 +124,14 @@ repo) as a backup.
 
 ## Phase decision
 ACCEPTED. The accepted commit is recorded in commit.txt.
+
+## Ratification statement
+I, Uzair Azizuddin, reviewed the Phase 8 work order, repair-01 and its addendum, the step 1, 2, 3, 4 and 6
+reports, the step 5 review, and the human-run evidence recorded above. I accept the local embedding half
+(8a) - fact files, the Hadoop J08 cross-check, the local text and vector stores, and 313,813 voyage-4
+vectors - at commit b395a80d9bb6ad6d0af441192aa09a66c320f450, with the human rulings R1-R4, carried minors and remaining risks recorded in this
+file. The accepted outputs are under target/facts, target/crosscheck and target/embeddings (local, not
+committed, backed up to ~/scholarchain-artifacts/phase-08); Phase 9 reads from them.
+
+## Accepted commit
+b395a80d9bb6ad6d0af441192aa09a66c320f450 (also in commit.txt).
