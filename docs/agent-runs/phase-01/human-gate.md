@@ -148,3 +148,7 @@ and I ratify these files as the ScholarChain agent control plane.
 See commit.txt
 Addendum (recorded 2026-11-17): the reviewer-name placeholder above was filled in with the
 human's name on 2026-11-17. No other text was changed.
+
+## Accepted commit (addendum recorded 2026-11-20)
+c5a9b31af66a8a83acff80eba8517c9b8fda9448 (also in commit.txt). Added after autograder V1 finding E06; nothing
+else in this file changed.
