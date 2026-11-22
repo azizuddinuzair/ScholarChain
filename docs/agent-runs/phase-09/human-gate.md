@@ -209,3 +209,8 @@ committed); the vector subset and local graph backend under target/ feed Phase 1
   stayed); m02's claims ranked within the 2005-2014 and 2015-2026 windows instead of the question's all-years
   window and were all removed, so m02 abstained; ledgers and audits from earlier runs do not load under the new
   schema versions; DblpReaderSuite M1 timed out once more under load (hadoop-engineer, Phase 10).
+
+## Addendum (recorded 2026-11-22 00:20): accepted commit corrected
+prompts/runtime/ and prompts/schemas/ (rag-engineer's versioned runtime prompts and JSON schemas) were left out of
+the per-agent territory commits; a fresh clone at the previously recorded accepted commit would lack them. They are
+committed in f9b18783c632d27c08987ce92f2bb0927976a481, which is now the accepted commit for Phase 9 (also in commit.txt). No other change.
