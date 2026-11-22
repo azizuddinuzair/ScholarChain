@@ -15,7 +15,11 @@
 # arguments hide a dump from it (Phase 4 repair 02, ruling 7: KNOWN-GAP, docs/agents.md
 # section 9). The secret-material rule is unchanged, so prose such as
 # echo "the .key field" or echo "never read .env files" stays blocked (accepted over-blocking,
-# docs/agents.md section 9).
+# docs/agents.md section 9). Amendment 7 adds explicit DynamoDB rules (delete-table,
+# delete-backup, delete-item, delete-global-table, deletion-protection and point-in-time-recovery
+# disabling, replica deletion, and batch, transactional, or PartiQL deletes) and explicit S3
+# Vectors rules (delete-index, delete-vector-bucket, delete-vectors, delete-vector-bucket-policy);
+# it removes or narrows no existing pattern.
 #
 # Known limits (accepted RISK, docs/agents.md section 6 and section 9): this is a heuristic
 # string matcher, not a sandbox. Obfuscated commands (string splicing, base64, variables
@@ -183,6 +187,48 @@ if m "$norm" "${B}aws${E}"; then
     block "reading secret values through the AWS CLI" \
       "Secret values must never enter an agent transcript or log." \
       "Services read secrets from Secrets Manager at runtime through their IAM role. Refer to secrets by name only."
+  fi
+  # Amendment 7 (autograder finding R03): explicit DynamoDB and S3 Vectors rules. They run
+  # before the generic destructive-AWS rule below so that the message names the service, and
+  # they only add blocks: the generic rule still blocks every aws delete-*, batch-write-item,
+  # and the rest. They match the whole normalized command ($norm), so the command is also
+  # caught inside bash -c / sh -c, after env or VAR=value prefixes, across line continuations
+  # and newlines, and anywhere in && ; || chains. ${S} allows global options such as --region
+  # between the service and the operation. Arguments are checked on the whole command, not per
+  # segment, because the segment split breaks JSON arguments ({"Delete": ...}) apart.
+  # Commands whose request body is read from a file (file://, fileb://, --cli-input-json,
+  # --cli-input-yaml) cannot be inspected, so the argument-dependent rules fail closed on them.
+  ddb_who="DynamoDB tables, backups, deletion protection, and point-in-time recovery are Terraform-managed: infra-engineer changes infra/terraform/ and deploy-engineer applies it through the approved scripts/deploy.sh after human approval of the plan (see /deploy). Item writes go through storage-engineer's idempotent loaders. Data deletion goes only through human-invoked scripts/cleanup.sh after a resource inventory."
+  uninspectable='file://|fileb://|--cli-input-(json|yaml)'
+  if m "$norm" "${B}dynamodb${S}(delete-table|delete-backup|delete-item|delete-global-table|delete-resource-policy)${E}"; then
+    # delete-global-table is listed defensively; the AWS CLI may not have it (global-table
+    # replicas are removed through update-table or update-global-table, matched below).
+    block "DynamoDB deletion (aws dynamodb delete-table, delete-backup, delete-item, delete-global-table, delete-resource-policy)" \
+      "Deleting a DynamoDB table, backup, item, or policy destroys run ledgers, serving data, or recovery points irreversibly." \
+      "$ddb_who"
+  fi
+  if m "$norm" "${B}dynamodb${S}(update-table|update-global-table|update-global-table-settings)${E}" \
+      && m "$norm" "--no-deletion-protection-enabled|deletionprotectionenabled[ =:]*false|${B}delete${E}|${uninspectable}"; then
+    block "DynamoDB update that disables deletion protection or deletes a replica (aws dynamodb update-table --no-deletion-protection-enabled, DeletionProtectionEnabled=false, --replica-updates Delete, or a request body read from a file)" \
+      "Disabling deletion protection or removing a global-table replica removes the safeguard against irreversible table loss, or deletes data outright." \
+      "$ddb_who"
+  fi
+  if m "$norm" "${B}dynamodb${S}update-continuous-backups${E}" \
+      && { m "$norm" "pointintimerecoveryenabled[ =:]*false|${uninspectable}" || ! m "$norm" "pointintimerecoveryenabled[ =:]*true"; }; then
+    block "DynamoDB update-continuous-backups that disables point-in-time recovery (PointInTimeRecoveryEnabled=false, or any form that does not explicitly enable it)" \
+      "Disabling point-in-time recovery deletes the table's continuous backups and the ability to restore after data loss." \
+      "$ddb_who"
+  fi
+  if m "$norm" "${B}dynamodb${S}(batch-write-item|transact-write-items|execute-statement|batch-execute-statement|execute-transaction)${E}" \
+      && m "$norm" "deleterequest|${B}delete${E}|${uninspectable}"; then
+    block "DynamoDB batch or transactional write that deletes items (batch-write-item or transact-write-items with DeleteRequest or Delete, PartiQL DELETE, or a request body read from a file)" \
+      "Bulk and transactional deletes erase DynamoDB items irreversibly." \
+      "$ddb_who"
+  fi
+  if m "$norm" "${B}s3vectors${S}(delete-index|delete-vector-bucket|delete-vectors|delete-vector-bucket-policy)${E}"; then
+    block "S3 Vectors deletion (aws s3vectors delete-index, delete-vector-bucket, delete-vectors, delete-vector-bucket-policy)" \
+      "Deleting S3 Vectors indexes, buckets, vectors, or bucket policies destroys embeddings that are expensive to rebuild, or removes their access controls." \
+      "Vector buckets, indexes, and policies are Terraform-managed: infra-engineer changes infra/terraform/ and deploy-engineer applies it through the approved scripts/deploy.sh after human approval (see /deploy). Vector writes go through storage-engineer's idempotent loaders. Data deletion goes only through human-invoked scripts/cleanup.sh after a resource inventory."
   fi
   if m "$norm" "${B}aws${E}.* (delete-[a-z0-9-]+|batch-delete-[a-z0-9-]+|terminate-[a-z0-9-]+|purge-[a-z0-9-]+|schedule-key-deletion|disable-key|deregister-[a-z0-9-]+|remove-[a-z0-9-]+|drop-[a-z0-9-]+|reset-db-[a-z0-9-]+|failover-[a-z0-9-]+|batch-write-item)${E}"; then
     block "destructive AWS operation (delete, terminate, purge, KMS key deletion or disable, deregister, remove, batch-write) on S3, DynamoDB, Neptune, S3 Vectors, ECR, KMS, EMR, or another service" \

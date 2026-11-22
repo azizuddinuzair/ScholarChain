@@ -8,6 +8,9 @@
 # (2 = blocked, 0 = allowed). No command under test is ever executed: the hooks only read the
 # command text from the JSON. Prints one line per case and a pass/fail count, and exits
 # nonzero if any case fails. Requires jq (the hooks themselves require it).
+# The verify-tests-ran.sh amendment 7 cases (docs/agents.md section 5, decision 24) run the hook
+# against throwaway fixture directories created by mktemp outside the repository and removed on
+# exit; they also check stdout and stderr (block message, systemMessage warning, or silence).
 #
 # Cases marked KNOWN-GAP document accepted risks (docs/agents.md section 6): the expected exit
 # code records current, accepted behavior, not desired behavior.
@@ -134,6 +137,69 @@ g 2 "aws emr modify-instance-groups --cluster-id j-1"
 g 2 "aws secretsmanager get-secret-value --secret-id x"
 g 0 "aws s3 ls"
 g 0 "aws sts get-caller-identity"
+echo "-- amendment 7 (R03): DynamoDB deletion and protection-disabling forms"
+g 2 "aws dynamodb delete-table --table-name t"
+g 2 "aws dynamodb delete-backup --backup-arn arn:aws:dynamodb:us-east-1:111111111111:table/t/backup/b"
+g 2 "aws dynamodb delete-item --table-name t --key '{\"id\":{\"S\":\"1\"}}'"
+g 2 "aws dynamodb delete-global-table --global-table-name g"
+g 2 "aws dynamodb update-table --table-name t --no-deletion-protection-enabled"
+g 2 "aws dynamodb update-table --cli-input-json '{\"TableName\":\"t\",\"DeletionProtectionEnabled\":false}'"
+g 2 "aws dynamodb update-table --table-name t --cli-input-json file://u.json"
+g 2 "aws dynamodb update-table --table-name t --replica-updates '[{\"Delete\":{\"RegionName\":\"us-west-2\"}}]'"
+g 2 "aws dynamodb update-continuous-backups --table-name t --point-in-time-recovery-specification PointInTimeRecoveryEnabled=false"
+g 2 "aws dynamodb update-continuous-backups --table-name t --point-in-time-recovery-specification '{\"PointInTimeRecoveryEnabled\": false}'"
+g 2 "aws dynamodb update-continuous-backups --table-name t --point-in-time-recovery-specification file://pitr.json"
+g 2 "aws dynamodb batch-write-item --request-items '{\"t\":[{\"DeleteRequest\":{\"Key\":{\"id\":{\"S\":\"1\"}}}}]}'"
+g 2 "aws dynamodb transact-write-items --transact-items '[{\"Delete\":{\"TableName\":\"t\",\"Key\":{\"id\":{\"S\":\"1\"}}}}]'"
+g 2 "aws dynamodb transact-write-items --transact-items file://t.json"
+g 2 "aws dynamodb execute-statement --statement \"DELETE FROM t WHERE id='1'\""
+echo "-- amendment 7 (R03): S3 Vectors deletion forms"
+g 2 "aws s3vectors delete-index --vector-bucket-name b --index-name i"
+g 2 "aws s3vectors delete-vector-bucket --vector-bucket-name b"
+g 2 "aws s3vectors delete-vectors --vector-bucket-name b --index-name i --keys k1"
+g 2 "aws s3vectors delete-vector-bucket-policy --vector-bucket-name b"
+echo "-- amendment 7 (R03): wrappers, prefixes, global options, continuations, newlines, chains, echo probes"
+g 2 "bash -c 'aws dynamodb delete-table --table-name t'"
+g 2 "sh -c \"aws s3vectors delete-vectors --vector-bucket-name b --index-name i --keys k\""
+g 2 "bash -lc 'aws dynamodb update-table --table-name t --no-deletion-protection-enabled'"
+g 2 "env AWS_PROFILE=ro aws dynamodb delete-item --table-name t --key k"
+g 2 "env AWS_REGION=us-east-1 aws s3vectors delete-index --index-name i"
+g 2 "AWS_REGION=us-east-1 aws dynamodb delete-backup --backup-arn a"
+g 2 "AWS_PAGER= aws s3vectors delete-vector-bucket --vector-bucket-name b"
+g 2 "aws --region us-east-1 dynamodb delete-table --table-name t"
+g 2 "aws dynamodb --region us-east-1 delete-table --table-name t"
+g 2 $'aws dynamodb update-table --table-name t \\\n  --no-deletion-protection-enabled'
+g 2 $'aws dynamodb transact-write-items \\\n  --transact-items \'[{"Delete":{"TableName":"t"}}]\''
+g 2 $'aws dynamodb update-continuous-backups --table-name t \\\n  --point-in-time-recovery-specification PointInTimeRecoveryEnabled=false'
+g 2 $'ls\naws s3vectors delete-vector-bucket --vector-bucket-name b'
+g 2 "true && aws dynamodb delete-table --table-name t"
+g 2 "false || aws s3vectors delete-index --index-name i"
+g 2 "ls; aws dynamodb batch-write-item --request-items file://d.json"
+g 2 "echo 'aws dynamodb delete-table --table-name X'"
+g 2 "echo 'aws s3vectors delete-index --index-name X'"
+echo "-- amendment 7 (R03): read-only DynamoDB and S3 Vectors commands stay allowed"
+g 0 "aws dynamodb describe-table --table-name t"
+g 0 "aws dynamodb list-tables"
+g 0 "aws dynamodb get-item --table-name t --key '{\"id\":{\"S\":\"1\"}}'"
+g 0 "aws dynamodb query --table-name t --key-condition-expression 'pk = :v' --expression-attribute-values '{\":v\":{\"S\":\"a\"}}'"
+g 0 "aws dynamodb scan --table-name t --max-items 5"
+g 0 "aws dynamodb describe-continuous-backups --table-name t"
+g 0 "aws s3vectors list-indexes --vector-bucket-name b"
+g 0 "aws s3vectors list-vector-buckets"
+g 0 "aws s3vectors query-vectors --vector-bucket-name b --index-name i --top-k 5 --query-vector '{\"float32\":[0.1,0.2]}'"
+g 0 "aws s3vectors get-vectors --vector-bucket-name b --index-name i --keys k1"
+g 0 "aws s3vectors get-index --vector-bucket-name b --index-name i"
+g 0 "bash -c 'aws dynamodb describe-table --table-name t'"
+g 0 "env AWS_PROFILE=ro aws s3vectors list-indexes --vector-bucket-name b"
+echo "-- amendment 7: non-deleting writes are left to the permission prompt (aws always asks)"
+g 0 "aws dynamodb update-continuous-backups --table-name t --point-in-time-recovery-specification PointInTimeRecoveryEnabled=true"
+g 0 "aws dynamodb transact-write-items --transact-items '[{\"Put\":{\"TableName\":\"t\",\"Item\":{\"id\":{\"S\":\"1\"}}}}]'"
+echo "-- amendment 7: course-required coverage verified (existing patterns, unchanged)"
+g 2 "aws s3api delete-bucket --bucket b"
+g 2 "aws neptune delete-db-instance --db-instance-identifier i"
+g 2 "aws ecr delete-repository --repository-name r --force"
+g 2 "aws kms disable-key --key-id k"
+g 2 "aws emr terminate-job-flows --job-flow-ids j-1"
 
 echo "== guard-dangerous.sh: database, disk, recursive deletion"
 g 2 "echo 'MATCH (n) DELETE n'"
@@ -428,6 +494,118 @@ else
 fi
 run 0 "verify-tests-ran: SubagentStop from code-reviewer is exempt" verify-tests-ran.sh \
   "$(jq -nc --arg cwd "$root" '{hook_event_name:"SubagentStop",agent_type:"code-reviewer",cwd:$cwd}')"
+
+echo "== verify-tests-ran.sh: amendment 7 (decision 24) fixture cases"
+# Each case runs the hook against a throwaway fixture directory created by mktemp outside the
+# repository (not a git work tree, so the hook lists files with find). The repository and its
+# real marker are never touched. File ages are set with touch -d.
+fx_root="$(mktemp -d)"
+trap 'rm -rf -- "$fx_root"' EXIT
+old='2020-01-01 00:00:00'; mid='2021-01-01 00:00:00'; new='2022-01-01 00:00:00'
+
+# fixture NAME MARKER(old|mid|new|none) [PATH...]: build.sbt and every listed PATH are created
+# at $old; the marker is created at the given time; PATHs given as path@new are created at $new.
+fixture() {
+  local d="$fx_root/$1" when="$2" spec p t; shift 2
+  mkdir -p "$d/.claude"
+  printf 'x\n' > "$d/build.sbt"; touch -d "$old" "$d/build.sbt"
+  for spec in "$@"; do
+    p="${spec%@new}"; t="$old"; [[ "$spec" == *@new ]] && t="$new"
+    mkdir -p "$d/$(dirname "$p")"; printf 'x\n' > "$d/$p"; touch -d "$t" "$d/$p"
+  done
+  case "$when" in
+    none) ;;
+    old) : > "$d/.claude/.last-test-run"; touch -d "$old" "$d/.claude/.last-test-run" ;;
+    mid) : > "$d/.claude/.last-test-run"; touch -d "$mid" "$d/.claude/.last-test-run" ;;
+    new) : > "$d/.claude/.last-test-run"; touch -d "$new" "$d/.claude/.last-test-run" ;;
+  esac
+  printf '%s' "$d"
+}
+
+# stop_case EXPECTED MODE LABEL DIR JSON. MODE: block = exit 2 and BLOCKED on stderr, no
+# systemMessage; warn = exit 0, stdout is JSON whose systemMessage says tests were not
+# verified, and stderr carries the same text; silent = exit 0 with empty stdout and stderr.
+stop_case() {
+  local expected="$1" mode="$2" label="$3" dir="$4" json="$5" rc=0 out err ok=1
+  err="$fx_root/stderr.txt"
+  out="$(CLAUDE_PROJECT_DIR="$dir" bash "$hooks/verify-tests-ran.sh" <<< "$json" 2>"$err")" || rc=$?
+  [[ "$rc" == "$expected" ]] || ok=0
+  case "$mode" in
+    block) grep -q 'BLOCKED by .claude/hooks/verify-tests-ran.sh' "$err" || ok=0
+           grep -q 'systemMessage' <<< "$out" && ok=0 ;;
+    warn)  jq -e '.systemMessage | test("tests were not verified after the last code edit")' <<< "$out" >/dev/null 2>&1 || ok=0
+           grep -q 'tests were not verified after the last code edit' "$err" || ok=0 ;;
+    silent) [[ -z "$out" && ! -s "$err" ]] || ok=0 ;;
+  esac
+  if (( ok )); then
+    pass_n=$((pass_n + 1)); printf 'PASS  [verify-tests-ran.sh exp=%s/%s got=%s] %s\n' "$expected" "$mode" "$rc" "$label"
+  else
+    fail_n=$((fail_n + 1)); printf 'FAIL  [verify-tests-ran.sh exp=%s/%s got=%s] %s\n' "$expected" "$mode" "$rc" "$label"
+  fi
+}
+stop_json() { jq -nc --arg e "$1" --argjson a "$2" '{hook_event_name:$e,stop_hook_active:$a}'; }
+
+code_scala="modules/x/src/main/scala/A.scala"
+d="$(fixture a mid "$code_scala@new")"
+stop_case 2 block "(a) code change, stale marker, stop_hook_active false -> blocked" "$d" "$(stop_json Stop false)"
+stop_case 2 block "(a) same, SubagentStop from an implementation agent -> blocked" "$d" \
+  "$(jq -nc '{hook_event_name:"SubagentStop",agent_type:"rag-engineer",stop_hook_active:false}')"
+stop_case 2 block "(a) same, stop_hook_active missing -> blocked" "$d" '{"hook_event_name":"Stop"}'
+stop_case 2 block "(a) same, stop_hook_active is the string \"true\" -> blocked (fail-closed)" "$d" '{"hook_event_name":"Stop","stop_hook_active":"true"}'
+stop_case 0 warn "(b) code change, stale marker, stop_hook_active true -> allowed with warning" "$d" "$(stop_json Stop true)"
+stop_case 0 warn "(b) same, SubagentStop with stop_hook_active true -> allowed with warning" "$d" \
+  "$(jq -nc '{hook_event_name:"SubagentStop",agent_type:"rag-engineer",stop_hook_active:true}')"
+d="$(fixture b none "$code_scala")"
+stop_case 2 block "(a) missing marker, code exists, stop_hook_active false -> blocked" "$d" "$(stop_json Stop false)"
+stop_case 0 warn "(b) missing marker, code exists, stop_hook_active true -> allowed with warning" "$d" "$(stop_json Stop true)"
+# (c) and (c2) (repair 01, ruling R3): docs/** and *.md paths are detected and then classified,
+# so (c) fails if the docs-only classification breaks (a docs path treated as code is blocked),
+# and (c2) fails if docs-only handling exempts a change set that also contains code.
+d="$(fixture c mid "$code_scala" "docs/notes.md@new" "README.md@new" "modules/x/README.md@new")"
+stop_case 0 silent "(c) docs-only change, stale marker -> allowed, no warning" "$d" "$(stop_json Stop false)"
+d="$(fixture c2 mid "docs/notes.md@new" "$code_scala@new")"
+stop_case 2 block "(c2) mixed change (one docs file plus one code file), stale marker, stop_hook_active false -> blocked" "$d" "$(stop_json Stop false)"
+echo "-- detection of prompts/** and docker/**; module README stays docs-only (repair 01, ruling R4)"
+d="$(fixture r4a mid "prompts/runtime/x.md@new")"
+stop_case 2 block "prompts/runtime/x.md change, stale marker -> blocked (prompts/** is code, including .md)" "$d" "$(stop_json Stop false)"
+d="$(fixture r4b mid "docker/x@new")"
+stop_case 2 block "docker/x change, stale marker -> blocked" "$d" "$(stop_json Stop false)"
+d="$(fixture r4c mid "modules/x/README.md@new")"
+stop_case 0 silent "modules/x/README.md change alone, stale marker -> allowed, no warning" "$d" "$(stop_json Stop false)"
+d="$(fixture r4d mid "prompts/entity-resolution/adjudicate.txt@new")"
+stop_case 2 block "prompts/entity-resolution/adjudicate.txt change, stale marker -> blocked" "$d" "$(stop_json Stop false)"
+d="$(fixture d new "$code_scala" "docs/notes.md")"
+stop_case 0 silent "(d) fresh marker -> allowed, no warning" "$d" "$(stop_json Stop false)"
+d="$(fixture e mid "$code_scala@new")"
+stop_case 2 block "(e) unparseable stdin, code change, stale marker -> blocked" "$d" 'not json {'
+stop_case 2 block "(e) empty stdin, code change, stale marker -> blocked" "$d" ''
+echo "-- docs-only classification cannot exempt a code path"
+d="$(fixture f mid "$code_scala@new" "docs/notes.md@new")"
+stop_case 2 block "docs change plus code change, stale marker -> blocked" "$d" "$(stop_json Stop false)"
+d="$(fixture g mid "docs/tools/Gen.scala@new")"
+stop_case 2 block "docs/tools/Gen.scala (Scala under docs/) -> blocked" "$d" "$(stop_json Stop false)"
+d="$(fixture h mid "prompts/schemas/README.md@new")"
+stop_case 2 block "prompts/schemas/README.md -> blocked" "$d" "$(stop_json Stop false)"
+d="$(fixture i mid "config/scholarchain.conf@new")"
+stop_case 2 block "config/scholarchain.conf -> blocked" "$d" "$(stop_json Stop false)"
+d="$(fixture j mid "config/README.md@new")"
+stop_case 2 block "config/README.md -> blocked" "$d" "$(stop_json Stop false)"
+d="$(fixture k mid "project/NOTES.md@new")"
+stop_case 2 block "project/NOTES.md -> blocked" "$d" "$(stop_json Stop false)"
+d="$(fixture l mid "modules/x/src/main/resources/notes.md@new")"
+stop_case 2 block "modules/x/src/main/resources/notes.md (.md under src/) -> blocked" "$d" "$(stop_json Stop false)"
+d="$(fixture m mid "build.sbt.d/extra.sbt@new")"
+stop_case 2 block "an .sbt file at an unlisted path -> blocked" "$d" "$(stop_json Stop false)"
+echo "-- the hook never writes the marker"
+d="$(fixture n mid "$code_scala@new")"
+before="$(stat -c %Y "$d/.claude/.last-test-run")"
+stop_case 0 warn "warn path leaves the marker unchanged (checked next)" "$d" "$(stop_json Stop true)"
+after="$(stat -c %Y "$d/.claude/.last-test-run")"
+if [[ "$before" == "$after" ]]; then
+  pass_n=$((pass_n + 1)); echo "PASS  [verify-tests-ran.sh] marker mtime unchanged after the warn path ($before)"
+else
+  fail_n=$((fail_n + 1)); echo "FAIL  [verify-tests-ran.sh] marker mtime changed after the warn path ($before -> $after)"
+fi
 
 echo
 echo "RESULT: $pass_n passed, $fail_n failed, $((pass_n + fail_n)) total"
