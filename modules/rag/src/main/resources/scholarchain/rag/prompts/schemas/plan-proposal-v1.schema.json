@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scholarchain:plan-proposal-v1",
+  "title": "plan-proposal-v1",
+  "description": "Planner LLM output (planner-v1). Validated by strict decoding (no unknown keys, every key present, canonical values), the allowlist, the character forms of query-plan-v2, and the configured windows and limits. Structured request fields win over it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "operations",
+    "researcherNames",
+    "windowId",
+    "yearFrom",
+    "yearTo",
+    "comparisonWindowIds",
+    "metric",
+    "k",
+    "maxDepth",
+    "topicText",
+    "institutionText",
+    "venueText"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "plan-proposal-v1" },
+    "operations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "RANK_RESEARCHERS",
+          "MAX_TEAM_SIZE",
+          "DIRECT_COAUTHORS",
+          "SHORTEST_PATH",
+          "COMPONENT_LOOKUP",
+          "COMMUNITY_LOOKUP",
+          "COMMUNITY_COMPARE",
+          "BRIDGE_RANKING",
+          "TEMPORAL_COMPARISON",
+          "RESEARCHER_PROFILE",
+          "SEMANTIC_EXPLANATION",
+          "SEMANTIC_TOPIC_CANDIDATES"
+        ]
+      }
+    },
+    "researcherNames": {
+      "type": "array",
+      "maxItems": 4,
+      "items": { "type": "string", "pattern": "^\\p{L}[\\p{L}\\p{M}0-9 .,'\\-]{0,199}$" }
+    },
+    "windowId": { "type": ["string", "null"], "pattern": "^[a-z0-9][a-z0-9\\-]*$" },
+    "yearFrom": { "type": ["integer", "null"], "minimum": 1000, "maximum": 9999 },
+    "yearTo": { "type": ["integer", "null"], "minimum": 1000, "maximum": 9999 },
+    "comparisonWindowIds": {
+      "type": "array",
+      "maxItems": 4,
+      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9\\-]*$" }
+    },
+    "metric": {
+      "enum": [
+        null,
+        "PUBLICATION_COUNT",
+        "DISTINCT_COAUTHOR_COUNT",
+        "TOTAL_COAUTHOR_OCCURRENCES",
+        "AVERAGE_COAUTHORS_PER_PAPER",
+        "MAXIMUM_COAUTHORS_ON_ONE_PAPER",
+        "WEIGHTED_DEGREE",
+        "PARTICIPATION_COEFFICIENT",
+        "CROSS_COMMUNITY_DEGREE",
+        "CORENESS"
+      ]
+    },
+    "k": { "type": ["integer", "null"], "minimum": 1, "maximum": 100 },
+    "maxDepth": { "type": ["integer", "null"], "minimum": 1, "maximum": 6 },
+    "topicText": { "type": ["string", "null"], "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} .,'\\-&/+#:]{0,199}$" },
+    "institutionText": { "type": ["string", "null"], "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} .,'\\-&/+#:]{0,199}$" },
+    "venueText": { "type": ["string", "null"], "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} .,'\\-&/+#:]{0,199}$" }
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "schemaVersion": "query-requests-v1",
+  "requests": [
+    {
+      "queryId": "ka-r01-lopez-martinez",
+      "question": "Carlos López-Martínez",
+      "operations": ["SEMANTIC_TOPIC_CANDIDATES"],
+      "windowId": "all-years",
+      "k": 10,
+      "constraints": {"topics": ["Carlos López-Martínez"]}
+    },
+    {
+      "queryId": "ka-r02-castillo",
+      "question": "Oscar Castillo",
+      "operations": ["SEMANTIC_TOPIC_CANDIDATES"],
+      "windowId": "all-years",
+      "k": 10,
+      "constraints": {"topics": ["Oscar Castillo"]}
+    },
+    {
+      "queryId": "ka-r03-kun-shan-chen",
+      "question": "Kun-Shan Chen",
+      "operations": ["SEMANTIC_TOPIC_CANDIDATES"],
+      "windowId": "all-years",
+      "k": 10,
+      "constraints": {"topics": ["Kun-Shan Chen"]}
+    },
+    {
+      "queryId": "ka-r04-azzopardi",
+      "question": "Leif Azzopardi",
+      "operations": ["SEMANTIC_TOPIC_CANDIDATES"],
+      "windowId": "all-years",
+      "k": 10,
+      "constraints": {"topics": ["Leif Azzopardi"]}
+    },
+    {
+      "queryId": "ka-r05-anterrieu",
+      "question": "Eric Anterrieu",
+      "operations": ["SEMANTIC_TOPIC_CANDIDATES"],
+      "windowId": "all-years",
+      "k": 10,
+      "constraints": {"topics": ["Eric Anterrieu"]}
+    },
+    {
+      "queryId": "ka-p01-leaf-chlorophyll",
+      "question": "Leaf chlorophyll content estimation from Sentinel-2 MSI data",
+      "operations": ["SEMANTIC_EXPLANATION"],
+      "windowId": "all-years",
+      "k": 10,
+      "constraints": {"topics": ["Leaf chlorophyll content estimation from Sentinel-2 MSI data"]}
+    },
+    {
+      "queryId": "ka-p02-railway-qos",
+      "question": "QoS-distinguished achievable rate region for high speed railway wireless communications",
+      "operations": ["SEMANTIC_EXPLANATION"],
+      "windowId": "all-years",
+      "k": 10,
+      "constraints": {"topics": ["QoS-distinguished achievable rate region for high speed railway wireless communications"]}
+    },
+    {
+      "queryId": "ka-p03-bddc-galerkin",
+      "question": "BDDC for higher-order discontinuous Galerkin discretizations",
+      "operations": ["SEMANTIC_EXPLANATION"],
+      "windowId": "all-years",
+      "k": 10,
+      "constraints": {"topics": ["BDDC for higher-order discontinuous Galerkin discretizations"]}
+    },
+    {
+      "queryId": "ka-c01-kerr-camps",
+      "question": "collaboration path between Yann Kerr and Adriano Camps",
+      "operations": ["SEMANTIC_EXPLANATION"],
+      "windowId": "all-years",
+      "k": 10,
+      "constraints": {"topics": ["collaboration path between Yann Kerr and Adriano Camps"]}
+    },
+    {
+      "queryId": "ka-c02-hajnsek-de-rijke",
+      "question": "how is Irena Hajnsek connected to Maarten de Rijke",
+      "operations": ["SEMANTIC_EXPLANATION"],
+      "windowId": "all-years",
+      "k": 10,
+      "constraints": {"topics": ["how is Irena Hajnsek connected to Maarten de Rijke"]}
+    }
+  ]
+}

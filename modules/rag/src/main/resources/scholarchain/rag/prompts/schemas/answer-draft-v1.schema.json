@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scholarchain:answer-draft-v1",
+  "title": "answer-draft-v1",
+  "description": "Answer synthesis LLM output (synthesis-v1). Validated by strict decoding (no unknown keys, every key present, canonical values) and the answer-draft-v1 rules. A draft is only a proposal: every claim is checked by the deterministic claim verifier, and only verified claim texts reach an answer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "claims", "missingEvidence"],
+  "properties": {
+    "schemaVersion": { "const": "answer-draft-v1" },
+    "claims": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "evidenceIds", "claimType", "assertions"],
+        "properties": {
+          "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+          "evidenceIds": {
+            "type": "array",
+            "maxItems": 40,
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^sc:evidence:[0-9a-f]{64}$" }
+          },
+          "claimType": {
+            "enum": [
+              "METRIC",
+              "RANKING",
+              "TEAM_SIZE",
+              "COAUTHORSHIP",
+              "PATH",
+              "COMPONENT",
+              "COMMUNITY",
+              "BRIDGE",
+              "TEMPORAL",
+              "IDENTITY",
+              "TOPIC_ASSOCIATION",
+              "INSTITUTION",
+              "EXPLANATION"
+            ]
+          },
+          "assertions": {
+            "type": "array",
+            "maxItems": 40,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["field", "value", "evidenceId"],
+              "properties": {
+                "field": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]{0,63}$" },
+                "value": { "type": "string", "minLength": 1, "maxLength": 1024 },
+                "evidenceId": { "type": "string", "pattern": "^sc:evidence:[0-9a-f]{64}$" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "missingEvidence": {
+      "type": "array",
+      "maxItems": 10,
+      "items": { "type": "string", "minLength": 1, "maxLength": 500 }
+    }
+  }
+}
