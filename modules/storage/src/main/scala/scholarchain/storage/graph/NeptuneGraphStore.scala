@@ -334,6 +334,18 @@ final class NeptuneGraphStore(
   def workById(workId: String): Either[String, Option[GraphNode]] =
     single(templates.workById(workId), NeptuneLabel.Work)
 
+  def institutions(researcherId: String, limit: Int): Either[String, Vector[InstitutionHit]] =
+    for
+      q <- templates.institutionsOfResearcher(researcherId, limit)
+      rs <- rows(q)
+      hits <- all(rs)(r =>
+        for
+          i <- nodeFrom(r, "institutionId", "institutionProps", NeptuneLabel.Institution)
+          e <- relFrom(r, NeptuneRelType.AFFILIATED_WITH)
+        yield InstitutionHit(i, e)
+      )
+    yield hits.take(limit)
+
   // ---- bulk load -------------------------------------------------------------------------------
 
   def startBulkLoad(request: BulkLoadRequest): Either[String, String] =

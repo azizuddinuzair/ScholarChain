@@ -98,6 +98,17 @@ final class FixtureNeptuneClient(fake: InMemoryGraphStore) extends NeptuneDataCl
         get(fake.communityMembers(s("communityId"), s("windowId"), n("limit"))).map(rm)
       else if query == T(TemplateId.T8_WORK_BY_ID) then
         get(fake.workById(s("workId"))).map(node).toSeq
+      else if query == T(TemplateId.T9_INSTITUTIONS_OF_RESEARCHER) then
+        get(fake.institutions(s("researcherId"), n("limit"))).map { h =>
+          ujson.Obj(
+            "institutionId" -> h.institution.id,
+            "institutionProps" -> props(h.institution.properties),
+            "edgeId" -> h.edge.id,
+            "startId" -> h.edge.startId,
+            "endId" -> h.edge.endId,
+            "edgeProps" -> props(h.edge.properties)
+          )
+        }
       else if query == T(TemplateId.GUARD_RESEARCHER_GRAPH_RUN_IDS) then
         get(fake.researcherGraphRunIds(n("limit"))).toSeq.map(id => ujson.Obj("graphRunId" -> id))
       else
@@ -210,6 +221,26 @@ class NeptuneAdapterSuite extends munit.FunSuite:
     }
     assertEquals(ok(g.workById(workId(4))), ok(fake.workById(workId(4))))
     assertEquals(ok(g.researcherGraphRunIds(10)), Set(Fixtures.GraphRunId))
+    assertEquals(ok(g.institutions(id("A1"), 10)), ok(fake.institutions(id("A1"), 10)))
+  }
+
+  test("T9 sends its allowlisted constant text with the researcher ID and limit as parameters") {
+    val (g, client, _) = live()
+    ok(g.institutions(id("A1"), 5))
+    val (text, params) = client.cypherCalls.last
+    assertEquals(text, GraphTemplates.CypherTexts(TemplateId.T9_INSTITUTIONS_OF_RESEARCHER))
+    assertEquals(params, ujson.Obj("researcherId" -> id("A1"), "limit" -> 5))
+    assert(!text.contains(id("A1")))
+    assert(templates.institutionsOfResearcher("orcid:x') DETACH DELETE r //", 5).isLeft)
+    assert(templates.institutionsOfResearcher(id("A1"), 0).isLeft)
+    assert(templates.institutionsOfResearcher(id("A1"), 101).isLeft)
+    // The three Phase 9 T7 metrics have their own constant texts, like the first six.
+    assertEquals(GraphTemplates.TopResearcherTexts.size, 9)
+    assert(
+      GraphTemplates
+        .TopResearcherTexts(RankMetric.CROSS_COMMUNITY_DEGREE)
+        .contains("m.crossCommunityDegree IS NOT NULL")
+    )
   }
 
   test(

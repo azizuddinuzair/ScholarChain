@@ -235,6 +235,11 @@ final class KeyValueTables(backend: DynamoBackend, batchSize: Int, retrier: Retr
   val artifactRegistry: KeyValueTable[ArtifactRegistryItem] =
     KeyValueTable(backend, ItemCodecs.artifactRegistry, batchSize, retrier)
 
+  /** Query audit records and evidence bundles (dynamodb-query-audit-v1) in the QuerySession and
+    * EvidenceBundle tables.
+    */
+  val queryAudit: QueryAuditStore = QueryAuditStore(backend, batchSize, retrier)
+
 object KeyValueTables:
   /** The tables over the in-memory fake, with the configured batch size and retry policy. */
   def inMemory(

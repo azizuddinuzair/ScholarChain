@@ -55,6 +55,10 @@ final class LocalVectorBackend(val root: Path, dimensions: Map[String, Int]) ext
   /** Committed vectors of `index`. */
   def size(index: String): Int = synchronized(files(index).map(_.count).getOrElse(0))
 
+  /** Committed keys of `index`, in ordinal order (no data read). */
+  def keys(index: String): Vector[String] =
+    synchronized(files(index).map(_.keys.toVector).getOrElse(Vector.empty))
+
   /** True when `key` is committed in `index` (no data read). */
   def contains(index: String, key: String): Boolean =
     synchronized(files(index).exists(_.ordinals.contains(key)))

@@ -86,9 +86,13 @@ final case class CoauthorPath(
 ):
   def hopCount: Option[Int] = Option.when(status == PathStatus.CONNECTED)(edges.size)
 
+/** T9 result row: one institution of a researcher and the AFFILIATED_WITH relationship. */
+final case class InstitutionHit(institution: GraphNode, edge: GraphRel)
+
 /** The metrics T7 may rank by: a fixed allowlist, each mapped to one ResearcherMetrics property (a
   * compile-time constant, never caller text). `MAX_TEAM_SIZE` ranks by `maximumCoauthorsOnOnePaper`
-  * (team size = that value + 1, so the order is the same).
+  * (team size = that value + 1, so the order is the same). Phase 9 adds T_r, A_r, and the
+  * cross-community degree, so every metric of `QueryPlan.RankableMetrics` has a T7 text.
   */
 enum RankMetric(val property: String):
   case DISTINCT_COAUTHORS extends RankMetric("distinctCoauthorCount")
@@ -97,6 +101,27 @@ enum RankMetric(val property: String):
   case MAX_TEAM_SIZE extends RankMetric("maximumCoauthorsOnOnePaper")
   case PARTICIPATION_COEFFICIENT extends RankMetric("participationCoefficient")
   case CORENESS extends RankMetric("coreness")
+  case TOTAL_COAUTHOR_OCCURRENCES extends RankMetric("totalCoauthorOccurrences")
+  case AVERAGE_COAUTHORS_PER_PAPER extends RankMetric("averageCoauthorsPerPaper")
+  case CROSS_COMMUNITY_DEGREE extends RankMetric("crossCommunityDegree")
+
+object RankMetric:
+  import scholarchain.core.model.CollaborationMetric as CM
+
+  /** The T7 metric of a core collaboration metric; None for metrics T7 does not rank by (edge,
+    * path, component, and community sizes, and betweenness).
+    */
+  def of(metric: CM): Option[RankMetric] = metric match
+    case CM.PUBLICATION_COUNT              => Some(PUBLICATIONS)
+    case CM.DISTINCT_COAUTHOR_COUNT        => Some(DISTINCT_COAUTHORS)
+    case CM.TOTAL_COAUTHOR_OCCURRENCES     => Some(TOTAL_COAUTHOR_OCCURRENCES)
+    case CM.AVERAGE_COAUTHORS_PER_PAPER    => Some(AVERAGE_COAUTHORS_PER_PAPER)
+    case CM.MAXIMUM_COAUTHORS_ON_ONE_PAPER => Some(MAX_TEAM_SIZE)
+    case CM.WEIGHTED_DEGREE                => Some(WEIGHTED_DEGREE)
+    case CM.PARTICIPATION_COEFFICIENT      => Some(PARTICIPATION_COEFFICIENT)
+    case CM.CROSS_COMMUNITY_DEGREE         => Some(CROSS_COMMUNITY_DEGREE)
+    case CM.CORENESS                       => Some(CORENESS)
+    case _                                 => None
 
 /** Typed property values from CSV text (the fake's load path) and from JSON (Neptune responses),
   * both normalized by the neptune-load-v1 column types.

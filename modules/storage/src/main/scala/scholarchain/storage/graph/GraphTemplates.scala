@@ -7,7 +7,8 @@ import scholarchain.core.ids.{IdFormats, NameKey, ResearcherMetricsNodeId}
 enum TemplateId:
   case T1_RESEARCHER_BY_ID, T2_RESEARCHERS_BY_NAME_KEY, T3_METRICS_BY_RESEARCHER_AND_WINDOW,
     T4_COAUTHORS_IN_WINDOW, T5_SHORTEST_PATH, T5_PATH_EDGES, T6_COMMUNITY_MEMBERS,
-    T7_TOP_RESEARCHERS, T8_WORK_BY_ID, GUARD_RESEARCHER_GRAPH_RUN_IDS
+    T7_TOP_RESEARCHERS, T8_WORK_BY_ID, T9_INSTITUTIONS_OF_RESEARCHER,
+    GUARD_RESEARCHER_GRAPH_RUN_IDS
 
 /** One openCypher query: a constant text from [[GraphTemplates.CypherTexts]] and the parameters
   * that carry every value. The text never contains a caller value.
@@ -33,7 +34,8 @@ final case class GremlinQuery(template: TemplateId, text: String, timeoutMs: Lon
   *
   * Rules:
   *   - openCypher texts are constants; IDs, window IDs, name keys, and limits are query parameters.
-  *     The T7 metric selects one of six constant texts; it is an enum, never text.
+  *     The T7 metric selects one constant text per [[RankMetric]] (nine since Phase 9); it is an
+  *     enum, never text. T9 (Phase 9) reads a researcher's AFFILIATED_WITH institutions.
   *   - Every template has a result limit (in [1, `maxResultLimit`], at most 100) and the configured
   *     query timeout.
   *   - The T5 Gremlin text accepts only researcher IDs that pass `IdFormats.isResearcherId` and the
@@ -191,6 +193,13 @@ final class GraphTemplates(settings: NeptuneSettings):
       Right(cypher(TemplateId.T8_WORK_BY_ID, "workId" -> workId))
     else Left(s"workId '$workId' is not a work ID")
 
+  /** T9 (Phase 9): institutions of one researcher over AFFILIATED_WITH, by institution ID. */
+  def institutionsOfResearcher(researcherId: String, limit: Int): Either[String, CypherQuery] =
+    for
+      r <- researcher("researcherId", researcherId)
+      l <- limitOk(limit, maxResultLimit)
+    yield cypher(TemplateId.T9_INSTITUTIONS_OF_RESEARCHER, "researcherId" -> r, "limit" -> l)
+
   def researcherGraphRunIds(limit: Int): Either[String, CypherQuery] =
     limitOk(limit, maxResultLimit).map(l =>
       cypher(TemplateId.GUARD_RESEARCHER_GRAPH_RUN_IDS, "limit" -> l)
@@ -263,6 +272,11 @@ object GraphTemplates:
         "properties(m) AS metricsProps ORDER BY nodeId ASC LIMIT $limit"),
     TemplateId.T8_WORK_BY_ID ->
       "MATCH (w:Work) WHERE id(w) = $workId RETURN id(w) AS nodeId, properties(w) AS props LIMIT 1",
+    TemplateId.T9_INSTITUTIONS_OF_RESEARCHER ->
+      ("MATCH (r:Researcher)-[e:AFFILIATED_WITH]->(i:Institution) WHERE id(r) = $researcherId " +
+        "RETURN id(i) AS institutionId, properties(i) AS institutionProps, id(e) AS edgeId, " +
+        "id(startNode(e)) AS startId, id(endNode(e)) AS endId, properties(e) AS edgeProps " +
+        "ORDER BY institutionId ASC LIMIT $limit"),
     TemplateId.GUARD_RESEARCHER_GRAPH_RUN_IDS ->
       ("MATCH (r:Researcher) WHERE r.graphRunId IS NOT NULL " +
         "RETURN DISTINCT r.graphRunId AS graphRunId LIMIT $limit")

@@ -59,6 +59,10 @@ final case class BulkLoadStatus(
   *   - T6: researchers whose metrics node of the window has the community ID, ordered by ID.
   *   - T7: researchers ranked by one allowlisted metric of the window (value descending, then ID
   *     ascending; researchers without the metric are skipped).
+  *   - T9 (Phase 9): the researcher's AFFILIATED_WITH institutions, ordered by institution ID.
+  *
+  * Implementations: [[NeptuneGraphStore]] (live), [[InMemoryGraphStore]] (the Neptune fake), and
+  * [[LocalGraphStore]] (compact, read-only, loaded from the same load files).
   *
   * Vector similarity never answers these questions: exact counts, paths, components, communities,
   * and bridge metrics come from here.
@@ -111,6 +115,9 @@ trait GraphStore:
 
   /** T8. */
   def workById(workId: String): Either[String, Option[GraphNode]]
+
+  /** T9. */
+  def institutions(researcherId: String, limit: Int): Either[String, Vector[InstitutionHit]]
 
 object GraphStore:
   val MaxErrorSamples: Int = 100
@@ -468,6 +475,20 @@ final class InMemoryGraphStore(
   def workById(workId: String): Either[String, Option[GraphNode]] = synchronized {
     templates.workById(workId).map(q => node(q.param("workId").str, NeptuneLabel.Work))
   }
+
+  def institutions(researcherId: String, limit: Int): Either[String, Vector[InstitutionHit]] =
+    synchronized {
+      templates.institutionsOfResearcher(researcherId, limit).map { q =>
+        val r = q.param("researcherId").str
+        rels.values.iterator
+          .filter(e => e.relType == NeptuneRelType.AFFILIATED_WITH.toString && e.startId == r)
+          .filter(e => node(r, NeptuneLabel.Researcher).isDefined)
+          .flatMap(e => node(e.endId, NeptuneLabel.Institution).map(InstitutionHit(_, e)))
+          .toVector
+          .sortBy(h => (h.institution.id, h.edge.id))
+          .take(q.param("limit").num.toInt)
+      }
+    }
 
   /** Test helper: every value of the node property (for assertions on loaded data). */
   def nodeValue(id: String, property: String): Option[NeptuneValue] = synchronized(

@@ -76,3 +76,38 @@ object ItemCodecs:
       _.putCondition,
       Set.empty
     )
+
+  // ---- dynamodb-query-audit-v1 (same tables, separate contract) ----------------------------------
+
+  private def volatile(kind: QueryAuditItemKind): Set[String] =
+    QueryAuditContract.VolatileAttributes.getOrElse(kind, Set.empty)
+
+  /** query-audit-v1 audit item (QuerySession, SK `audit`); IF_NOT_EXISTS, no volatile attribute. */
+  val queryAudit: ItemCodec[QueryAuditItem] =
+    ItemCodec(
+      QueryAuditItem.Table,
+      QueryAuditItem.encode,
+      QueryAuditItem.fromItem,
+      _.putCondition,
+      volatile(QueryAuditItemKind.AUDIT)
+    )
+
+  /** query-evidence-bundle-v1 header (EvidenceBundle, SK `bundle`); IF_NOT_EXISTS. */
+  val queryEvidenceHeader: ItemCodec[QueryEvidenceBundleHeaderItem] =
+    ItemCodec(
+      QueryEvidenceBundleHeaderItem.Table,
+      QueryEvidenceBundleHeaderItem.encode,
+      QueryEvidenceBundleHeaderItem.fromItem,
+      _.putCondition,
+      volatile(QueryAuditItemKind.QUERY_EVIDENCE_BUNDLE_HEADER)
+    )
+
+  /** query-evidence-v1 row (EvidenceBundle, SK = evidence ID); IF_NOT_EXISTS. */
+  val queryEvidenceRow: ItemCodec[QueryEvidenceRowItem] =
+    ItemCodec(
+      QueryEvidenceRowItem.Table,
+      QueryEvidenceRowItem.encode,
+      QueryEvidenceRowItem.fromItem,
+      _.putCondition,
+      volatile(QueryAuditItemKind.QUERY_EVIDENCE_ROW)
+    )

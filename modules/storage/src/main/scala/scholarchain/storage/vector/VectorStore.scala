@@ -5,7 +5,13 @@ import scala.util.control.NonFatal
 
 import scholarchain.core.config.RetryPolicy
 import scholarchain.core.model.SourceType
-import scholarchain.core.storage.{VectorDocumentType, VectorMetadata, VectorMetadataContract}
+import scholarchain.core.storage.{
+  VectorDocumentType,
+  VectorMetadata,
+  VectorMetadataContract,
+  VectorMetadataV2,
+  VectorMetadataV2Contract
+}
 import scholarchain.storage.{Retrier, TransientStorageException, WriteOutcome, WriteReport}
 
 /** One vector with its key and compact metadata (s3-vectors-metadata-v1). */
@@ -15,6 +21,18 @@ final case class VectorRecord(key: String, data: Vector[Float], metadata: Vector
   * closer.
   */
 final case class VectorMatch(key: String, distance: Double, metadata: VectorMetadata)
+
+/** One vector with its key and s3-vectors-metadata-v2 metadata (the text is referenced by its
+  * object key `textKey`; the bucket comes from configuration when the text is read).
+  */
+final case class VectorRecordV2(key: String, data: Vector[Float], metadata: VectorMetadataV2)
+
+/** One query match over s3-vectors-metadata-v2 vectors. `distance` is the cosine distance (`1 -
+  * cos`), smaller is closer; `score` is the cosine similarity `1 - distance`.
+  */
+final case class VectorMatchV2(key: String, distance: Double, metadata: VectorMetadataV2):
+  def score: Double = 1.0 - distance
+  def textKey: String = metadata.textKey
 
 /** Port: S3 Vectors indexes.
   *
@@ -32,6 +50,10 @@ final case class VectorMatch(key: String, distance: Double, metadata: VectorMeta
   *     are idempotent); a batch still failing is reported Failed.
   *   - `queryVectors` takes top-K in [1, maxTopK] (at most 30) and an equality filter on filterable
   *     keys only. Vector similarity never answers exact counts, paths, or metrics.
+  *   - Metadata versions (Phase 9): the `...V2` methods read and write s3-vectors-metadata-v2
+  *     (`textKey`, no bucket), with the same rules; a v2 record's `textKey` must name its own
+  *     index. A v1 method that meets a v2 vector, or a v2 method that meets a v1 vector, fails with
+  *     a message naming the version; nothing is converted silently.
   */
 trait VectorStore:
   def putVectors(index: String, records: Vector[VectorRecord]): WriteReport
@@ -49,6 +71,26 @@ trait VectorStore:
     * their data; absent keys are omitted. Used to skip documents that are already embedded.
     */
   def getMetadata(index: String, keys: Vector[String]): Either[String, Map[String, VectorMetadata]]
+
+  /** [[putVectors]] for s3-vectors-metadata-v2 records. */
+  def putVectorsV2(index: String, records: Vector[VectorRecordV2]): WriteReport
+
+  /** [[queryVectors]] over s3-vectors-metadata-v2 vectors: scores, keys, textKeys, metadata. */
+  def queryVectorsV2(
+      index: String,
+      query: Vector[Float],
+      topK: Int,
+      filter: Map[String, String]
+  ): Either[String, Vector[VectorMatchV2]]
+
+  /** [[getVectors]] for s3-vectors-metadata-v2 vectors. */
+  def getVectorsV2(index: String, keys: Vector[String]): Either[String, Vector[VectorRecordV2]]
+
+  /** [[getMetadata]] for s3-vectors-metadata-v2 vectors. */
+  def getMetadataV2(
+      index: String,
+      keys: Vector[String]
+  ): Either[String, Map[String, VectorMetadataV2]]
 
 object VectorStore:
   /** Largest number of keys of one get (a bound of this adapter). */
@@ -84,16 +126,32 @@ trait VectorBackend:
       filter: Map[String, String]
   ): Vector[(RawVector, Double)]
 
-/** Metadata codec of s3-vectors-metadata-v1 (string values only). */
+/** Metadata codec of s3-vectors-metadata-v1 and v2 (string values only). */
 object VectorMetadataCodec:
   def toMap(m: VectorMetadata): Map[String, String] = m.all.toMap
+
+  def toMapV2(m: VectorMetadataV2): Map[String, String] = m.all.toMap
+
+  /** v2 metadata from stored pairs; a v1 map (with `textS3Uri`) is refused, never converted. */
+  def fromMapV2(m: Map[String, String]): Either[String, VectorMetadataV2] =
+    if m.contains("textS3Uri") then
+      Left(
+        s"holds ${VectorMetadataContract.Version} metadata (textS3Uri); a " +
+          s"${VectorMetadataV2Contract.Version} read refuses it"
+      )
+    else VectorMetadataV2Contract.fromPairs(m).left.map(_.map(_.message).mkString("; "))
 
   def fromMap(m: Map[String, String]): Either[String, VectorMetadata] =
     val expected =
       (VectorMetadataContract.FilterableKeys ++ VectorMetadataContract.NonFilterableKeys).toSet
     val missing = expected -- m.keySet
     val extra = m.keySet -- expected
-    if missing.nonEmpty then Left(s"metadata lacks ${missing.toVector.sorted.mkString(",")}")
+    if m.contains("textKey") && !m.contains("textS3Uri") then
+      Left(
+        s"holds ${VectorMetadataV2Contract.Version} metadata (textKey); read it with the v2 " +
+          "methods"
+      )
+    else if missing.nonEmpty then Left(s"metadata lacks ${missing.toVector.sorted.mkString(",")}")
     else if extra.nonEmpty then
       Left(s"metadata has unknown keys ${extra.toVector.sorted.mkString(",")}")
     else
@@ -119,22 +177,83 @@ object VectorMetadataCodec:
           case es               => Left(es.map(_.message).mkString("; "))
       yield md
 
+/** One record prepared for a put, whatever its metadata version: key, data, stored metadata pairs,
+  * and the version-specific validation errors (empty when valid).
+  */
+private final case class PutCandidate(
+    key: String,
+    data: Vector[Float],
+    raw: Map[String, String],
+    errors: Vector[String]
+)
+
 /** The [[VectorStore]] semantics over a [[VectorBackend]].
   *
   * @param indexes
   *   the configured index names; any other index is refused.
+  * @param knownBuckets
+  *   bucket names a v2 `textKey` must not contain (for example the configured RAG bucket).
   */
 class CheckedVectorStore(
     backend: VectorBackend,
     retrier: Retrier,
     indexes: Set[String],
     batchSize: Int,
-    maxTopK: Int
+    maxTopK: Int,
+    knownBuckets: Set[String] = Set.empty
 ) extends VectorStore:
   require(batchSize >= 1 && batchSize <= VectorMetadataContract.MaxPutVectorsBatch)
   require(maxTopK >= 1 && maxTopK <= VectorMetadataContract.MaxTopK)
 
+  /** Largest top-K a query accepts. */
+  def topKLimit: Int = maxTopK
+
   def retries: Long = retrier.retries
+
+  private def candidateV1(r: VectorRecord): PutCandidate =
+    if r == null then PutCandidate(null, null, Map.empty, Vector("record is null"))
+    else
+      PutCandidate(
+        r.key,
+        r.data,
+        Option(r.metadata).map(VectorMetadataCodec.toMap).getOrElse(Map.empty),
+        VectorMetadataContract
+          .validateRecord(r.key, r.metadata, Option(r.data).map(_.size).getOrElse(0))
+          .map(_.message)
+      )
+
+  private def candidateV2(index: String, r: VectorRecordV2): PutCandidate =
+    if r == null then PutCandidate(null, null, Map.empty, Vector("record is null"))
+    else
+      val m = r.metadata
+      val ownIndex = Option(m).flatMap(x => Option(x.textKey)).toVector.flatMap {
+        case VectorMetadataV2Contract.TextKeyForm(ix, _, _) if ix != index =>
+          Vector(s"textKey must name index $index")
+        case _ => Vector.empty
+      }
+      PutCandidate(
+        r.key,
+        r.data,
+        Option(m).map(VectorMetadataCodec.toMapV2).getOrElse(Map.empty),
+        (if m == null then Vector("metadata is null")
+         else
+           VectorMetadataV2Contract
+             .validateRecord(r.key, m, Option(r.data).map(_.size).getOrElse(0), knownBuckets)
+             .map(_.message)
+        ) ++ ownIndex
+      )
+
+  private def decodeHits[M, R](
+      hits: Vector[(RawVector, Double)],
+      decode: Map[String, String] => Either[String, M],
+      build: (RawVector, Double, M) => R
+  ): Either[String, Vector[R]] =
+    hits.foldLeft[Either[String, Vector[R]]](Right(Vector.empty)) { case (acc, (raw, d)) =>
+      for
+        xs <- acc
+        m <- decode(raw.metadata).left.map(e => s"vector ${raw.key}: $e")
+      yield xs :+ build(raw, d, m)
+    }
 
   private def finite(v: Vector[Float]) = v.forall(x => !x.isNaN && !x.isInfinite)
 
@@ -152,25 +271,30 @@ class CheckedVectorStore(
       )
 
   /** Estimated PutVectors request bytes: data as 4-byte floats plus key and metadata JSON. */
-  private def payloadBytes(rs: Vector[VectorRecord]): Long =
+  private def payloadBytes(rs: Vector[PutCandidate]): Long =
     rs.map(r =>
-      r.data.size.toLong * 4 + r.key.length + VectorMetadataContract.jsonBytes(r.metadata.all) + 64
+      r.data.size.toLong * 4 + r.key.length + VectorMetadataContract.jsonBytes(r.raw.toVector) + 64
     ).sum
 
-  private def toRaw(r: VectorRecord) =
-    RawVector(r.key, r.data, VectorMetadataCodec.toMap(r.metadata))
+  private def toRaw(r: PutCandidate) = RawVector(r.key, r.data, r.raw)
 
   def putVectors(index: String, records: Vector[VectorRecord]): WriteReport =
     val before = retrier.retries
-    val report = putBatch(index, Option(records).getOrElse(Vector.empty))
+    val report = putBatch(index, Option(records).getOrElse(Vector.empty).map(candidateV1))
     report.copy(retries = report.retries + (retrier.retries - before))
 
-  private def putBatch(index: String, all: Vector[VectorRecord]): WriteReport =
+  def putVectorsV2(index: String, records: Vector[VectorRecordV2]): WriteReport =
+    val before = retrier.retries
+    val report =
+      putBatch(index, Option(records).getOrElse(Vector.empty).map(candidateV2(index, _)))
+    report.copy(retries = report.retries + (retrier.retries - before))
+
+  private def putBatch(index: String, all: Vector[PutCandidate]): WriteReport =
     def refuseAll(reason: String, failed: Boolean = false) =
       all.foldLeft(WriteReport.empty)((r, v) =>
         r.record(
           if failed then WriteOutcome.Failed(reason) else WriteOutcome.Rejected(Vector(reason)),
-          Option(v).map(_.key).getOrElse("null")
+          Option(v.key).getOrElse("null")
         )
       )
     if all.size > batchSize then refuseAll(s"a batch holds at most $batchSize vectors")
@@ -180,20 +304,20 @@ class CheckedVectorStore(
           refuseAll(e)
         case Left(e)    => refuseAll(e, failed = true)
         case Right(dim) =>
-          val counts = all.groupBy(r => Option(r).map(_.key).orNull).view.mapValues(_.size).toMap
-          val checked: Vector[Either[(String, Vector[String]), VectorRecord]] = all.map { r =>
-            if r == null then Left("null" -> Vector("record is null"))
-            else if counts(r.key) > 1 then Left(r.key -> Vector("duplicate key within one batch"))
+          val counts = all.groupBy(_.key).view.mapValues(_.size).toMap
+          val checked: Vector[Either[(String, Vector[String]), PutCandidate]] = all.map { r =>
+            if r.key == null && r.data == null && r.raw.isEmpty then
+              Left("null" -> (if r.errors.nonEmpty then r.errors else Vector("record is null")))
+            else if counts(r.key) > 1 then
+              Left(String.valueOf(r.key) -> Vector("duplicate key within one batch"))
             else
               val errors =
-                VectorMetadataContract
-                  .validateRecord(r.key, r.metadata, Option(r.data).map(_.size).getOrElse(0))
-                  .map(_.message) ++
+                r.errors ++
                   Option.when(r.data != null && r.data.size != dim)(
                     s"dimension must be $dim for index $index"
                   ) ++
                   Option.when(r.data != null && !finite(r.data))("vector values must be finite")
-              if errors.nonEmpty then Left(r.key -> errors) else Right(r)
+              if errors.nonEmpty then Left(String.valueOf(r.key) -> errors) else Right(r)
           }
           val rejected = checked.collect { case Left((k, rs)) => (k, rs) }
           val valid = checked.collect { case Right(r) => r }
@@ -258,12 +382,23 @@ class CheckedVectorStore(
     )
     unique.grouped(batchSize).foldLeft(dupReport)((rep, batch) => rep ++ putVectors(index, batch))
 
-  def queryVectors(
+  /** [[putAll]] for s3-vectors-metadata-v2 records. */
+  def putAllV2(index: String, records: Vector[VectorRecordV2]): WriteReport =
+    val all = Option(records).getOrElse(Vector.empty)
+    val counts = all.groupBy(r => Option(r).map(_.key).orNull).view.mapValues(_.size).toMap
+    val (dups, unique) = all.partition(r => r != null && counts(r.key) > 1)
+    val dupReport = dups.foldLeft(WriteReport.empty)((rep, r) =>
+      rep.record(WriteOutcome.Rejected(Vector("duplicate key within one load")), r.key)
+    )
+    unique.grouped(batchSize).foldLeft(dupReport)((rep, b) => rep ++ putVectorsV2(index, b))
+
+  /** Raw hits of a checked query (top-K, filter, and query vector validated). */
+  private def rawQuery(
       index: String,
       query: Vector[Float],
       topK: Int,
       filter: Map[String, String]
-  ): Either[String, Vector[VectorMatch]] =
+  ): Either[String, Vector[(RawVector, Double)]] =
     val f = Option(filter).getOrElse(Map.empty)
     val unknownKeys = f.keySet -- VectorMetadataContract.FilterableKeys.toSet
     if topK < 1 || topK > maxTopK then Left(s"topK must be in [1, $maxTopK]")
@@ -277,42 +412,59 @@ class CheckedVectorStore(
       indexDimension(index).flatMap { dim =>
         if query == null || query.size != dim then Left(s"query dimension must be $dim")
         else if !finite(query) then Left("query values must be finite")
-        else
-          attempt("QueryVectors")(backend.query(index, query, topK, f)).flatMap { hits =>
-            hits
-              .foldLeft[Either[String, Vector[VectorMatch]]](Right(Vector.empty)) {
-                case (acc, (raw, d)) =>
-                  for
-                    xs <- acc
-                    m <- VectorMetadataCodec
-                      .fromMap(raw.metadata)
-                      .left
-                      .map(e => s"vector ${raw.key}: $e")
-                  yield xs :+ VectorMatch(raw.key, d, m)
-              }
-              .map(_.sortBy(m => (m.distance, m.key)).take(topK))
-          }
+        else attempt("QueryVectors")(backend.query(index, query, topK, f))
       }
 
-  def getVectors(index: String, keys: Vector[String]): Either[String, Vector[VectorRecord]] =
+  def queryVectors(
+      index: String,
+      query: Vector[Float],
+      topK: Int,
+      filter: Map[String, String]
+  ): Either[String, Vector[VectorMatch]] =
+    rawQuery(index, query, topK, filter).flatMap(hits =>
+      decodeHits(hits, VectorMetadataCodec.fromMap, (r, d, m) => VectorMatch(r.key, d, m))
+        .map(_.sortBy(m => (m.distance, m.key)).take(topK))
+    )
+
+  def queryVectorsV2(
+      index: String,
+      query: Vector[Float],
+      topK: Int,
+      filter: Map[String, String]
+  ): Either[String, Vector[VectorMatchV2]] =
+    rawQuery(index, query, topK, filter).flatMap(hits =>
+      decodeHits(hits, VectorMetadataCodec.fromMapV2, (r, d, m) => VectorMatchV2(r.key, d, m))
+        .map(_.sortBy(m => (m.distance, m.key)).take(topK))
+    )
+
+  private def rawGet(index: String, keys: Vector[String]): Either[String, Vector[RawVector]] =
     if keys == null || keys.size > VectorStore.MaxGetKeys then
       Left(s"at most ${VectorStore.MaxGetKeys} keys per get")
-    else
-      indexDimension(index).flatMap(_ =>
-        attempt("GetVectors")(backend.get(index, keys)).flatMap(raws =>
-          raws.foldLeft[Either[String, Vector[VectorRecord]]](Right(Vector.empty)) { (acc, raw) =>
-            for
-              xs <- acc
-              m <- VectorMetadataCodec.fromMap(raw.metadata).left.map(e => s"vector ${raw.key}: $e")
-            yield xs :+ VectorRecord(raw.key, raw.data, m)
-          }
-        )
-      )
+    else indexDimension(index).flatMap(_ => attempt("GetVectors")(backend.get(index, keys)))
 
-  def getMetadata(
+  def getVectors(index: String, keys: Vector[String]): Either[String, Vector[VectorRecord]] =
+    rawGet(index, keys).flatMap(raws =>
+      decodeHits(
+        raws.map(_ -> 0.0),
+        VectorMetadataCodec.fromMap,
+        (r, _, m) => VectorRecord(r.key, r.data, m)
+      )
+    )
+
+  def getVectorsV2(index: String, keys: Vector[String]): Either[String, Vector[VectorRecordV2]] =
+    rawGet(index, keys).flatMap(raws =>
+      decodeHits(
+        raws.map(_ -> 0.0),
+        VectorMetadataCodec.fromMapV2,
+        (r, _, m) => VectorRecordV2(r.key, r.data, m)
+      )
+    )
+
+  private def rawMetadata[M](
       index: String,
-      keys: Vector[String]
-  ): Either[String, Map[String, VectorMetadata]] =
+      keys: Vector[String],
+      decode: Map[String, String] => Either[String, M]
+  ): Either[String, Map[String, M]] =
     if keys == null || keys.size > VectorStore.MaxGetKeys then
       Left(s"at most ${VectorStore.MaxGetKeys} keys per get")
     else
@@ -320,15 +472,27 @@ class CheckedVectorStore(
         if keys.isEmpty then Right(Map.empty)
         else
           attempt("GetVectors")(backend.getMetadata(index, keys)).flatMap(found =>
-            found.foldLeft[Either[String, Map[String, VectorMetadata]]](Right(Map.empty)) {
+            found.foldLeft[Either[String, Map[String, M]]](Right(Map.empty)) {
               case (acc, (key, meta)) =>
                 for
                   m <- acc
-                  md <- VectorMetadataCodec.fromMap(meta).left.map(e => s"vector $key: $e")
+                  md <- decode(meta).left.map(e => s"vector $key: $e")
                 yield m + (key -> md)
             }
           )
       )
+
+  def getMetadata(
+      index: String,
+      keys: Vector[String]
+  ): Either[String, Map[String, VectorMetadata]] =
+    rawMetadata(index, keys, VectorMetadataCodec.fromMap)
+
+  def getMetadataV2(
+      index: String,
+      keys: Vector[String]
+  ): Either[String, Map[String, VectorMetadataV2]] =
+    rawMetadata(index, keys, VectorMetadataCodec.fromMapV2)
 
 /** In-memory S3 Vectors backend: brute-force cosine distance, ties broken by key. `failNext(n)`
   * makes the next `n` calls throw a transient failure (retry tests).
