@@ -174,3 +174,15 @@ usage or logs since 2026-11-18) after the first step 7 attempt.
 
 ## Phase decision
 ACCEPTED. The accepted commit is recorded in commit.txt.
+
+## Ratification statement
+I, Uzair Azizuddin, reviewed the Phase 9 work order and its pre-run edits, the step 1, 2, 3a, 3b, 4a, 4b, 5 and 7
+reports, the routed contract changes, the step 6 review and its three re-reviews, repairs 01 to 05, and the
+human-run evidence recorded above. I accept the runtime collaboration-analysis workflow (typed planning, graph-only
+name resolution, graph metrics, paths, communities, semantic context, evidence bundle, synthesis, the fail-closed
+claim verifier, abstention and audit) at commit 09a11dcd1258c640f5d37c0a3c7ffef7713a7161, with the human rulings R1-R14, carried minors and remaining
+risks recorded in this file. The accepted live result is p09-step7-live-3 under target/runtime (local, not
+committed); the vector subset and local graph backend under target/ feed Phase 10.
+
+## Accepted commit
+09a11dcd1258c640f5d37c0a3c7ffef7713a7161 (also in commit.txt).
