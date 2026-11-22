@@ -45,6 +45,11 @@ object Dependencies {
   val awsNeptuneData: ModuleID = awsSdkV2("neptunedata")
   val awsS3Vectors: ModuleID = awsSdkV2("s3vectors")
 
+  // Amazon Bedrock Runtime (Converse API) client, Phase 9 step 2. Same version key as the other
+  // AWS SDK v2 clients. Wired into rag only (switches.llmProvider = bedrock); rag is a runtime
+  // project that no batch project depends on, and verifyHadoopClasspath forbids it on hadoop.
+  val awsBedrockRuntime: ModuleID = awsSdkV2("bedrockruntime")
+
   // ---- Scoped groups -----------------------------------------------------------------------
 
   // Decision 22, Test configuration only (Phase 3 repair 01, m8). munit 1.3.6 and munit-diff
@@ -91,7 +96,8 @@ object Dependencies {
   // Storage adapters (Phase 7): S3, DynamoDB, Neptune (neptunedata), and S3 Vectors clients.
   val storage: Seq[ModuleID] = awsStorageClients ++ loggingRuntime ++ testFramework
 
-  val rag: Seq[ModuleID] = loggingRuntime ++ testFramework
+  // Runtime agents (Phase 9): the Bedrock Runtime client is the only library added for rag.
+  val rag: Seq[ModuleID] = Seq(awsBedrockRuntime) ++ loggingRuntime ++ testFramework
 
   val services: Seq[ModuleID] = loggingRuntime ++ testFramework
 
