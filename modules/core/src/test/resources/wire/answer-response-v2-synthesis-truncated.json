@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "answer-response-v2",
+  "queryId": "qry-test-9",
+  "windowId": "y2021-2025",
+  "answerText": "",
+  "verifiedClaims": [],
+  "labelledClaims": [],
+  "removedClaims": [],
+  "abstained": true,
+  "abstentionReasons": [
+    "SYNTHESIS_TRUNCATED"
+  ],
+  "ambiguousNames": [],
+  "uncertaintyNotes": [
+    "the answer writer reply was cut off at its output limit after the allowed retry; no claim is shown"
+  ],
+  "availableWindowIds": [],
+  "evidenceBundleId": "sc:evidence-bundle:82d6a2e143c550f1af9b0baeb5bbe58b2b69ab81305edc986cbc24de19bb2eab",
+  "graphRunId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+  "promptVersions": {
+    "planner": "planner-v1",
+    "synthesis": "synthesis-v4"
+  },
+  "modelVersions": {
+    "llm": "claude-haiku-5-5",
+    "embedding": "voyage-4/1024/float"
+  }
+}

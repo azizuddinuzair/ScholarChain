@@ -10,8 +10,10 @@ import scala.util.control.NonFatal
 
 import com.typesafe.config.*
 
+import scholarchain.core.embedding.EmbeddingInputType
 import scholarchain.core.ids.IdFormats
 import scholarchain.core.model.{NamedWindow, TimeWindow}
+import scholarchain.core.storage.S3Layout
 
 /** Loads [[ScholarChainConfig]] with Typesafe Config.
   *
@@ -963,6 +965,281 @@ object ConfigLoader:
         maxRenderedTextChars = maxChars
       )
 
+    // ---- runtime (config-v7) --------------------------------------------------------------------
+
+    /** `true` or `false` exactly (a HOCON boolean, or the string from an environment variable). */
+    def bool(k: ConfigKey): Boolean =
+      val s = text(k)
+      s match
+        case "true"  => true
+        case "false" => false
+        case _       =>
+          if conf.hasPath(k.path) then error(k, "must be true or false")
+          false
+
+    /** A value from a fixed set of configuration names. */
+    private def choice[A](
+        k: ConfigKey,
+        names: Vector[String],
+        parse: String => Option[A],
+        fallback: A
+    ): A =
+      val s = text(k)
+      parse(s).getOrElse {
+        if conf.hasPath(k.path) then error(k, "must be one of " + names.mkString(", "))
+        fallback
+      }
+
+    def switches(): SwitchesConfig =
+      import ConfigKeys.*
+      val embeddingNames = Vector(EmbeddingProvider.VOYAGE, EmbeddingProvider.BEDROCK)
+      SwitchesConfig(
+        choice(
+          SwitchVectorBackend,
+          VectorBackend.values.toVector.map(_.configName),
+          VectorBackend.fromConfigName,
+          VectorBackend.INPROCESS
+        ),
+        choice(
+          SwitchLlmProvider,
+          LlmProvider.Switchable.map(_.configName),
+          LlmProvider.fromConfigName,
+          LlmProvider.ANTHROPIC
+        ),
+        choice(
+          SwitchEmbeddingProvider,
+          embeddingNames.map(_.configName),
+          n => embeddingNames.find(_.configName == n),
+          EmbeddingProvider.VOYAGE
+        ),
+        choice(
+          SwitchEmrMode,
+          EmrMode.values.toVector.map(_.configName),
+          EmrMode.fromConfigName,
+          EmrMode.SINGLE_NODE
+        ),
+        bool(SwitchBudgetsEnabled)
+      )
+
+    /** An optional model ID matching [[ConfigRanges.ModelName]] when present. */
+    def optModelName(k: ConfigKey): Option[String] =
+      val v = optStr(k)
+      v.filterNot(_.matches(ConfigRanges.ModelName))
+        .foreach(_ =>
+          error(k, "must be a model ID of ASCII letters, digits, '.', '_', ':', '/', and '-'")
+        )
+      v
+
+    private def price(k: ConfigKey): Double = nonNegativeFinite(k, ConfigRanges.LlmPriceMax)
+
+    def runtimeLlm(): LlmConfig =
+      import ConfigKeys.*
+      val keyVar = apiKeyEnvVar(RuntimeLlmApiKeyEnvVar)
+      if keyVar.trim.nonEmpty && keyVar.matches(ConfigRanges.SecretEnvNameForm) &&
+        !keyVar.startsWith(ConfigRanges.RuntimeKeyEnvPrefix)
+      then
+        error(
+          RuntimeLlmApiKeyEnvVar,
+          s"must name a variable that starts with ${ConfigRanges.RuntimeKeyEnvPrefix} (for " +
+            "example SCHOLARCHAIN_ANTHROPIC_API_KEY); a plain ANTHROPIC_API_KEY is never read"
+        )
+      val version = str(RuntimeLlmAnthropicVersion)
+      if version.trim.nonEmpty && !version.matches(ConfigRanges.AnthropicVersionForm) then
+        error(RuntimeLlmAnthropicVersion, "must be a date of the form YYYY-MM-DD")
+      // Optional with no default (Phase 9 repair 05): unset means the client sends no temperature.
+      val temperature =
+        if !conf.hasPath(RuntimeLlmTemperature.path) then None
+        else
+          val v = raw(RuntimeLlmTemperature, 0.0)(conf.getDouble)
+          if !(v >= 0.0 && v <= ConfigRanges.RuntimeLlmTemperatureMax) then
+            error(
+              RuntimeLlmTemperature,
+              s"must be in [0, ${ConfigRanges.RuntimeLlmTemperatureMax}]"
+            )
+          Some(v)
+      val threshold = longIn(
+        RuntimeLlmTierThreshold,
+        ConfigRanges.LlmTierThresholdInputTokens.start.toLong,
+        ConfigRanges.LlmTierThresholdInputTokens.end.toLong
+      )
+      val maxInput = int(RuntimeLlmMaxInputTokensPerCall, 1)
+      if conf.hasPath(RuntimeLlmMaxInputTokensPerCall.path) &&
+        conf.hasPath(RuntimeLlmTierThreshold.path) && maxInput >= threshold
+      then
+        error(
+          RuntimeLlmMaxInputTokensPerCall,
+          s"must be below the price tier threshold ('${RuntimeLlmTierThreshold.path}'): every " +
+            "runtime prompt stays in the standard tier"
+        )
+      val maxDollars = raw(RuntimeLlmMaxDollars, 0.0)(conf.getDouble)
+      if conf.hasPath(RuntimeLlmMaxDollars.path) &&
+        !(maxDollars > 0.0 && maxDollars <= ConfigRanges.RuntimeLlmMaxDollars)
+      then error(RuntimeLlmMaxDollars, s"must be in (0, ${ConfigRanges.RuntimeLlmMaxDollars}]")
+      LlmConfig(
+        model = optModelName(RuntimeLlmModel),
+        bedrockModelId = optModelName(RuntimeLlmBedrockModelId),
+        apiKeyEnvVar = keyVar,
+        messagesEndpoint = embeddingEndpoint(RuntimeLlmMessagesEndpoint),
+        countTokensEndpoint = embeddingEndpoint(RuntimeLlmCountTokensEndpoint),
+        anthropicVersion = version,
+        prices = LlmPrices(
+          threshold,
+          TierPrice(price(RuntimeLlmStandardInputPrice), price(RuntimeLlmStandardOutputPrice)),
+          TierPrice(price(RuntimeLlmLongInputPrice), price(RuntimeLlmLongOutputPrice))
+        ),
+        temperatureOption = temperature,
+        maxOutputTokens = LlmMaxOutputTokens(
+          intIn(RuntimeLlmPlannerMaxOutputTokens, ConfigRanges.RuntimeLlmMaxOutputTokens),
+          intIn(RuntimeLlmSynthesisMaxOutputTokens, ConfigRanges.RuntimeLlmMaxOutputTokens)
+        ),
+        maxInputTokensPerCall = maxInput,
+        maxCallsPerQuery =
+          intIn(RuntimeLlmMaxCallsPerQuery, ConfigRanges.RuntimeLlmMaxCallsPerQuery),
+        malformedOutputRetries =
+          intIn(RuntimeLlmMalformedOutputRetries, ConfigRanges.RuntimeLlmMalformedOutputRetries),
+        requestTimeoutMs =
+          intIn(RuntimeLlmRequestTimeoutMs, ConfigRanges.RuntimeLlmRequestTimeoutMs).toLong,
+        requestsPerMinute =
+          intIn(RuntimeLlmRequestsPerMinute, ConfigRanges.RuntimeLlmRequestsPerMinute),
+        runCaps = LlmRunCaps(maxDollars, intIn(RuntimeLlmMaxCalls, ConfigRanges.RuntimeLlmMaxCalls))
+      )
+
+    /** Comma-separated window IDs, distinct, non-empty, and of the window-ID form. Membership in
+      * `spark.windows` is checked by [[VectorSubsetConfig.unknownWindowIds]] where a subset is
+      * built, so editing the spark windows reports only spark-window errors here.
+      */
+    private def windowIdList(k: ConfigKey): Vector[String] =
+      val s = text(k)
+      val ids = items(s)
+      if !conf.hasPath(k.path) then Vector.empty
+      else if ids.isEmpty || s.split(",", -1).exists(_.trim.isEmpty) ||
+        !ids.forall(IdFormats.WindowIdForm.matches)
+      then
+        error(k, "must be a comma-separated list of window IDs (lower-case letters, digits, '-')")
+        Vector.empty
+      else if ids.distinct.size != ids.size then
+        error(k, "must not name a window twice")
+        Vector.empty
+      else ids
+
+    private def rankMetrics(k: ConfigKey): Vector[scholarchain.core.model.CollaborationMetric] =
+      val s = text(k)
+      val names = items(s)
+      val allowed = scholarchain.core.runtime.QueryPlan.RankableMetrics
+      val parsed = names.map(n => allowed.find(_.toString == n))
+      if !conf.hasPath(k.path) then Vector.empty
+      else if names.isEmpty || parsed.contains(None) || s.split(",", -1).exists(_.trim.isEmpty) then
+        error(
+          k,
+          "must be a comma-separated list of rankable metric names (" +
+            allowed.toVector.map(_.toString).sorted.mkString(", ") + ")"
+        )
+        Vector.empty
+      else if names.distinct.size != names.size then
+        error(k, "must not name a metric twice")
+        Vector.empty
+      else parsed.flatten
+
+    def vectorSubset(): VectorSubsetConfig =
+      import ConfigKeys.*
+      val maxVectors =
+        intIn(VsMaxVectors, 1 to scholarchain.core.storage.VectorSubsetContract.MaxVectors)
+      val maxResearchers =
+        intIn(VsMaxResearchers, 1 to scholarchain.core.storage.VectorSubsetContract.MaxVectors)
+      val maxCommunities =
+        intIn(VsMaxCommunities, 1 to scholarchain.core.storage.VectorSubsetContract.MaxVectors)
+      val perList = intIn(VsResearchersPerList, ConfigRanges.VectorSubsetResearchersPerList)
+      if conf.hasPath(VsMaxVectors.path) && conf.hasPath(VsMaxResearchers.path) &&
+        conf.hasPath(VsMaxCommunities.path) && maxResearchers + maxCommunities > maxVectors
+      then
+        error(
+          VsMaxResearchers,
+          s"plus '${VsMaxCommunities.path}' must be at most '${VsMaxVectors.path}'"
+        )
+      if conf.hasPath(VsResearchersPerList.path) && conf.hasPath(VsMaxResearchers.path) &&
+        perList > maxResearchers
+      then error(VsResearchersPerList, s"must be at most '${VsMaxResearchers.path}'")
+      val policy = str(VsSelectionPolicyVersion)
+      if policy.trim.nonEmpty && !policy.matches(IdFormats.IdentityVersion) then
+        error(VsSelectionPolicyVersion, "must be a version of lower-case letters, digits, '.', '-'")
+      val sha = formatted(
+        VsSourceManifestSha256,
+        IdFormats.Sha256Hex.regex,
+        "a SHA-256 (64 lower-case hex digits)"
+      )
+      val source = choice(
+        VsServingSource,
+        SubsetSource.values.toVector.map(_.configName),
+        SubsetSource.fromConfigName,
+        SubsetSource.LOCAL
+      )
+      val s3Key = optStr(VsServingS3ManifestKey).map(_.trim)
+      s3Key.foreach(k =>
+        S3Layout
+          .validateKey(k)
+          .foreach(e => error(VsServingS3ManifestKey, s"is not a valid key: ${e.message}"))
+      )
+      VectorSubsetConfig(
+        maxVectors = maxVectors,
+        sourceRunDir = sparkPath(VsSourceRunDir),
+        sourceManifestSha256 = sha,
+        knownAnswerQueriesPath = sparkPath(VsKnownAnswerQueriesPath),
+        outputRoot = sparkPath(VsOutputRoot),
+        selectionPolicyVersion = policy,
+        selection = VectorSubsetSelection(
+          windowIdList(VsWindowIds),
+          rankMetrics(VsResearcherRankMetrics),
+          perList,
+          maxResearchers,
+          maxCommunities
+        ),
+        serving = VectorSubsetServing(
+          source,
+          optStr(VsServingLocalDir).map(_.trim),
+          s3Key,
+          sparkPath(VsServingTextLocalRoot)
+        )
+      )
+
+    def queryEmbedding(): QueryEmbeddingConfig =
+      import ConfigKeys.*
+      val inputType = choice(
+        QeDocumentInputType,
+        EmbeddingInputType.values.toVector.map(_.apiName),
+        n => EmbeddingInputType.values.find(_.apiName == n),
+        EmbeddingInputType.DOCUMENT
+      )
+      QueryEmbeddingConfig(
+        inputType,
+        intIn(QeTokenCapPerPhase, ConfigRanges.QueryEmbeddingTokenCap).toLong
+      )
+
+    /** A JVM heap size in the `-Xmx` form within [ConfigRanges.LocalGraphMaxHeapMinBytes,
+      * LocalGraphMaxHeapMaxBytes]. Messages never echo the value.
+      */
+    def localGraph(): LocalGraphConfig =
+      import ConfigKeys.LocalGraphMaxHeap
+      val fallback = HeapSize.parse(s"${ConfigRanges.LocalGraphMaxHeapMinBytes}").get
+      val s = str(LocalGraphMaxHeap).trim
+      val heap =
+        if s.isEmpty then fallback
+        else
+          HeapSize.parse(s) match
+            case None =>
+              error(
+                LocalGraphMaxHeap,
+                "must be a JVM heap size: decimal digits without a leading zero, followed by an " +
+                  "optional k, m, or g (the -Xmx form, for example 3g)"
+              )
+              fallback
+            case Some(h)
+                if h.bytes < ConfigRanges.LocalGraphMaxHeapMinBytes ||
+                  h.bytes > ConfigRanges.LocalGraphMaxHeapMaxBytes =>
+              error(LocalGraphMaxHeap, s"must be in ${ConfigRanges.LocalGraphMaxHeapRangeText}")
+              fallback
+            case Some(h) => h
+      LocalGraphConfig(heap)
+
     // ---- storage (config-v5) --------------------------------------------------------------------
 
     /** An environment-only value: read from the injected environment only (blank is absent). A file
@@ -1199,8 +1476,27 @@ object ConfigLoader:
       val factRoot = FactFileRoot -> embeddingOutput.factFileRoot
       val embeddingOk =
         separate(embeddingRoot, sparkRoot) & (!loadOk || separate(embeddingRoot, loadRoot))
-      val _ = separate(factRoot, sparkRoot) & (!loadOk || separate(factRoot, loadRoot)) &
+      val factOk = separate(factRoot, sparkRoot) & (!loadOk || separate(factRoot, loadRoot)) &
         (!embeddingOk || separate(factRoot, embeddingRoot))
+      val switchesConfig = switches()
+      val llmConfig = runtimeLlm()
+      val subsetConfig = vectorSubset()
+      val runtimeOutput = RuntimeOutputConfig(sparkPath(RuntimeOutputRoot))
+      // The subset output root and the runtime output root are new write locations: each must be
+      // separate from every earlier output root (and from each other). As above, a root that
+      // already failed is not compared again, so one bad value reports one error.
+      val subsetRoot = VsOutputRoot -> subsetConfig.outputRoot
+      val earlier = Vector(
+        sparkRoot -> true,
+        loadRoot -> loadOk,
+        embeddingRoot -> embeddingOk,
+        factRoot -> factOk
+      )
+      val subsetOk = earlier.collect { case (r, true) => r }.forall(r => separate(subsetRoot, r))
+      val runtimeRoot = RuntimeOutputRoot -> runtimeOutput.root
+      val _ = (earlier :+ (subsetRoot -> subsetOk))
+        .collect { case (r, true) => r }
+        .forall(r => separate(runtimeRoot, r))
       val config = ScholarChainConfig(
         configVersion = version,
         application = ApplicationConfig(str(Environment)),
@@ -1217,13 +1513,16 @@ object ConfigLoader:
           int(VectorLimit, 0),
           int(MaxPathDepth, 1),
           int(ContextTokenBudget, 1),
-          str(FusionPolicyVersion)
+          str(FusionPolicyVersion),
+          intIn(GraphTimeoutMs, ConfigRanges.RetrievalGraphTimeoutMs).toLong,
+          intIn(MaxSecondaryOrderings, ConfigRanges.RetrievalMaxSecondaryOrderings)
         ),
-        models = ModelsConfig(
-          str(EmbeddingModel),
-          str(SynthesisModel),
-          str(VerificationModel)
-        ),
+        switches = switchesConfig,
+        llm = llmConfig,
+        vectorSubset = subsetConfig,
+        queryEmbedding = queryEmbedding(),
+        runtimeOutput = runtimeOutput,
+        localGraph = localGraph(),
         operations = OperationsConfig(
           long(SynchronousDeadlineMs, 1),
           int(MaxWorkflowRetries, 0),
@@ -1239,6 +1538,38 @@ object ConfigLoader:
         error(
           MaxPathDepth,
           s"must not exceed the Neptune path bound ('${NeptuneMaxPathDepth.path}')"
+        )
+      // Retrieval limits must match the Phase 7 template limits they are passed to.
+      val r = config.retrieval
+      val neptune = config.storage.neptune
+      if conf.hasPath(GraphLimit.path) && conf.hasPath(NeptuneMaxResultLimit.path) &&
+        ConfigRanges.NeptuneMaxResultLimit.contains(neptune.maxResultLimit) &&
+        r.graphLimit > neptune.maxResultLimit
+      then
+        error(
+          GraphLimit,
+          s"must not exceed the template result limit ('${NeptuneMaxResultLimit.path}')"
+        )
+      if conf.hasPath(VectorLimit.path) && conf.hasPath(S3VectorsMaxTopK.path) &&
+        ConfigRanges.S3VectorsMaxTopK.contains(config.storage.s3Vectors.maxTopK) &&
+        r.vectorLimit > config.storage.s3Vectors.maxTopK
+      then
+        error(VectorLimit, s"must not exceed the vector top-K limit ('${S3VectorsMaxTopK.path}')")
+      if conf.hasPath(GraphTimeoutMs.path) && conf.hasPath(NeptuneQueryTimeoutMs.path) &&
+        ConfigRanges.NeptuneQueryTimeoutMs.contains(neptune.queryTimeoutMs.toInt) &&
+        r.graphTimeoutMs > neptune.queryTimeoutMs
+      then
+        error(
+          GraphTimeoutMs,
+          s"must not exceed the template query timeout ('${NeptuneQueryTimeoutMs.path}')"
+        )
+      if conf.hasPath(ContextTokenBudget.path) &&
+        conf.hasPath(RuntimeLlmMaxInputTokensPerCall.path) &&
+        r.contextTokenBudget > config.llm.maxInputTokensPerCall
+      then
+        error(
+          ContextTokenBudget,
+          s"must not exceed the prompt bound ('${RuntimeLlmMaxInputTokensPerCall.path}')"
         )
       val all = errors.result()
       if all.isEmpty then Right(config) else Left(all)

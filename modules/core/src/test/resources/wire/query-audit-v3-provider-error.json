@@ -1,0 +1,63 @@
+{
+  "schemaVersion": "query-audit-v3",
+  "queryId": "qry-test-9-abstain",
+  "requestHash": "sha256:58dfb84277e38d578989fd9e4bdd48c571f4e57b890efee49077ae88bc9fdb57",
+  "questionHash": "sha256:e7c0f9fc14d9a00030a953de8ab588f3d0a5233f6e86f89c22de92ede550fb26",
+  "queryPlan": null,
+  "resolvedResearcherIds": [],
+  "evidenceBundleId": null,
+  "evidenceIds": [],
+  "metricVersions": {
+    "graphPolicyVersion": "graph-v1"
+  },
+  "graphRunId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+  "promptVersions": {
+    "planner": "planner-v2",
+    "synthesis": "not-used"
+  },
+  "schemaVersions": {
+    "QueryPlan": "query-plan-v3",
+    "PlanProposal": "plan-proposal-v2",
+    "QueryAudit": "query-audit-v3"
+  },
+  "modelVersions": {
+    "planner": "claude-haiku-5-5",
+    "synthesis": "not-used",
+    "embedding": "not-used"
+  },
+  "tokenCounts": [
+    {
+      "stage": "planner",
+      "calls": 1,
+      "inputTokens": 0,
+      "outputTokens": 0
+    }
+  ],
+  "stageLatenciesMs": {
+    "planner": 240
+  },
+  "verificationCounts": {
+    "verified": 0,
+    "partiallySupported": 0,
+    "unsupported": 0,
+    "conflicting": 0
+  },
+  "abstained": true,
+  "abstentionReasons": [
+    "LLM_PROVIDER_ERROR"
+  ],
+  "llmFailures": [
+    {
+      "stage": "planner",
+      "status": "PERMANENT_FAILURE",
+      "detail": {
+        "kind": "HTTP_ERROR_STATUS",
+        "httpStatus": 400,
+        "providerErrorType": "invalid_request_error",
+        "message": "messages.0.content: text content blocks must be non-empty"
+      }
+    }
+  ],
+  "answerHash": "sha256:747bed6e15c90ae0617869ee46b6d8b2b1fba55f9c8b8f02f4edcf3adb619145",
+  "recordedAt": "2026-11-20T09:31:00Z"
+}

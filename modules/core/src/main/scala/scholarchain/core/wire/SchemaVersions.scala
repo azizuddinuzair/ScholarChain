@@ -61,6 +61,62 @@ package scholarchain.core.wire
   *     (`semantic-document-v1`, with provenance), EmbeddingRunManifest
   *     (`embedding-run-manifest-v1`, no provenance), and SpendLedgerLine (`spend-ledger-v1`, no
   *     provenance). No existing wire format changed.
+  *   - Phase 9 step 1 (runtime collaboration-analysis contracts, package
+  *     `scholarchain.core.runtime`): QueryPlan moved to v2 (closed 12-operation allowlist, typed
+  *     parameters only, window by configured window ID), AnswerClaim moved to v2 (claim type,
+  *     assertions, four verifier statuses), and AnswerResponse moved to v2 (verified, labelled, and
+  *     removed claims, abstention, ambiguous-name candidates); their v1 versions are retired. The
+  *     enums QueryOperation and VerificationStatus moved with them and changed their cases. New
+  *     records at v1: ResolutionResult (`resolution-result-v1`, no provenance), QueryEvidence
+  *     (`query-evidence-v1`, with provenance), QueryEvidenceBundle (`query-evidence-bundle-v1`,
+  *     with provenance), AnswerDraft (`answer-draft-v1`, the LLM output schema, no provenance),
+  *     QueryAuditRecord (`query-audit-v1`, no provenance), LlmSpendLedgerLine
+  *     (`llm-spend-ledger-v1`, no provenance), and VectorSubsetManifest (`vector-subset-v1`, no
+  *     provenance). EvidenceItem and EvidenceBundle (evidence-v2) are unchanged: they remain the
+  *     Phase 7 DynamoDB EvidenceBundle item contract.
+  *   - Phase 9 pre-emptive routing before step 4b (human decision, Item 2): QueryPlan moved to v3.
+  *     It keeps one primary ranking metric and adds the course spec's `/v1/query` analysis flags
+  *     (includeTeamSize, includeBridgeMetrics, includeCommunities, includePaths) and a bounded list
+  *     of allowlisted secondary-ordering metrics; query-plan-v2 is retired. The query-audit-v1
+  *     record embeds the plan with the plan's own schemaVersion, so its own fields are unchanged.
+  *   - Phase 9 pre-emptive routing before step 5 (human decision 1): QueryAuditRecord moved to
+  *     `query-audit-v2`. The plan is optional, so an abstention before or during planning still
+  *     gets an audit record, and every record carries `requestHash` (QueryRequestHash) and an
+  *     optional `questionHash` (QuestionHash); the raw question is never stored. query-audit-v1 is
+  *     retired (it was never committed). The dynamodb-query-audit-v1 item layout is unchanged: its
+  *     `auditSchemaVersion` attribute now carries `query-audit-v2`.
+  *   - Phase 9 repair 04, part 1 (human ruling 2026-11-21, failure reporting): LlmSpendLedgerLine
+  *     moved to `llm-spend-ledger-v2`. It adds `failure` (an optional LlmFailureDetail: failure
+  *     kind, HTTP status, provider error type, redacted provider message), allowed only on a
+  *     TRANSIENT_FAILURE or PERMANENT_FAILURE line; `llm-spend-ledger-v1` is retired.
+  *     AbstentionReason gained LLM_PROVIDER_ERROR (also a planning abstention reason).
+  *     AnswerResponse keeps `answer-response-v2`, as MergeStatus did in Phase 6 repair 01: adding
+  *     an enum case is not a field change, answer-response-v2 was introduced in this unratified,
+  *     uncommitted phase, and every existing v2 payload still decodes; a frozen fixture for the new
+  *     value was added. QueryAuditRecord stays at `query-audit-v2` in this step; its move to
+  *     `query-audit-v3` (an `llmFailures` list of LlmCallFailure) waits on a test change outside
+  *     core.
+  *   - Phase 9 repair 04, part 2 (same ruling): QueryAuditRecord moved to `query-audit-v3`. It adds
+  *     `llmFailures` (after `abstentionReasons`): at most 8 LlmCallFailure entries (stage, status,
+  *     and the redacted LlmFailureDetail of each provider request that got no usable response),
+  *     required non-empty when `abstentionReasons` holds LLM_PROVIDER_ERROR. `query-audit-v2` is
+  *     retired (never committed). The dynamodb-query-audit-v1 item layout is unchanged: its
+  *     `auditSchemaVersion` attribute now carries `query-audit-v3`, and a query-audit-v2 item is
+  *     rejected.
+  *   - Phase 9 repair 05 (human ruling 2026-11-21, truncation evidence): LlmSpendLedgerLine moved
+  *     to `llm-spend-ledger-v3`. It adds `stopReason` (the provider's stop reason, a snake_case
+  *     token; never on a COUNT_TOKENS or REFUSED_BY_CAP line) and `rejectionReason` (the redacted
+  *     parser rejection reason, at most 300 characters, refused when key-shaped; only on a
+  *     MALFORMED_OUTPUT line), both after `failure`; `llm-spend-ledger-v2` is retired.
+  *     QueryAuditRecord moved to `query-audit-v4`. It adds `llmCalls` (after `llmFailures`): at
+  *     most 16 LlmCallOutcome entries (stage, status, stop reason, rejection reason, same rules);
+  *     `query-audit-v3` is retired. Both were introduced in this unratified, uncommitted phase, but
+  *     a field was added, so each gets a new version (a field change always does). AbstentionReason
+  *     gained SYNTHESIS_TRUNCATED and NO_VERIFIED_CLAIMS; AnswerResponse keeps `answer-response-v2`
+  *     by the repair 04 rule (an added enum case is not a field change, the version is unratified,
+  *     and every existing v2 payload still decodes); a frozen fixture per new value was added. The
+  *     dynamodb-query-audit-v1 item layout is unchanged: its `auditSchemaVersion` attribute now
+  *     carries `query-audit-v4`, and a query-audit-v3 item is rejected.
   *
   * Old-version policy: reject, never migrate. Decoding a payload whose `schemaVersion` is not the
   * current version fails with `UnsupportedSchemaVersion` before the record is read. Every v1 data
@@ -84,9 +140,9 @@ object SchemaVersions:
   val GraphEdge = "graph-edge-v2"
   val EvidenceItem = "evidence-v2"
   val EvidenceBundle = "evidence-bundle-v2"
-  val QueryPlan = "query-plan-v1"
-  val AnswerClaim = "answer-claim-v1"
-  val AnswerResponse = "answer-response-v1"
+  val QueryPlan = "query-plan-v3"
+  val AnswerClaim = "answer-claim-v2"
+  val AnswerResponse = "answer-response-v2"
   val RunManifest = "run-manifest-v1"
   val AuthorPaper = "author-paper-v1"
   val MentionTeam = "mention-team-v1"
@@ -125,6 +181,27 @@ object SchemaVersions:
   /** The Phase 8 record versions, in declaration order. */
   val semantic: Vector[String] =
     Vector(FactFile, FactFilesManifest, SemanticDocument, EmbeddingRunManifest, SpendLedger)
+
+  // Phase 9 runtime contracts (new record types; QueryPlan, AnswerClaim, and AnswerResponse moved
+  // to v2 above).
+  val ResolutionResult = "resolution-result-v1"
+  val QueryEvidence = "query-evidence-v1"
+  val QueryEvidenceBundle = "query-evidence-bundle-v1"
+  val AnswerDraft = "answer-draft-v1"
+  val QueryAudit = "query-audit-v4"
+  val LlmSpendLedger = "llm-spend-ledger-v3"
+  val VectorSubset = "vector-subset-v1"
+
+  /** The new Phase 9 record versions, in declaration order. */
+  val runtime: Vector[String] = Vector(
+    ResolutionResult,
+    QueryEvidence,
+    QueryEvidenceBundle,
+    AnswerDraft,
+    QueryAudit,
+    LlmSpendLedger,
+    VectorSubset
+  )
 
   /** The Phase 6 graph record versions, in declaration order. */
   val graph: Vector[String] = Vector(
@@ -172,7 +249,7 @@ object SchemaVersions:
     SourceAuthorProfile,
     WorkText,
     Reject
-  ) ++ graph ++ (LoadFilesManifest +: semantic)
+  ) ++ graph ++ (LoadFilesManifest +: semantic) ++ runtime
 
   /** Retired versions, by record type's current version. Payloads with these versions are rejected
     * (see the old-version policy above); the list exists so tests can prove it. Records that are
@@ -196,7 +273,12 @@ object SchemaVersions:
       (CoauthorEdge -> Set("coauthor-edge-v1", "coauthor-edge-v2")) +
       (ResearcherMetrics -> Set("researcher-metrics-v1", "researcher-metrics-v2")) +
       (MatchCandidate -> Set("match-candidate-v1", "match-candidate-v2", "match-candidate-v3")) +
-      (MatchDecision -> Set("match-decision-v1", "match-decision-v2", "match-decision-v3"))
+      (MatchDecision -> Set("match-decision-v1", "match-decision-v2", "match-decision-v3")) +
+      (QueryPlan -> Set("query-plan-v1", "query-plan-v2")) +
+      (AnswerClaim -> Set("answer-claim-v1")) +
+      (AnswerResponse -> Set("answer-response-v1")) +
+      (QueryAudit -> Set("query-audit-v1", "query-audit-v2", "query-audit-v3")) +
+      (LlmSpendLedger -> Set("llm-spend-ledger-v1", "llm-spend-ledger-v2"))
 
   /** Versions accepted when reading a record whose current version is `current`. Every record type
     * accepts only its current version.

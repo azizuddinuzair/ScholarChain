@@ -211,7 +211,14 @@ class StorageConfigSuite extends munit.FunSuite:
       ("SCHOLARCHAIN_STORAGE_API_CALL_TIMEOUT_MS", 100, 600000)
     ).foreach { (name, lo, hi) =>
       // retrieval.maxPathDepth (6) must not exceed the Neptune bound, so lower it with the bound.
-      val base = requiredEnv + ("SCHOLARCHAIN_RETRIEVAL_MAX_PATH_DEPTH" -> "1")
+      // Since config-v7 the same holds for retrieval.graphLimit (Neptune result limit),
+      // retrieval.vectorLimit (S3 Vectors top-K), and retrieval.graphTimeoutMs (query timeout).
+      val base = requiredEnv ++ Map(
+        "SCHOLARCHAIN_RETRIEVAL_MAX_PATH_DEPTH" -> "1",
+        "SCHOLARCHAIN_RETRIEVAL_GRAPH_LIMIT" -> "1",
+        "SCHOLARCHAIN_RETRIEVAL_VECTOR_LIMIT" -> "1",
+        "SCHOLARCHAIN_RETRIEVAL_GRAPH_TIMEOUT_MS" -> "100"
+      )
       assert(load(base + (name -> lo.toString)).isRight, s"$name=$lo")
       assert(load(base + (name -> hi.toString)).isRight, s"$name=$hi")
       Vector(lo - 1, hi + 1).foreach { v =>

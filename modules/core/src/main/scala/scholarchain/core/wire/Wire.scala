@@ -67,12 +67,8 @@ object WireContract:
     WireContract("EvidenceItem", SchemaVersions.EvidenceItem, true, Validators.evidenceItem)
   given WireContract[EvidenceBundle] =
     WireContract("EvidenceBundle", SchemaVersions.EvidenceBundle, true, Validators.evidenceBundle)
-  given WireContract[QueryPlan] =
-    WireContract("QueryPlan", SchemaVersions.QueryPlan, false, Validators.queryPlan)
-  given WireContract[AnswerClaim] =
-    WireContract("AnswerClaim", SchemaVersions.AnswerClaim, false, Validators.answerClaim)
-  given WireContract[AnswerResponse] =
-    WireContract("AnswerResponse", SchemaVersions.AnswerResponse, false, Validators.answerResponse)
+  // Phase 9 runtime records (QueryPlan, AnswerClaim, AnswerResponse, and the new ones) declare
+  // their contracts in their companion objects in scholarchain.core.runtime.
   given WireContract[RunManifest] =
     WireContract("RunManifest", SchemaVersions.RunManifest, false, Validators.runManifest)
   given WireContract[AuthorPaperRecord] =

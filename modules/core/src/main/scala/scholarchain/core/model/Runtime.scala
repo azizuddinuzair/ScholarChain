@@ -2,13 +2,12 @@ package scholarchain.core.model
 
 import upickle.default.ReadWriter
 
-// Evidence, query, answer, and run-manifest records.
+// Evidence (evidence-v2, the Phase 7 DynamoDB EvidenceBundle item contract) and run-manifest
+// records.
 //
-// EvidenceItem and EvidenceBundle carry data provenance. QueryPlan, AnswerClaim, and
-// AnswerResponse are runtime records: they do not come from a source dataset, so instead of a
-// Provenance they carry their evidence links (evidence IDs, the evidence bundle ID) and the
-// prompt, model, and dataset-snapshot versions that produced them. RunManifest is the root of
-// provenance itself: every Provenance.runId points at one.
+// EvidenceItem and EvidenceBundle carry data provenance. The Phase 9 runtime records (query plan,
+// resolution, query evidence, answers, audit) live in scholarchain.core.runtime. RunManifest is the
+// root of provenance itself: every Provenance.runId points at one.
 
 /** One metric value used as evidence. */
 @upickle.implicits.allowUnknownKeys(false)
@@ -69,82 +68,8 @@ final case class EvidenceBundle(
     provenance: Provenance
 ) derives ReadWriter
 
-/** A normalized, validated query plan. Limits are requested values; the service caps them with
-  * configured maxima.
-  */
-@upickle.implicits.allowUnknownKeys(false)
-final case class QueryPlan(
-    schemaVersion: String,
-    queryId: String,
-    operations: Vector[QueryOperation],
-    window: TimeWindow,
-    rankingMetric: Option[CollaborationMetric],
-    researcherIds: Vector[String],
-    topics: Vector[String],
-    institutions: Vector[String],
-    venues: Vector[String],
-    graphLimit: Int,
-    vectorLimit: Int,
-    maxPathDepth: Int,
-    plannerPromptVersion: Option[String],
-    plannerModelVersion: Option[String]
-) derives ReadWriter
-
-/** One claim in an answer. VERIFIED claims cite at least one evidence ID; UNCERTAIN claims state
-  * their uncertainty.
-  */
-@upickle.implicits.allowUnknownKeys(false)
-final case class AnswerClaim(
-    schemaVersion: String,
-    claimId: String,
-    text: String,
-    evidenceIds: Vector[String],
-    verificationStatus: VerificationStatus,
-    uncertainty: Option[String]
-) derives ReadWriter
-
-/** One ranked researcher in an answer, with the measures named in the course spec. */
-@upickle.implicits.allowUnknownKeys(false)
-final case class RankedResearcher(
-    rank: Int,
-    researcherId: String,
-    displayName: String,
-    publicationCount: Long,
-    distinctCoauthorCount: Long,
-    weightedDegree: Long,
-    averageCoauthorsPerPaper: Double,
-    maximumCoauthorsOnOnePaper: Long,
-    maximumTeamWorkIds: Vector[String],
-    componentId: Option[String],
-    communityId: Option[String],
-    bridgeMetric: Option[MetricValue],
-    claimIds: Vector[String]
-) derives ReadWriter
-
-/** A complete answer. Every claim ID referenced by a ranked researcher appears in `claims`.
-  *
-  * @param window
-  *   temporal boundary used for every metric in the answer.
-  * @param promptVersions
-  *   prompt version by agent or step name.
-  * @param modelVersions
-  *   model ID/version by agent or step name.
-  * @param datasetSnapshots
-  *   dataset snapshot by dataset name.
-  */
-@upickle.implicits.allowUnknownKeys(false)
-final case class AnswerResponse(
-    schemaVersion: String,
-    queryId: String,
-    summary: String,
-    window: TimeWindow,
-    researchers: Vector[RankedResearcher],
-    claims: Vector[AnswerClaim],
-    evidenceBundleId: String,
-    promptVersions: Map[String, String],
-    modelVersions: Map[String, String],
-    datasetSnapshots: Map[String, String]
-) derives ReadWriter
+// QueryPlan, AnswerClaim, and AnswerResponse moved to scholarchain.core.runtime in Phase 9
+// (query-plan-v2, answer-claim-v2, answer-response-v2); their v1 forms are retired.
 
 /** The content of one pipeline run that its run ID is computed from: every [[RunManifest]] field
   * except `runId` and `attempt`. Not a wire record.

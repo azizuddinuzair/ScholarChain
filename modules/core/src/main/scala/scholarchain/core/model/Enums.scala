@@ -145,24 +145,8 @@ enum CollaborationMetric derives ReadWriter:
   /** K-core number. */
   case CORENESS
 
-/** Operations a normalized [[QueryPlan]] can request. */
-enum QueryOperation derives ReadWriter:
-  case RANK_RESEARCHERS, RESOLVE_RESEARCHER, GET_METRICS, FIND_PATH, GET_NEIGHBORS, GET_COMPONENT,
-    GET_COMMUNITY, BRIDGE_ANALYSIS, TEAM_SIZE_ANALYSIS, SEMANTIC_CONTEXT, TEMPORAL_TREND
-
-/** Outcome of checking one answer claim against the evidence bundle. */
-enum VerificationStatus derives ReadWriter:
-  /** Every material part of the claim is supported by cited evidence. */
-  case VERIFIED
-
-  /** Supported in part; the claim must carry an uncertainty statement. */
-  case UNCERTAIN
-
-  /** No supporting evidence was found. */
-  case UNSUPPORTED
-
-  /** Cited or retrieved evidence contradicts the claim. */
-  case CONTRADICTED
+// QueryOperation and VerificationStatus moved to scholarchain.core.runtime in Phase 9 (the closed
+// operation allowlist and the four verifier statuses).
 
 /** Research graph node classes (course spec, "Research graph model"). */
 enum NodeType derives ReadWriter:

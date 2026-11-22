@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "query-plan-v3",
+  "queryId": "qry-spec-1",
+  "operations": [
+    "RANK_RESEARCHERS",
+    "SEMANTIC_TOPIC_CANDIDATES"
+  ],
+  "researcherNames": [],
+  "researcherIds": [],
+  "windowId": "y2015-2026",
+  "comparisonWindowIds": [],
+  "metric": "DISTINCT_COAUTHOR_COUNT",
+  "secondaryOrderings": [
+    "MAXIMUM_COAUTHORS_ON_ONE_PAPER",
+    "PARTICIPATION_COEFFICIENT"
+  ],
+  "includeTeamSize": true,
+  "includeBridgeMetrics": true,
+  "includeCommunities": true,
+  "includePaths": true,
+  "k": 100,
+  "maxDepth": 6,
+  "topicText": "distributed systems",
+  "institutionText": null,
+  "venueText": null,
+  "planSource": "STRUCTURED",
+  "plannerPromptVersion": null,
+  "plannerModelVersion": null
+}

@@ -23,6 +23,26 @@
 #       coauthor-edge-v2.json, researcher-metrics-v2.json) are never rewritten: they are frozen
 #       old-version payloads that WireSuite proves are rejected.
 #
+#   python3 -I modules/core/src/test/resources/golden/ids.py \
+#       --write-runtime-fixtures modules/core/src/test/resources/wire
+#       writes only the Phase 9 runtime fixtures (query-plan-v3, query-plan-v3-spec-question,
+#       resolution-result-v1, query-evidence-v1-*, query-evidence-bundle-v1, answer-draft-v1,
+#       answer-claim-v2, answer-response-v2, answer-response-v2-planner-abstention,
+#       answer-response-v2-provider-error, answer-response-v2-synthesis-truncated,
+#       answer-response-v2-no-verified-claims, query-audit-v4, query-audit-v4-unplanned,
+#       query-audit-v4-provider-error, query-audit-v4-synthesis-truncated, query-audit-v2-requests
+#       (the request inputs of the request and question hashes; the request shape did not change
+#       since query-audit-v2, so the file keeps its name), llm-spend-ledger-v3,
+#       llm-spend-ledger-v3-permanent-failure, llm-spend-ledger-v3-truncated, vector-subset-v1).
+#       query-plan-v2.json (since query-plan-v3), query-audit-v1.json (since query-audit-v2),
+#       llm-spend-ledger-v1.json (since llm-spend-ledger-v2, Phase 9 repair 04),
+#       query-audit-v2.json and query-audit-v2-unplanned.json (since query-audit-v3, Phase 9
+#       repair 04 part 2), llm-spend-ledger-v2.json and llm-spend-ledger-v2-permanent-failure.json
+#       (since llm-spend-ledger-v3, Phase 9 repair 05), and query-audit-v3.json,
+#       query-audit-v3-unplanned.json, and query-audit-v3-provider-error.json (since
+#       query-audit-v4, Phase 9 repair 05) are never rewritten: they are frozen old-version
+#       payloads that RuntimeContractsSuite and QueryAuditItemsSuite prove are rejected.
+#
 # Formulas (see StableIds.scala):
 #   hash(tag, c1..cn) = lowercase hex SHA-256 of frame(tag) ++ frame(c1) ++ ... ++ frame(cn),
 #   frame(s) = 4-byte big-endian length of UTF-8(s) ++ UTF-8(s).
@@ -189,6 +209,99 @@ SEMANTIC_TEXT_HASH = "sha256:" + plain(SEMANTIC_TEXT)
 SEMANTIC_VECTOR_KEY = "sc:vector:" + h("scholarchain:vector",
                                        ["researcher-profile", R1, WINDOW_ID, VOYAGE_MODEL_VERSION,
                                         SEMANTIC_TEXT_HASH])
+
+# ---- Phase 9 step 1: runtime contracts ------------------------------------------------------------
+P9_QUERY = "qry-test-9"
+T3 = "T3_METRICS_BY_RESEARCHER_AND_WINDOW"
+
+
+def flat_sorted(m):
+    out = []
+    for k in sorted(m):
+        out += [k, m[k]]
+    return out
+
+
+def template_parameter_hash(template_id, params):
+    return "sha256:" + h("scholarchain:template-parameters",
+                         [template_id, str(len(params))] + flat_sorted(params))
+
+
+def query_evidence_content(graph, semantic, fields):
+    g = ["graph", graph["graphPolicyVersion"], graph["windowId"] or "", graph["templateId"],
+         graph["parameterHash"]] if graph else []
+    s = ["semantic", semantic["index"], semantic["vectorKey"], semantic["textKey"],
+         semantic["textHash"], semantic["windowId"]] if semantic else []
+    return "sha256:" + h("scholarchain:query-evidence-content",
+                         g + s + [str(len(fields))] + flat_sorted(fields))
+
+
+def query_evidence_id(evidence_type, subjects, source_version, content):
+    return "sc:evidence:" + h("scholarchain:query-evidence",
+                              [evidence_type, source_version, content, str(len(subjects))] + subjects)
+
+
+def selection_config_hash(settings):
+    return "sha256:" + h("scholarchain:vector-subset-selection",
+                         [str(len(settings))] + flat_sorted(settings))
+
+
+GRAPH_HEX = GRAPH_RUN[len("sc:run:"):]
+P9_TEXT_KEY = ("texts/researcher-profile-v1/run_id=" + GRAPH_HEX + "/" +
+               SEMANTIC_TEXT_HASH[len("sha256:"):] + ".json")
+P9_PARAM_HASH = template_parameter_hash(T3, {"researcherId": R1, "windowId": WINDOW_ID})
+P9_METRIC_GRAPH = {"graphRunId": GRAPH_RUN, "graphPolicyVersion": GRAPH_POLICY,
+                   "windowId": WINDOW_ID, "templateId": T3, "parameterHash": P9_PARAM_HASH}
+P9_METRIC_FIELDS = {"distinctCoauthorCount": "2", "publicationCount": "2", "researcherId": R1,
+                    "windowId": WINDOW_ID}
+P9_METRIC_CONTENT = query_evidence_content(P9_METRIC_GRAPH, None, P9_METRIC_FIELDS)
+P9_METRIC_ID = query_evidence_id("METRIC_RECORD", [R1], GRAPH_RUN, P9_METRIC_CONTENT)
+P9_SEMANTIC_REF = {"score": 0.75, "index": "researcher-profile-v1",
+                   "vectorKey": SEMANTIC_VECTOR_KEY, "textKey": P9_TEXT_KEY,
+                   "embeddingModelVersion": VOYAGE_MODEL_VERSION, "textHash": SEMANTIC_TEXT_HASH,
+                   "windowId": WINDOW_ID}
+P9_SEMANTIC_CONTENT = query_evidence_content(None, P9_SEMANTIC_REF, {})
+P9_SEMANTIC_ID = query_evidence_id("SEMANTIC_CONTEXT", [R1], VOYAGE_MODEL_VERSION,
+                                   P9_SEMANTIC_CONTENT)
+P9_BUNDLE = "sc:evidence-bundle:" + h("scholarchain:evidence-bundle",
+                                      [P9_QUERY, "2"] + sorted([P9_METRIC_ID, P9_SEMANTIC_ID]))
+P9_SELECTION = {"maxVectors": "10", "windowIds": "all-years"}
+P9_SELECTION_HASH = selection_config_hash(P9_SELECTION)
+
+
+# query-audit-v2 (pre-emptive routing before step 5): request and raw-question hashes.
+def canonical_json(value):
+    # Compact, object keys sorted at every depth, non-ASCII written as itself (the Scala
+    # QueryAuditContract.canonicalJson form for strings, small integers, booleans, null).
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def request_hash(request):
+    return "sha256:" + h("scholarchain:query-request", [canonical_json(request)])
+
+
+def question_hash(question):
+    return "sha256:" + h("scholarchain:query-question", [question])
+
+
+P9_UNPLANNED_QUERY = "qry-test-9-abstain"
+P9_REQUESTS = {
+    "planned": {
+        "queryId": P9_QUERY,
+        "question": "Who did Josiah Carberry work with in y2021-2025, and is Jürgen "
+                    "Carberry the same person?",
+        "researcherNames": ["Josiah Carberry"], "windowId": WINDOW_ID, "k": 10,
+        "analysis": {"rankingMetric": None, "includePaths": False},
+    },
+    "unplanned": {
+        "queryId": P9_UNPLANNED_QUERY,
+        "question": "Rank the most connected researchers of the 1990s.",
+    },
+}
+P9_REQUEST_HASH = request_hash(P9_REQUESTS["planned"])
+P9_QUESTION_HASH = question_hash(P9_REQUESTS["planned"]["question"])
+P9_UNPLANNED_REQUEST_HASH = request_hash(P9_REQUESTS["unplanned"])
+P9_UNPLANNED_QUESTION_HASH = question_hash(P9_REQUESTS["unplanned"]["question"])
 
 # NameKey (name-key-v1), reimplemented with the standard library unicodedata module.
 import unicodedata
@@ -607,6 +720,363 @@ def graph_fixtures(window):
     }
 
 
+def runtime_fixtures():
+    """Phase 9 runtime contracts (mirror RuntimeTestData.scala)."""
+    plan = {
+        "schemaVersion": "query-plan-v3", "queryId": P9_QUERY,
+        "operations": ["RESEARCHER_PROFILE", "SEMANTIC_EXPLANATION"],
+        "researcherNames": ["Josiah Carberry"], "researcherIds": [], "windowId": WINDOW_ID,
+        "comparisonWindowIds": [], "metric": None, "secondaryOrderings": [],
+        "includeTeamSize": False, "includeBridgeMetrics": False, "includeCommunities": False,
+        "includePaths": False, "k": None, "maxDepth": None,
+        "topicText": None, "institutionText": None, "venueText": None, "planSource": "MERGED",
+        "plannerPromptVersion": "planner-v1", "plannerModelVersion": "claude-haiku-5-5",
+    }
+    # The course spec's representative POST /v1/query request (docs/course-spec.md) as a
+    # structured plan: yearFrom 2015 / yearTo 2026 -> window y2015-2026, topics -> topicText,
+    # analysis.rankingMetric -> metric, the four analysis.include* flags as given, team size and
+    # bridge strength as secondary orderings, retrieval.graphLimit -> k, maxPathDepth -> maxDepth.
+    spec_plan = {
+        "schemaVersion": "query-plan-v3", "queryId": "qry-spec-1",
+        "operations": ["RANK_RESEARCHERS", "SEMANTIC_TOPIC_CANDIDATES"],
+        "researcherNames": [], "researcherIds": [], "windowId": "y2015-2026",
+        "comparisonWindowIds": [], "metric": "DISTINCT_COAUTHOR_COUNT",
+        "secondaryOrderings": ["MAXIMUM_COAUTHORS_ON_ONE_PAPER", "PARTICIPATION_COEFFICIENT"],
+        "includeTeamSize": True, "includeBridgeMetrics": True, "includeCommunities": True,
+        "includePaths": True, "k": 100, "maxDepth": 6,
+        "topicText": "distributed systems", "institutionText": None, "venueText": None,
+        "planSource": "STRUCTURED", "plannerPromptVersion": None, "plannerModelVersion": None,
+    }
+    resolution = {
+        "schemaVersion": "resolution-result-v1", "queryName": "Josiah Carberry",
+        "nameKey": name_key("Josiah Carberry"), "status": "AMBIGUOUS",
+        "candidates": [
+            {"researcherId": R1, "displayName": "Josiah Carberry", "mergeStatus": "UNMERGED",
+             "identityStatus": "ACCEPTED", "orcid": ORCID_ID, "institution": None,
+             "topCoauthors": [{"researcherId": R2, "displayName": "Example Author",
+                               "jointPublicationCount": 2}],
+             "publicationCount": 2, "matchBasis": "EXACT_NAME_KEY"},
+            {"researcherId": R3, "displayName": "Josiah Carberry 0002",
+             "mergeStatus": "REJECTED_HOMONYM", "identityStatus": "UNRESOLVED", "orcid": None,
+             "institution": None, "topCoauthors": [], "publicationCount": 1,
+             "matchBasis": "EXACT_NAME_KEY"},
+        ],
+        "reasonCodes": ["MULTIPLE_CANDIDATES", "IDENTITY_UNCERTAIN"], "graphRunId": GRAPH_RUN,
+    }
+    metric = {
+        "schemaVersion": "query-evidence-v1", "evidenceId": P9_METRIC_ID,
+        "evidenceType": "METRIC_RECORD", "subjectIds": [R1], "fields": P9_METRIC_FIELDS,
+        "graph": P9_METRIC_GRAPH, "semantic": None, "text": None,
+        "provenance": prov("query-evidence-v1", GRAPH_POLICY, R1, run=GRAPH_RUN),
+    }
+    semantic_prov = prov("query-evidence-v1", None, R1, run=EMBEDDING_RUN)
+    semantic_prov["modelVersion"] = VOYAGE_MODEL_VERSION
+    semantic = {
+        "schemaVersion": "query-evidence-v1", "evidenceId": P9_SEMANTIC_ID,
+        "evidenceType": "SEMANTIC_CONTEXT", "subjectIds": [R1], "fields": {}, "graph": None,
+        "semantic": P9_SEMANTIC_REF, "text": SEMANTIC_TEXT, "provenance": semantic_prov,
+    }
+    bundle = {
+        "schemaVersion": "query-evidence-bundle-v1", "bundleId": P9_BUNDLE, "queryId": P9_QUERY,
+        "graphRunId": GRAPH_RUN, "graphEvidence": [metric], "semanticEvidence": [semantic],
+        "queryEmbeddingInputType": "QUERY", "contextTokenBudget": 12000, "estimatedTokens": 420,
+        "truncationPolicyVersion": "truncation-v1", "droppedEvidenceIds": [],
+        "provenance": prov("query-evidence-bundle-v1", GRAPH_POLICY, R1, run=GRAPH_RUN),
+    }
+    claim_text = "Josiah Carberry has 2 distinct coauthors in window y2021-2025."
+    assertions = [
+        {"field": "distinctCoauthorCount", "value": "2", "evidenceId": P9_METRIC_ID},
+        {"field": "windowId", "value": WINDOW_ID, "evidenceId": P9_METRIC_ID},
+    ]
+    draft = {
+        "schemaVersion": "answer-draft-v1",
+        "claims": [{"text": claim_text, "evidenceIds": [P9_METRIC_ID], "claimType": "METRIC",
+                    "assertions": assertions}],
+        "missingEvidence": ["No institution evidence exists for this researcher."],
+    }
+    claim = {
+        "schemaVersion": "answer-claim-v2", "claimId": "claim-1", "text": claim_text,
+        "claimType": "METRIC", "evidenceIds": [P9_METRIC_ID], "assertions": assertions,
+        "status": "VERIFIED", "label": None, "findings": [],
+    }
+    removed = {
+        "schemaVersion": "answer-claim-v2", "claimId": "claim-2",
+        "text": "Josiah Carberry has 9 distinct coauthors.", "claimType": "METRIC",
+        "evidenceIds": [P9_METRIC_ID],
+        "assertions": [{"field": "distinctCoauthorCount", "value": "9",
+                        "evidenceId": P9_METRIC_ID}],
+        "status": "CONFLICTING", "label": None, "findings": ["ASSERTION_VALUE_MISMATCH"],
+    }
+    response = {
+        "schemaVersion": "answer-response-v2", "queryId": P9_QUERY, "windowId": WINDOW_ID,
+        "answerText": claim_text, "verifiedClaims": [claim], "labelledClaims": [],
+        "removedClaims": [removed], "abstained": False, "abstentionReasons": [],
+        "ambiguousNames": [], "uncertaintyNotes": ["One homonym candidate is unresolved."],
+        "availableWindowIds": [], "evidenceBundleId": P9_BUNDLE, "graphRunId": GRAPH_RUN,
+        "promptVersions": {"planner": "planner-v1", "synthesis": "synthesis-v1"},
+        "modelVersions": {"llm": "claude-haiku-5-5", "embedding": VOYAGE_MODEL_VERSION},
+    }
+    # The answer hash: SHA-256 of the compact JSON (keys in declared order, uPickle's form).
+    answer_hash = "sha256:" + plain(json.dumps(response, separators=(",", ":"),
+                                               ensure_ascii=False))
+    audit = {
+        "schemaVersion": "query-audit-v2", "queryId": P9_QUERY,
+        "requestHash": P9_REQUEST_HASH, "questionHash": P9_QUESTION_HASH,
+        "queryPlan": plan,
+        "resolvedResearcherIds": [R1], "evidenceBundleId": P9_BUNDLE,
+        "evidenceIds": [P9_METRIC_ID, P9_SEMANTIC_ID],
+        "metricVersions": {"graphPolicyVersion": GRAPH_POLICY}, "graphRunId": GRAPH_RUN,
+        "promptVersions": {"planner": "planner-v1", "synthesis": "synthesis-v1"},
+        "schemaVersions": {"QueryPlan": "query-plan-v3", "AnswerDraft": "answer-draft-v1"},
+        "modelVersions": {"llm": "claude-haiku-5-5", "embedding": VOYAGE_MODEL_VERSION},
+        "tokenCounts": [
+            {"stage": "planner", "calls": 1, "inputTokens": 2000, "outputTokens": 200},
+            {"stage": "synthesis", "calls": 1, "inputTokens": 12000, "outputTokens": 2500},
+        ],
+        "stageLatenciesMs": {"plan": 812, "retrieve": 140, "synthesize": 2210, "verify": 3},
+        "verificationCounts": {"verified": 1, "partiallySupported": 0, "unsupported": 0,
+                               "conflicting": 1},
+        "abstained": False, "abstentionReasons": [], "answerHash": answer_hash,
+        "recordedAt": "2026-11-19T12:00:00Z",
+    }
+    # A planner abstention: the planner LLM output stayed invalid after the retry, so there is no
+    # plan, no retrieval, and no synthesis.
+    planner_abstention = {
+        "schemaVersion": "answer-response-v2", "queryId": P9_UNPLANNED_QUERY, "windowId": None,
+        "answerText": "", "verifiedClaims": [], "labelledClaims": [], "removedClaims": [],
+        "abstained": True, "abstentionReasons": ["INVALID_LLM_OUTPUT"], "ambiguousNames": [],
+        "uncertaintyNotes": ["the planner output stayed invalid after the allowed retry"],
+        "availableWindowIds": [], "evidenceBundleId": None, "graphRunId": GRAPH_RUN,
+        "promptVersions": {"planner": "planner-v2", "synthesis": "not-used"},
+        "modelVersions": {"planner": "claude-haiku-5-5", "synthesis": "not-used",
+                          "embedding": "not-used"},
+    }
+    unplanned_answer_hash = "sha256:" + plain(json.dumps(planner_abstention,
+                                                         separators=(",", ":"),
+                                                         ensure_ascii=False))
+    unplanned_audit = {
+        "schemaVersion": "query-audit-v2", "queryId": P9_UNPLANNED_QUERY,
+        "requestHash": P9_UNPLANNED_REQUEST_HASH, "questionHash": P9_UNPLANNED_QUESTION_HASH,
+        "queryPlan": None, "resolvedResearcherIds": [], "evidenceBundleId": None, "evidenceIds": [],
+        "metricVersions": {"graphPolicyVersion": GRAPH_POLICY}, "graphRunId": GRAPH_RUN,
+        "promptVersions": {"planner": "planner-v2", "synthesis": "not-used"},
+        "schemaVersions": {"QueryPlan": "query-plan-v3", "PlanProposal": "plan-proposal-v2",
+                           "QueryAudit": "query-audit-v2"},
+        "modelVersions": {"planner": "claude-haiku-5-5", "synthesis": "not-used",
+                          "embedding": "not-used"},
+        "tokenCounts": [
+            {"stage": "planner", "calls": 2, "inputTokens": 3100, "outputTokens": 410},
+        ],
+        "stageLatenciesMs": {"planner": 1530},
+        "verificationCounts": {"verified": 0, "partiallySupported": 0, "unsupported": 0,
+                               "conflicting": 0},
+        "abstained": True, "abstentionReasons": ["INVALID_LLM_OUTPUT"],
+        "answerHash": unplanned_answer_hash, "recordedAt": "2026-11-20T09:30:00Z",
+    }
+    # llm-spend-ledger-v2 (Phase 9 repair 04): `failure` is null on a line that did not fail.
+    ledger = {
+        "schemaVersion": "llm-spend-ledger-v2", "ledgerRunId": "p09-test-run", "sequence": 2,
+        "time": "2026-11-19T12:00:05Z", "provider": "ANTHROPIC", "model": "claude-haiku-5-5",
+        "operation": "MESSAGES", "stage": "synthesis", "queryId": P9_QUERY,
+        "inputTokens": 12000, "outputTokens": 2500, "priceTier": "STANDARD",
+        "costUsd": 0.00245, "cumulativeCalls": 2, "cumulativeCostUsd": 0.00275,
+        "status": "SUCCEEDED", "failure": None,
+    }
+    # A permanent provider failure: the request was sent (counted), no usage, $0, and the
+    # redacted reason (HTTP status, provider error type, provider message).
+    failure_line = {
+        "schemaVersion": "llm-spend-ledger-v2", "ledgerRunId": "p09-test-run", "sequence": 3,
+        "time": "2026-11-19T12:00:09Z", "provider": "ANTHROPIC", "model": "claude-haiku-5-5",
+        "operation": "MESSAGES", "stage": "planner", "queryId": P9_UNPLANNED_QUERY,
+        "inputTokens": 0, "outputTokens": 0, "priceTier": "STANDARD",
+        "costUsd": 0.0, "cumulativeCalls": 3, "cumulativeCostUsd": 0.00275,
+        "status": "PERMANENT_FAILURE",
+        "failure": {"kind": "HTTP_ERROR_STATUS", "httpStatus": 400,
+                    "providerErrorType": "invalid_request_error",
+                    "message": "messages.0.content: text content blocks must be non-empty"},
+    }
+    # query-audit-v3 (Phase 9 repair 04, part 2): the v2 records above plus `llmFailures` after
+    # `abstentionReasons`. The v2 dicts stay here as the record of what the frozen v2 fixtures hold;
+    # they are no longer written (see the module comment).
+    def audit_v3(v2, failures, **changes):
+        out = {}
+        for key, value in v2.items():
+            out[key] = changes.get(key, value)
+            if key == "abstentionReasons":
+                out["llmFailures"] = failures
+        out["schemaVersion"] = "query-audit-v3"
+        return out
+    audit_v3_planned = audit_v3(audit, [])
+    unplanned_v3_versions = dict(unplanned_audit["schemaVersions"])
+    unplanned_v3_versions["QueryAudit"] = "query-audit-v3"
+    unplanned_audit_v3 = audit_v3(unplanned_audit, [], schemaVersions=unplanned_v3_versions)
+    # A planner abstention on a provider error (no plan; the reason is not INVALID_LLM_OUTPUT).
+    provider_error = {
+        "schemaVersion": "answer-response-v2", "queryId": P9_UNPLANNED_QUERY, "windowId": None,
+        "answerText": "", "verifiedClaims": [], "labelledClaims": [], "removedClaims": [],
+        "abstained": True, "abstentionReasons": ["LLM_PROVIDER_ERROR"], "ambiguousNames": [],
+        "uncertaintyNotes": ["the planner request failed with a provider error (HTTP 400, "
+                             "invalid_request_error); no retry was made"],
+        "availableWindowIds": [], "evidenceBundleId": None, "graphRunId": GRAPH_RUN,
+        "promptVersions": {"planner": "planner-v2", "synthesis": "not-used"},
+        "modelVersions": {"planner": "claude-haiku-5-5", "synthesis": "not-used",
+                          "embedding": "not-used"},
+    }
+    provider_error_answer_hash = "sha256:" + plain(json.dumps(provider_error,
+                                                              separators=(",", ":"),
+                                                              ensure_ascii=False))
+    # Its audit: one planner request was sent (counted) and failed permanently with no usage, so
+    # the planner versions are recorded and `llmFailures` names the failure, with the same
+    # redacted detail as the ledger line above.
+    provider_error_audit = audit_v3(
+        unplanned_audit,
+        [{"stage": "planner", "status": "PERMANENT_FAILURE", "detail": failure_line["failure"]}],
+        schemaVersions=unplanned_v3_versions,
+        tokenCounts=[{"stage": "planner", "calls": 1, "inputTokens": 0, "outputTokens": 0}],
+        stageLatenciesMs={"planner": 240},
+        abstentionReasons=["LLM_PROVIDER_ERROR"],
+        answerHash=provider_error_answer_hash,
+        recordedAt="2026-11-20T09:31:00Z",
+    )
+    # llm-spend-ledger-v3 (Phase 9 repair 05): the v2 lines above plus `stopReason` and
+    # `rejectionReason` after `failure`. The v2 dicts stay here as the record of what the frozen v2
+    # fixtures hold; they are no longer written (see the module comment).
+    def ledger_v3(v2, stop, rejection, **changes):
+        out = {key: changes.get(key, value) for key, value in v2.items()}
+        out["schemaVersion"] = "llm-spend-ledger-v3"
+        out["stopReason"] = stop
+        out["rejectionReason"] = rejection
+        return out
+    ledger_v3_line = ledger_v3(ledger, "end_turn", None)
+    failure_line_v3 = ledger_v3(failure_line, None, None)
+    # A synthesis reply cut off at the 8,000-token output limit: charged, MALFORMED_OUTPUT, with
+    # the provider's stop reason and the redacted parser rejection reason.
+    # 12,000 x $0.10 + 8,000 x $0.50 per million = $0.0052; running sum $0.00275 + $0.0052.
+    truncated_line = ledger_v3(
+        ledger, "max_tokens",
+        "answer draft is not complete JSON: the input ended inside claims[7]",
+        sequence=4, time="2026-11-19T12:00:20Z", outputTokens=8000, costUsd=0.0052,
+        cumulativeCalls=4, cumulativeCostUsd=0.00795, status="MALFORMED_OUTPUT",
+    )
+    # query-audit-v4 (Phase 9 repair 05): the v3 records above plus `llmCalls` after
+    # `llmFailures` (and, where recorded, the QueryAudit version in `schemaVersions`).
+    def audit_v4(v3, calls, **changes):
+        out = {}
+        for key, value in v3.items():
+            out[key] = changes.get(key, value)
+            if key == "llmFailures":
+                out["llmCalls"] = calls
+        out["schemaVersion"] = "query-audit-v4"
+        if "QueryAudit" in out["schemaVersions"]:
+            versions = dict(out["schemaVersions"])
+            versions["QueryAudit"] = "query-audit-v4"
+            out["schemaVersions"] = versions
+        return out
+    def call(stage, status, stop, rejection):
+        return {"stage": stage, "status": status, "stopReason": stop,
+                "rejectionReason": rejection}
+    audit_v4_planned = audit_v4(audit_v3_planned, [
+        call("planner", "SUCCEEDED", "end_turn", None),
+        call("synthesis", "SUCCEEDED", "end_turn", None),
+    ])
+    unplanned_audit_v4 = audit_v4(unplanned_audit_v3, [
+        call("planner", "MALFORMED_OUTPUT", "end_turn",
+             "plan proposal: operation 'listVenues' is not in the allowlist"),
+        call("planner", "MALFORMED_OUTPUT", "end_turn",
+             "plan proposal: operation 'listVenues' is not in the allowlist"),
+    ])
+    provider_error_audit_v4 = audit_v4(provider_error_audit, [
+        call("planner", "PERMANENT_FAILURE", None, None),
+    ])
+    # A synthesis abstention on truncation (SYNTHESIS_TRUNCATED, answer-response-v2 unchanged):
+    # both synthesis replies stopped at max_tokens, so no claim is shown.
+    truncated_response = {
+        "schemaVersion": "answer-response-v2", "queryId": P9_QUERY, "windowId": WINDOW_ID,
+        "answerText": "", "verifiedClaims": [], "labelledClaims": [], "removedClaims": [],
+        "abstained": True, "abstentionReasons": ["SYNTHESIS_TRUNCATED"], "ambiguousNames": [],
+        "uncertaintyNotes": ["the answer writer reply was cut off at its output limit after the "
+                             "allowed retry; no claim is shown"],
+        "availableWindowIds": [], "evidenceBundleId": P9_BUNDLE, "graphRunId": GRAPH_RUN,
+        "promptVersions": {"planner": "planner-v1", "synthesis": "synthesis-v4"},
+        "modelVersions": {"llm": "claude-haiku-5-5", "embedding": VOYAGE_MODEL_VERSION},
+    }
+    truncated_answer_hash = "sha256:" + plain(json.dumps(truncated_response,
+                                                         separators=(",", ":"),
+                                                         ensure_ascii=False))
+    truncated_audit = audit_v4(
+        audit_v3_planned,
+        [
+            call("planner", "SUCCEEDED", "end_turn", None),
+            call("synthesis", "MALFORMED_OUTPUT", "max_tokens",
+                 "answer draft is not complete JSON: the input ended inside claims[7]"),
+            call("synthesis", "MALFORMED_OUTPUT", "max_tokens",
+                 "answer draft is not complete JSON: the input ended inside claims[5]"),
+        ],
+        promptVersions={"planner": "planner-v1", "synthesis": "synthesis-v4"},
+        tokenCounts=[
+            {"stage": "planner", "calls": 1, "inputTokens": 2000, "outputTokens": 200},
+            {"stage": "synthesis", "calls": 2, "inputTokens": 24000, "outputTokens": 16000},
+        ],
+        stageLatenciesMs={"plan": 812, "retrieve": 140, "synthesize": 41800, "verify": 0},
+        verificationCounts={"verified": 0, "partiallySupported": 0, "unsupported": 0,
+                            "conflicting": 0},
+        abstained=True, abstentionReasons=["SYNTHESIS_TRUNCATED"],
+        answerHash=truncated_answer_hash, recordedAt="2026-11-21T10:00:00Z",
+    )
+    # An answer whose every drafted claim was removed by the verifier: it abstains with
+    # NO_VERIFIED_CLAIMS instead of returning empty text (answer-response-v2 unchanged).
+    no_verified_response = dict(
+        response, answerText="", verifiedClaims=[], labelledClaims=[], removedClaims=[removed],
+        abstained=True, abstentionReasons=["NO_VERIFIED_CLAIMS"],
+        uncertaintyNotes=["no drafted claim passed verification, so no claim is shown"],
+    )
+    subset = {
+        "schemaVersion": "vector-subset-v1", "sourceEmbeddingRunId": EMBEDDING_RUN,
+        "sourceEmbeddingManifestSha256": PARQUET_SHA, "graphRunId": GRAPH_RUN,
+        "embeddingModelVersion": VOYAGE_MODEL_VERSION, "dimension": 4,
+        "vectorEncoding": "float32-le", "metadataContract": "s3-vectors-metadata-v2",
+        "selectionPolicyVersion": "vector-subset-selection-v1",
+        "selectionConfigHash": P9_SELECTION_HASH, "maxVectors": 10, "totalVectors": 3,
+        "indexes": [
+            {"index": "collaboration-path-v1", "documentType": "collaboration-path", "count": 2,
+             "vectorsFile": {"path": "collaboration-path-v1/vectors.f32",
+                             "sha256": plain("vectors-a"), "bytes": 32},
+             "metadataFile": {"path": "collaboration-path-v1/metadata.jsonl",
+                              "sha256": plain("metadata-a"), "bytes": 900}},
+            {"index": "researcher-profile-v1", "documentType": "researcher-profile", "count": 1,
+             "vectorsFile": {"path": "researcher-profile-v1/vectors.f32",
+                             "sha256": plain("vectors-b"), "bytes": 16},
+             "metadataFile": {"path": "researcher-profile-v1/metadata.jsonl",
+                              "sha256": plain("metadata-b"), "bytes": 450}},
+        ],
+        "createdAt": "2026-11-19T12:00:00Z",
+    }
+    return {
+        "query-plan-v3.json": plan,
+        "query-plan-v3-spec-question.json": spec_plan,
+        "resolution-result-v1.json": resolution,
+        "query-evidence-v1-metric.json": metric,
+        "query-evidence-v1-semantic.json": semantic,
+        "query-evidence-bundle-v1.json": bundle,
+        "answer-draft-v1.json": draft,
+        "answer-claim-v2.json": claim,
+        "answer-response-v2.json": response,
+        "answer-response-v2-planner-abstention.json": planner_abstention,
+        "answer-response-v2-provider-error.json": provider_error,
+        "answer-response-v2-synthesis-truncated.json": truncated_response,
+        "answer-response-v2-no-verified-claims.json": no_verified_response,
+        "query-audit-v4.json": audit_v4_planned,
+        "query-audit-v4-unplanned.json": unplanned_audit_v4,
+        "query-audit-v4-provider-error.json": provider_error_audit_v4,
+        "query-audit-v4-synthesis-truncated.json": truncated_audit,
+        "query-audit-v2-requests.json": P9_REQUESTS,
+        "llm-spend-ledger-v3.json": ledger_v3_line,
+        "llm-spend-ledger-v3-permanent-failure.json": failure_line_v3,
+        "llm-spend-ledger-v3-truncated.json": truncated_line,
+        "vector-subset-v1.json": subset,
+    }, answer_hash, unplanned_answer_hash, provider_error_answer_hash, truncated_answer_hash
+
+
 def main(argv):
     for o in ["0000-0002-1825-0097", "0000-0002-1694-233X", "0000-0002-1825-0098"]:
         print("orcidChecksumValid", o, orcid_ok(o))
@@ -651,7 +1121,31 @@ def main(argv):
     # M2: locale-independent DOI lowercasing (the reviewer's Turkish-locale failure input).
     print("doiWorkId(10.1109/IGARSS52108.2023.10281729)",
           doi_work_id("10.1109/IGARSS52108.2023.10281729"))
-    if len(argv) == 2 and argv[0] == "--write-fixtures":
+    (runtime, answer_hash, unplanned_answer_hash, provider_error_answer_hash,
+     truncated_answer_hash) = runtime_fixtures()
+    print("P9TextKey", P9_TEXT_KEY)
+    print("P9ParameterHash", P9_PARAM_HASH)
+    print("P9MetricEvidenceId", P9_METRIC_ID)
+    print("P9SemanticEvidenceId", P9_SEMANTIC_ID)
+    print("P9BundleId", P9_BUNDLE)
+    print("P9SelectionHash", P9_SELECTION_HASH)
+    print("P9AnswerHash", answer_hash)
+    print("P9RequestHash", P9_REQUEST_HASH)
+    print("P9QuestionHash", P9_QUESTION_HASH)
+    print("P9UnplannedRequestHash", P9_UNPLANNED_REQUEST_HASH)
+    print("P9UnplannedQuestionHash", P9_UNPLANNED_QUESTION_HASH)
+    print("P9UnplannedAnswerHash", unplanned_answer_hash)
+    print("P9ProviderErrorAnswerHash", provider_error_answer_hash)
+    print("P9TruncatedAnswerHash", truncated_answer_hash)
+    if len(argv) == 2 and argv[0] == "--write-runtime-fixtures":
+        # Phase 9: writes only the runtime fixtures (runtime_fixtures()).
+        out = argv[1]
+        for name, record in runtime.items():
+            path = os.path.join(out, name)
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(json.dumps(record, indent=2, ensure_ascii=False) + "\n")
+            print("wrote", path)
+    elif len(argv) == 2 and argv[0] == "--write-fixtures":
         out = argv[1]
         for name, record in fixtures().items():
             path = os.path.join(out, name)
@@ -659,7 +1153,8 @@ def main(argv):
                 f.write(json.dumps(record, indent=2, ensure_ascii=False) + "\n")
             print("wrote", path)
     elif argv:
-        print("usage: python3 -I ids.py [--write-fixtures DIR]", file=sys.stderr)
+        print("usage: python3 -I ids.py [--write-fixtures DIR | --write-runtime-fixtures DIR]",
+              file=sys.stderr)
         return 2
     return 0
 

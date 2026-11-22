@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "query-plan-v2",
+  "queryId": "qry-test-9",
+  "operations": [
+    "RESEARCHER_PROFILE",
+    "SEMANTIC_EXPLANATION"
+  ],
+  "researcherNames": [
+    "Josiah Carberry"
+  ],
+  "researcherIds": [],
+  "windowId": "y2021-2025",
+  "comparisonWindowIds": [],
+  "metric": null,
+  "k": null,
+  "maxDepth": null,
+  "topicText": null,
+  "institutionText": null,
+  "venueText": null,
+  "planSource": "MERGED",
+  "plannerPromptVersion": "planner-v1",
+  "plannerModelVersion": "claude-haiku-5-5"
+}

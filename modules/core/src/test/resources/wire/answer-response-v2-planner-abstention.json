@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "answer-response-v2",
+  "queryId": "qry-test-9-abstain",
+  "windowId": null,
+  "answerText": "",
+  "verifiedClaims": [],
+  "labelledClaims": [],
+  "removedClaims": [],
+  "abstained": true,
+  "abstentionReasons": [
+    "INVALID_LLM_OUTPUT"
+  ],
+  "ambiguousNames": [],
+  "uncertaintyNotes": [
+    "the planner output stayed invalid after the allowed retry"
+  ],
+  "availableWindowIds": [],
+  "evidenceBundleId": null,
+  "graphRunId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+  "promptVersions": {
+    "planner": "planner-v2",
+    "synthesis": "not-used"
+  },
+  "modelVersions": {
+    "planner": "claude-haiku-5-5",
+    "synthesis": "not-used",
+    "embedding": "not-used"
+  }
+}

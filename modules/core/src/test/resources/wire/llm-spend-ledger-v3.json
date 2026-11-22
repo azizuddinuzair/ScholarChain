@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "llm-spend-ledger-v3",
+  "ledgerRunId": "p09-test-run",
+  "sequence": 2,
+  "time": "2026-11-19T12:00:05Z",
+  "provider": "ANTHROPIC",
+  "model": "claude-haiku-5-5",
+  "operation": "MESSAGES",
+  "stage": "synthesis",
+  "queryId": "qry-test-9",
+  "inputTokens": 12000,
+  "outputTokens": 2500,
+  "priceTier": "STANDARD",
+  "costUsd": 0.00245,
+  "cumulativeCalls": 2,
+  "cumulativeCostUsd": 0.00275,
+  "status": "SUCCEEDED",
+  "failure": null,
+  "stopReason": "end_turn",
+  "rejectionReason": null
+}

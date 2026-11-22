@@ -49,9 +49,7 @@ class WireSuite extends munit.FunSuite:
     roundTrip(graphEdge)
     roundTrip(evidenceItem)
     roundTrip(evidenceBundle)
-    roundTrip(queryPlan)
-    roundTrip(answerClaim)
-    roundTrip(answerResponse)
+    // query-plan-v3, answer-claim-v2, and answer-response-v2: RuntimeContractsSuite.
     roundTrip(runManifest)
     roundTrip(mentionMatchCandidate)
     roundTrip(profileMatchCandidate)
@@ -747,7 +745,20 @@ class WireSuite extends munit.FunSuite:
       assert(c.hasProvenance && c.schemaVersion.endsWith(expectedSuffix), c.recordType)
       assertEquals(c.supportedVersions, Set(c.schemaVersion), c.recordType)
     }
-    assertEquals(SchemaVersions.retired.keySet, withProvenance.map(_.schemaVersion).toSet)
+    // Phase 9 moved the three runtime records without provenance to v2 as well, and the query
+    // audit record to v2 (pre-emptive routing before step 5), v3 (repair 04 part 2), and v4
+    // (repair 05), and the LLM spend ledger to v2 (repair 04) and v3 (repair 05).
+    assertEquals(
+      SchemaVersions.retired.keySet,
+      withProvenance.map(_.schemaVersion).toSet ++
+        Set(
+          SchemaVersions.QueryPlan,
+          SchemaVersions.AnswerClaim,
+          SchemaVersions.AnswerResponse,
+          SchemaVersions.QueryAudit,
+          SchemaVersions.LlmSpendLedger
+        )
+    )
     assertEquals(summon[WireContract[MatchCandidate]].schemaVersion, "match-candidate-v4")
     assertEquals(summon[WireContract[MatchDecision]].schemaVersion, "match-decision-v4")
   }

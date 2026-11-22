@@ -23,13 +23,12 @@ class ConfigLoaderSuite extends munit.FunSuite:
 
   /** The environment-specific values that have no default in config/scholarchain.conf and are
     * required. Since config-v5 the storage live targets (region, buckets, Neptune endpoint, loader
-    * role ARN) and the DynamoDB table names are optional: a live adapter checks them.
+    * role ARN) and the DynamoDB table names are optional: a live adapter checks them. Since
+    * config-v7 the models section is gone and the runtime LLM model IDs are optional at load (a
+    * paid call checks them), so only the environment name is required.
     */
   private val requiredEnv: Map[String, String] = Map(
-    "SCHOLARCHAIN_ENVIRONMENT" -> "test-env",
-    "SCHOLARCHAIN_EMBEDDING_MODEL_ID" -> "test-embedding",
-    "SCHOLARCHAIN_SYNTHESIS_MODEL_ID" -> "test-synthesis",
-    "SCHOLARCHAIN_VERIFICATION_MODEL_ID" -> "test-verification"
+    "SCHOLARCHAIN_ENVIRONMENT" -> "test-env"
   )
 
   private val tempDir = FunFixture[Path](
@@ -54,9 +53,9 @@ class ConfigLoaderSuite extends munit.FunSuite:
 
   test("loads config/scholarchain.conf defaults plus required environment values") {
     val c = loaded(requiredEnv)
-    assertEquals(c.configVersion, "config-v6")
+    assertEquals(c.configVersion, "config-v7")
     assertEquals(c.storage.targets.rawBucket, None)
-    assertEquals(c.models.synthesisModel, "test-synthesis")
+    assertEquals(c.llm.model, None) // no file default; optional at load
     assertEquals(c.entityResolution.acceptThreshold, 0.93)
     assertEquals(c.entityResolution.policyVersion, "er-v1")
     assertEquals(c.storage.neptune.port, 8182)
@@ -106,7 +105,7 @@ class ConfigLoaderSuite extends munit.FunSuite:
       assertEquals(fromFile.spark.graphPolicyVersion, "graph-v9")
       assertEquals(fromFile.spark.outputRoot, "target/graph-from-file")
       assertEquals(fromFile.retrieval.graphLimit, 42)
-      assertEquals(fromFile.retrieval.vectorLimit, 50) // default from the included file
+      assertEquals(fromFile.retrieval.vectorLimit, 30) // default from the included file
       val fromEnv = loaded(selected + ("SCHOLARCHAIN_SPARK_OUTPUT_ROOT" -> "target/graph-from-env"))
       assertEquals(fromEnv.spark.outputRoot, "target/graph-from-env")
       assertEquals(fromEnv.spark.graphPolicyVersion, "graph-v9") // file-only: the file wins
@@ -177,10 +176,27 @@ class ConfigLoaderSuite extends munit.FunSuite:
     "SCHOLARCHAIN_SPARK_DISTANCE_DEPTH_CAP" -> "5",
     "SCHOLARCHAIN_EMBEDDING_OUTPUT_ROOT" -> "target/test-embeddings",
     "SCHOLARCHAIN_FACT_FILE_ROOT" -> "target/test-facts",
-    "SCHOLARCHAIN_RETRIEVAL_GRAPH_LIMIT" -> "21",
-    "SCHOLARCHAIN_RETRIEVAL_VECTOR_LIMIT" -> "22",
+    "SCHOLARCHAIN_RETRIEVAL_GRAPH_LIMIT" -> "21", // at most SCHOLARCHAIN_NEPTUNE_MAX_RESULT_LIMIT
+    "SCHOLARCHAIN_RETRIEVAL_VECTOR_LIMIT" -> "19", // at most SCHOLARCHAIN_S3_VECTORS_MAX_TOP_K
     "SCHOLARCHAIN_RETRIEVAL_MAX_PATH_DEPTH" -> "3", // at most SCHOLARCHAIN_NEPTUNE_MAX_PATH_DEPTH
     "SCHOLARCHAIN_RETRIEVAL_CONTEXT_TOKEN_BUDGET" -> "999",
+    "SCHOLARCHAIN_RETRIEVAL_GRAPH_TIMEOUT_MS" -> "1000", // at most the Neptune query timeout
+    "SCHOLARCHAIN_RETRIEVAL_MAX_SECONDARY_ORDERINGS" -> "1",
+    "SCHOLARCHAIN_VECTOR_BACKEND" -> "s3vectors",
+    "SCHOLARCHAIN_LLM_PROVIDER" -> "bedrock",
+    "SCHOLARCHAIN_QUERY_EMBEDDING_PROVIDER" -> "bedrock",
+    "SCHOLARCHAIN_EMR_MODE" -> "serverless",
+    "SCHOLARCHAIN_BUDGETS_ENABLED" -> "true",
+    "SCHOLARCHAIN_LLM_MODEL_ID" -> "test-llm-model",
+    "SCHOLARCHAIN_BEDROCK_MODEL_ID" -> "test.bedrock-model:1",
+    "SCHOLARCHAIN_VECTOR_SUBSET_SOURCE_DIR" -> "target/test-embeddings-source",
+    "SCHOLARCHAIN_VECTOR_SUBSET_OUTPUT_ROOT" -> "target/test-subset",
+    "SCHOLARCHAIN_VECTOR_SUBSET_SOURCE" -> "s3",
+    "SCHOLARCHAIN_VECTOR_SUBSET_DIR" -> "target/test-subset/run-1",
+    "SCHOLARCHAIN_VECTOR_SUBSET_S3_KEY" -> "vector-subsets/run-1/vector-subset-manifest.json",
+    "SCHOLARCHAIN_TEXT_LOCAL_ROOT" -> "target/test-texts",
+    "SCHOLARCHAIN_RUNTIME_OUTPUT_ROOT" -> "target/test-runtime",
+    "SCHOLARCHAIN_LOCAL_GRAPH_MAX_HEAP" -> "1536m",
     "SCHOLARCHAIN_SYNCHRONOUS_DEADLINE_MS" -> "777",
     "SCHOLARCHAIN_MAX_WORKFLOW_RETRIES" -> "1",
     "SCHOLARCHAIN_MAX_CONCURRENT_LLM_CALLS" -> "4",
@@ -236,7 +252,7 @@ class ConfigLoaderSuite extends munit.FunSuite:
   )
 
   private val fullExpected = ScholarChainConfig(
-    "config-v6",
+    "config-v7",
     ApplicationConfig("test-env"),
     StorageConfig(
       StorageTargets(
@@ -313,8 +329,32 @@ class ConfigLoaderSuite extends munit.FunSuite:
     // Every embedding key is file-only: the file defaults, whatever the environment says.
     EmbeddingConfigSuite.defaultEmbedding,
     EmbeddingOutputConfig("target/test-embeddings", "target/test-facts"),
-    RetrievalConfig(21, 22, 3, 999, "fusion-v1"),
-    ModelsConfig("test-embedding", "test-synthesis", "test-verification"),
+    RetrievalConfig(21, 19, 3, 999, "fusion-v1", 1000L, 1),
+    SwitchesConfig(
+      VectorBackend.S3VECTORS,
+      LlmProvider.BEDROCK,
+      EmbeddingProvider.BEDROCK,
+      EmrMode.SERVERLESS,
+      budgetsEnabled = true
+    ),
+    // Only the model IDs have environment overrides; every other llm key is file-only.
+    RuntimeConfigSuite.defaultLlm.copy(
+      model = Some("test-llm-model"),
+      bedrockModelId = Some("test.bedrock-model:1")
+    ),
+    RuntimeConfigSuite.defaultVectorSubset.copy(
+      sourceRunDir = "target/test-embeddings-source",
+      outputRoot = "target/test-subset",
+      serving = VectorSubsetServing(
+        SubsetSource.S3,
+        Some("target/test-subset/run-1"),
+        Some("vector-subsets/run-1/vector-subset-manifest.json"),
+        "target/test-texts"
+      )
+    ),
+    RuntimeConfigSuite.defaultQueryEmbedding,
+    RuntimeOutputConfig("target/test-runtime"),
+    LocalGraphConfig(HeapSize.parse("1536m").get),
     OperationsConfig(777L, 1, 4),
     SecretsConfig(Some("test-secret-name"))
   )
@@ -442,7 +482,15 @@ class ConfigLoaderSuite extends munit.FunSuite:
 
   tempDir.test("an unsupported configVersion is rejected, including the old config-v1 layout") {
     dir =>
-      Vector("config-v99", "config-v1", "config-v2", "config-v3", "config-v4", "config-v5")
+      Vector(
+        "config-v99",
+        "config-v1",
+        "config-v2",
+        "config-v3",
+        "config-v4",
+        "config-v5",
+        "config-v6"
+      )
         .foreach { version =>
           val f = write(
             dir,
@@ -453,7 +501,7 @@ class ConfigLoaderSuite extends munit.FunSuite:
           )
           val errors = errorsFor(requiredEnv + ("SCHOLARCHAIN_CONFIG_FILE" -> f.toString))
           assertEquals(errors.map(_.path), Vector("scholarchain.configVersion"), version)
-          assert(errors.head.message.contains("config-v6"), errors)
+          assert(errors.head.message.contains("config-v7"), errors)
         }
   }
 
@@ -656,8 +704,8 @@ class ConfigLoaderSuite extends munit.FunSuite:
   }
 
   test("an empty environment value for a required setting reports it as missing") {
-    val errors = errorsFor(requiredEnv + ("SCHOLARCHAIN_SYNTHESIS_MODEL_ID" -> ""))
-    assertEquals(errors.map(_.envVar), Vector(Some("SCHOLARCHAIN_SYNTHESIS_MODEL_ID")))
+    val errors = errorsFor(requiredEnv + ("SCHOLARCHAIN_ENVIRONMENT" -> ""))
+    assertEquals(errors.map(_.envVar), Vector(Some("SCHOLARCHAIN_ENVIRONMENT")))
     assert(errors.head.message.contains("is missing (required)"), errors)
   }
 
@@ -968,14 +1016,10 @@ class ConfigLoaderSuite extends munit.FunSuite:
   test("config/local-placeholders.conf loads without any secret or real value") {
     val env = Map("SCHOLARCHAIN_CONFIG_FILE" -> "config/local-placeholders.conf")
     val c = loaded(env)
-    val envSpecific = Vector(
-      c.application.environment,
-      c.models.embeddingModel,
-      c.models.synthesisModel,
-      c.models.verificationModel
-    ) ++ c.secrets.apiAuthSecretId
+    val envSpecific = Vector(c.application.environment) ++ c.llm.model ++
+      c.llm.bedrockModelId ++ c.secrets.apiAuthSecretId
     envSpecific.foreach(v => assert(v.startsWith("PLACEHOLDER_"), v))
-    assertEquals(envSpecific.size, 5)
+    assertEquals(envSpecific.size, 4)
     // Storage live targets are environment-only (config-v5): the placeholder file sets none, so
     // live adapters refuse to start and local runs use fakes. Table names have no placeholder.
     assertEquals(c.storage.targets, StorageTargets(None, None, None, None, None, None, None, None))

@@ -39,9 +39,13 @@ object ConfigKeys:
     * `storage` section holds every store setting (live targets, Neptune, DynamoDB, S3 Vectors,
     * retry, API call timeout) and replaces the top-level `neptune`, `dynamodb`, and `s3Vectors`
     * sections and `application.region`; the `load` section is added. config-v6 (Phase 8): the
-    * file-only `embedding` section and the `embeddingOutput` section are added.
+    * file-only `embedding` section and the `embeddingOutput` section are added. config-v7 (Phase
+    * 9): the `switches`, `llm`, `vectorSubset`, `queryEmbedding`, `runtimeOutput`, and `localGraph`
+    * sections and `retrieval.graphTimeoutMs` are added; the `models` section is removed (see
+    * [[Removed]]). `localGraph` was added in step 3b, and `retrieval.maxSecondaryOrderings` in the
+    * pre-emptive routing before step 4b, both before config-v7 was first committed.
     */
-  val SupportedConfigVersions: Set[String] = Set("config-v6")
+  val SupportedConfigVersions: Set[String] = Set("config-v7")
 
   private def k(path: String, env: String) = ConfigKey(s"scholarchain.$path", Some(env))
   private def fileOnly(path: String) = ConfigKey(s"scholarchain.$path", None)
@@ -349,10 +353,131 @@ object ConfigKeys:
   val ContextTokenBudget =
     k("retrieval.contextTokenBudget", "SCHOLARCHAIN_RETRIEVAL_CONTEXT_TOKEN_BUDGET")
   val FusionPolicyVersion = fileOnly("retrieval.fusionPolicyVersion")
+  val GraphTimeoutMs = k("retrieval.graphTimeoutMs", "SCHOLARCHAIN_RETRIEVAL_GRAPH_TIMEOUT_MS")
+  val MaxSecondaryOrderings =
+    k("retrieval.maxSecondaryOrderings", "SCHOLARCHAIN_RETRIEVAL_MAX_SECONDARY_ORDERINGS")
 
-  val EmbeddingModel = k("models.embeddingModel", "SCHOLARCHAIN_EMBEDDING_MODEL_ID")
-  val SynthesisModel = k("models.synthesisModel", "SCHOLARCHAIN_SYNTHESIS_MODEL_ID")
-  val VerificationModel = k("models.verificationModel", "SCHOLARCHAIN_VERIFICATION_MODEL_ID")
+  // ---- Phase 9 (config-v7) ---------------------------------------------------------------------
+
+  // Deployment switches: baseline defaults in the file, each with an environment override.
+  val SwitchVectorBackend = k("switches.vectorBackend", "SCHOLARCHAIN_VECTOR_BACKEND")
+  val SwitchLlmProvider = k("switches.llmProvider", "SCHOLARCHAIN_LLM_PROVIDER")
+  // The runtime query-embedding provider. Its variable is deliberately not
+  // SCHOLARCHAIN_EMBEDDING_PROVIDER: the embedding section stays file-only (Phase 8), and a variable
+  // shaped like an embedding override must never change it.
+  val SwitchEmbeddingProvider =
+    k("switches.embeddingProvider", "SCHOLARCHAIN_QUERY_EMBEDDING_PROVIDER")
+  val SwitchEmrMode = k("switches.emrMode", "SCHOLARCHAIN_EMR_MODE")
+  val SwitchBudgetsEnabled = k("switches.budgetsEnabled", "SCHOLARCHAIN_BUDGETS_ENABLED")
+
+  val switchKeys: Vector[ConfigKey] = Vector(
+    SwitchVectorBackend,
+    SwitchLlmProvider,
+    SwitchEmbeddingProvider,
+    SwitchEmrMode,
+    SwitchBudgetsEnabled
+  )
+
+  // Runtime LLM. The model IDs come from the environment (no file default; optional at load,
+  // required and non-placeholder for a paid call). Every other key is file-only: prices, limits,
+  // throttle, and caps change only by a reviewed file change.
+  val RuntimeLlmModel = k("llm.model", "SCHOLARCHAIN_LLM_MODEL_ID")
+  val RuntimeLlmBedrockModelId = k("llm.bedrockModelId", "SCHOLARCHAIN_BEDROCK_MODEL_ID")
+  val RuntimeLlmApiKeyEnvVar = fileOnly("llm.apiKeyEnvVar")
+  val RuntimeLlmMessagesEndpoint = fileOnly("llm.messagesEndpoint")
+  val RuntimeLlmCountTokensEndpoint = fileOnly("llm.countTokensEndpoint")
+  val RuntimeLlmAnthropicVersion = fileOnly("llm.anthropicVersion")
+  val RuntimeLlmTierThreshold = fileOnly("llm.prices.tierThresholdInputTokens")
+  val RuntimeLlmStandardInputPrice = fileOnly("llm.prices.standard.inputPerMillionUsd")
+  val RuntimeLlmStandardOutputPrice = fileOnly("llm.prices.standard.outputPerMillionUsd")
+  val RuntimeLlmLongInputPrice = fileOnly("llm.prices.longContext.inputPerMillionUsd")
+  val RuntimeLlmLongOutputPrice = fileOnly("llm.prices.longContext.outputPerMillionUsd")
+  val RuntimeLlmTemperature = fileOnly("llm.temperature")
+  val RuntimeLlmPlannerMaxOutputTokens = fileOnly("llm.maxOutputTokens.planner")
+  val RuntimeLlmSynthesisMaxOutputTokens = fileOnly("llm.maxOutputTokens.synthesis")
+  val RuntimeLlmMaxInputTokensPerCall = fileOnly("llm.maxInputTokensPerCall")
+  val RuntimeLlmMaxCallsPerQuery = fileOnly("llm.maxCallsPerQuery")
+  val RuntimeLlmMalformedOutputRetries = fileOnly("llm.malformedOutputRetries")
+  val RuntimeLlmRequestTimeoutMs = fileOnly("llm.requestTimeoutMs")
+  val RuntimeLlmRequestsPerMinute = fileOnly("llm.throttle.requestsPerMinute")
+  val RuntimeLlmMaxDollars = fileOnly("llm.runCaps.maxDollars")
+  val RuntimeLlmMaxCalls = fileOnly("llm.runCaps.maxCalls")
+
+  val llmKeys: Vector[ConfigKey] = Vector(
+    RuntimeLlmModel,
+    RuntimeLlmBedrockModelId,
+    RuntimeLlmApiKeyEnvVar,
+    RuntimeLlmMessagesEndpoint,
+    RuntimeLlmCountTokensEndpoint,
+    RuntimeLlmAnthropicVersion,
+    RuntimeLlmTierThreshold,
+    RuntimeLlmStandardInputPrice,
+    RuntimeLlmStandardOutputPrice,
+    RuntimeLlmLongInputPrice,
+    RuntimeLlmLongOutputPrice,
+    RuntimeLlmTemperature,
+    RuntimeLlmPlannerMaxOutputTokens,
+    RuntimeLlmSynthesisMaxOutputTokens,
+    RuntimeLlmMaxInputTokensPerCall,
+    RuntimeLlmMaxCallsPerQuery,
+    RuntimeLlmMalformedOutputRetries,
+    RuntimeLlmRequestTimeoutMs,
+    RuntimeLlmRequestsPerMinute,
+    RuntimeLlmMaxDollars,
+    RuntimeLlmMaxCalls
+  )
+
+  // Vector subset (step 3a builder and the in-process backend). Selection settings are file-only.
+  val VsMaxVectors = fileOnly("vectorSubset.maxVectors")
+  val VsSourceRunDir = k("vectorSubset.sourceRunDir", "SCHOLARCHAIN_VECTOR_SUBSET_SOURCE_DIR")
+  val VsSourceManifestSha256 = fileOnly("vectorSubset.sourceManifestSha256")
+  val VsKnownAnswerQueriesPath = fileOnly("vectorSubset.knownAnswerQueriesPath")
+  val VsOutputRoot = k("vectorSubset.outputRoot", "SCHOLARCHAIN_VECTOR_SUBSET_OUTPUT_ROOT")
+  val VsSelectionPolicyVersion = fileOnly("vectorSubset.selectionPolicyVersion")
+  val VsWindowIds = fileOnly("vectorSubset.selection.windowIds")
+  val VsResearcherRankMetrics = fileOnly("vectorSubset.selection.researcherRankMetrics")
+  val VsResearchersPerList = fileOnly("vectorSubset.selection.researchersPerList")
+  val VsMaxResearchers = fileOnly("vectorSubset.selection.maxResearchers")
+  val VsMaxCommunities = fileOnly("vectorSubset.selection.maxCommunities")
+  val VsServingSource = k("vectorSubset.serving.source", "SCHOLARCHAIN_VECTOR_SUBSET_SOURCE")
+  val VsServingLocalDir = k("vectorSubset.serving.localDir", "SCHOLARCHAIN_VECTOR_SUBSET_DIR")
+  val VsServingS3ManifestKey =
+    k("vectorSubset.serving.s3ManifestKey", "SCHOLARCHAIN_VECTOR_SUBSET_S3_KEY")
+  val VsServingTextLocalRoot =
+    k("vectorSubset.serving.textLocalRoot", "SCHOLARCHAIN_TEXT_LOCAL_ROOT")
+
+  val vectorSubsetKeys: Vector[ConfigKey] = Vector(
+    VsMaxVectors,
+    VsSourceRunDir,
+    VsSourceManifestSha256,
+    VsKnownAnswerQueriesPath,
+    VsOutputRoot,
+    VsSelectionPolicyVersion,
+    VsWindowIds,
+    VsResearcherRankMetrics,
+    VsResearchersPerList,
+    VsMaxResearchers,
+    VsMaxCommunities,
+    VsServingSource,
+    VsServingLocalDir,
+    VsServingS3ManifestKey,
+    VsServingTextLocalRoot
+  )
+
+  // Query embeddings: file-only. The model is scholarchain.embedding.model (one key).
+  val QeDocumentInputType = fileOnly("queryEmbedding.documentInputType")
+  val QeTokenCapPerPhase = fileOnly("queryEmbedding.tokenCapPerPhase")
+
+  val RuntimeOutputRoot = k("runtimeOutput.root", "SCHOLARCHAIN_RUNTIME_OUTPUT_ROOT")
+
+  /** Heap bound of the local graph backend JVM, in the `-Xmx` form (Phase 9 step 3b). */
+  val LocalGraphMaxHeap = k("localGraph.maxHeap", "SCHOLARCHAIN_LOCAL_GRAPH_MAX_HEAP")
+
+  /** Not a configuration path: the variable a paid embedding run must set to the embedding model
+    * (`scholarchain.embedding.model`) as a confirmation ([[PaidRunCheck]]). The loader does not
+    * read it, so it never changes the model.
+    */
+  val EmbeddingModelConfirmationEnvVar = "SCHOLARCHAIN_EMBEDDING_MODEL_ID"
 
   private val NoBetweenness =
     "no betweenness is computed in this layout; the bridge measure is the participation " +
@@ -465,7 +590,41 @@ object ConfigKeys:
       moved("s3Vectors.indexes.abstracts", PaperAbstractIndex),
       moved("s3Vectors.indexes.paths", CollaborationPathIndex),
       moved("s3Vectors.indexes.topicInstitutions", TopicInstitutionSummaryIndex)
+    ) ++ removedInV7
+
+  /** config-v7 (Phase 9 step 1): the `models` section is removed. `scholarchain.embedding.model` is
+    * the single embedding model key (the models.embeddingModel / embedding.model duplication is
+    * retired) and `scholarchain.llm.model` is the runtime LLM model; claim verification is
+    * deterministic code, so no verification model exists. A file that still sets one of these paths
+    * is rejected. Their old environment variables are not rejected and not read as settings:
+    * SCHOLARCHAIN_SYNTHESIS_MODEL_ID and SCHOLARCHAIN_VERIFICATION_MODEL_ID are ignored, and
+    * SCHOLARCHAIN_EMBEDDING_MODEL_ID is only the paid-run confirmation of the embedding model
+    * ([[EmbeddingModelConfirmationEnvVar]]). They stay tolerated because test fixtures owned by
+    * other agents still set them; rejecting them is a later config version's change.
+    */
+  private def removedInV7: Vector[RemovedSetting] = Vector(
+    RemovedSetting(
+      "scholarchain.models.embeddingModel",
+      None,
+      "config-v7",
+      Some(EmbeddingModelKey),
+      ""
+    ),
+    RemovedSetting(
+      "scholarchain.models.synthesisModel",
+      None,
+      "config-v7",
+      Some(RuntimeLlmModel),
+      ""
+    ),
+    RemovedSetting(
+      "scholarchain.models.verificationModel",
+      None,
+      "config-v7",
+      None,
+      "claim verification is deterministic code (Phase 9); no verification model exists"
     )
+  )
 
   /** Removed settings by environment variable name. */
   val RemovedByEnvVar: Map[String, RemovedSetting] =
@@ -530,17 +689,24 @@ object ConfigKeys:
     MaxPathDepth,
     ContextTokenBudget,
     FusionPolicyVersion,
-    EmbeddingModel,
-    SynthesisModel,
-    VerificationModel,
+    GraphTimeoutMs,
+    MaxSecondaryOrderings
+  ) ++ switchKeys ++ llmKeys ++ vectorSubsetKeys ++ Vector(
+    QeDocumentInputType,
+    QeTokenCapPerPhase,
+    RuntimeOutputRoot,
+    LocalGraphMaxHeap,
     SynchronousDeadlineMs,
     MaxWorkflowRetries,
     MaxConcurrentLlmCalls,
     ApiAuthSecretId
   )
 
-  /** Every overriding environment variable, plus the file selector. */
-  def environmentVariables: Vector[String] = ConfigFileEnvVar +: all.flatMap(_.envVar)
+  /** Every overriding environment variable, plus the file selector and the paid-run confirmation
+    * variable.
+    */
+  def environmentVariables: Vector[String] =
+    (ConfigFileEnvVar +: all.flatMap(_.envVar)) :+ EmbeddingModelConfirmationEnvVar
 
 /** Validation ranges and allowed values the loader enforces. These are bounds on what a
   * configuration may say, not defaults; defaults live only in the versioned HOCON files.
@@ -720,6 +886,49 @@ object ConfigRanges:
 
   /** URL schemes accepted for the embedding endpoint (http only with a loopback host). */
   val EmbeddingEndpointSchemes: Set[String] = Set("https", "http")
+
+  // ---- runtime (config-v7) --------------------------------------------------------------------
+
+  /** Anthropic `anthropic-version` header values: a date. */
+  val AnthropicVersionForm = "[0-9]{4}-[0-9]{2}-[0-9]{2}"
+
+  /** Every key-variable name of the runtime LLM starts with this prefix, so a plain
+    * `ANTHROPIC_API_KEY` (read by vendor SDKs by default) is never configured.
+    */
+  val RuntimeKeyEnvPrefix = "SCHOLARCHAIN_"
+
+  val LlmTierThresholdInputTokens: Range.Inclusive = 1 to 10000000
+  val LlmPriceMax: Double = 1000.0
+
+  /** Anthropic Messages temperature range. */
+  val RuntimeLlmTemperatureMax: Double = 1.0
+  val RuntimeLlmMaxOutputTokens: Range.Inclusive = 1 to 8192
+  val RuntimeLlmMaxCallsPerQuery: Range.Inclusive = 1 to 10
+  val RuntimeLlmMalformedOutputRetries: Range.Inclusive = 0 to 3
+  val RuntimeLlmRequestTimeoutMs: Range.Inclusive = 1000 to 600000
+  val RuntimeLlmRequestsPerMinute: Range.Inclusive = 1 to 1000
+  val RuntimeLlmMaxCalls: Range.Inclusive = 1 to 1000
+
+  /** Upper bound of a configured run dollar cap: the project's total LLM budget ($25). */
+  val RuntimeLlmMaxDollars: Double = 25.0
+
+  val VectorSubsetResearchersPerList: Range.Inclusive = 1 to 10000
+  val QueryEmbeddingTokenCap: Range.Inclusive = 1 to 1000000
+  val RetrievalGraphTimeoutMs: Range.Inclusive = 100 to 600000
+
+  /** `retrieval.maxSecondaryOrderings`: 0 (no secondary ordering) up to every allowlisted
+    * secondary-ordering metric except the primary one (query-plan-v3).
+    */
+  val RetrievalMaxSecondaryOrderings: Range.Inclusive =
+    0 to scholarchain.core.runtime.QueryPlan.MaxSecondaryOrderingsBound
+
+  /** Bytes allowed for `localGraph.maxHeap`: 64m to 3g. The upper end is the Phase 9 work order's
+    * bound (step 3b): if the compact load needs more, the answer is a human decision, not a larger
+    * value here.
+    */
+  val LocalGraphMaxHeapMinBytes: Long = 64L << 20
+  val LocalGraphMaxHeapMaxBytes: Long = 3L << 30
+  val LocalGraphMaxHeapRangeText: String = "[64m, 3g]"
 
   /** Top-level element names of the `<dblp>` content model in `datasets/samples/dblp/dblp.dtd`. */
   val DblpTopLevelElements: Vector[String] = Vector(

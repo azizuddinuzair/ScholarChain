@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "answer-response-v2",
+  "queryId": "qry-test-9-abstain",
+  "windowId": null,
+  "answerText": "",
+  "verifiedClaims": [],
+  "labelledClaims": [],
+  "removedClaims": [],
+  "abstained": true,
+  "abstentionReasons": [
+    "LLM_PROVIDER_ERROR"
+  ],
+  "ambiguousNames": [],
+  "uncertaintyNotes": [
+    "the planner request failed with a provider error (HTTP 400, invalid_request_error); no retry was made"
+  ],
+  "availableWindowIds": [],
+  "evidenceBundleId": null,
+  "graphRunId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+  "promptVersions": {
+    "planner": "planner-v2",
+    "synthesis": "not-used"
+  },
+  "modelVersions": {
+    "planner": "claude-haiku-5-5",
+    "synthesis": "not-used",
+    "embedding": "not-used"
+  }
+}

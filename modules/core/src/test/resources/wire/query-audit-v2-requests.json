@@ -1,0 +1,19 @@
+{
+  "planned": {
+    "queryId": "qry-test-9",
+    "question": "Who did Josiah Carberry work with in y2021-2025, and is Jürgen Carberry the same person?",
+    "researcherNames": [
+      "Josiah Carberry"
+    ],
+    "windowId": "y2021-2025",
+    "k": 10,
+    "analysis": {
+      "rankingMetric": null,
+      "includePaths": false
+    }
+  },
+  "unplanned": {
+    "queryId": "qry-test-9-abstain",
+    "question": "Rank the most connected researchers of the 1990s."
+  }
+}

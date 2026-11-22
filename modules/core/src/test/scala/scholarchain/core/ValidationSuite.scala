@@ -27,9 +27,6 @@ class ValidationSuite extends munit.FunSuite:
       "graphEdge" -> Validators.graphEdge(graphEdge),
       "evidenceItem" -> Validators.evidenceItem(evidenceItem),
       "evidenceBundle" -> Validators.evidenceBundle(evidenceBundle),
-      "queryPlan" -> Validators.queryPlan(queryPlan),
-      "answerClaim" -> Validators.answerClaim(answerClaim),
-      "answerResponse" -> Validators.answerResponse(answerResponse),
       "runManifest" -> Validators.runManifest(runManifest)
     )
     results.foreach((name, es) => assertEquals(es, Vector.empty, s"$name: ${es.map(_.message)}"))
@@ -345,16 +342,6 @@ class ValidationSuite extends munit.FunSuite:
         .researcherMetrics(metrics.copy(window = bad))
         .contains(InvalidTimeWindow("window", 2025, 2021))
     )
-    assert(
-      Validators
-        .queryPlan(queryPlan.copy(window = bad))
-        .contains(InvalidTimeWindow("window", 2025, 2021))
-    )
-    assert(
-      Validators
-        .answerResponse(answerResponse.copy(window = bad))
-        .contains(InvalidTimeWindow("window", 2025, 2021))
-    )
   }
 
   test("rejects collaboration years outside the edge window") {
@@ -618,33 +605,10 @@ class ValidationSuite extends munit.FunSuite:
   }
 
   // ---- runtime records ---------------------------------------------------------------------
-
-  test("rejects VERIFIED claims without evidence and UNCERTAIN claims without uncertainty") {
-    assert(
-      Validators
-        .answerClaim(answerClaim.copy(evidenceIds = Vector.empty))
-        .exists(_ == InvalidField("evidenceIds", "a VERIFIED claim must cite evidence"))
-    )
-    val uncertain = answerClaim.copy(verificationStatus = VerificationStatus.UNCERTAIN)
-    assert(Validators.answerClaim(uncertain).exists {
-      case InvalidField("uncertainty", _) => true
-      case _                              => false
-    })
-    assertEquals(
-      Validators.answerClaim(uncertain.copy(uncertainty = Some("identity ambiguous"))),
-      Vector.empty
-    )
-  }
+  // The Phase 9 runtime records (query-plan-v3, answer-claim-v2, answer-response-v2, and the new
+  // ones) are tested in RuntimeContractsSuite.
 
   test("rejects evidence text whose hash does not match") {
     val es = Validators.evidenceItem(evidenceItem.copy(text = Some("changed text")))
     assert(es.contains(InvalidField("textHash", "must equal TextHash.of(text)")), es)
-  }
-
-  test("rejects answers that reference unknown claim IDs") {
-    val bad = answerResponse.copy(claims = Vector.empty)
-    assert(Validators.answerResponse(bad).exists {
-      case InvalidField("researchers[0].claimIds", _) => true
-      case _                                          => false
-    })
   }

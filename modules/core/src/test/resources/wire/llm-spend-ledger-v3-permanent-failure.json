@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "llm-spend-ledger-v3",
+  "ledgerRunId": "p09-test-run",
+  "sequence": 3,
+  "time": "2026-11-19T12:00:09Z",
+  "provider": "ANTHROPIC",
+  "model": "claude-haiku-5-5",
+  "operation": "MESSAGES",
+  "stage": "planner",
+  "queryId": "qry-test-9-abstain",
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "priceTier": "STANDARD",
+  "costUsd": 0.0,
+  "cumulativeCalls": 3,
+  "cumulativeCostUsd": 0.00275,
+  "status": "PERMANENT_FAILURE",
+  "failure": {
+    "kind": "HTTP_ERROR_STATUS",
+    "httpStatus": 400,
+    "providerErrorType": "invalid_request_error",
+    "message": "messages.0.content: text content blocks must be non-empty"
+  },
+  "stopReason": null,
+  "rejectionReason": null
+}

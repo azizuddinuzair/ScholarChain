@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "answer-draft-v1",
+  "claims": [
+    {
+      "text": "Josiah Carberry has 2 distinct coauthors in window y2021-2025.",
+      "evidenceIds": [
+        "sc:evidence:87ab0694edb676916e6a74c716221deaf95b91cd7c1ce0f05491ab39fe86997b"
+      ],
+      "claimType": "METRIC",
+      "assertions": [
+        {
+          "field": "distinctCoauthorCount",
+          "value": "2",
+          "evidenceId": "sc:evidence:87ab0694edb676916e6a74c716221deaf95b91cd7c1ce0f05491ab39fe86997b"
+        },
+        {
+          "field": "windowId",
+          "value": "y2021-2025",
+          "evidenceId": "sc:evidence:87ab0694edb676916e6a74c716221deaf95b91cd7c1ce0f05491ab39fe86997b"
+        }
+      ]
+    }
+  ],
+  "missingEvidence": [
+    "No institution evidence exists for this researcher."
+  ]
+}

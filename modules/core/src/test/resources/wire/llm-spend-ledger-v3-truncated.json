@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "llm-spend-ledger-v3",
+  "ledgerRunId": "p09-test-run",
+  "sequence": 4,
+  "time": "2026-11-19T12:00:20Z",
+  "provider": "ANTHROPIC",
+  "model": "claude-haiku-5-5",
+  "operation": "MESSAGES",
+  "stage": "synthesis",
+  "queryId": "qry-test-9",
+  "inputTokens": 12000,
+  "outputTokens": 8000,
+  "priceTier": "STANDARD",
+  "costUsd": 0.0052,
+  "cumulativeCalls": 4,
+  "cumulativeCostUsd": 0.00795,
+  "status": "MALFORMED_OUTPUT",
+  "failure": null,
+  "stopReason": "max_tokens",
+  "rejectionReason": "answer draft is not complete JSON: the input ended inside claims[7]"
+}

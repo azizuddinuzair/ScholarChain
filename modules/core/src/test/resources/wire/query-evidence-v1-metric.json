@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "query-evidence-v1",
+  "evidenceId": "sc:evidence:87ab0694edb676916e6a74c716221deaf95b91cd7c1ce0f05491ab39fe86997b",
+  "evidenceType": "METRIC_RECORD",
+  "subjectIds": [
+    "orcid:0000-0002-1825-0097"
+  ],
+  "fields": {
+    "distinctCoauthorCount": "2",
+    "publicationCount": "2",
+    "researcherId": "orcid:0000-0002-1825-0097",
+    "windowId": "y2021-2025"
+  },
+  "graph": {
+    "graphRunId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+    "graphPolicyVersion": "graph-v1",
+    "windowId": "y2021-2025",
+    "templateId": "T3_METRICS_BY_RESEARCHER_AND_WINDOW",
+    "parameterHash": "sha256:b46a71c749eb4f7aafb8f5b6dca6db377e047c08d047484ca8c1273e96508c9b"
+  },
+  "semantic": null,
+  "text": null,
+  "provenance": {
+    "sources": [
+      {
+        "dataset": "DBLP",
+        "sourceRecordId": "orcid:0000-0002-1825-0097",
+        "snapshot": "2026-11-01"
+      }
+    ],
+    "runId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+    "policyVersion": "graph-v1",
+    "modelVersion": null,
+    "promptVersion": null,
+    "schemaVersion": "query-evidence-v1"
+  }
+}

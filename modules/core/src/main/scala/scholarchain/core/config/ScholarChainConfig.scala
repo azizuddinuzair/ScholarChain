@@ -538,19 +538,34 @@ object EmbeddingConfig:
   */
 final case class EmbeddingOutputConfig(outputRoot: String, factFileRoot: String)
 
+/** Retrieval limits.
+  *
+  * @param graphLimit
+  *   largest result count of one graph template call; at most `storage.neptune.maxResultLimit`.
+  * @param vectorLimit
+  *   largest vector top-K; at most `storage.s3Vectors.maxTopK`.
+  * @param maxPathDepth
+  *   largest shortest-path depth; at most `storage.neptune.maxPathDepth`.
+  * @param contextTokenBudget
+  *   token budget of one evidence bundle; at most `llm.maxInputTokensPerCall`.
+  * @param graphTimeoutMs
+  *   timeout of one graph template call; at most `storage.neptune.queryTimeoutMs`.
+  * @param maxSecondaryOrderings
+  *   largest number of secondary orderings one query plan may request (query-plan-v3); in [0,
+  *   `QueryPlan.MaxSecondaryOrderingsBound`].
+  */
 final case class RetrievalConfig(
     graphLimit: Int,
     vectorLimit: Int,
     maxPathDepth: Int,
     contextTokenBudget: Int,
-    fusionPolicyVersion: String
+    fusionPolicyVersion: String,
+    graphTimeoutMs: Long,
+    maxSecondaryOrderings: Int
 )
 
-final case class ModelsConfig(
-    embeddingModel: String,
-    synthesisModel: String,
-    verificationModel: String
-)
+// ModelsConfig was removed in config-v7: scholarchain.embedding.model is the single embedding
+// model key and scholarchain.llm.model the runtime LLM model (ConfigKeys.Removed).
 
 final case class OperationsConfig(
     synchronousDeadlineMs: Long,
@@ -575,7 +590,12 @@ final case class ScholarChainConfig(
     embedding: EmbeddingConfig,
     embeddingOutput: EmbeddingOutputConfig,
     retrieval: RetrievalConfig,
-    models: ModelsConfig,
+    switches: SwitchesConfig,
+    llm: LlmConfig,
+    vectorSubset: VectorSubsetConfig,
+    queryEmbedding: QueryEmbeddingConfig,
+    runtimeOutput: RuntimeOutputConfig,
+    localGraph: LocalGraphConfig,
     operations: OperationsConfig,
     secrets: SecretsConfig
 )

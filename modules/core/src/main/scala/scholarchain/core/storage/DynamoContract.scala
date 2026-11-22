@@ -259,10 +259,19 @@ private[storage] final class ItemReader(item: Map[String, AttributeValue]):
       found
     }
 
-  def contractVersion(): Unit =
+  def bool(name: String): Boolean = get(name) match
+    case Some(AttributeValue.BOOL(b)) => b
+    case Some(_)                      => add(InvalidField(name, "must be a boolean (BOOL)")); false
+    case None                         => add(BlankField(name)); false
+
+  def absent(name: String, reason: String): Unit =
+    if get(name).isDefined then add(InvalidField(name, reason))
+
+  def contractVersion(): Unit = contractVersionIs(DynamoContract.Version)
+
+  def contractVersionIs(expected: String): Unit =
     val v = str(DynamoContract.ContractVersionAttribute)
-    if v != null && v != DynamoContract.Version then
-      add(UnsupportedSchemaVersion("DynamoItem", v, Set(DynamoContract.Version)))
+    if v != null && v != expected then add(UnsupportedSchemaVersion("DynamoItem", v, Set(expected)))
 
 private[storage] object ItemChecks:
   def instant(field: String, s: String): Vector[ValidationError] =

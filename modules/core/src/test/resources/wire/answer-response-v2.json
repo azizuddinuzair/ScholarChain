@@ -1,0 +1,73 @@
+{
+  "schemaVersion": "answer-response-v2",
+  "queryId": "qry-test-9",
+  "windowId": "y2021-2025",
+  "answerText": "Josiah Carberry has 2 distinct coauthors in window y2021-2025.",
+  "verifiedClaims": [
+    {
+      "schemaVersion": "answer-claim-v2",
+      "claimId": "claim-1",
+      "text": "Josiah Carberry has 2 distinct coauthors in window y2021-2025.",
+      "claimType": "METRIC",
+      "evidenceIds": [
+        "sc:evidence:87ab0694edb676916e6a74c716221deaf95b91cd7c1ce0f05491ab39fe86997b"
+      ],
+      "assertions": [
+        {
+          "field": "distinctCoauthorCount",
+          "value": "2",
+          "evidenceId": "sc:evidence:87ab0694edb676916e6a74c716221deaf95b91cd7c1ce0f05491ab39fe86997b"
+        },
+        {
+          "field": "windowId",
+          "value": "y2021-2025",
+          "evidenceId": "sc:evidence:87ab0694edb676916e6a74c716221deaf95b91cd7c1ce0f05491ab39fe86997b"
+        }
+      ],
+      "status": "VERIFIED",
+      "label": null,
+      "findings": []
+    }
+  ],
+  "labelledClaims": [],
+  "removedClaims": [
+    {
+      "schemaVersion": "answer-claim-v2",
+      "claimId": "claim-2",
+      "text": "Josiah Carberry has 9 distinct coauthors.",
+      "claimType": "METRIC",
+      "evidenceIds": [
+        "sc:evidence:87ab0694edb676916e6a74c716221deaf95b91cd7c1ce0f05491ab39fe86997b"
+      ],
+      "assertions": [
+        {
+          "field": "distinctCoauthorCount",
+          "value": "9",
+          "evidenceId": "sc:evidence:87ab0694edb676916e6a74c716221deaf95b91cd7c1ce0f05491ab39fe86997b"
+        }
+      ],
+      "status": "CONFLICTING",
+      "label": null,
+      "findings": [
+        "ASSERTION_VALUE_MISMATCH"
+      ]
+    }
+  ],
+  "abstained": false,
+  "abstentionReasons": [],
+  "ambiguousNames": [],
+  "uncertaintyNotes": [
+    "One homonym candidate is unresolved."
+  ],
+  "availableWindowIds": [],
+  "evidenceBundleId": "sc:evidence-bundle:82d6a2e143c550f1af9b0baeb5bbe58b2b69ab81305edc986cbc24de19bb2eab",
+  "graphRunId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+  "promptVersions": {
+    "planner": "planner-v1",
+    "synthesis": "synthesis-v1"
+  },
+  "modelVersions": {
+    "llm": "claude-haiku-5-5",
+    "embedding": "voyage-4/1024/float"
+  }
+}

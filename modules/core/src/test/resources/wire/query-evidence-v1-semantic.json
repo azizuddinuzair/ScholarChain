@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "query-evidence-v1",
+  "evidenceId": "sc:evidence:b68d6f6457039c86227af972df7e542cfd0be5147f85a2c9332053c2e54607fc",
+  "evidenceType": "SEMANTIC_CONTEXT",
+  "subjectIds": [
+    "orcid:0000-0002-1825-0097"
+  ],
+  "fields": {},
+  "graph": null,
+  "semantic": {
+    "score": 0.75,
+    "index": "researcher-profile-v1",
+    "vectorKey": "sc:vector:48ffd2e7d2ac579e02bac717f8779445af562ae8f05350096520a19018edc6c8",
+    "textKey": "texts/researcher-profile-v1/run_id=f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c/07c8b78463bc64029068e6fb658a0bc83df2159f3aaee33a3c820f8a0384e2c9.json",
+    "embeddingModelVersion": "voyage-4/1024/float",
+    "textHash": "sha256:07c8b78463bc64029068e6fb658a0bc83df2159f3aaee33a3c820f8a0384e2c9",
+    "windowId": "y2021-2025"
+  },
+  "text": "Researcher profile: Josiah Carberry (ORCID 0000-0002-1825-0097), 2021-2025. 2 publications, 2 distinct coauthors. Identity not fully resolved: this name may cover more than one person.",
+  "provenance": {
+    "sources": [
+      {
+        "dataset": "DBLP",
+        "sourceRecordId": "orcid:0000-0002-1825-0097",
+        "snapshot": "2026-11-01"
+      }
+    ],
+    "runId": "sc:run:1a1e1dd7276a49b3384c3f8f574d4036e3cd10937cc7abb8c38812731c235d59",
+    "policyVersion": null,
+    "modelVersion": "voyage-4/1024/float",
+    "promptVersion": null,
+    "schemaVersion": "query-evidence-v1"
+  }
+}

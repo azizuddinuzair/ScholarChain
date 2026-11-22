@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "vector-subset-v1",
+  "sourceEmbeddingRunId": "sc:run:1a1e1dd7276a49b3384c3f8f574d4036e3cd10937cc7abb8c38812731c235d59",
+  "sourceEmbeddingManifestSha256": "c66a0a194d56d0e7a50b44bb9500fa2e8afc3604ed10e4e48ec044df20a6fba6",
+  "graphRunId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+  "embeddingModelVersion": "voyage-4/1024/float",
+  "dimension": 4,
+  "vectorEncoding": "float32-le",
+  "metadataContract": "s3-vectors-metadata-v2",
+  "selectionPolicyVersion": "vector-subset-selection-v1",
+  "selectionConfigHash": "sha256:fb5c3541e1fe044a5bb2551907379e6e7872e0328abf2d35d22126860c99adf9",
+  "maxVectors": 10,
+  "totalVectors": 3,
+  "indexes": [
+    {
+      "index": "collaboration-path-v1",
+      "documentType": "collaboration-path",
+      "count": 2,
+      "vectorsFile": {
+        "path": "collaboration-path-v1/vectors.f32",
+        "sha256": "fc37d961dd0a875a58379bc83cf8bf7cb73e08494469a0dcb7e89297271a862c",
+        "bytes": 32
+      },
+      "metadataFile": {
+        "path": "collaboration-path-v1/metadata.jsonl",
+        "sha256": "21b87c5a3ab24d66ac327a98d75589012ea4afab67dae34d0a186cec3a69c808",
+        "bytes": 900
+      }
+    },
+    {
+      "index": "researcher-profile-v1",
+      "documentType": "researcher-profile",
+      "count": 1,
+      "vectorsFile": {
+        "path": "researcher-profile-v1/vectors.f32",
+        "sha256": "f095ff11d61e38f49092d95c6bfc6ee8895c1883b0c2a6f87e8e1f500a098d43",
+        "bytes": 16
+      },
+      "metadataFile": {
+        "path": "researcher-profile-v1/metadata.jsonl",
+        "sha256": "f9ace8fb4a2e7850e64c7a767933d3370ce98be5b2809ceb38d0d23b39a688a0",
+        "bytes": 450
+      }
+    }
+  ],
+  "createdAt": "2026-11-19T12:00:00Z"
+}

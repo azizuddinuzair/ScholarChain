@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "query-audit-v3",
+  "queryId": "qry-test-9",
+  "requestHash": "sha256:a5f01f0e9470767ed31d9a5e6a6646e4fe6240453fa6ed172c7ec733a73ee9ce",
+  "questionHash": "sha256:f9dac4c22c4543ddc69f74117d2ea27090d873a21aa5fafe2f4c8637d1ba4f72",
+  "queryPlan": {
+    "schemaVersion": "query-plan-v3",
+    "queryId": "qry-test-9",
+    "operations": [
+      "RESEARCHER_PROFILE",
+      "SEMANTIC_EXPLANATION"
+    ],
+    "researcherNames": [
+      "Josiah Carberry"
+    ],
+    "researcherIds": [],
+    "windowId": "y2021-2025",
+    "comparisonWindowIds": [],
+    "metric": null,
+    "secondaryOrderings": [],
+    "includeTeamSize": false,
+    "includeBridgeMetrics": false,
+    "includeCommunities": false,
+    "includePaths": false,
+    "k": null,
+    "maxDepth": null,
+    "topicText": null,
+    "institutionText": null,
+    "venueText": null,
+    "planSource": "MERGED",
+    "plannerPromptVersion": "planner-v1",
+    "plannerModelVersion": "claude-haiku-5-5"
+  },
+  "resolvedResearcherIds": [
+    "orcid:0000-0002-1825-0097"
+  ],
+  "evidenceBundleId": "sc:evidence-bundle:82d6a2e143c550f1af9b0baeb5bbe58b2b69ab81305edc986cbc24de19bb2eab",
+  "evidenceIds": [
+    "sc:evidence:87ab0694edb676916e6a74c716221deaf95b91cd7c1ce0f05491ab39fe86997b",
+    "sc:evidence:b68d6f6457039c86227af972df7e542cfd0be5147f85a2c9332053c2e54607fc"
+  ],
+  "metricVersions": {
+    "graphPolicyVersion": "graph-v1"
+  },
+  "graphRunId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+  "promptVersions": {
+    "planner": "planner-v1",
+    "synthesis": "synthesis-v1"
+  },
+  "schemaVersions": {
+    "QueryPlan": "query-plan-v3",
+    "AnswerDraft": "answer-draft-v1"
+  },
+  "modelVersions": {
+    "llm": "claude-haiku-5-5",
+    "embedding": "voyage-4/1024/float"
+  },
+  "tokenCounts": [
+    {
+      "stage": "planner",
+      "calls": 1,
+      "inputTokens": 2000,
+      "outputTokens": 200
+    },
+    {
+      "stage": "synthesis",
+      "calls": 1,
+      "inputTokens": 12000,
+      "outputTokens": 2500
+    }
+  ],
+  "stageLatenciesMs": {
+    "plan": 812,
+    "retrieve": 140,
+    "synthesize": 2210,
+    "verify": 3
+  },
+  "verificationCounts": {
+    "verified": 1,
+    "partiallySupported": 0,
+    "unsupported": 0,
+    "conflicting": 1
+  },
+  "abstained": false,
+  "abstentionReasons": [],
+  "llmFailures": [],
+  "answerHash": "sha256:ca76692cfcdb042d5b446923c57c104782dc73226923002b4dd07cc7a2ad4b5c",
+  "recordedAt": "2026-11-19T12:00:00Z"
+}

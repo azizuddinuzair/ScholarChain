@@ -890,57 +890,5 @@ object TestData:
     prov(SchemaVersions.EvidenceBundle, Some("fusion-v1"), QueryId)
   )
 
-  val queryPlan: QueryPlan = QueryPlan(
-    SchemaVersions.QueryPlan,
-    QueryId,
-    Vector(QueryOperation.RANK_RESEARCHERS, QueryOperation.BRIDGE_ANALYSIS),
-    Window,
-    Some(CollaborationMetric.DISTINCT_COAUTHOR_COUNT),
-    Vector.empty,
-    Vector("distributed systems"),
-    Vector.empty,
-    Vector.empty,
-    100,
-    30,
-    6,
-    Some("query-planner-v1"),
-    None
-  )
-
-  val answerClaim: AnswerClaim = AnswerClaim(
-    SchemaVersions.AnswerClaim,
-    "claim-1",
-    "The researcher has 2 distinct coauthors in the 2021 to 2025 window.",
-    Vector(EvidenceIdValue),
-    VerificationStatus.VERIFIED,
-    None
-  )
-
-  val answerResponse: AnswerResponse = AnswerResponse(
-    SchemaVersions.AnswerResponse,
-    QueryId,
-    "Example summary.",
-    Window,
-    Vector(
-      RankedResearcher(
-        1,
-        R1,
-        "Josiah Carberry",
-        2,
-        2,
-        3,
-        2.0,
-        2,
-        Vector(WorkDoi),
-        Some("cc-1"),
-        Some("community-17"),
-        Some(MetricValue(CollaborationMetric.APPROXIMATE_BETWEENNESS, 0.5, R1, Window)),
-        Vector("claim-1")
-      )
-    ),
-    Vector(answerClaim),
-    evidenceBundle.bundleId,
-    Map("synthesis" -> "answer-synthesis-v1"),
-    Map("synthesis" -> "PLACEHOLDER_SYNTHESIS_MODEL_ID"),
-    Map("dblp" -> Snapshot)
-  )
+  // The Phase 9 runtime samples (query-plan-v3, answers, and the new records) are in
+  // RuntimeTestData.

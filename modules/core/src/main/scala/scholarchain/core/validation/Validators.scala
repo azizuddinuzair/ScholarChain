@@ -1082,65 +1082,8 @@ object Validators:
       c.add(StableIdMismatch("bundleId", r.bundleId, expected))
   }
 
-  def queryPlan(r: QueryPlan): Vector[ValidationError] = checked("QueryPlan") { c =>
-    c.schema(r.schemaVersion, SchemaVersions.QueryPlan)
-    c.token("queryId", r.queryId)
-    c.require(r.operations.nonEmpty, "operations", "must not be empty")
-    c.window("window", r.window)
-    r.researcherIds.foreach(c.researcherId("researcherIds", _))
-    c.require(r.graphLimit >= 1, "graphLimit", "must be >= 1")
-    c.require(r.vectorLimit >= 0, "vectorLimit", "must be >= 0")
-    c.require(r.maxPathDepth >= 1, "maxPathDepth", "must be >= 1")
-    c.require(
-      !r.operations.contains(QueryOperation.RANK_RESEARCHERS) || r.rankingMetric.isDefined,
-      "rankingMetric",
-      "RANK_RESEARCHERS needs a rankingMetric"
-    )
-    c.nonBlankOpt("plannerPromptVersion", r.plannerPromptVersion)
-    c.nonBlankOpt("plannerModelVersion", r.plannerModelVersion)
-  }
-
-  def answerClaim(r: AnswerClaim): Vector[ValidationError] = checked("AnswerClaim") { c =>
-    c.schema(r.schemaVersion, SchemaVersions.AnswerClaim)
-    c.token("claimId", r.claimId)
-    c.nonBlank("text", r.text)
-    r.evidenceIds.foreach(c.matches("evidenceIds", _, "evidence ID", IdFormats.EvidenceIdForm))
-    r.verificationStatus match
-      case VerificationStatus.VERIFIED =>
-        c.require(r.evidenceIds.nonEmpty, "evidenceIds", "a VERIFIED claim must cite evidence")
-      case VerificationStatus.UNCERTAIN =>
-        c.require(
-          r.uncertainty.exists(_.trim.nonEmpty),
-          "uncertainty",
-          "an UNCERTAIN claim must state its uncertainty"
-        )
-      case _ => ()
-  }
-
-  def answerResponse(r: AnswerResponse): Vector[ValidationError] = checked("AnswerResponse") { c =>
-    c.schema(r.schemaVersion, SchemaVersions.AnswerResponse)
-    c.token("queryId", r.queryId)
-    c.nonBlank("summary", r.summary)
-    c.window("window", r.window)
-    c.matches(
-      "evidenceBundleId",
-      r.evidenceBundleId,
-      "evidence bundle ID",
-      IdFormats.EvidenceBundleIdForm
-    )
-    r.claims.foreach(cl => c.addAll(answerClaim(cl)))
-    val claimIds = r.claims.map(_.claimId)
-    c.require(claimIds.distinct.size == claimIds.size, "claims", "duplicate claimId")
-    r.researchers.zipWithIndex.foreach { (rr, i) =>
-      c.researcherId(s"researchers[$i].researcherId", rr.researcherId)
-      c.require(rr.rank >= 1, s"researchers[$i].rank", "must be >= 1")
-      rr.maximumTeamWorkIds.foreach(c.workId(s"researchers[$i].maximumTeamWorkIds", _))
-      rr.bridgeMetric.foreach(metricValue(c, s"researchers[$i].bridgeMetric", _))
-      rr.claimIds.foreach(id =>
-        c.require(claimIds.contains(id), s"researchers[$i].claimIds", s"unknown claimId '$id'")
-      )
-    }
-  }
+  // QueryPlan, AnswerClaim, and AnswerResponse validators moved with their records to
+  // scholarchain.core.runtime (Phase 9).
 
   def runManifest(r: RunManifest): Vector[ValidationError] = checked("RunManifest") { c =>
     c.schema(r.schemaVersion, SchemaVersions.RunManifest)
