@@ -40,3 +40,9 @@ Authorized alternative, for this one run only: the same command with the SCHOLAR
 VAR=value prefixes before `nohup` (no export, no other change to arguments, caps or stop rules). A fresh
 rag-engineer runs it once; the human approves it at the permission prompt. If it is denied again, stop and go to
 the gate with p09-step7-live-3 as the live result.
+
+## Addendum 2 (2026-11-21 23:55): p09-step7-live-5
+p09-step7-live-4 was interrupted by a host crash after 26 of 36 questions (28 calls, $0.0858063 in its ledger). It
+is not resumed. Authorized: one fresh complete run p09-step7-live-5 with the same launch form as live-4 (inline
+VAR=value settings, no export), --cap-dollars 1.00 --cap-calls 200, same stop rules, approved by the human at the
+permission prompt.

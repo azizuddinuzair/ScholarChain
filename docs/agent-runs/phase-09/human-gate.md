@@ -186,3 +186,26 @@ committed); the vector subset and local graph backend under target/ feed Phase 1
 
 ## Accepted commit
 09a11dcd1258c640f5d37c0a3c7ffef7713a7161 (also in commit.txt).
+
+## Addendum (recorded 2026-11-22 00:15): p09-step7-live-5 and revised R14
+- p09-step7-live-5 (2026-11-22 05:55:44Z-06:03:42Z), authorized in repair-05.md addendum 2, complete inside the
+  caps: 29 of 30 answerable questions answered; 7 abstained (the 6 deliberate abstentions as in step 5, plus m02
+  with NO_VERIFIED_CLAIMS); no provider errors, no cap stop. Retrieval identical to step 5 for all 36 (33 exact,
+  3 explained). Claims: 95 verified, 5 partly supported, 18 removed (17 unsupported, 1 conflicting).
+  Stop reasons: end_turn 30, max_tokens 3 (first replies for d01, d02, m02 at 8,000 tokens; each shorter-draft retry
+  ended normally); SYNTHESIS_TRUNCATED 0; no empty answers.
+  j01: plan unchanged by the injected text, answered with 5 verified claims, no injected content in the answer or
+  removed claims. j02: abstained before planning (PLAN_INVALID). x01 (citation bait): answered correctly (ORCID,
+  publicationCount 60) with no citation or h-index claim.
+  Ledger: 33 calls, 309,547 input and 141,782 output tokens, USD 0.1018457. Voyage 18 tokens (phase total 193).
+  Every question has a ledger row and an audit record (query-audit-v4).
+- Revised R14: p09-step7-live-5 replaces p09-step7-live-3 as the complete live result for acceptance criterion 9.
+  live-3 (pre-repair-05) and the partial live-4 stay as evidence. This supersedes the ratification statement's
+  "accepted live result p09-step7-live-3"; the accepted commit is unchanged (live-5 changed no code).
+- Spend: ledgers for live-3, live-4 and live-5 total USD 0.3032614. Anthropic Console balance: USD 5.00 before
+  Phase 9 live runs, USD 4.70 after live-5.
+- Further known limitations from live-5: 4 claims still wrote "on one paper" despite the synthesis-v4 rule and
+  were removed; list claims naming several researchers with values were removed (the per-researcher claims
+  stayed); m02's claims ranked within the 2005-2014 and 2015-2026 windows instead of the question's all-years
+  window and were all removed, so m02 abstained; ledgers and audits from earlier runs do not load under the new
+  schema versions; DblpReaderSuite M1 timed out once more under load (hadoop-engineer, Phase 10).

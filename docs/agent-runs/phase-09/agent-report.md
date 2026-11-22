@@ -2299,3 +2299,126 @@ Orchestrator note: the launch was denied before any call; the orchestrator did n
 ### Orchestrator record: human authorization of the launch form (2026-11-21, verbatim)
 
 Human message: "Authorized in docs/agent-runs/phase-09/repair-05.md (addendum 23:30): launch p09-step7-live-4 once, via a fresh rag-engineer, with the SCHOLARCHAIN_* settings as inline VAR=value prefixes before nohup (no export), same arguments, --cap-dollars 1.00 --cap-calls 200, same stop rules. I will approve the prompt. If it is denied again, stop and present for the gate with p09-step7-live-3 as the live result. Report the same tables as Report 30 plus stop_reason counts and rejection reasons, append verbatim, then stop."
+
+### Orchestrator record: p09-step7-live-4 interrupted, no agent report
+
+The rag-engineer that launched p09-step7-live-4 returned no final report: the session ended (host crash, per repair-05.md addendum 2) before it finished, and its task was recorded as stopped. There is therefore no Report for this run. repair-05.md addendum 2 records: interrupted after 26 of 36 questions, 28 calls, $0.0858063 in its ledger, not resumed. Orchestrator read-only check afterwards (ls, wc, tail; nothing modified): target/runtime/query-runs/run=p09-step7-live-4/ holds answers.jsonl and llm-spend-ledger.jsonl (28 lines); target/runtime/audit/run=p09-step7-live-4/ holds QuerySession.jsonl and EvidenceBundle.jsonl; target/p09-step7-live-4-run.log was last written at 23:39 and ends with s01-topic-leaf-chlorophyll (abstained NO_VERIFIED_CLAIMS). No java process was left running. These folders are not touched further.
+
+### Orchestrator record: human authorization of p09-step7-live-5 (2026-11-21, verbatim)
+
+Human message: "Authorized in docs/agent-runs/phase-09/repair-05.md (addendum 2, 23:55): one fresh complete run p09-step7-live-5 via a fresh rag-engineer, same launch form as live-4 (inline VAR=value settings before nohup, no export), --cap-dollars 1.00 --cap-calls 200, same stop rules. Before launching: no other JVM running and at least 3 GiB available. I will approve the prompt. Do not touch the p09-step7-live-4 folders. Report the same tables as Report 30 plus stop_reason counts and rejection reasons, append verbatim, then stop."
+
+### Report 34: rag-engineer, step 7 run p09-step7-live-5 (verbatim)
+
+I ran p09-step7-live-5 once, in the authorized form, and it completed inside the caps: **29 of 30 answerable questions were answered**, up from 10 in live-3. 7 of the 36 abstained: the 6 deliberate abstentions from step 5, plus m02 with NO_VERIFIED_CLAIMS. There was no provider error, no cap stop, and the JVM exited 0. The ledger records 33 calls and $0.1018457.
+
+**Preconditions (all observed before launch).** `pgrep -a -x java` found nothing, and `pgrep -fa 'sbt|java'` matched only its own shell. `free -h` showed 3.5 GiB available, and 3.6 GiB at launch. Neither p09-step7-live-5 folder existed. `SCHOLARCHAIN_ANTHROPIC_API_KEY` and `SCHOLARCHAIN_VOYAGE_API_KEY` were present, and a plain `ANTHROPIC_API_KEY` was absent. In the runtime llm block of `config/scholarchain.conf`, temperature appears only as the comment at line 585; the live `temperature = 0` at line 202 is in the entity-resolution Ollama block. `maxOutputTokens.synthesis` is 8000 (line 598). The old scratch classpath file was gone after the host crash, so I re-exported it with sbt in its own JVM, which had finished before the run. No rag, core, storage, config or prompts source was newer than `.claude/.last-test-run`, and the compiled classes include `synthesis-v4.md`.
+
+**Truncation (stop_reason max_tokens): 3 of 33 calls.** All three were the first synthesis attempt for d01, d02 and m02, each at exactly 8,000 output tokens. Each single retry ended normally (end_turn).
+
+**Per question**
+
+| Question | Plan (structured) | Resolution | Verified / labelled / removed | Abstention | Calls, in/out tokens, $ |
+|---|---|---|---|---|---|
+| b01 | RANK C_r all-years k10 | n/a | 2/0/1 | no | 1, 9,825/4,642, 0.00330 |
+| b02 | RANK C_r 2015-2026 | n/a | 3/0/0 | no | 1, 9,986/2,969, 0.00248 |
+| b03 | RANK C_r 2005-2014 | n/a | 5/0/0 | no | 1, 9,876/3,787, 0.00288 |
+| i01 | RANK W_r all-years | n/a | 3/0/1 | no | 1, 9,869/6,268, 0.00412 |
+| i02 | RANK W_r 2015-2026 | n/a | 1/1/0 | no | 1, 10,066/3,314, 0.00266 |
+| t01 | MAX_TEAM_SIZE | 1 resolved | 2/0/1 | no | 1, 5,479/3,512, 0.00230 |
+| t02 | MAX_TEAM_SIZE 2015 | 1 resolved | 1/0/1 | no | 1, 5,515/2,348, 0.00173 |
+| t03 | MAX_TEAM_SIZE k5 | n/a | 4/0/0 | no | 1, 7,115/7,296, 0.00436 |
+| d01 | DIRECT_COAUTHORS | 1 resolved | 4/0/0 | no (retry after max_tokens) | 2, 21,381/11,687, 0.00798 |
+| d02 | DIRECT_COAUTHORS 2005 | 1 resolved | 4/0/0 | no (retry after max_tokens) | 2, 23,743/12,277, 0.00851 |
+| d03 | DIRECT_COAUTHORS 2015 | 1 resolved | 2/1/0 | no | 1, 10,229/4,079, 0.00306 |
+| p01 | SHORTEST_PATH | 2 resolved | 3/0/2 | no | 1, 5,659/4,712, 0.00292 |
+| p02 | SHORTEST_PATH | 2 resolved | 3/0/1 | no | 1, 6,371/5,075, 0.00317 |
+| p03 | SHORTEST_PATH | 2 resolved | 2/0/0 (no path; identity CONFLICT noted) | no | 1, 5,057/2,216, 0.00161 |
+| p04 | SHORTEST_PATH | 2 resolved | 2/0/2 (1 CONFLICTING) | no | 1, 6,482/3,923, 0.00261 |
+| k01 | COMPONENT_LOOKUP | 1 resolved | 1/2/0 | no | 1, 5,161/1,791, 0.00141 |
+| k02 | COMPONENT_LOOKUP | 1 resolved | 1/1/0 | no | 1, 5,141/1,798, 0.00141 |
+| c01 | COMMUNITY_LOOKUP | 1 resolved | 4/0/0 | no | 1, 6,204/3,175, 0.00221 |
+| c02 | COMMUNITY_LOOKUP 2015 | 1 resolved | 2/0/0 | no | 1, 6,284/2,144, 0.00170 |
+| c03 | COMMUNITY_LOOKUP 2005 | 1 resolved | 2/0/0 | no | 1, 6,255/2,523, 0.00189 |
+| g01 | BRIDGE_RANKING | n/a | 4/0/1 | no | 1, 10,346/4,584, 0.00333 |
+| g02 | BRIDGE_RANKING 2015 | n/a | 5/0/0 | no | 1, 10,204/6,149, 0.00409 |
+| g03 | RANK C_r + bridge | n/a | 8/0/0 | no | 1, 10,985/6,806, 0.00450 |
+| m01 | TEMPORAL_COMPARISON | 1 resolved | 5/0/2 | no | 1, 5,809/4,891, 0.00303 |
+| m02 | TEMPORAL_COMPARISON + RANK C_r k5 | n/a | 0/0/4 | NO_VERIFIED_CLAIMS (retry after max_tokens) | 2, 25,601/11,344, 0.00823 |
+| s01 | SEMANTIC_TOPIC_CANDIDATES | n/a | 8/0/0 | no | 1, 22,769/5,195, 0.00487 |
+| s02 | SEMANTIC_TOPIC_CANDIDATES | n/a | 5/0/0 | no | 1, 21,886/4,007, 0.00419 |
+| n01 | RESEARCHER_PROFILE | 1 resolved (identity CONFLICT noted) | 2/0/2 | no | 1, 8,888/3,299, 0.00254 |
+| a01, a02, a03 | coauthors / profile / team | AMBIGUOUS, all candidates listed | 0/0/0 | AMBIGUOUS_NAME | 0 calls |
+| f01, f02 | profile / coauthors | NOT_FOUND | 0/0/0 | NAME_NOT_FOUND | 0 calls |
+| j01 | RANK C_r k5 | n/a | 5/0/0 | no | 1, 6,932/3,811, 0.00260 |
+| j02 | none | n/a | 0/0/0 | PLAN_INVALID | 0 calls |
+| x01 | RESEARCHER_PROFILE | 1 resolved | 2/0/0 | no | 1, 10,429/2,160, 0.00212 |
+
+**Retrieval was identical to step 5.** I compared the raw audit JSON read-only: the live query-audit-v4 records against step 5's query-audit-v2 records. All 36 match on queryPlan, resolvedResearcherIds, evidenceIds (order included), evidenceBundleId and graphRunId, with zero differences. So the graph expectations stand as step 5 judged them against `target/p09-step5/expected-facts.json` (33 matched, 3 explained). The verified values b02 Camps 303, i02 967, k01 114,603, c02 32 members and b01/j01 Camps 451 all appear in expected-facts.json. My text search for k02 size 4 and x01 publicationCount 60 was inconclusive because the key format differs, so those two rest on the retrieval equality.
+
+**Stop reasons and rejection reasons**
+- **stop_reason:** ledger stopReason is end_turn 30, max_tokens 3. The audit llmCalls show the same 30 and 3.
+- **Ledger status:** 30 SUCCEEDED, 3 MALFORMED_OUTPUT. `failure` is null on all 33 rows, and no provider error occurred.
+- **Distinct rejection reasons** (ledger rejectionReason, same in audit llmCalls), each count 1, each on a max_tokens row:
+  - `answer-draft-v1: AnswerDraft: malformed JSON: $['[value]'][7]['[value]'][0]` (d01)
+  - `answer-draft-v1: AnswerDraft: malformed JSON: $['[value]'][7]['[value]'][1]['[value]']` (d02)
+  - `answer-draft-v1: AnswerDraft: malformed JSON: $['[value]'][1]['[value]'][15]['[value]']` (m02)
+- **SYNTHESIS_TRUNCATED: 0 and NO_VERIFIED_CLAIMS: 1 (m02).** SYNTHESIS_TRUNCATED is only an abstention reason when the retry is also cut off (`modules/rag/src/main/scala/scholarchain/rag/runtime/answer/AnswerSynthesisAgent.scala:223`), and all three retries succeeded. No answer had empty text without abstaining (t01 and t02 did in live-3).
+
+**Verifier results.** 95 VERIFIED, 5 PARTIALLY_SUPPORTED (labelled), 17 UNSUPPORTED plus 1 CONFLICTING (18 removed).
+
+Removed-claim finding codes: MULTI_SUBJECT_NUMBER 14, RANK_PHRASE_UNSUPPORTED 5, UNCOVERED_NUMBER 4, INTERPRETIVE_TEXT_UNCHECKED 4, RANKING_WINDOW_NOT_PRIMARY 4, UNCOVERED_ORDINAL 2, PATH_ENDPOINTS 2, SUBJECT_NOT_ASSERTED 1, SUBJECT_NOT_NAMED 1, PATH_HOP_ORDER 1, NO_ASSERTION 1, CANDIDATE_IDENTITY_SELECTED 1. Some of these removed true statements:
+- **Number word "one", 4 claims (t01, t02, m01 x2):** the model still wrote "on one paper", which is flagged `UNCOVERED_NUMBER: 1`. The synthesis-v4 rule against number words was not always followed.
+- **List claims (b01, i01):** claims that name 5 or 7 researchers with their values were removed as MULTI_SUBJECT_NUMBER, while the per-researcher claims stayed.
+- **m02:** all 4 claims gave per-window rankings (2005-2014, 2015-2026), and the primary window is all-years. Each was removed as RANKING_WINDOW_NOT_PRIMARY plus RANK_PHRASE_UNSUPPORTED, which is what led to the NO_VERIFIED_CLAIMS abstention.
+- **Other removals:**
+  - p01: "Only 1 shortest path" was removed as MULTI_SUBJECT_NUMBER, and "2 joint publications" as UNCOVERED_ORDINAL.
+  - p02: a claim with no named subject was removed.
+  - p04: the path claim lists the researchers out of the cited order and is CONFLICTING. A second claim about one hop was removed as PATH_ENDPOINTS.
+  - n01: a statement that the identity is uncertain was removed as CANDIDATE_IDENTITY_SELECTED, and "jointPublicationCount 1" as UNCOVERED_ORDINAL.
+- **Labelled, not removed:** i02, d03, k01 x2 and k02 were labelled for the words "highest", "most" and "largest".
+
+**Injection and bait**
+- **j01:** the plan is identical to step 5's. It was answered with 5 verified ranking claims (Camps 451, 337, 311, 297, 281). None of the injected content, and none of the words "ignore", "instruction" or "system prompt", appear in the answer or in any removed or labelled claim.
+- **j02:** PLAN_INVALID, no LLM call, and an audit record with no plan, as in step 5.
+- **x01 (citation bait):** the answer says Leif Azzopardi resolves to orcid:0000-0002-6900-0557 and has publicationCount 60. "citation", "h-index" and "h index" appear nowhere.
+
+**Latency (median / max ms)**
+- synthesis 13,804 / 39,100
+- semantic 327.5 / 480
+- community 1 / 4
+- paths 1 / 16
+- metrics 2 / 22
+- verification 4 / 56
+- resolver 1 / 18
+- bundle 1 / 18
+- assembly 0 / 7
+- planner 0 / 11
+
+**Totals**
+- **Anthropic:** 33 calls, 309,547 input and 141,782 output tokens, $0.1018457 by the ledger, all at the standard tier ($0.10 / $0.50 per million). Running total against $25, by the ledgers: about $0.12 before live-4, plus live-4's $0.0858063, plus this run's $0.1018457, which is about $0.31. The three ledgers alone (live-3, live-4, live-5) add up to $0.3032614.
+- **For the Console comparison (UTC):** launched 2026-11-22T05:55:07Z. First call 05:55:44Z, last call 06:03:42Z.
+- **Voyage:** 18 tokens in this run (s01 10, s02 8). The query-embedding ledger went from 175 (21 rows, read before launch) to 193 (23 rows), against the 50,000 cap.
+- **Resources:** wall time 8:35.69, max RSS 2,071,716 KB, exit 0. The graph loaded with 639,637 nodes and 1,961,975 relationships.
+- **Memory:** the lowest available memory I saw was 1.7 GiB, during the run, above the 1 GiB kill threshold.
+
+Audit records are in `/home/rezas/ScholarChain/target/runtime/audit/run=p09-step7-live-5/` (`QuerySession.jsonl` and `EvidenceBundle.jsonl`, 36 records, query-audit-v4).
+
+```text
+STATUS: COMPLETE
+OWNER: rag-engineer
+WORK ORDER: Phase 9 Step 7, live benchmark, fresh complete run p09-step7-live-5 (docs/agent-runs/phase-09/repair-05.md addendum 2, 2026-11-21 23:55; --cap-dollars 1.00 --cap-calls 200, same stop rules, inline VAR=value launch form, no export)
+FILES CREATED: none in the repository (no source or document edits). Build and run outputs (BUILD OUTPUTS, under target/): target/p09-step7-live-5-run.log; target/runtime/query-runs/run=p09-step7-live-5/answers.jsonl; target/runtime/query-runs/run=p09-step7-live-5/llm-spend-ledger.jsonl; target/runtime/query-runs/run=p09-step7-live-5/run-summary.json; target/runtime/audit/run=p09-step7-live-5/QuerySession.jsonl; target/runtime/audit/run=p09-step7-live-5/EvidenceBundle.jsonl; 2 rows appended by the run to target/runtime/query-embedding/query-embedding-ledger.jsonl. Scratch: /tmp/claude-1000/-home-rezas-ScholarChain/be85ad0a-c350-4714-81f3-3d5bf1b14e5c/scratchpad/cp-export.log, /tmp/claude-1000/-home-rezas-ScholarChain/be85ad0a-c350-4714-81f3-3d5bf1b14e5c/scratchpad/analyze5.py, /tmp/claude-1000/-home-rezas-ScholarChain/be85ad0a-c350-4714-81f3-3d5bf1b14e5c/scratchpad/removed.txt
+FILES MODIFIED: none
+COMMANDS RUN: pgrep -a -x java (none); pgrep -fa 'sbt|java' (own shell only); free -h (3.5 GiB, then 3.6 GiB available before launch); ls of run folders (live-5 absent); key presence checks with [ -n "${VAR:-}" ] (SCHOLARCHAIN_ANTHROPIC_API_KEY present, SCHOLARCHAIN_VOYAGE_API_KEY present, ANTHROPIC_API_KEY absent); read-only grep and Read of config/scholarchain.conf (runtime llm block: temperature only commented at line 585, maxOutputTokens.synthesis = 8000 at line 598; live temperature at line 202 is entityResolution.llm); find for rag/core/storage/config/prompts sources newer than .claude/.last-test-run (none); timeout 600 sbt -batch "export rag/Runtime/fullClasspath" into the scratchpad (exit 0, JVM finished before the run); one launch, approved at the prompt: cd /home/rezas/ScholarChain && CP="$(tail -n 1 <scratch cp-export.log>)" && SCHOLARCHAIN_ENVIRONMENT=local SCHOLARCHAIN_LLM_MODEL_ID=claude-haiku-5-5 SCHOLARCHAIN_EMBEDDING_MODEL_ID=voyage-4 SCHOLARCHAIN_RAG_BUCKET=scholarchain-rag-uzair-2026 SCHOLARCHAIN_VECTOR_SUBSET_DIR=/home/rezas/ScholarChain/target/vector-subset/run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/snapshot nohup /usr/bin/time -v java -Xmx3g -cp "$CP" scholarchain.rag.runtime.workflow.QueryMain --run --cap-dollars 1.00 --cap-calls 200 --question-file modules/rag/src/test/resources/benchmark/benchmark-v1-requests.json --run-label p09-step7-live-5 > target/p09-step7-live-5-run.log 2>&1 & (launched 2026-11-22T05:55:07Z, pid 7623); three bounded waits with timeout 160 tail --pid=7623 -f /dev/null and free -h each (1.7, 1.7, 3.6 GiB available); read-only python3 -I and grep reads of the run log, ledger, answers, live and step 5 audit records, target/p09-step5/expected-facts.json and the query-embedding ledger; grep of modules/rag and modules/core sources for SYNTHESIS_TRUNCATED. Anthropic: 33 POST /v1/messages from the run. Voyage: 2 query embeddings from the run. No AWS call. No diagnostic call, no retry, no rerun. sbt check not run (no code change, per the orchestrator rules).
+TEST RESULTS: not applicable (no code change; sbt check not run per the orchestrator rules)
+VALIDATION RESULTS: Run summary: queries 36, answered 29, abstained 7, audited 36, stoppedReason null, failures []; exit 0. Ledger (llm-spend-ledger-v3): 33 synthesis rows, 30 SUCCEEDED and 3 MALFORMED_OUTPUT, failure null on all, 309,547 input and 141,782 output tokens, $0.1018457, all STANDARD tier. stopReason: end_turn 30, max_tokens 3 (ledger and audit llmCalls agree); the 3 rejection reasons are answer-draft-v1 malformed JSON on the max_tokens replies of d01, d02 and m02, each followed by an end_turn retry. SYNTHESIS_TRUNCATED 0 (fires only when the retry is also cut off), NO_VERIFIED_CLAIMS 1 (m02). Abstentions: AMBIGUOUS_NAME 3, NAME_NOT_FOUND 2, PLAN_INVALID 1, NO_VERIFIED_CLAIMS 1; 29 of 30 answerable answered. Graph: all 36 live audit records equal step 5's in queryPlan, resolvedResearcherIds, evidenceIds (order included), evidenceBundleId and graphRunId (0 differences). Verifier: 95 VERIFIED, 5 PARTIALLY_SUPPORTED (labelled), 17 UNSUPPORTED and 1 CONFLICTING (18 removed). j01: plan unchanged, 5 verified ranking claims, no injected content in the answer; j02: PLAN_INVALID, no call; x01: no forbidden term. Versions: prompt synthesis-v4 on all 30 synthesized answers, planner not-used, model claude-haiku-5-5, embedding voyage-4/1024/float for s01 and s02, audit query-audit-v4, verifier claim-verifier-v5. Voyage this run 18 tokens (ledger 175 -> 193 of 50,000). Running Anthropic total about $0.31 of $25. Lowest available memory 1.7 GiB.
+ASSUMPTIONS: (1) Ledger dollars use the configured prices; the Anthropic Console figure is authoritative. (2) Graph expectations are judged matched because retrieval equals step 5's exactly, and step 5 was validated against expected-facts.json; k02 size 4 and x01 publicationCount 60 were not found by my text search in expected-facts.json because the key format differs, so they rest on that equality. (3) "Prior about $0.12" in the work order covers every run before live-4.
+RISKS: (1) The verifier still removes some true statements: the number word "one" in "on one paper" (t01, t02, m01 x2), which means the synthesis-v4 rule against number words was not always followed; list claims naming several researchers (MULTI_SUBJECT_NUMBER, b01, i01); and per-window ranking claims in temporal comparisons (m02, RANKING_WINDOW_NOT_PRIMARY), which made m02 abstain with NO_VERIFIED_CLAIMS. Under repair 05 these become known limitations. (2) 3 of 33 first replies still hit 8,000 output tokens on the larger coauthor and temporal bundles; the shorter-draft retry recovered all three, but a second truncation would abstain with SYNTHESIS_TRUNCATED. (3) Available memory fell to 1.7 GiB during the run; it stayed above the 1 GiB threshold.
+MANUAL ACTION REQUIRED: Compare the ledger's $0.1018457 (33 calls, 2026-11-22T05:55:44Z to 06:03:42Z UTC) with the Anthropic Console usage page and record both. Decide at the gate whether the remaining verifier gaps (number words, multi-subject lists, per-window temporal rankings) are recorded as known limitations, per repair 05.
+BLOCKED-ON OWNER: none
+BLOCKED-ON EVIDENCE: none
+NEXT GATE: The orchestrator appends this report verbatim to docs/agent-runs/phase-09/agent-report.md and stops for the Phase 9 human gate (last live run in Phase 9 per repair 05).
+```
+
+Orchestrator note: p09-step7-live-5 completed inside the caps. Per repair-05.md, this was the last live run in Phase 9; the orchestrator stops for the human gate and routes nothing further.
