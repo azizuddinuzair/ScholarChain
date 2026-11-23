@@ -44,6 +44,8 @@ object Dependencies {
   val awsDynamoDb: ModuleID = awsSdkV2("dynamodb")
   val awsNeptuneData: ModuleID = awsSdkV2("neptunedata")
   val awsS3Vectors: ModuleID = awsSdkV2("s3vectors")
+  // Amazon SQS client for the job queue adapter (Phase 10 step 2). Same version key; storage only.
+  val awsSqs: ModuleID = awsSdkV2("sqs")
 
   // Amazon Bedrock Runtime (Converse API) client, Phase 9 step 2. Same version key as the other
   // AWS SDK v2 clients. Wired into rag only (switches.llmProvider = bedrock); rag is a runtime
@@ -74,7 +76,8 @@ object Dependencies {
   val loggingRuntime: Seq[ModuleID] = Seq(logbackClassic % Runtime)
 
   // Compile scope (sbt's default). storage only.
-  val awsStorageClients: Seq[ModuleID] = Seq(awsS3, awsDynamoDb, awsNeptuneData, awsS3Vectors)
+  val awsStorageClients: Seq[ModuleID] =
+    Seq(awsS3, awsDynamoDb, awsNeptuneData, awsS3Vectors, awsSqs)
 
   // ---- Module wiring -----------------------------------------------------------------------
 
@@ -93,7 +96,8 @@ object Dependencies {
   // Spark analytics: Spark (and the Hadoop it brings) is Provided; no logging backend.
   val sparkAnalytics: Seq[ModuleID] = sparkProvided ++ testFramework
 
-  // Storage adapters (Phase 7): S3, DynamoDB, Neptune (neptunedata), and S3 Vectors clients.
+  // Storage adapters (Phase 7): S3, DynamoDB, Neptune (neptunedata), and S3 Vectors clients;
+  // SQS for the job queue (Phase 10).
   val storage: Seq[ModuleID] = awsStorageClients ++ loggingRuntime ++ testFramework
 
   // Runtime agents (Phase 9): the Bedrock Runtime client is the only library added for rag.

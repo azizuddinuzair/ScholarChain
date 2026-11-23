@@ -35,6 +35,11 @@ lazy val verifyHadoopClasspath =
     "Fails if AWS SDK, hadoop-aws, or LLM client libraries are on the entityResolution or " +
       "hadoop Compile or Runtime classpath."
   )
+lazy val verifySparkClasspath =
+  taskKey[Unit](
+    "Fails if AWS SDK, hadoop-aws, or LLM client libraries are on the sparkAnalytics Compile " +
+      "or Runtime classpath (D25)."
+  )
 lazy val verifyPlatformPin =
   taskKey[Unit](
     "Fails if Versions.scala3 is not a 3.3.x patch, or if resolved scala-library, " +
@@ -46,8 +51,8 @@ lazy val verifyPlatformPin =
 lazy val platformPinScala3 = settingKey[String]("Scala 3 version checked by verifyPlatformPin.")
 lazy val markTestRun =
   taskKey[Unit](
-    "Runs all tests, verifyHadoopClasspath, and verifyPlatformPin, then updates " +
-      ".claude/.last-test-run."
+    "Runs all tests, verifyHadoopClasspath, verifySparkClasspath, and verifyPlatformPin, then " +
+      "updates .claude/.last-test-run."
   )
 lazy val dockerLocalServices = taskKey[String]("Builds the local services container image.")
 
@@ -71,6 +76,22 @@ lazy val jobAssemblySettings: Seq[Setting[_]] = Seq(
     locally {
       case x if x.endsWith("module-info.class") => MergeStrategy.discard
       case x                                    => previous(x)
+    }
+  }
+)
+
+// Runnable services jar: several entry points, so no Main-Class in the manifest. The AWS SDK
+// brings several Netty jars, each with its own META-INF/io.netty.versions.properties (version
+// metadata only); the first copy is kept.
+lazy val servicesAssemblySettings: Seq[Setting[_]] = Seq(
+  assembly / test := {},
+  assembly / mainClass := None,
+  assembly / assemblyMergeStrategy := {
+    val previous = (assembly / assemblyMergeStrategy).value
+    locally {
+      case x if x.endsWith("module-info.class")                     => MergeStrategy.discard
+      case x if x.endsWith("META-INF/io.netty.versions.properties") => MergeStrategy.first
+      case x                                                        => previous(x)
     }
   }
 )
@@ -156,7 +177,14 @@ lazy val services = module("services", "modules/services")
   .dependsOn(core, storage, rag)
   .settings(
     libraryDependencies ++= Dependencies.services,
-    noAssembly,
+    // Runnable jar for the three services (Phase 10 step 2; packaging only, images come in
+    // Phases 12-13): `sbt services/assembly` writes
+    // modules/services/target/scala-<scalaVersion>/scholarchain-services-<version>.jar with the
+    // Runtime classpath (core, storage, rag, their libraries, logback) bundled. The jar has no
+    // Main-Class: each service is started by naming its own main class,
+    // `java -Xmx1g -cp <jar> <main class>`; `sbt services/Compile/discoveredMainClasses` lists them.
+    servicesAssemblySettings,
+    assembly / assemblyJarName := s"scholarchain-services-${version.value}.jar",
     dockerLocalServices := {
       val stageDir = (Universal / stage).value
       val root = (ThisBuild / baseDirectory).value
@@ -246,6 +274,15 @@ lazy val root = (project in file("."))
         "hadoop/Runtime" -> (hadoop / Runtime / dependencyClasspath).value
       )
     ),
+    // D25: no AWS SDK or LLM client on the sparkAnalytics classpath (Runtime is what
+    // sparkAnalytics/assembly bundles; Compile adds the Provided Spark and Hadoop libraries).
+    verifySparkClasspath := SparkClasspathGuard.verify(
+      streams.value.log,
+      Seq(
+        "sparkAnalytics/Compile" -> (sparkAnalytics / Compile / dependencyClasspath).value,
+        "sparkAnalytics/Runtime" -> (sparkAnalytics / Runtime / dependencyClasspath).value
+      )
+    ),
     platformPinScala3 := Versions.scala3,
     // Decision 22: resolved scala-library (cluster-facing classpaths), scala3-library_3, Spark,
     // and Hadoop versions must match the target platform. Policy constants: BuildPolicy.
@@ -265,11 +302,14 @@ lazy val root = (project in file("."))
     ),
     // Decision 21: the only writer of .claude/.last-test-run. Within the same invocation it runs
     // every aggregated test (testAll), then verifyHadoopClasspath (ordered after testAll), then
-    // verifyPlatformPin (ordered after verifyHadoopClasspath), and writes the marker only if all
-    // succeed. A test failure, a classpath violation, or a platform pin violation fails the task
-    // before the marker is written. Running markTestRun on its own runs the tests and checks too.
+    // verifySparkClasspath (ordered after verifyHadoopClasspath), then verifyPlatformPin (ordered
+    // after verifySparkClasspath), and writes the marker only if all succeed. A test failure, a
+    // classpath violation, or a platform pin violation fails the task before the marker is
+    // written. Running markTestRun on its own runs the tests and checks too.
     markTestRun := {
-      val _ = verifyPlatformPin.dependsOn(verifyHadoopClasspath.dependsOn(testAll)).value
+      val _ = verifyPlatformPin
+        .dependsOn(verifySparkClasspath.dependsOn(verifyHadoopClasspath.dependsOn(testAll)))
+        .value
       val marker = (ThisBuild / baseDirectory).value / ".claude" / ".last-test-run"
       IO.write(marker, s"tests passed ${java.time.Instant.now()}\n")
       streams.value.log.info(s"markTestRun: updated $marker")
