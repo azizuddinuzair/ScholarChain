@@ -22,6 +22,30 @@ sbt "sparkAnalytics/runMain scholarchain.spark.GraphPipelineMain --code-version 
 - Every parameter comes from the `spark` section of `config/scholarchain.conf` (owned by `domain-engineer`).
   This covers inputs, output root, checkpoint directory, partitions, checkpoint interval, windows, caps,
   iteration caps, path and benchmark rules, and distance sampling. Nothing tunable is hardcoded.
+- **Location options (Phase 10, D71).** Every data location can also come from the command line. Each option
+  overrides one configuration key, with the precedence argument > environment variable > file. The value is
+  any Hadoop or Spark URI (`s3://`, `hdfs://`, `file://`) or a plain path. It is handed to the config loader
+  as that key's environment variable, so it passes the same core validation as a configured value (for
+  example, a location under `evaluation/` is refused). A blank value is refused, and so is an option the run
+  does not read.
+
+  | Option | Configuration key | Accepted by |
+  |---|---|---|
+  | `--er-run-dir` | `spark.inputs.erRunDir` | full pipeline |
+  | `--hadoop-output-root` | `spark.inputs.hadoopOutputRoot` | full pipeline, `pair-crosscheck` |
+  | `--output-root` | `spark.outputRoot` | full pipeline |
+  | `--checkpoint-dir` | `spark.checkpointDir` | every run |
+  | `--load-output-root` | `load.outputRoot` | `load-files` |
+  | `--fact-file-root` | `embeddingOutput.factFileRoot` | `fact-files` |
+
+- **Master.** The code sets no master of its own. `--master` is for local runs only. Under spark-submit, the
+  master arrives as the `spark.master` property. Without either, Spark refuses to start ("A master URL must
+  be set"), and `SparkSubmitEntrySuite` checks this. The driver prints `spark master <m>` once the session is up.
+- **Data IO.** All data IO goes through the Hadoop `FileSystem` of each path (manifests, hashes, renames)
+  and through Spark readers and writers. `java.io.File` is never used on a data path. The configuration
+  file itself is read from the driver's local file system: it is configuration, not data.
+- `SCHOLARCHAIN_ENVIRONMENT` must be set (any non-blank value; `local` for local runs). It is the only
+  variable the repository configuration requires.
 - Stages run in order. A stage list must include every earlier stage:
   `identity, coauthor, breadth, components, paths, communities, bridges, coreness, temporal, facts, export`.
 - The driver heap comes from the build: `SCHOLARCHAIN_SPARK_DRIVER_MEMORY`, default 4g, set by `build-engineer`.
@@ -33,6 +57,56 @@ sbt "sparkAnalytics/runMain scholarchain.spark.GraphPipelineMain --code-version 
   - 3: the run completed and wrote its manifest, but an invariant failed (for example, an iteration cap was
     hit without convergence).
   - 2: usage or configuration error.
+  - 1: an uncaught failure (for example, no master).
+
+## spark-submit on EMR (Phase 10, D71)
+
+The jar is built by `sbt sparkAnalytics/assembly` (part of `sbt packageJobs`). It is written to
+`modules/spark/target/scala-3.3.7/scholarchain-spark-0.1.0.jar`. Spark, Hadoop and scala-library 2.13 are
+Provided by the cluster and not bundled.
+
+This is the exact EMR command for the full pipeline. It runs as an EMR step on `emr-spark-8.1.0`, and the
+Phase 13 script fills in the `<...>` values:
+
+```text
+spark-submit \
+  --master yarn \
+  --deploy-mode cluster \
+  --class scholarchain.spark.GraphPipelineMain \
+  --conf spark.yarn.appMasterEnv.SCHOLARCHAIN_ENVIRONMENT=<environment> \
+  --files s3://<artifact bucket>/<release>/config/scholarchain.conf \
+  s3://<artifact bucket>/<release>/scholarchain-spark-0.1.0.jar \
+  --code-version <git sha> \
+  --config scholarchain.conf \
+  --er-run-dir s3://<data bucket>/er-decisions/run=<er run hex> \
+  --hadoop-output-root s3://<data bucket>/hadoop \
+  --output-root s3://<data bucket>/graph \
+  --checkpoint-dir hdfs:///scholarchain/graph-checkpoints
+```
+
+- `--master yarn` is a spark-submit option. spark-submit passes it to the driver as `spark.master`. It is not
+  an application argument, and the application has no `--master` here.
+- In cluster mode, the driver runs in a YARN container. `--files` places `scholarchain.conf` in that
+  container's working directory, which is where `--config scholarchain.conf` resolves.
+  `spark.yarn.appMasterEnv.*` sets the one required variable in the driver's environment. Any other
+  `SCHOLARCHAIN_*` override is passed the same way.
+- The Hadoop run directory is derived from the ER run manifest, never configured:
+  `<hadoop-output-root>/snapshot=dblp-<snapshot>/run=<hex>`.
+- The checkpoint directory is on HDFS (cluster-local and temporary), away from the S3 outputs. The graph run
+  directory under `--output-root` is never overwritten.
+- The standalone stages use the same form, with their own options from the table above. For example,
+  `--stages load-files --graph-run-dir s3://<data bucket>/graph/run=<hex> --load-output-root s3://<data bucket>/load`.
+- Not run in Phase 10: the human decided at launch (cut line 3) that spark-submit is not run in this session.
+  `SparkSubmitEntrySuite` proves the entry point instead. It starts `GraphPipelineMain.main` in a fresh JVM
+  with the test classpath (which includes Spark and Hadoop, as on the cluster), as spark-submit would. The
+  master is given only as the `-Dspark.master=local[2]` system property, which is the form spark-submit
+  turns `--master` and `--conf` into. Every location is a `file://` URI on the `GraphFixture` sample. The
+  working directory holds none of the config's relative defaults. The suite checks these results:
+  - exit 0, `spark master local[2]`, and no failed invariant;
+  - the printed graph run ID equals the one computed in the test JVM from the same configuration and inputs;
+  - every output is under the URI locations, and nothing is under the working directory;
+  - the table row counts and the coauthor edge set equal the in-process fixture run;
+  - a second JVM with no master is refused (exit 1, "A master URL must be set").
 
 ## Shared implementation rules
 
@@ -45,7 +119,9 @@ sbt "sparkAnalytics/runMain scholarchain.spark.GraphPipelineMain --code-version 
   - top-N lists with N from config: benchmark top-K, `2 x randomPairs` seeded researchers, `sampleSize`
     distance sources, `temporalDeltaTopK` (kept distributed and only counted);
   - the bounded benchmark paths (pairs x at most `maxDepth + 1` IDs, plus their hop edges);
-  - 5 example notes per report item;
+  - at most 5 example notes per report item (the `HomonymExamples` and `MaxExamples` constants and the
+    literal 5 limits), except the identity report's largest-merge-cluster list, which holds the 10 largest
+    clusters (literal 10, `limit(10).collect()` at `IdentityJob.scala:1064-1065`); every row is listed in "Driver collects" below;
   - the per-window summary rows (one row per window).
 - **Lineage.** `GraphColumns.materialize` takes an eager reliable checkpoint, to the configured
   `checkpointDir`, of any intermediate that later steps reuse. Plain `persist` keeps the full plan, and
@@ -519,6 +595,71 @@ GraphPipelineMain --stages pair-crosscheck --graph-run-dir <graph run dir> [--cr
 - **Driver memory.** Bounded by the collect rules above. On the Phase 5 data, the largest driver objects
   are query plans. Reliable checkpoints keep them small.
 
+## Driver collects (Phase 10, D19)
+
+The table lists every Spark action in `src/main` that returns rows to the driver: `collect`, `take`, `first`,
+and `toLocalIterator` (there are no `toLocalIterator`, `collectAsList`, `takeAsList`, `takeOrdered`, or
+`top` calls). Lines are in `modules/spark/src/main/scala/scholarchain/spark/`. Same-named calls on Scala
+collections (for example `Vector.collect { case ... }`) are not Spark actions and are not listed.
+
+In the table, W is the number of configured windows (`spark.windows`, 4 by default), and S is the number of
+merge statuses (6). B is the number of size buckets (8: 1, 2, 3–5, 6–10, 11–25, 26–100, 101–1,000, >1,000).
+Pairs is the number of admitted benchmark pairs: at most C(`benchmark.topK`, 2) + `benchmark.randomPairs` +
+the number of `benchmark.explicitPairs`, with at most `paths.maxSources` distinct sources.
+
+| Call site | Call | Returns | Why it is bounded |
+|---|---|---|---|
+| `IdentityJob.scala:127` | `limit(5).collect()` | example homonym link name pairs (notes) | `HomonymExamples` = 5, per tag (2 tags) |
+| `IdentityJob.scala:157` | `limit(5).collect()` | example merged clusters with homonyms (notes) | `HomonymExamples` = 5, per tag (2 tags) |
+| `IdentityJob.scala:467` | `limit(5).collect()` | example homonym links (notes) | literal 5 |
+| `IdentityJob.scala:836` | `limit(5).collect()` | example dropped duplicate work records (notes) | literal 5 |
+| `IdentityJob.scala:982` | `groupBy(mergeStatus).count().collect()` | names per merge status | aggregate, ≤ S rows |
+| `IdentityJob.scala:988` | `groupBy(mergeStatus).count().collect()` | mentions per merge status | aggregate, ≤ S rows |
+| `IdentityJob.scala:1012` | `limit(5).collect()` | example REJECTED_ID_CONFLICT and REJECTED_HOMONYM clusters (notes) | `HomonymExamples` = 5, per status (2 statuses) |
+| `IdentityJob.scala:1028` | `groupBy(mergeStatus).count().collect()` | clusters per merge status | aggregate, ≤ S rows |
+| `IdentityJob.scala:1055` | `groupBy(bucket).count().collect()` | cluster-size histogram | aggregate, ≤ B rows |
+| `IdentityJob.scala:1065` | `limit(10).collect()` | the 10 largest merge clusters (notes) | literal 10 |
+| `CoauthorGraphJob.scala:103` | `agg(sum).first()` | self-pairs dropped over all works | aggregate, 1 row |
+| `CoauthorGraphJob.scala:188` | `groupBy(windowId).agg.collect()` | edges and joint-publication sum per window | aggregate, ≤ W rows |
+| `CoauthorGraphJob.scala:194` | `groupBy(windowId).agg.collect()` | support rows and distinct rows per window | aggregate, ≤ W rows |
+| `CoauthorGraphJob.scala:201` | `groupBy(windowId).agg.collect()` | self-pairs per window | aggregate, ≤ W rows |
+| `CoauthorGraphJob.scala:208` | `groupBy(windowId).count().collect()` | team works per window | aggregate, ≤ W rows |
+| `BreadthJob.scala:110` | `groupBy(windowId).agg.collect()` | researchers and W_r ≠ T_r count per window | aggregate, ≤ W rows |
+| `ComponentsJob.scala:98` | `agg(...).first()` | researchers, components, and singletons in one window | aggregate, 1 row per window |
+| `ComponentsJob.scala:102` | `orderBy.limit(1).collect()` | the largest component (ID, size) of one window | `limit(1)` |
+| `ComponentsJob.scala:109` | `groupBy(bucket).count().collect()` | component-size histogram of one window | aggregate, ≤ B rows |
+| `PathsJob.scala:201` | `orderBy.limit(topK).collect()` | top-K researcher IDs by all-years C_r | `spark.benchmark.topK` |
+| `PathsJob.scala:212` | `orderBy(seeded).limit(2 x randomPairs).collect()` | seeded researcher IDs for random pairs | 2 x `spark.benchmark.randomPairs` |
+| `PathsJob.scala:222` | `where(id in explicit).collect()` | which explicit-pair researchers exist | ≤ 2 x the number of `spark.benchmark.explicitPairs` |
+| `PathsJob.scala:298` | `join(broadcast(hop keys)).collect()` | the all-years edges on the benchmark path hops | ≤ pairs x `spark.paths.maxDepth` rows |
+| `PathsJob.scala:453` | `where(cur is null).collect()` | the walked benchmark paths | ≤ pairs rows, each ≤ `maxDepth` + 1 IDs |
+| `PathsJob.scala:472` | `limit(1).collect()` | the largest all-years component (ID, size) | `limit(1)` |
+| `PathsJob.scala:480` | `orderBy(seeded).limit(sampleSize).collect()` | distance-estimate source IDs | `spark.distance.sampleSize` |
+| `PathsJob.scala:492` | `groupBy(dist).agg.collect()` | distance histogram | aggregate, ≤ `spark.distance.depthCap` rows |
+| `CommunitiesJob.scala:208` | `groupBy(windowId).agg.collect()` | community counts, guard failures, largest, singletons | aggregate, ≤ W rows |
+| `BridgesJob.scala:87` | `groupBy(windowId).agg.collect()` | researchers with PC > 0 and with cross-community degree | aggregate, ≤ W rows |
+| `CorenessJob.scala:50` | `groupBy(windowId).agg(max).collect()` | maximum coreness per window | aggregate, ≤ W rows |
+| `TemporalJob.scala:76` | `groupBy(windowId).agg.collect()` (`byWindow`, called 6 times) | per-window trend measures | aggregate, ≤ W rows per call |
+| `FactsJob.scala:320` | `where(id in pathIds).collect()` | display names of path researchers | ≤ pairs x (`maxDepth` + 1) rows |
+| `PairCrosscheckJob.scala:111` | `orderBy.limit(5).collect()` (`examples`) | sorted examples of each disagreement kind | `MaxExamples` = 5 per call |
+| `PairCrosscheckJob.scala:277` | `orderBy.limit(1).collect()` | the largest J08 team | `limit(1)` |
+| `LoadFilesJob.scala:505` | RDD `take(5)` | example contract errors per element | `MaxExamples` = 5 |
+| `LoadFilesJob.scala:520` | RDD `take(5)` | example duplicate IDs per element | `MaxExamples` = 5 |
+| `LoadFilesJob.scala:551` | RDD `take(5)` | example relationship ends without a node | `MaxExamples` = 5 |
+| `FactFilesJob.scala:548` | RDD `take(5)` | example fact-file-v1 contract errors per file | `MaxExamples` = 5 |
+| `FactFilesJob.scala:563` | RDD `take(5)` | example duplicate entity IDs per file | `MaxExamples` = 5 |
+
+Other driver-side actions return only a scalar:
+
+- `count()` (counters and invariants);
+- RDD `fold` (row, error, and replacement tallies in `LoadFilesJob` and `FactFilesJob`);
+- `Dataset.isEmpty`, which reads at most one row (`ConnectedComponents.scala:78` convergence test,
+  `BoundedBfs.scala:75` and `:94` frontier tests).
+
+The driver also reads small JSON manifests and streams data files through SHA-256 with the Hadoop
+`FileSystem`, one buffer at a time. No graph table is collected. The only tables built from driver rows are
+the tiny summaries, the bounded benchmark tables, and the distance sources (single-partition `parallelize`).
+
 ## Tests (`src/test`)
 
 - **Fixture.** `GraphFixture` is a hand-checkable fixture: two dense groups joined by one bridge
@@ -542,6 +683,9 @@ GraphPipelineMain --stages pair-crosscheck --graph-run-dir <graph run dir> [--cr
     - byte-identical re-export;
     - refusal of an existing root, an unknown window, or a tampered joined table;
     - the 25-author cap on a 30-author work, and a missing author node as a contract failure.
+  - `SparkSubmitEntrySuite` (Phase 10, D71): the location options (parsing, the accepted options per run,
+    blank values, precedence over the environment, URIs through core validation, and refusal of
+    `evaluation/`), and the spark-submit entry in a child JVM (see "spark-submit on EMR").
   - `PairCrosscheckSuite`: the J08 cross-check on a J08 output derived from the fixture teams, covering:
     - hand-checked counts (28 pairs, 1 self-pair, 1 yearless pair, 25 keys, 19 pairs) and the largest team;
     - a hand-made disagreement (one key only on each side, one count difference);

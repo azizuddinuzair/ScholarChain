@@ -4,7 +4,7 @@ import java.nio.file.Paths
 
 import org.apache.spark.sql.SparkSession
 
-import scholarchain.core.config.{ConfigKeys, ConfigLoader}
+import scholarchain.core.config.{ConfigKey, ConfigKeys, ConfigLoader}
 import scholarchain.core.semantic.FactFilesLayout
 import scholarchain.core.storage.LoadFilesLayout
 
@@ -12,28 +12,41 @@ import scholarchain.core.storage.LoadFilesLayout
   *
   * {{{
   * GraphPipelineMain --code-version <git sha> [--config <file>] [--stages identity,coauthor,...]
-  *                   [--master <spark master>]
+  *                   [--er-run-dir <uri>] [--hadoop-output-root <uri>] [--output-root <uri>]
+  *                   [--checkpoint-dir <uri>] [--master <spark master>]
   * }}}
   *
   *   - `--config`: the HOCON file to load (sets `SCHOLARCHAIN_CONFIG_FILE` unless it is already
-  *     set), for example `config/local-placeholders.conf` for a local run.
+  *     set), for example `config/local-placeholders.conf` for a local run. The configuration file
+  *     is read from the driver's local file system (under spark-submit cluster mode, ship it with
+  *     `--files`); it is configuration, not data.
   *   - `--stages`: comma-separated stages; default every stage. Each stage needs the earlier ones.
   *   - `--master`: Spark master for a local run (for example `local[*]`). Omit it under
-  *     spark-submit, which sets the master.
+  *     spark-submit, which sets the master (the `spark.master` property). The code never sets a
+  *     master of its own: without `--master` and without `spark.master`, Spark refuses to start.
   *   - `--code-version`: recorded in the graph run manifest (the git SHA of the code).
+  *   - Location options ([[PathOptions]]): each one overrides one configuration key, with the
+  *     precedence argument > environment variable > file. The value is any Hadoop or Spark URI
+  *     (`s3://`, `hdfs://`, `file://`) or a plain path, and passes the same core validation as the
+  *     configured value (it is handed to the config loader as that key's environment variable). A
+  *     stage accepts only the location options it reads ([[allowedPathOptions]]). All data IO goes
+  *     through the Hadoop `FileSystem` of each path and Spark readers and writers.
   *
   * Phase 7 load files (runs alone, reads an existing accepted graph run, writes under
   * `scholarchain.load.outputRoot`; [[LoadFilesJob]]):
   * {{{
-  * GraphPipelineMain --stages load-files --graph-run-dir <dir> [--config <file>] [--master <m>]
+  * GraphPipelineMain --stages load-files --graph-run-dir <dir> [--load-output-root <uri>]
+  *                   [--checkpoint-dir <uri>] [--config <file>] [--master <m>]
   * }}}
   *
   * Phase 8 fact files and the J08 pair cross-check (each runs alone and reads an existing accepted
   * graph run; [[FactFilesJob]], [[PairCrosscheckJob]]):
   * {{{
-  * GraphPipelineMain --stages fact-files --graph-run-dir <dir> [--config <file>] [--master <m>]
+  * GraphPipelineMain --stages fact-files --graph-run-dir <dir> [--fact-file-root <uri>]
+  *                   [--checkpoint-dir <uri>] [--config <file>] [--master <m>]
   * GraphPipelineMain --stages pair-crosscheck --graph-run-dir <dir> [--crosscheck-root <dir>]
-  *                   [--config <file>] [--master <m>]
+  *                   [--hadoop-output-root <uri>] [--checkpoint-dir <uri>] [--config <file>]
+  *                   [--master <m>]
   * }}}
   * Fact files go under `scholarchain.embeddingOutput.factFileRoot`; the cross-check reads the J08
   * output of the Hadoop run the graph run manifest records, under
@@ -63,15 +76,71 @@ object GraphPipelineMain:
       master: Option[String],
       codeVersion: String,
       standalone: Option[(String, String)] = None,
-      crosscheckRoot: String = DefaultCrosscheckRoot
+      crosscheckRoot: String = DefaultCrosscheckRoot,
+      locations: Map[String, String] = Map.empty
   ):
     /** The graph run directory when the stage is `load-files`. */
     def loadFilesFrom: Option[String] =
       standalone.collect { case (s, dir) if s == LoadFilesJob.StageId => dir }
 
+    /** The environment handed to the config loader: `base` plus `SCHOLARCHAIN_CONFIG_FILE` from
+      * `--config` (unless `base` already sets it) plus one entry per location option, under its
+      * key's environment variable, replacing any value in `base` (argument > environment > file).
+      * The loader applies these entries over the file and validates them like any configured
+      * location.
+      */
+    def environment(base: Map[String, String]): Map[String, String] =
+      val withConfig = configFile match
+        case Some(f) if !base.get(ConfigKeys.ConfigFileEnvVar).exists(_.trim.nonEmpty) =>
+          base + (ConfigKeys.ConfigFileEnvVar -> f)
+        case _ => base
+      withConfig ++ locations.map((option, value) => envVarOf(option) -> value)
+
+  /** Location options and the configuration key each one overrides. */
+  val PathOptions: Vector[(String, ConfigKey)] = Vector(
+    "er-run-dir" -> ConfigKeys.SparkErRunDir,
+    "hadoop-output-root" -> ConfigKeys.SparkHadoopOutputRoot,
+    "output-root" -> ConfigKeys.SparkOutputRoot,
+    "checkpoint-dir" -> ConfigKeys.SparkCheckpointDir,
+    "load-output-root" -> ConfigKeys.LoadOutputRoot,
+    "fact-file-root" -> ConfigKeys.FactFileRoot
+  )
+
+  private def envVarOf(option: String): String =
+    PathOptions
+      .collectFirst { case (o, k) if o == option => k.envVar }
+      .flatten
+      .getOrElse(throw new IllegalArgumentException(s"no environment variable for --$option"))
+
+  /** The location options a run reads: the full pipeline (`None`) or one standalone stage. */
+  def allowedPathOptions(standalone: Option[String]): Set[String] = standalone match
+    case None => Set("er-run-dir", "hadoop-output-root", "output-root", "checkpoint-dir")
+    case Some(LoadFilesJob.StageId)      => Set("load-output-root", "checkpoint-dir")
+    case Some(FactFilesJob.StageId)      => Set("fact-file-root", "checkpoint-dir")
+    case Some(PairCrosscheckJob.StageId) => Set("hadoop-output-root", "checkpoint-dir")
+    case Some(_)                         => Set("checkpoint-dir")
+
+  /** The location options in `m`, refused when blank or not read by the run. */
+  private def locationsOf(
+      m: Map[String, String],
+      standalone: Option[String]
+  ): Either[String, Map[String, String]] =
+    val present = PathOptions.map(_._1).filter(m.contains)
+    val allowed = allowedPathOptions(standalone)
+    val run = standalone.fold("the full pipeline")(s => s"--stages $s")
+    present.find(o => !allowed.contains(o)) match
+      case Some(o) =>
+        val accepted = allowed.toVector.sorted.map("--" + _).mkString(", ")
+        Left(s"--$o is not read by $run (it accepts $accepted)")
+      case None =>
+        present.find(o => m(o).trim.isEmpty) match
+          case Some(o) => Left(s"--$o must not be blank")
+          case None    => Right(present.map(o => o -> m(o)).toMap)
+
   def parse(args: Seq[String]): Either[String, Args] =
     val known =
-      Set("config", "stages", "master", "code-version", "graph-run-dir", "crosscheck-root")
+      Set("config", "stages", "master", "code-version", "graph-run-dir", "crosscheck-root") ++
+        PathOptions.map(_._1)
     def loop(rest: List[String], acc: Map[String, String]): Either[String, Map[String, String]] =
       rest match
         case Nil                                                                       => Right(acc)
@@ -100,16 +169,17 @@ object GraphPipelineMain:
               val root = m.getOrElse("crosscheck-root", DefaultCrosscheckRoot)
               if root.trim.isEmpty then Left("--crosscheck-root must not be blank")
               else
-                Right(
+                locationsOf(m, Some(stage)).map { locations =>
                   Args(
                     m.get("config"),
                     Vector.empty,
                     m.get("master"),
                     m.getOrElse("code-version", ""),
                     Some(stage -> dir),
-                    root
+                    root,
+                    locations
                   )
-                )
+                }
             }
       else if m.contains("graph-run-dir") then
         Left(s"--graph-run-dir is used only with --stages ${StandaloneStages.mkString(" | ")}")
@@ -120,7 +190,14 @@ object GraphPipelineMain:
             .filter(_.trim.nonEmpty)
             .toRight("--code-version is required")
           stages <- m.get("stages").fold(Right(Stage.values.toVector))(Stage.parse)
-        yield Args(m.get("config"), stages, m.get("master"), code)
+          locations <- locationsOf(m, None)
+        yield Args(
+          m.get("config"),
+          stages,
+          m.get("master"),
+          code,
+          locations = locations
+        )
     }
 
   def main(argv: Array[String]): Unit =
@@ -129,10 +206,7 @@ object GraphPipelineMain:
       case Left(msg) =>
         System.err.println(s"GraphPipelineMain: $msg")
         sys.exit(2)
-    val env = args.configFile match
-      case Some(f) if !sys.env.get(ConfigKeys.ConfigFileEnvVar).exists(_.trim.nonEmpty) =>
-        sys.env + (ConfigKeys.ConfigFileEnvVar -> f)
-      case _ => sys.env
+    val env = args.environment(sys.env)
     val config = ConfigLoader.load(env, Paths.get("").toAbsolutePath) match
       case Right(c)     => c
       case Left(errors) =>
@@ -148,7 +222,10 @@ object GraphPipelineMain:
       // Reliable checkpoints (GraphColumns.materialize, iterative jobs) are deleted once no
       // longer referenced, so the checkpoint directory does not grow with every stage.
       .config("spark.cleaner.referenceTracking.cleanCheckpoints", "true")
+    // No master of our own: spark-submit supplies it as the `spark.master` property; `--master`
+    // is only for local runs.
     val spark = args.master.fold(builder)(m => builder.master(m)).getOrCreate()
+    println(s"spark master ${spark.sparkContext.master}")
     spark.sparkContext.setCheckpointDir(settings.spark.checkpointDir)
     try
       args.standalone.foreach {
