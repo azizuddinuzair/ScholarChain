@@ -557,6 +557,51 @@ object RuntimeTestData:
     recordedAt = "2026-11-21T10:00:00Z"
   )
 
+  /** The W3C trace-id of the Phase 10 Session B repair 02 examples (the step 8 review's failing
+    * input: `traceparent: 00-0af7651916cd43dd8448eb211c80319c-...`).
+    */
+  val P10TraceId: String = "0af7651916cd43dd8448eb211c80319c"
+
+  /** `audit` written by a run with trace ID [[P10TraceId]] (query-audit-v5, planned), built through
+    * the factory's trailing `traceId` parameter.
+    */
+  val tracedAudit: QueryAuditRecord = QueryAuditRecord.planned(
+    audit.queryId,
+    audit.requestHash,
+    audit.questionHash,
+    plan,
+    audit.resolvedResearcherIds,
+    audit.evidenceBundleId,
+    audit.evidenceIds,
+    audit.metricVersions,
+    audit.graphRunId,
+    audit.promptVersions,
+    audit.schemaVersions,
+    audit.modelVersions,
+    audit.tokenCounts,
+    audit.stageLatenciesMs,
+    audit.verificationCounts,
+    audit.abstained,
+    audit.abstentionReasons,
+    audit.answerHash,
+    audit.recordedAt,
+    audit.llmFailures,
+    audit.llmCalls,
+    traceId = Some(P10TraceId)
+  )
+
+  /** `unplannedAudit` written by a run with trace ID [[P10TraceId]] (query-audit-v5, unplanned):
+    * the workflow records the audit version it writes under `QueryAudit` in `schemaVersions`
+    * (`QueryAuditRecord.schemaVersionFor`).
+    */
+  val tracedUnplannedAudit: QueryAuditRecord = unplannedAudit
+    .withTraceId(Some(P10TraceId))
+    .copy(schemaVersions =
+      unplannedAudit.schemaVersions + ("QueryAudit" -> QueryAuditRecord.schemaVersionFor(
+        Some(P10TraceId)
+      ))
+    )
+
   /** Every drafted claim was removed by the verifier: NO_VERIFIED_CLAIMS (answer-response-v2). */
   val noVerifiedClaimsAbstention: AnswerResponse = response.copy(
     answerText = "",

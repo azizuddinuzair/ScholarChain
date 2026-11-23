@@ -112,7 +112,7 @@ class RuntimeConfigSuite extends munit.FunSuite:
 
   test("config-v7 defaults: baseline switches, runtime LLM, subset, query embedding, retrieval") {
     val c = loaded(requiredEnv)
-    assertEquals(c.configVersion, "config-v7")
+    assertEquals(c.configVersion, "config-v8")
     assertEquals(
       c.switches,
       SwitchesConfig(
@@ -120,7 +120,10 @@ class RuntimeConfigSuite extends munit.FunSuite:
         LlmProvider.ANTHROPIC,
         EmbeddingProvider.VOYAGE,
         EmrMode.SINGLE_NODE,
-        budgetsEnabled = false
+        budgetsEnabled = false,
+        GraphBackend.LOCAL,
+        StoreBackend.LOCAL,
+        QueueBackend.LOCAL
       )
     )
     assertEquals(c.llm, defaultLlm)

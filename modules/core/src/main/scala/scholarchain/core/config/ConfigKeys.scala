@@ -43,9 +43,13 @@ object ConfigKeys:
     * 9): the `switches`, `llm`, `vectorSubset`, `queryEmbedding`, `runtimeOutput`, and `localGraph`
     * sections and `retrieval.graphTimeoutMs` are added; the `models` section is removed (see
     * [[Removed]]). `localGraph` was added in step 3b, and `retrieval.maxSecondaryOrderings` in the
-    * pre-emptive routing before step 4b, both before config-v7 was first committed.
+    * pre-emptive routing before step 4b, both before config-v7 was first committed. config-v8
+    * (Phase 10): the `api`, `jobs`, `graphExploration`, and `emulator` sections, the switches
+    * `graphBackend`, `stores`, and `queue`, and the DynamoDB tables `idempotency` and `jobs` are
+    * added; `operations.synchronousDeadlineMs` moves to `api.synchronousDeadlineMs` (see
+    * [[Removed]]).
     */
-  val SupportedConfigVersions: Set[String] = Set("config-v7")
+  val SupportedConfigVersions: Set[String] = Set("config-v8")
 
   private def k(path: String, env: String) = ConfigKey(s"scholarchain.$path", Some(env))
   private def fileOnly(path: String) = ConfigKey(s"scholarchain.$path", None)
@@ -66,6 +70,11 @@ object ConfigKeys:
     k("storage.neptune.loaderRoleArn", "SCHOLARCHAIN_NEPTUNE_LOADER_ROLE_ARN")
   val VectorBucket = k("storage.s3Vectors.vectorBucket", "SCHOLARCHAIN_VECTOR_BUCKET")
 
+  // Job queue names (config-v8): live AWS targets, ENVIRONMENT-ONLY like the buckets.
+  val JobsQueueName = k("jobs.queueName", "SCHOLARCHAIN_JOBS_QUEUE_NAME")
+  val JobsDeadLetterQueueName =
+    k("jobs.deadLetterQueueName", "SCHOLARCHAIN_JOBS_DEAD_LETTER_QUEUE_NAME")
+
   /** Keys whose value comes only from the environment (never from a file, no default). */
   val envOnly: Vector[ConfigKey] = Vector(
     StorageRegion,
@@ -75,7 +84,9 @@ object ConfigKeys:
     RagBucket,
     NeptuneEndpoint,
     NeptuneLoaderRoleArn,
-    VectorBucket
+    VectorBucket,
+    JobsQueueName,
+    JobsDeadLetterQueueName
   )
 
   val NeptunePort = k("storage.neptune.port", "SCHOLARCHAIN_NEPTUNE_PORT")
@@ -99,6 +110,9 @@ object ConfigKeys:
     k("storage.dynamodb.tables.evidenceBundle", "SCHOLARCHAIN_DYNAMODB_EVIDENCE_BUNDLE_TABLE")
   val ArtifactRegistryTable =
     k("storage.dynamodb.tables.artifactRegistry", "SCHOLARCHAIN_DYNAMODB_ARTIFACT_REGISTRY_TABLE")
+  val IdempotencyTable =
+    k("storage.dynamodb.tables.idempotency", "SCHOLARCHAIN_DYNAMODB_IDEMPOTENCY_TABLE")
+  val JobsTable = k("storage.dynamodb.tables.jobs", "SCHOLARCHAIN_DYNAMODB_JOBS_TABLE")
   val DynamoDbBatchSize = k("storage.dynamodb.batchSize", "SCHOLARCHAIN_DYNAMODB_BATCH_SIZE")
   val QuerySessionTtlSeconds = fileOnly("storage.dynamodb.querySessionTtlSeconds")
 
@@ -140,6 +154,8 @@ object ConfigKeys:
     QuerySessionTable,
     EvidenceBundleTable,
     ArtifactRegistryTable,
+    IdempotencyTable,
+    JobsTable,
     DynamoDbBatchSize,
     QuerySessionTtlSeconds,
     VectorBucket,
@@ -369,13 +385,20 @@ object ConfigKeys:
     k("switches.embeddingProvider", "SCHOLARCHAIN_QUERY_EMBEDDING_PROVIDER")
   val SwitchEmrMode = k("switches.emrMode", "SCHOLARCHAIN_EMR_MODE")
   val SwitchBudgetsEnabled = k("switches.budgetsEnabled", "SCHOLARCHAIN_BUDGETS_ENABLED")
+  // Adapter switches of the Phase 10 services (config-v8).
+  val SwitchGraphBackend = k("switches.graphBackend", "SCHOLARCHAIN_GRAPH_BACKEND")
+  val SwitchStores = k("switches.stores", "SCHOLARCHAIN_STORES")
+  val SwitchQueue = k("switches.queue", "SCHOLARCHAIN_QUEUE")
 
   val switchKeys: Vector[ConfigKey] = Vector(
     SwitchVectorBackend,
     SwitchLlmProvider,
     SwitchEmbeddingProvider,
     SwitchEmrMode,
-    SwitchBudgetsEnabled
+    SwitchBudgetsEnabled,
+    SwitchGraphBackend,
+    SwitchStores,
+    SwitchQueue
   )
 
   // Runtime LLM. The model IDs come from the environment (no file default; optional at load,
@@ -478,6 +501,13 @@ object ConfigKeys:
     * read it, so it never changes the model.
     */
   val EmbeddingModelConfirmationEnvVar = "SCHOLARCHAIN_EMBEDDING_MODEL_ID"
+
+  /** The synchronous `POST /v1/query` deadline. Moved from `operations.synchronousDeadlineMs` in
+    * config-v8 (same variable). Defined here, before [[Removed]], because the removed setting names
+    * it as its replacement and object fields initialize in order.
+    */
+  val SynchronousDeadlineMs =
+    k("api.synchronousDeadlineMs", "SCHOLARCHAIN_SYNCHRONOUS_DEADLINE_MS")
 
   private val NoBetweenness =
     "no betweenness is computed in this layout; the bridge measure is the participation " +
@@ -624,6 +654,21 @@ object ConfigKeys:
       None,
       "claim verification is deterministic code (Phase 9); no verification model exists"
     )
+  ) ++ removedInV8
+
+  /** config-v8 (Phase 10 step 1): `operations.synchronousDeadlineMs` moves to
+    * `api.synchronousDeadlineMs` (one key: the deadline belongs to the query API). Its variable
+    * SCHOLARCHAIN_SYNCHRONOUS_DEADLINE_MS is read under the new path, so it is not a removed
+    * variable.
+    */
+  private def removedInV8: Vector[RemovedSetting] = Vector(
+    RemovedSetting(
+      "scholarchain.operations.synchronousDeadlineMs",
+      None,
+      "config-v8",
+      Some(SynchronousDeadlineMs),
+      ""
+    )
   )
 
   /** Removed settings by environment variable name. */
@@ -638,13 +683,142 @@ object ConfigKeys:
   val RemovedPaths: Map[String, ConfigKey] =
     Removed.flatMap(r => r.replacement.map(r.path -> _)).toMap
 
-  val SynchronousDeadlineMs =
-    k("operations.synchronousDeadlineMs", "SCHOLARCHAIN_SYNCHRONOUS_DEADLINE_MS")
   val MaxWorkflowRetries = k("operations.maxWorkflowRetries", "SCHOLARCHAIN_MAX_WORKFLOW_RETRIES")
   val MaxConcurrentLlmCalls =
     k("operations.maxConcurrentLlmCalls", "SCHOLARCHAIN_MAX_CONCURRENT_LLM_CALLS")
 
   val ApiAuthSecretId = k("secrets.apiAuthSecretId", "SCHOLARCHAIN_API_AUTH_SECRET_ID")
+
+  // ---- Phase 10 (config-v8) --------------------------------------------------------------------
+
+  val ApiBindHost = k("api.bindHost", "SCHOLARCHAIN_API_BIND_HOST")
+  val ApiQueryPort = k("api.ports.queryApi", "SCHOLARCHAIN_QUERY_API_PORT")
+  val ApiEvidenceGraphPort = k("api.ports.evidenceGraphApi", "SCHOLARCHAIN_EVIDENCE_GRAPH_API_PORT")
+  val ApiJobWorkerPort = k("api.ports.jobWorker", "SCHOLARCHAIN_JOB_WORKER_PORT")
+
+  /** NAME of the bearer-token variable; file-only (the token itself is never configuration). */
+  val ApiTokenEnvVar = fileOnly("api.auth.tokenEnvVar")
+  val ApiMaxRequestBytes = k("api.maxRequestBytes", "SCHOLARCHAIN_API_MAX_REQUEST_BYTES")
+  // SynchronousDeadlineMs (api.synchronousDeadlineMs) is defined before [[Removed]], which names
+  // it as a replacement and is initialized first.
+  val ApiStoreTimeoutMs = k("api.timeouts.storeMs", "SCHOLARCHAIN_API_STORE_TIMEOUT_MS")
+  val ApiQueueTimeoutMs = k("api.timeouts.queueMs", "SCHOLARCHAIN_API_QUEUE_TIMEOUT_MS")
+  val ApiVectorTimeoutMs = k("api.timeouts.vectorMs", "SCHOLARCHAIN_API_VECTOR_TIMEOUT_MS")
+  val ApiReadRetryMaxAttempts =
+    k("api.readRetry.maxAttempts", "SCHOLARCHAIN_API_READ_RETRY_MAX_ATTEMPTS")
+  val ApiReadRetryBaseBackoffMs =
+    k("api.readRetry.baseBackoffMs", "SCHOLARCHAIN_API_READ_RETRY_BASE_BACKOFF_MS")
+  val ApiReadRetryMaxBackoffMs =
+    k("api.readRetry.maxBackoffMs", "SCHOLARCHAIN_API_READ_RETRY_MAX_BACKOFF_MS")
+  val ApiReadRetryJitter = fileOnly("api.readRetry.jitter")
+  val ApiBreakerFailureThreshold =
+    k("api.circuitBreaker.failureThreshold", "SCHOLARCHAIN_API_BREAKER_FAILURE_THRESHOLD")
+  val ApiBreakerOpenMs = k("api.circuitBreaker.openMs", "SCHOLARCHAIN_API_BREAKER_OPEN_MS")
+  val ApiBreakerHalfOpenMaxCalls =
+    k("api.circuitBreaker.halfOpenMaxCalls", "SCHOLARCHAIN_API_BREAKER_HALF_OPEN_MAX_CALLS")
+  val ApiRateLimitPerMinute =
+    k("api.rateLimit.requestsPerMinutePerToken", "SCHOLARCHAIN_API_RATE_LIMIT_PER_MINUTE")
+  val ApiRateLimitBurst = k("api.rateLimit.burst", "SCHOLARCHAIN_API_RATE_LIMIT_BURST")
+
+  /** The hourly LLM budget is file-only, like the LLM run caps. */
+  val ApiLlmMaxCallsPerHour = fileOnly("api.llmBudget.maxCallsPerHour")
+  val ApiLlmMaxDollarsPerHour = fileOnly("api.llmBudget.maxDollarsPerHour")
+  val ApiIdempotencyTtlSeconds =
+    k("api.idempotencyTtlSeconds", "SCHOLARCHAIN_API_IDEMPOTENCY_TTL_SECONDS")
+  val ApiMaxThreads = k("api.threadPool.maxThreads", "SCHOLARCHAIN_API_MAX_THREADS")
+  val ApiMaxQueuedRequests =
+    k("api.threadPool.maxQueuedRequests", "SCHOLARCHAIN_API_MAX_QUEUED_REQUESTS")
+  val ApiEvidenceExcerptChars = fileOnly("api.evidenceExcerptChars")
+
+  val apiKeys: Vector[ConfigKey] = Vector(
+    ApiBindHost,
+    ApiQueryPort,
+    ApiEvidenceGraphPort,
+    ApiJobWorkerPort,
+    ApiTokenEnvVar,
+    ApiMaxRequestBytes,
+    SynchronousDeadlineMs,
+    ApiStoreTimeoutMs,
+    ApiQueueTimeoutMs,
+    ApiVectorTimeoutMs,
+    ApiReadRetryMaxAttempts,
+    ApiReadRetryBaseBackoffMs,
+    ApiReadRetryMaxBackoffMs,
+    ApiReadRetryJitter,
+    ApiBreakerFailureThreshold,
+    ApiBreakerOpenMs,
+    ApiBreakerHalfOpenMaxCalls,
+    ApiRateLimitPerMinute,
+    ApiRateLimitBurst,
+    ApiLlmMaxCallsPerHour,
+    ApiLlmMaxDollarsPerHour,
+    ApiIdempotencyTtlSeconds,
+    ApiMaxThreads,
+    ApiMaxQueuedRequests,
+    ApiEvidenceExcerptChars
+  )
+
+  val JobsVisibilityTimeoutSeconds =
+    k("jobs.visibilityTimeoutSeconds", "SCHOLARCHAIN_JOBS_VISIBILITY_TIMEOUT_SECONDS")
+  val JobsMaxReceives = k("jobs.maxReceives", "SCHOLARCHAIN_JOBS_MAX_RECEIVES")
+  val JobsReceiveWaitSeconds =
+    k("jobs.receiveWaitSeconds", "SCHOLARCHAIN_JOBS_RECEIVE_WAIT_SECONDS")
+  val JobsLocalQueueCapacity =
+    k("jobs.localQueueCapacity", "SCHOLARCHAIN_JOBS_LOCAL_QUEUE_CAPACITY")
+  val JobsWorkerConcurrency = k("jobs.workerConcurrency", "SCHOLARCHAIN_JOBS_WORKER_CONCURRENCY")
+  val JobsRecordTtlSeconds = k("jobs.recordTtlSeconds", "SCHOLARCHAIN_JOBS_RECORD_TTL_SECONDS")
+  // Phase 10 Session B repair 02, ruling R4: worker backoff between failed receives.
+  val JobsReceiveBackoffMinMs =
+    k("jobs.receiveBackoffMinMs", "SCHOLARCHAIN_JOBS_RECEIVE_BACKOFF_MIN_MS")
+  val JobsReceiveBackoffMaxMs =
+    k("jobs.receiveBackoffMaxMs", "SCHOLARCHAIN_JOBS_RECEIVE_BACKOFF_MAX_MS")
+
+  val jobsKeys: Vector[ConfigKey] = Vector(
+    JobsQueueName,
+    JobsDeadLetterQueueName,
+    JobsVisibilityTimeoutSeconds,
+    JobsMaxReceives,
+    JobsReceiveWaitSeconds,
+    JobsLocalQueueCapacity,
+    JobsWorkerConcurrency,
+    JobsRecordTtlSeconds,
+    JobsReceiveBackoffMinMs,
+    JobsReceiveBackoffMaxMs
+  )
+
+  // Graph exploration bounds: file-only (a bound changes only by a reviewed file change).
+  val GxMaxDepth = fileOnly("graphExploration.maxDepth")
+  val GxDefaultDepth = fileOnly("graphExploration.defaultDepth")
+  val GxMaxLimit = fileOnly("graphExploration.maxLimit")
+  val GxDefaultLimit = fileOnly("graphExploration.defaultLimit")
+  val GxEdgeTypes = fileOnly("graphExploration.edgeTypes")
+  // Phase 10 Session B repair 02, ruling R3: largest cursor page offset.
+  val GxMaxCursorOffset = fileOnly("graphExploration.maxCursorOffset")
+
+  val graphExplorationKeys: Vector[ConfigKey] =
+    Vector(GxMaxDepth, GxDefaultDepth, GxMaxLimit, GxDefaultLimit, GxEdgeTypes, GxMaxCursorOffset)
+
+  // Emulator profile: accepted only when application.environment is "emulator".
+  val EmulatorS3Endpoint = k("emulator.endpoints.s3", "SCHOLARCHAIN_EMULATOR_S3_ENDPOINT")
+  val EmulatorDynamoDbEndpoint =
+    k("emulator.endpoints.dynamodb", "SCHOLARCHAIN_EMULATOR_DYNAMODB_ENDPOINT")
+  val EmulatorS3VectorsEndpoint =
+    k("emulator.endpoints.s3Vectors", "SCHOLARCHAIN_EMULATOR_S3_VECTORS_ENDPOINT")
+  val EmulatorNeptuneEndpoint =
+    k("emulator.endpoints.neptune", "SCHOLARCHAIN_EMULATOR_NEPTUNE_ENDPOINT")
+  val EmulatorSqsEndpoint = k("emulator.endpoints.sqs", "SCHOLARCHAIN_EMULATOR_SQS_ENDPOINT")
+  val EmulatorTrustStorePath =
+    k("emulator.trustStorePath", "SCHOLARCHAIN_EMULATOR_TRUST_STORE_PATH")
+
+  val emulatorEndpointKeys: Vector[ConfigKey] = Vector(
+    EmulatorS3Endpoint,
+    EmulatorDynamoDbEndpoint,
+    EmulatorS3VectorsEndpoint,
+    EmulatorNeptuneEndpoint,
+    EmulatorSqsEndpoint
+  )
+
+  val emulatorKeys: Vector[ConfigKey] = emulatorEndpointKeys :+ EmulatorTrustStorePath
 
   val all: Vector[ConfigKey] = Vector(
     ConfigVersion,
@@ -695,8 +869,8 @@ object ConfigKeys:
     QeDocumentInputType,
     QeTokenCapPerPhase,
     RuntimeOutputRoot,
-    LocalGraphMaxHeap,
-    SynchronousDeadlineMs,
+    LocalGraphMaxHeap
+  ) ++ apiKeys ++ jobsKeys ++ graphExplorationKeys ++ emulatorKeys ++ Vector(
     MaxWorkflowRetries,
     MaxConcurrentLlmCalls,
     ApiAuthSecretId
@@ -929,6 +1103,68 @@ object ConfigRanges:
   val LocalGraphMaxHeapMinBytes: Long = 64L << 20
   val LocalGraphMaxHeapMaxBytes: Long = 3L << 30
   val LocalGraphMaxHeapRangeText: String = "[64m, 3g]"
+
+  // ---- services (config-v8) -------------------------------------------------------------------
+
+  /** Listen address: an IPv4 literal (each octet 0..255) or `localhost`. */
+  val BindHostForm: String =
+    "localhost|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.){3}" +
+      "(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])"
+
+  /** Unprivileged ports only. */
+  val ApiPort: Range.Inclusive = 1024 to 65535
+  val ApiMaxRequestBytes: Range.Inclusive = 1024 to 1048576
+  val ApiSynchronousDeadlineMs: Range.Inclusive = 1000 to 600000
+  val ApiDownstreamTimeoutMs: Range.Inclusive = 100 to 600000
+
+  /** Attempts of an idempotent read, the first included. */
+  val ApiReadRetryMaxAttempts: Range.Inclusive = 1 to 5
+  val ApiBreakerFailureThreshold: Range.Inclusive = 1 to 1000
+  val ApiBreakerOpenMs: Range.Inclusive = 1000 to 600000
+  val ApiBreakerHalfOpenMaxCalls: Range.Inclusive = 1 to 100
+  val ApiRateLimitPerMinute: Range.Inclusive = 1 to 100000
+  val ApiRateLimitBurst: Range.Inclusive = 1 to 10000
+  val ApiLlmMaxCallsPerHour: Range.Inclusive = 0 to 100000
+
+  /** Idempotency record lifetime: 1 minute to 30 days. */
+  val ApiIdempotencyTtlSeconds: Range.Inclusive = 60 to 2592000
+  val ApiMaxThreads: Range.Inclusive = 1 to 256
+  val ApiMaxQueuedRequests: Range.Inclusive = 0 to 10000
+
+  /** Evidence excerpt: at most the query-evidence text bound (8,000 characters). */
+  val ApiEvidenceExcerptChars: Range.Inclusive =
+    1 to scholarchain.core.runtime.QueryEvidence.MaxTextChars
+
+  /** SQS queue names: 1 to 80 letters, digits, '_', '-' (no FIFO queues). */
+  val QueueNameForm: String = "[A-Za-z0-9_\\-]{1,80}"
+
+  /** SQS visibility timeout: up to 12 hours. */
+  val JobsVisibilityTimeoutSeconds: Range.Inclusive = 1 to 43200
+
+  /** SQS maxReceiveCount. */
+  val JobsMaxReceives: Range.Inclusive = 1 to 1000
+
+  /** SQS WaitTimeSeconds. */
+  val JobsReceiveWaitSeconds: Range.Inclusive = 0 to 20
+  val JobsLocalQueueCapacity: Range.Inclusive = 1 to 100000
+  val JobsWorkerConcurrency: Range.Inclusive = 1 to 64
+
+  /** Job record lifetime: 1 hour to 30 days. */
+  val JobsRecordTtlSeconds: Range.Inclusive = 3600 to 2592000
+
+  /** Worker receive backoff (repair 02 ruling R4): first delay ceiling 1 ms to 1 minute. */
+  val JobsReceiveBackoffMinMs: Range.Inclusive = 1 to 60000
+
+  /** Worker receive backoff cap: 1 ms to 5 minutes, and at least the minimum. */
+  val JobsReceiveBackoffMaxMs: Range.Inclusive = 1 to 300000
+
+  /** Largest cursor page offset (repair 02 ruling R3): 1 to the API's hard ceiling. */
+  val GxMaxCursorOffset: Range.Inclusive = 1 to scholarchain.core.api.GraphApiBounds.MaxOffset
+
+  /** Emulator endpoint hosts other than loopback literals: one DNS label (a compose service name
+    * such as `localstack`), never a dotted name, so an override cannot name a real AWS endpoint.
+    */
+  val EmulatorHostLabelForm: String = "[a-z0-9]([a-z0-9\\-]{0,61}[a-z0-9])?"
 
   /** Top-level element names of the `<dblp>` content model in `datasets/samples/dblp/dblp.dtd`. */
   val DblpTopLevelElements: Vector[String] = Vector(

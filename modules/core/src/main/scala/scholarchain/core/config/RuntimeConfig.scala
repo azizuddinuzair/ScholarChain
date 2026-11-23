@@ -41,20 +41,29 @@ enum EmrMode(val configName: String):
 object EmrMode:
   def fromConfigName(name: String): Option[EmrMode] = values.find(_.configName == name)
 
-/** Deployment switches (config-v7). Each has a SCHOLARCHAIN_* environment override and a baseline
-  * default in config/scholarchain.conf.
+/** Deployment switches (config-v7; graphBackend, stores, and queue added in config-v8). Each has a
+  * SCHOLARCHAIN_* environment override and a baseline default in config/scholarchain.conf.
   *
   * @param embeddingProvider
   *   the provider of runtime query embeddings: VOYAGE or BEDROCK (the loader refuses FAKE). BEDROCK
   *   is refused at startup ([[SwitchesConfig.startupCheck]]) because the corpus vectors are
   *   voyage-4: a Bedrock query vector would not be comparable.
+  * @param graphBackend
+  *   the graph port's adapter: the local graph backend or Neptune.
+  * @param stores
+  *   the idempotency, job, audit, and answer stores' adapters: local files or AWS.
+  * @param queue
+  *   the job queue's adapter: the bounded local queue or SQS.
   */
 final case class SwitchesConfig(
     vectorBackend: VectorBackend,
     llmProvider: LlmProvider,
     embeddingProvider: EmbeddingProvider,
     emrMode: EmrMode,
-    budgetsEnabled: Boolean
+    budgetsEnabled: Boolean,
+    graphBackend: GraphBackend,
+    stores: StoreBackend,
+    queue: QueueBackend
 ):
   /** Typed startup refusals of the switch combination, given the corpus embedding settings. */
   def startupCheck(corpus: EmbeddingConfig): Either[Vector[StartupRefusal], Unit] =
@@ -153,14 +162,7 @@ final case class LlmConfig(
     requestTimeoutMs: Long,
     requestsPerMinute: Int,
     runCaps: LlmRunCaps
-):
-  /** TRANSITIONAL (Phase 9 repair 05): keeps the existing `rag` call sites compiling until
-    * `rag-engineer` switches them to [[temperatureOption]]. It returns the set value, or 0.0 (the
-    * value configured before repair 05) when unset, so it cannot express "send no temperature".
-    * Remove it once no caller uses it.
-    */
-  @deprecated("use temperatureOption; None means send no temperature field", "config-v7")
-  def temperature: Double = temperatureOption.getOrElse(0.0)
+)
 
 /** Where the in-process backend loads its snapshot from. */
 enum SubsetSource(val configName: String):

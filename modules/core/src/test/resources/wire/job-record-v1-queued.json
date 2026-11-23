@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "job-record-v1",
+  "jobId": "job-01JTEST",
+  "queryId": "qry-01JTEST",
+  "state": "QUEUED",
+  "stage": null,
+  "attempts": 0,
+  "createdAt": "2026-11-22T18:00:00Z",
+  "updatedAt": "2026-11-22T18:00:00Z",
+  "resultUrl": null,
+  "error": null,
+  "requestHash": "sha256:a5f01f0e9470767ed31d9a5e6a6646e4fe6240453fa6ed172c7ec733a73ee9ce"
+}

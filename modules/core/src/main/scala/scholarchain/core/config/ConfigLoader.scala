@@ -1018,7 +1018,25 @@ object ConfigLoader:
           EmrMode.fromConfigName,
           EmrMode.SINGLE_NODE
         ),
-        bool(SwitchBudgetsEnabled)
+        bool(SwitchBudgetsEnabled),
+        choice(
+          SwitchGraphBackend,
+          GraphBackend.values.toVector.map(_.configName),
+          GraphBackend.fromConfigName,
+          GraphBackend.LOCAL
+        ),
+        choice(
+          SwitchStores,
+          StoreBackend.values.toVector.map(_.configName),
+          StoreBackend.fromConfigName,
+          StoreBackend.LOCAL
+        ),
+        choice(
+          SwitchQueue,
+          QueueBackend.values.toVector.map(_.configName),
+          QueueBackend.fromConfigName,
+          QueueBackend.LOCAL
+        )
       )
 
     /** An optional model ID matching [[ConfigRanges.ModelName]] when present. */
@@ -1240,6 +1258,249 @@ object ConfigLoader:
             case Some(h) => h
       LocalGraphConfig(heap)
 
+    // ---- services (config-v8) -------------------------------------------------------------------
+
+    /** The NAME of the bearer-token variable: secret-shaped (hidden from `${?VAR}` substitution),
+      * starting with `SCHOLARCHAIN_`, and read by no configuration key.
+      */
+    private def tokenEnvVar(k: ConfigKey): String =
+      val s = apiKeyEnvVar(k)
+      if s.trim.nonEmpty && s.matches(ConfigRanges.SecretEnvNameForm) &&
+        !s.startsWith(ConfigRanges.RuntimeKeyEnvPrefix)
+      then
+        error(
+          k,
+          s"must name a variable that starts with ${ConfigRanges.RuntimeKeyEnvPrefix} (for " +
+            "example SCHOLARCHAIN_API_TOKEN)"
+        )
+      s
+
+    def api(): ApiConfig =
+      import ConfigKeys.*
+      val ports = ApiPorts(
+        intIn(ApiQueryPort, ConfigRanges.ApiPort),
+        intIn(ApiEvidenceGraphPort, ConfigRanges.ApiPort),
+        intIn(ApiJobWorkerPort, ConfigRanges.ApiPort)
+      )
+      val portKeys = Vector(ApiQueryPort, ApiEvidenceGraphPort, ApiJobWorkerPort)
+      if portKeys.forall(p => conf.hasPath(p.path)) &&
+        Vector(ports.queryApi, ports.evidenceGraphApi, ports.jobWorker).distinct.size != 3
+      then error(ApiQueryPort, "and the other service ports must be three different ports")
+      val deadline =
+        intIn(SynchronousDeadlineMs, ConfigRanges.ApiSynchronousDeadlineMs).toLong
+      val timeouts = ApiTimeouts(
+        intIn(ApiStoreTimeoutMs, ConfigRanges.ApiDownstreamTimeoutMs).toLong,
+        intIn(ApiQueueTimeoutMs, ConfigRanges.ApiDownstreamTimeoutMs).toLong,
+        intIn(ApiVectorTimeoutMs, ConfigRanges.ApiDownstreamTimeoutMs).toLong
+      )
+      if conf.hasPath(SynchronousDeadlineMs.path) &&
+        ConfigRanges.ApiSynchronousDeadlineMs.contains(deadline.toInt)
+      then
+        Vector(
+          ApiStoreTimeoutMs -> timeouts.storeMs,
+          ApiQueueTimeoutMs -> timeouts.queueMs,
+          ApiVectorTimeoutMs -> timeouts.vectorMs
+        ).filter((k, v) => conf.hasPath(k.path) && v > deadline)
+          .foreach((k, _) =>
+            error(k, s"must not exceed the synchronous deadline ('${SynchronousDeadlineMs.path}')")
+          )
+      val readRetry = RetryPolicy(
+        intIn(ApiReadRetryMaxAttempts, ConfigRanges.ApiReadRetryMaxAttempts),
+        intIn(ApiReadRetryBaseBackoffMs, ConfigRanges.RetryBackoffMs).toLong,
+        intIn(ApiReadRetryMaxBackoffMs, ConfigRanges.RetryBackoffMs).toLong,
+        jitter(ApiReadRetryJitter)
+      )
+      if conf.hasPath(ApiReadRetryBaseBackoffMs.path) &&
+        conf.hasPath(ApiReadRetryMaxBackoffMs.path) &&
+        readRetry.maxBackoffMs < readRetry.baseBackoffMs
+      then error(ApiReadRetryMaxBackoffMs, s"must be at least '${ApiReadRetryBaseBackoffMs.path}'")
+      val maxDollars = raw(ApiLlmMaxDollarsPerHour, 0.0)(conf.getDouble)
+      if conf.hasPath(ApiLlmMaxDollarsPerHour.path) &&
+        !(maxDollars > 0.0 && maxDollars <= ConfigRanges.RuntimeLlmMaxDollars)
+      then error(ApiLlmMaxDollarsPerHour, s"must be in (0, ${ConfigRanges.RuntimeLlmMaxDollars}]")
+      ApiConfig(
+        bindHost = formatted(
+          ApiBindHost,
+          ConfigRanges.BindHostForm,
+          "an IPv4 address (for example 127.0.0.1 or 0.0.0.0) or localhost"
+        ).trim,
+        ports = ports,
+        tokenEnvVar = tokenEnvVar(ApiTokenEnvVar),
+        maxRequestBytes = intIn(ApiMaxRequestBytes, ConfigRanges.ApiMaxRequestBytes),
+        synchronousDeadlineMs = deadline,
+        timeouts = timeouts,
+        readRetry = readRetry,
+        circuitBreaker = CircuitBreakerConfig(
+          intIn(ApiBreakerFailureThreshold, ConfigRanges.ApiBreakerFailureThreshold),
+          intIn(ApiBreakerOpenMs, ConfigRanges.ApiBreakerOpenMs).toLong,
+          intIn(ApiBreakerHalfOpenMaxCalls, ConfigRanges.ApiBreakerHalfOpenMaxCalls)
+        ),
+        rateLimit = RateLimitConfig(
+          intIn(ApiRateLimitPerMinute, ConfigRanges.ApiRateLimitPerMinute),
+          intIn(ApiRateLimitBurst, ConfigRanges.ApiRateLimitBurst)
+        ),
+        llmBudget = LlmBudgetConfig(
+          intIn(ApiLlmMaxCallsPerHour, ConfigRanges.ApiLlmMaxCallsPerHour),
+          maxDollars
+        ),
+        idempotencyTtlSeconds =
+          intIn(ApiIdempotencyTtlSeconds, ConfigRanges.ApiIdempotencyTtlSeconds).toLong,
+        threadPool = ThreadPoolConfig(
+          intIn(ApiMaxThreads, ConfigRanges.ApiMaxThreads),
+          intIn(ApiMaxQueuedRequests, ConfigRanges.ApiMaxQueuedRequests)
+        ),
+        evidenceExcerptChars = intIn(ApiEvidenceExcerptChars, ConfigRanges.ApiEvidenceExcerptChars)
+      )
+
+    def jobs(): JobsConfig =
+      import ConfigKeys.*
+      val queue = "an SQS queue name (1-80 letters, digits, '_', '-')"
+      val c = JobsConfig(
+        queueName = envValue(JobsQueueName, ConfigRanges.QueueNameForm, queue),
+        deadLetterQueueName = envValue(JobsDeadLetterQueueName, ConfigRanges.QueueNameForm, queue),
+        visibilityTimeoutSeconds =
+          intIn(JobsVisibilityTimeoutSeconds, ConfigRanges.JobsVisibilityTimeoutSeconds),
+        maxReceives = intIn(JobsMaxReceives, ConfigRanges.JobsMaxReceives),
+        receiveWaitSeconds = intIn(JobsReceiveWaitSeconds, ConfigRanges.JobsReceiveWaitSeconds),
+        localQueueCapacity = intIn(JobsLocalQueueCapacity, ConfigRanges.JobsLocalQueueCapacity),
+        workerConcurrency = intIn(JobsWorkerConcurrency, ConfigRanges.JobsWorkerConcurrency),
+        recordTtlSeconds = intIn(JobsRecordTtlSeconds, ConfigRanges.JobsRecordTtlSeconds).toLong,
+        receiveBackoffMinMs =
+          intIn(JobsReceiveBackoffMinMs, ConfigRanges.JobsReceiveBackoffMinMs).toLong,
+        receiveBackoffMaxMs =
+          intIn(JobsReceiveBackoffMaxMs, ConfigRanges.JobsReceiveBackoffMaxMs).toLong
+      )
+      for q <- c.queueName; d <- c.deadLetterQueueName if q == d do
+        error(JobsDeadLetterQueueName, s"must name a different queue than '${JobsQueueName.path}'")
+      if conf.hasPath(JobsReceiveBackoffMinMs.path) && conf.hasPath(JobsReceiveBackoffMaxMs.path) &&
+        ConfigRanges.JobsReceiveBackoffMinMs.contains(c.receiveBackoffMinMs.toInt) &&
+        ConfigRanges.JobsReceiveBackoffMaxMs.contains(c.receiveBackoffMaxMs.toInt) &&
+        c.receiveBackoffMaxMs < c.receiveBackoffMinMs
+      then error(JobsReceiveBackoffMaxMs, s"must be at least '${JobsReceiveBackoffMinMs.path}'")
+      c
+
+    /** The edge-type allowlist: comma-separated Neptune relationship type names, distinct and
+      * non-empty.
+      */
+    private def edgeTypes(k: ConfigKey): Vector[scholarchain.core.storage.NeptuneRelType] =
+      import scholarchain.core.storage.NeptuneRelType
+      val s = text(k)
+      val names = items(s)
+      val parsed = names.map(n => NeptuneRelType.values.find(_.toString == n))
+      if !conf.hasPath(k.path) then Vector.empty
+      else if names.isEmpty || parsed.contains(None) || s.split(",", -1).exists(_.trim.isEmpty) then
+        error(
+          k,
+          "must be a comma-separated list of graph edge types (" +
+            NeptuneRelType.values.map(_.toString).mkString(", ") + ")"
+        )
+        Vector.empty
+      else if names.distinct.size != names.size then
+        error(k, "must not name an edge type twice")
+        Vector.empty
+      else parsed.flatten
+
+    def graphExploration(): GraphExplorationConfig =
+      import ConfigKeys.*
+      import scholarchain.core.api.GraphApiBounds
+      val maxDepth = intIn(GxMaxDepth, 1 to GraphApiBounds.MaxDepth)
+      val maxLimit = intIn(GxMaxLimit, 1 to GraphApiBounds.MaxLimit)
+      val defaultDepth = intIn(GxDefaultDepth, 1 to GraphApiBounds.MaxDepth)
+      val defaultLimit = intIn(GxDefaultLimit, 1 to GraphApiBounds.MaxLimit)
+      if conf.hasPath(GxMaxDepth.path) && conf.hasPath(GxDefaultDepth.path) &&
+        defaultDepth > maxDepth
+      then error(GxDefaultDepth, s"must be at most '${GxMaxDepth.path}'")
+      if conf.hasPath(GxMaxLimit.path) && conf.hasPath(GxDefaultLimit.path) &&
+        defaultLimit > maxLimit
+      then error(GxDefaultLimit, s"must be at most '${GxMaxLimit.path}'")
+      GraphExplorationConfig(
+        maxDepth,
+        defaultDepth,
+        maxLimit,
+        defaultLimit,
+        edgeTypes(GxEdgeTypes),
+        intIn(GxMaxCursorOffset, ConfigRanges.GxMaxCursorOffset)
+      )
+
+    /** An emulator endpoint: http or https, host a loopback literal or one DNS label, an optional
+      * port, no user information, path, query, or fragment. Messages never echo the URL.
+      */
+    private def emulatorEndpoint(k: ConfigKey): Option[String] =
+      val v = optStr(k).map(_.trim)
+      v.foreach { s =>
+        val problem: Option[String] =
+          if !s.forall(c => c > ' ' && c < '\u007f') then
+            Some("must be an ASCII URL with no spaces or control characters")
+          else
+            try
+              val u = new URI(s)
+              val scheme = Option(u.getScheme).map(_.toLowerCase(Locale.ROOT))
+              val host = Option(u.getHost).map(_.toLowerCase(Locale.ROOT))
+              val path = Option(u.getRawPath).getOrElse("")
+              if u.isOpaque || !scheme.exists(Set("http", "https").contains) then
+                Some("must be an http or https URL with a host and an optional port")
+              else if u.getRawUserInfo != null then Some("must not contain user information")
+              else if !host.exists(h =>
+                  ConfigRanges.LoopbackHosts.contains(h) ||
+                    h.matches(ConfigRanges.EmulatorHostLabelForm)
+                )
+              then
+                Some(
+                  "must name a loopback host (127.0.0.1, [::1], localhost) or a single-label " +
+                    "host name such as a compose service; a dotted host name is refused"
+                )
+              else if u.getPort != -1 && (u.getPort < 1 || u.getPort > 65535) then
+                Some("must have a port in [1, 65535]")
+              else if u.getRawQuery != null || u.getRawFragment != null then
+                Some("must not have a query or fragment")
+              else if !(path.isEmpty || path == "/") then Some("must have no path")
+              else None
+            catch case NonFatal(_) => Some("is not a valid URL")
+        problem.foreach(p => error(k, p))
+      }
+      v
+
+    /** A trust store path: no surrounding spaces or control characters, no `..` segment, no
+      * environment file or secrets directory. Whether the file exists is checked by the adapter.
+      */
+    private def trustStorePath(k: ConfigKey): Option[String] =
+      val v = optStr(k)
+      v.foreach { s =>
+        val segments = s.replace('\\', '/').split('/').toVector.filter(_.nonEmpty)
+        if s != s.trim || !s.forall(c => c >= ' ' && c != '\u007f') then
+          error(k, "must be a path with no surrounding spaces or control characters")
+        else if segments.contains("..") then error(k, "must not contain a '..' segment")
+        else if segments.exists(_.startsWith(".env")) ||
+          segments.exists(_.equalsIgnoreCase("secrets"))
+        then error(k, "must not name an environment file or a secrets directory")
+      }
+      v
+
+    def emulator(environment: String): EmulatorConfig =
+      import ConfigKeys.*
+      val endpoints = EmulatorEndpoints(
+        emulatorEndpoint(EmulatorS3Endpoint),
+        emulatorEndpoint(EmulatorDynamoDbEndpoint),
+        emulatorEndpoint(EmulatorS3VectorsEndpoint),
+        emulatorEndpoint(EmulatorNeptuneEndpoint),
+        emulatorEndpoint(EmulatorSqsEndpoint)
+      )
+      val trustStore = trustStorePath(EmulatorTrustStorePath)
+      val active = environment.trim == EmulatorConfig.EnvironmentName
+      if !active && environment.trim.nonEmpty then
+        (emulatorEndpointKeys.zip(endpoints.all) :+ (EmulatorTrustStorePath -> trustStore))
+          .collect { case (k, Some(_)) => k }
+          .foreach(k =>
+            error(
+              k,
+              s"is accepted only when '${Environment.path}' is " +
+                s"${EmulatorConfig.EnvironmentName}; the emulator profile is refused in any other " +
+                s"environment. Unset ${k.envVar.getOrElse(k.path)}, or set " +
+                s"${Environment.envVar.get}=${EmulatorConfig.EnvironmentName}"
+            )
+          )
+      EmulatorConfig(active, endpoints, trustStore)
+
     // ---- storage (config-v5) --------------------------------------------------------------------
 
     /** An environment-only value: read from the injected environment only (blank is absent). A file
@@ -1307,11 +1568,13 @@ object ConfigLoader:
         optFormatted(EntityLinkCacheTable, tableForm, table),
         optFormatted(QuerySessionTable, tableForm, table),
         optFormatted(EvidenceBundleTable, tableForm, table),
-        optFormatted(ArtifactRegistryTable, tableForm, table)
+        optFormatted(ArtifactRegistryTable, tableForm, table),
+        optFormatted(IdempotencyTable, tableForm, table),
+        optFormatted(JobsTable, tableForm, table)
       )
       val present = tables.productIterator.collect { case Some(s: String) => s }.toVector
       if present.distinct.size != present.size then
-        error(RunLedgerTable, "and the other table names must name five different tables")
+        error(RunLedgerTable, "and the other table names must name different tables")
       val index = "an S3 Vectors index name (3-63 lower-case letters, digits, '.', '-')"
       val indexForm = ConfigRanges.BucketNameForm // same character rule and length as index names
       val indexes = VectorIndexNames(
@@ -1497,9 +1760,10 @@ object ConfigLoader:
       val _ = (earlier :+ (subsetRoot -> subsetOk))
         .collect { case (r, true) => r }
         .forall(r => separate(runtimeRoot, r))
+      val environment = str(Environment)
       val config = ScholarChainConfig(
         configVersion = version,
-        application = ApplicationConfig(str(Environment)),
+        application = ApplicationConfig(environment),
         storage = storageConfig,
         load = load,
         identity = IdentityConfig(str(ResearcherIdentityVersion)),
@@ -1523,8 +1787,11 @@ object ConfigLoader:
         queryEmbedding = queryEmbedding(),
         runtimeOutput = runtimeOutput,
         localGraph = localGraph(),
+        api = api(),
+        jobs = jobs(),
+        graphExploration = graphExploration(),
+        emulator = emulator(environment),
         operations = OperationsConfig(
-          long(SynchronousDeadlineMs, 1),
           int(MaxWorkflowRetries, 0),
           int(MaxConcurrentLlmCalls, 1)
         ),
@@ -1570,6 +1837,35 @@ object ConfigLoader:
         error(
           ContextTokenBudget,
           s"must not exceed the prompt bound ('${RuntimeLlmMaxInputTokensPerCall.path}')"
+        )
+      // Phase 10 (config-v8) cross-section checks.
+      val a = config.api
+      if conf.hasPath(GraphTimeoutMs.path) && conf.hasPath(SynchronousDeadlineMs.path) &&
+        ConfigRanges.ApiSynchronousDeadlineMs.contains(a.synchronousDeadlineMs.toInt) &&
+        r.graphTimeoutMs > a.synchronousDeadlineMs
+      then
+        error(
+          GraphTimeoutMs,
+          s"must not exceed the synchronous deadline ('${SynchronousDeadlineMs.path}')"
+        )
+      // graphExploration.maxLimit is not compared with storage.neptune.maxResultLimit here: that
+      // limit has an environment override and graphExploration is file-only, so a load-time check
+      // would make lowering the template limit fail. Callers apply
+      // GraphExplorationConfig.boundedBy(storage.neptune.maxResultLimit) instead.
+      // A received job must finish before its message becomes visible again: the visibility
+      // timeout covers every LLM call a query may make at the full request timeout.
+      val l = config.llm
+      val j = config.jobs
+      if conf.hasPath(JobsVisibilityTimeoutSeconds.path) &&
+        conf.hasPath(RuntimeLlmRequestTimeoutMs.path) &&
+        conf.hasPath(RuntimeLlmMaxCallsPerQuery.path) &&
+        ConfigRanges.JobsVisibilityTimeoutSeconds.contains(j.visibilityTimeoutSeconds) &&
+        j.visibilityTimeoutSeconds.toLong * 1000L < l.requestTimeoutMs * l.maxCallsPerQuery
+      then
+        error(
+          JobsVisibilityTimeoutSeconds,
+          s"must cover the longest job: at least '${RuntimeLlmRequestTimeoutMs.path}' times " +
+            s"'${RuntimeLlmMaxCallsPerQuery.path}', in seconds"
         )
       val all = errors.result()
       if all.isEmpty then Right(config) else Left(all)

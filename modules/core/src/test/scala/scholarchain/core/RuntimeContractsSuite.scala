@@ -65,7 +65,8 @@ class RuntimeContractsSuite extends munit.FunSuite:
         "answer-draft-v1",
         "query-audit-v4",
         "llm-spend-ledger-v3",
-        "vector-subset-v1"
+        "vector-subset-v1",
+        "query-audit-v5" // Phase 10 Session B repair 02 (ruling R1): the traced audit
       )
     )
     val contracts = Vector(
@@ -102,6 +103,9 @@ class RuntimeContractsSuite extends munit.FunSuite:
     SchemaVersions.runtime
       .filterNot(Set(SchemaVersions.QueryAudit, SchemaVersions.LlmSpendLedger))
       .foreach(v => assert(!SchemaVersions.retired.contains(v), v))
+    // query-audit-v4 is not retired by query-audit-v5: both are current (repair 02 ruling R1).
+    assert(!SchemaVersions.retired.values.flatten.toSet.contains("query-audit-v4"))
+    assert(!SchemaVersions.retired.values.flatten.toSet.contains("query-audit-v5"))
     assertEquals(
       SchemaVersions.retired(SchemaVersions.QueryPlan),
       Set("query-plan-v1", "query-plan-v2")
@@ -110,7 +114,19 @@ class RuntimeContractsSuite extends munit.FunSuite:
       SchemaVersions.retired(SchemaVersions.QueryAudit),
       Set("query-audit-v1", "query-audit-v2", "query-audit-v3")
     )
-    assertEquals(SchemaVersions.supported(SchemaVersions.QueryAudit), Set("query-audit-v4"))
+    assertEquals(
+      SchemaVersions.supported(SchemaVersions.QueryAudit),
+      Set("query-audit-v4", "query-audit-v5")
+    )
+    assertEquals(
+      SchemaVersions.supported(SchemaVersions.QueryAuditTraced),
+      Set("query-audit-v4", "query-audit-v5")
+    )
+    assertEquals(QueryAuditRecord.SupportedVersions, Set("query-audit-v4", "query-audit-v5"))
+    // Every other record still accepts only its current version.
+    SchemaVersions.all
+      .filterNot(QueryAuditRecord.SupportedVersions.contains)
+      .foreach(v => assertEquals(SchemaVersions.supported(v), Set(v), v))
     assertEquals(QueryAuditRecord.MaxLlmFailures, 8)
     assertEquals(QueryAuditRecord.MaxLlmCalls, 16)
     assertEquals(
@@ -201,6 +217,105 @@ class RuntimeContractsSuite extends munit.FunSuite:
   test("frozen wire example: QueryAuditRecord, synthesis truncated with llmCalls (query-audit-v4)")(
     frozen("query-audit-v4-synthesis-truncated.json", truncatedAudit)
   )
+  test("frozen wire example: QueryAuditRecord, traced planned shape (query-audit-v5)")(
+    frozen("query-audit-v5.json", tracedAudit)
+  )
+  test("frozen wire example: QueryAuditRecord, traced unplanned shape (query-audit-v5)")(
+    frozen("query-audit-v5-unplanned.json", tracedUnplannedAudit)
+  )
+
+  test("R1: query-audit-v5 is query-audit-v4 plus traceId; existing v4 records still decode") {
+    // Backward compatibility: every frozen v4 payload decodes, has no trace ID, and re-encodes
+    // byte for byte as JSON (no traceId key is added).
+    Vector(
+      "query-audit-v4.json",
+      "query-audit-v4-unplanned.json",
+      "query-audit-v4-provider-error.json",
+      "query-audit-v4-synthesis-truncated.json"
+    ).foreach { name =>
+      val a = Wire.decode[QueryAuditRecord](fixture(name)).fold(es => fail(s"$name: $es"), identity)
+      assertEquals(a.schemaVersion, "query-audit-v4", name)
+      assertEquals(a.traceId, None, name)
+      val back = Wire.encode(a).fold(es => fail(es.toString), identity)
+      assertEquals(ujson.read(back), ujson.read(fixture(name)), name)
+      assert(!ujson.read(back).obj.contains("traceId"), name)
+    }
+    // The v5 fixtures are the v4 fixtures relabelled, plus traceId (and, in the unplanned one, the
+    // recorded QueryAudit version): nothing else changed in the wire form.
+    Vector(
+      ("query-audit-v4.json", "query-audit-v5.json"),
+      ("query-audit-v4-unplanned.json", "query-audit-v5-unplanned.json")
+    ).foreach { (v4, v5) =>
+      val old = ujson.read(fixture(v4))
+      old("schemaVersion") = "query-audit-v5"
+      old("traceId") = P10TraceId
+      if old("schemaVersions").obj.contains("QueryAudit") then
+        old("schemaVersions")("QueryAudit") = "query-audit-v5"
+      assertEquals(old, ujson.read(fixture(v5)), v5)
+    }
+    // The factories pick the version from the trace ID, and withTraceId keeps every other field.
+    assertEquals(tracedAudit.schemaVersion, "query-audit-v5")
+    assertEquals(tracedAudit.traceId, Some(P10TraceId))
+    assertEquals(audit.withTraceId(Some(P10TraceId)), tracedAudit)
+    assertEquals(tracedAudit.withTraceId(None), audit)
+    assertEquals(tracedUnplannedAudit.schemaVersion, "query-audit-v5")
+    assertEquals(QueryAuditRecord.schemaVersionFor(None), SchemaVersions.QueryAudit)
+    assertEquals(QueryAuditRecord.schemaVersionFor(Some("t")), SchemaVersions.QueryAuditTraced)
+    val viaUnplanned = QueryAuditRecord.unplanned(
+      unplannedAudit.queryId,
+      unplannedAudit.requestHash,
+      unplannedAudit.questionHash,
+      unplannedAudit.metricVersions,
+      unplannedAudit.graphRunId,
+      unplannedAudit.promptVersions,
+      unplannedAudit.schemaVersions,
+      unplannedAudit.modelVersions,
+      unplannedAudit.tokenCounts,
+      unplannedAudit.stageLatenciesMs,
+      unplannedAudit.abstentionReasons,
+      unplannedAudit.answerHash,
+      unplannedAudit.recordedAt,
+      unplannedAudit.llmFailures,
+      unplannedAudit.llmCalls,
+      traceId = Some(P10TraceId)
+    )
+    assertEquals(viaUnplanned, unplannedAudit.withTraceId(Some(P10TraceId)))
+    valid(viaUnplanned)
+    valid(tracedAudit)
+    valid(tracedUnplannedAudit)
+    // The answer hash and every ID are unaffected by the trace ID (a measurement-like label).
+    assertEquals(tracedAudit.answerHash, audit.answerHash)
+    assertEquals(tracedAudit.requestHash, audit.requestHash)
+  }
+
+  test("R1: the version and the trace ID must agree; malformed trace IDs are rejected") {
+    // v5 without a trace ID, v4 with one, a malformed ID, and JVM null.
+    rejects(tracedAudit.copy(traceId = None), "carries a trace ID")
+    rejects(audit.copy(traceId = Some(P10TraceId)), "carries no trace ID")
+    rejects(tracedAudit.copy(traceId = Some("has space")), "trace ID")
+    rejects(tracedAudit.copy(traceId = Some("x" * 129)), "trace ID")
+    rejects(tracedAudit.copy(traceId = null), "traceId")
+    // Wire: a v5 object without the key, or with null, does not decode.
+    val noKey = ujson.read(fixture("query-audit-v5.json"))
+    noKey.obj.remove("traceId")
+    decodeFails[QueryAuditRecord](ujson.write(noKey))
+    decodeFails[QueryAuditRecord](withField(fixture("query-audit-v5.json"), "traceId", ujson.Null))
+    // A v4 object that carries the key is not canonical v4 (and not valid), so it is refused.
+    val v4WithKey = ujson.read(fixture("query-audit-v4.json"))
+    v4WithKey("traceId") = P10TraceId
+    decodeFails[QueryAuditRecord](ujson.write(v4WithKey))
+    val v4WithNull = ujson.read(fixture("query-audit-v4.json"))
+    v4WithNull("traceId") = ujson.Null
+    decodeFails[QueryAuditRecord](ujson.write(v4WithNull))
+    // Encoding refuses an inconsistent record, so it can never be written.
+    assert(Wire.encode(audit.copy(traceId = Some(P10TraceId))).isLeft)
+    assert(Wire.encode(tracedAudit.copy(traceId = None)).isLeft)
+    // Unknown keys stay refused in v5.
+    val extra = ujson.read(fixture("query-audit-v5.json"))
+    extra("requestId") = "r-1"
+    decodeFails[QueryAuditRecord](ujson.write(extra))
+  }
+
   test("frozen wire example: AnswerResponse, synthesis truncated (answer-response-v2)")(
     frozen("answer-response-v2-synthesis-truncated.json", truncatedAbstention)
   )
@@ -231,7 +346,7 @@ class RuntimeContractsSuite extends munit.FunSuite:
     Vector("query-audit-v2.json", "query-audit-v2-unplanned.json").foreach { name =>
       Wire.decode[QueryAuditRecord](fixture(name)) match
         case Left(Vector(UnsupportedSchemaVersion(_, "query-audit-v2", supported))) =>
-          assertEquals(supported, Set("query-audit-v4"))
+          assertEquals(supported, Set("query-audit-v4", "query-audit-v5"))
         case other => fail(s"$name not rejected: $other")
       // Relabelled current, a v2 payload lacks `llmFailures`, so it still does not decode.
       decodeFails[QueryAuditRecord](withField(fixture(name), "schemaVersion", "query-audit-v4"))
@@ -276,7 +391,7 @@ class RuntimeContractsSuite extends munit.FunSuite:
     ).foreach { name =>
       Wire.decode[QueryAuditRecord](fixture(name)) match
         case Left(Vector(UnsupportedSchemaVersion(_, "query-audit-v3", supported))) =>
-          assertEquals(supported, Set("query-audit-v4"))
+          assertEquals(supported, Set("query-audit-v4", "query-audit-v5"))
         case other => fail(s"$name not rejected: $other")
       // Relabelled v4, a v3 payload lacks `llmCalls`, so it still does not decode.
       decodeFails[QueryAuditRecord](withField(fixture(name), "schemaVersion", "query-audit-v4"))
@@ -1205,8 +1320,53 @@ class RuntimeContractsSuite extends munit.FunSuite:
     rejects(audit.copy(queryPlan = Some(plan.copy(windowId = ""))), "queryPlan")
   }
 
+  /** The deprecated query-audit-v1 parameter list (Phase 10 D76: kept, deprecated, until the
+    * storage test that still calls it moves to `planned` / `unplanned`).
+    */
+  @scala.annotation.nowarn("cat=deprecation")
+  private def legacyAudit(
+      schemaVersion: String,
+      queryId: String,
+      plan: QueryPlan,
+      resolvedResearcherIds: Vector[String],
+      evidenceBundleId: Option[String],
+      evidenceIds: Vector[String],
+      metricVersions: Map[String, String],
+      graphRunId: String,
+      promptVersions: Map[String, String],
+      schemaVersions: Map[String, String],
+      modelVersions: Map[String, String],
+      tokenCounts: Vector[StageTokens],
+      stageLatenciesMs: Map[String, Long],
+      verificationCounts: VerificationCounts,
+      abstained: Boolean,
+      abstentionReasons: Vector[AbstentionReason],
+      answerHash: String,
+      recordedAt: String
+  ): QueryAuditRecord =
+    QueryAuditRecord(
+      schemaVersion,
+      queryId,
+      plan,
+      resolvedResearcherIds,
+      evidenceBundleId,
+      evidenceIds,
+      metricVersions,
+      graphRunId,
+      promptVersions,
+      schemaVersions,
+      modelVersions,
+      tokenCounts,
+      stageLatenciesMs,
+      verificationCounts,
+      abstained,
+      abstentionReasons,
+      answerHash,
+      recordedAt
+    )
+
   test("the transitional query-audit-v1 parameter list builds a valid planned query-audit-v3") {
-    val t = QueryAuditRecord(
+    val t = legacyAudit(
       SchemaVersions.QueryAudit,
       audit.queryId,
       plan,
@@ -1241,7 +1401,7 @@ class RuntimeContractsSuite extends munit.FunSuite:
       audit
     )
     // It cannot record a provider failure, so an LLM_PROVIDER_ERROR abstention built with it fails.
-    val noFailures = QueryAuditRecord(
+    val noFailures = legacyAudit(
       SchemaVersions.QueryAudit,
       audit.queryId,
       plan,

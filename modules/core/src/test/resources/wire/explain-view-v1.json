@@ -1,0 +1,144 @@
+{
+  "schemaVersion": "explain-view-v1",
+  "queryId": "qry-test-9",
+  "queryPlan": {
+    "schemaVersion": "query-plan-v3",
+    "queryId": "qry-test-9",
+    "operations": [
+      "RESEARCHER_PROFILE",
+      "SEMANTIC_EXPLANATION"
+    ],
+    "researcherNames": [
+      "Josiah Carberry"
+    ],
+    "researcherIds": [],
+    "windowId": "y2021-2025",
+    "comparisonWindowIds": [],
+    "metric": null,
+    "secondaryOrderings": [],
+    "includeTeamSize": false,
+    "includeBridgeMetrics": false,
+    "includeCommunities": false,
+    "includePaths": false,
+    "k": null,
+    "maxDepth": null,
+    "topicText": null,
+    "institutionText": null,
+    "venueText": null,
+    "planSource": "MERGED",
+    "plannerPromptVersion": "planner-v1",
+    "plannerModelVersion": "claude-haiku-5-5"
+  },
+  "retrievalModes": [
+    "GRAPH",
+    "SEMANTIC"
+  ],
+  "templateIds": [
+    "T3_METRICS_BY_RESEARCHER_AND_WINDOW"
+  ],
+  "indexes": [
+    "researcher-profile-v1"
+  ],
+  "graphRunId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+  "evidenceBundleId": "sc:evidence-bundle:82d6a2e143c550f1af9b0baeb5bbe58b2b69ab81305edc986cbc24de19bb2eab",
+  "evidenceIds": [
+    "sc:evidence:87ab0694edb676916e6a74c716221deaf95b91cd7c1ce0f05491ab39fe86997b",
+    "sc:evidence:b68d6f6457039c86227af972df7e542cfd0be5147f85a2c9332053c2e54607fc"
+  ],
+  "promptVersions": {
+    "planner": "planner-v1",
+    "synthesis": "synthesis-v1"
+  },
+  "modelVersions": {
+    "llm": "claude-haiku-5-5",
+    "embedding": "voyage-4/1024/float"
+  },
+  "schemaVersions": {
+    "QueryPlan": "query-plan-v3",
+    "AnswerDraft": "answer-draft-v1"
+  },
+  "metricVersions": {
+    "graphPolicyVersion": "graph-v1"
+  },
+  "stages": [
+    {
+      "stage": "plan",
+      "latencyMs": 812,
+      "llmCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0
+    },
+    {
+      "stage": "planner",
+      "latencyMs": null,
+      "llmCalls": 1,
+      "inputTokens": 2000,
+      "outputTokens": 200
+    },
+    {
+      "stage": "retrieve",
+      "latencyMs": 140,
+      "llmCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0
+    },
+    {
+      "stage": "synthesis",
+      "latencyMs": null,
+      "llmCalls": 1,
+      "inputTokens": 12000,
+      "outputTokens": 2500
+    },
+    {
+      "stage": "synthesize",
+      "latencyMs": 2210,
+      "llmCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0
+    },
+    {
+      "stage": "verify",
+      "latencyMs": 3,
+      "llmCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0
+    }
+  ],
+  "verification": {
+    "verified": 1,
+    "partiallySupported": 0,
+    "unsupported": 0,
+    "conflicting": 1
+  },
+  "claimOutcomes": [
+    {
+      "claimId": "claim-1",
+      "claimType": "METRIC",
+      "status": "VERIFIED",
+      "evidenceIds": [
+        "sc:evidence:87ab0694edb676916e6a74c716221deaf95b91cd7c1ce0f05491ab39fe86997b"
+      ],
+      "findings": []
+    },
+    {
+      "claimId": "claim-2",
+      "claimType": "METRIC",
+      "status": "CONFLICTING",
+      "evidenceIds": [
+        "sc:evidence:87ab0694edb676916e6a74c716221deaf95b91cd7c1ce0f05491ab39fe86997b"
+      ],
+      "findings": [
+        "ASSERTION_VALUE_MISMATCH"
+      ]
+    }
+  ],
+  "abstained": false,
+  "abstentionReasons": [],
+  "counters": {
+    "llmCalls": 2,
+    "llmRetries": 0,
+    "llmFailures": 0,
+    "totalLatencyMs": 3165
+  },
+  "recordedAt": "2026-11-19T12:00:00Z"
+}

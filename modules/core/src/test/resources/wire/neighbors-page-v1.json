@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "neighbors-page-v1",
+  "nodeId": "orcid:0000-0002-1825-0097",
+  "direction": "both",
+  "depth": 2,
+  "limit": 2,
+  "edgeTypes": [
+    "COAUTHORED_WITH"
+  ],
+  "windowId": "y2021-2025",
+  "graphRunId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+  "neighbors": [
+    {
+      "nodeId": "sc:researcher:sc-id-v1:9435783c9590f2849354057bd528ab44f282ee787f2450c0fbf12b9866862ffb",
+      "nodeLabel": "Researcher",
+      "edgeType": "COAUTHORED_WITH",
+      "hops": 1,
+      "viaNodeId": null,
+      "edgeId": "sc:coauthor-edge:c82a4a25d2f937dbee6abdf6ce4661d260dc997ee3e910e41351d23775fe50b4",
+      "fields": {
+        "coauthoredWorkCount": "2"
+      }
+    },
+    {
+      "nodeId": "sc:researcher:sc-id-v1:e1e89be1f4eec09f0c166008d8d2209046855970c952d29e96b65c86cbd205ca",
+      "nodeLabel": "Researcher",
+      "edgeType": "COAUTHORED_WITH",
+      "hops": 2,
+      "viaNodeId": "sc:researcher:sc-id-v1:9435783c9590f2849354057bd528ab44f282ee787f2450c0fbf12b9866862ffb",
+      "edgeId": null,
+      "fields": {}
+    }
+  ],
+  "nextCursor": "n1.Mi5iOTJiZjMyZTU4Zjk1NThjMDRjMjBlYzIxZDY3MjRiNQ"
+}

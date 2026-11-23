@@ -1,0 +1,9 @@
+{
+  "schemaVersion": "graph-node-view-v1",
+  "nodeId": "orcid:0000-0002-1825-0097",
+  "nodeLabel": "Researcher",
+  "fields": {
+    "displayName": "Josiah Carberry"
+  },
+  "graphRunId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c"
+}

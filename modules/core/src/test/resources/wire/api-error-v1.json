@@ -1,0 +1,7 @@
+{
+  "schemaVersion": "api-error-v1",
+  "error": "UNSUPPORTED_CONSTRAINT",
+  "message": "constraints.venues: no venue filter exists in this deployment",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "retryable": false
+}

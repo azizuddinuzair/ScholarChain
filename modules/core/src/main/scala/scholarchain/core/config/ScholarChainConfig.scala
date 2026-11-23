@@ -46,16 +46,24 @@ final case class NeptuneSettings(
     loadTimeoutMs: Long
 )
 
-/** AWS names of the five DynamoDB tables (dynamodb-items-v1). Optional, no defaults: they come from
-  * the environment or an environment-specific config file; a live DynamoDB adapter refuses to start
-  * without all five.
+/** AWS names of the DynamoDB tables. Optional, no defaults: they come from the environment or an
+  * environment-specific config file. The five dynamodb-items-v1 tables are needed by a live
+  * DynamoDB adapter ([[LiveStore.DYNAMODB]]); the two Phase 10 service tables (config-v8) by the
+  * live idempotency and job stores ([[LiveStore.DYNAMODB_API]]). Every present name is different.
+  *
+  * @param idempotency
+  *   the idempotency-record table (idempotency-record-v1 items).
+  * @param jobs
+  *   the job-record table (job-record-v1 items).
   */
 final case class DynamoDbTables(
     runLedger: Option[String],
     entityLinkCache: Option[String],
     querySession: Option[String],
     evidenceBundle: Option[String],
-    artifactRegistry: Option[String]
+    artifactRegistry: Option[String],
+    idempotency: Option[String],
+    jobs: Option[String]
 )
 
 /** DynamoDB settings. `batchSize` is in [1, 25] (the BatchWriteItem limit);
@@ -119,7 +127,7 @@ final case class RetryPolicy(
 
 /** A live adapter kind, for [[StorageConfig.liveCheck]]. */
 enum LiveStore:
-  case S3, DYNAMODB, NEPTUNE_QUERY, NEPTUNE_BULK_LOAD, S3_VECTORS
+  case S3, DYNAMODB, NEPTUNE_QUERY, NEPTUNE_BULK_LOAD, S3_VECTORS, DYNAMODB_API
 
 /** Storage section (config-v5): live targets, per-store settings, retry policy, and the timeout of
   * one AWS API call.
@@ -140,6 +148,8 @@ final case class StorageConfig(
     *   - NEPTUNE_BULK_LOAD: region, Neptune endpoint, loader role ARN, and the graph bucket (the
     *     load source).
     *   - S3_VECTORS: region and the vector bucket.
+    *   - DYNAMODB_API (config-v8): region and the idempotency and jobs tables (the live idempotency
+    *     and job stores of the Phase 10 services).
     */
   def liveCheck(store: LiveStore): Either[Vector[ConfigError], Unit] =
     import ConfigKeys.*
@@ -174,6 +184,12 @@ final case class StorageConfig(
         )
       case LiveStore.S3_VECTORS =>
         Vector(StorageRegion -> t.region, VectorBucket -> t.vectorBucket)
+      case LiveStore.DYNAMODB_API =>
+        Vector(
+          StorageRegion -> t.region,
+          IdempotencyTable -> tb.idempotency,
+          JobsTable -> tb.jobs
+        )
     val missing = needed.collect { case (k, None) =>
       ConfigError(
         k.path,
@@ -567,8 +583,10 @@ final case class RetrievalConfig(
 // ModelsConfig was removed in config-v7: scholarchain.embedding.model is the single embedding
 // model key and scholarchain.llm.model the runtime LLM model (ConfigKeys.Removed).
 
+/** Workflow operations. `synchronousDeadlineMs` moved to [[ApiConfig.synchronousDeadlineMs]] in
+  * config-v8.
+  */
 final case class OperationsConfig(
-    synchronousDeadlineMs: Long,
     maxWorkflowRetries: Int,
     maxConcurrentLlmCalls: Int
 )
@@ -596,6 +614,10 @@ final case class ScholarChainConfig(
     queryEmbedding: QueryEmbeddingConfig,
     runtimeOutput: RuntimeOutputConfig,
     localGraph: LocalGraphConfig,
+    api: ApiConfig,
+    jobs: JobsConfig,
+    graphExploration: GraphExplorationConfig,
+    emulator: EmulatorConfig,
     operations: OperationsConfig,
     secrets: SecretsConfig
 )

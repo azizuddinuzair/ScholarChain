@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "query-accepted-v1",
+  "queryId": "qry-01JTEST",
+  "mode": "asynchronous",
+  "jobId": "job-01JTEST",
+  "status": "QUEUED",
+  "statusUrl": "/v1/jobs/job-01JTEST"
+}

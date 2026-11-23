@@ -19,11 +19,12 @@ import ItemChecks.*
   * Since the pre-emptive routing before Phase 9 step 5, the audit item held query-audit-v2 (plan
   * optional, request and question hashes inside the JSON); since Phase 9 repair 04 it held
   * query-audit-v3 (adds `llmFailures` inside the JSON); since Phase 9 repair 05 it holds
-  * query-audit-v4 (adds `llmCalls` inside the JSON). The item layout, its projected attributes, and
-  * every rule below are unchanged, so the contract version stays: the `auditSchemaVersion`
-  * attribute names the record version, and a query-audit-v1, -v2, or -v3 item is rejected as
-  * UnsupportedSchemaVersion. An unplanned audit (no plan) still has `graphRunId` (the graph run the
-  * workflow serves) and no `evidenceBundleId`.
+  * query-audit-v4 (adds `llmCalls` inside the JSON); since Phase 10 Session B repair 02 it holds
+  * query-audit-v4 (no trace ID) or query-audit-v5 (adds `traceId` inside the JSON). The item
+  * layout, its projected attributes, and every rule below are unchanged, so the contract version
+  * stays: the `auditSchemaVersion` attribute names the record version, and a query-audit-v1, -v2,
+  * or -v3 item is rejected as UnsupportedSchemaVersion. An unplanned audit (no plan) still has
+  * `graphRunId` (the graph run the workflow serves) and no `evidenceBundleId`.
   *
   * The tables, key attributes, and dynamodb-items-v1 item types are unchanged. The new item types
   * carry `contractVersion` = `dynamodb-query-audit-v1`, so a dynamodb-items-v1 reader rejects them
@@ -185,10 +186,12 @@ enum QueryAuditItemKind:
   * IF_NOT_EXISTS, no TTL attribute.
   *
   * @param auditJson
-  *   the canonical JSON of the query-audit-v4 record, validated on write and read.
+  *   the canonical JSON of the query-audit-v4 or query-audit-v5 record, validated on write and
+  *   read.
   * @param auditSchemaVersion
-  *   the record's schema version (`query-audit-v4`); any other version, including the retired
-  *   `query-audit-v1`, `query-audit-v2`, and `query-audit-v3`, is rejected.
+  *   the record's schema version (`query-audit-v4` without a trace ID, `query-audit-v5` with one,
+  *   Phase 10 Session B repair 02); any other version, including the retired `query-audit-v1`,
+  *   `query-audit-v2`, and `query-audit-v3`, is rejected.
   * @param graphRunId
   *   projection of the record's `graphRunId` (must equal it).
   * @param evidenceBundleId
@@ -256,11 +259,11 @@ object QueryAuditItem:
     val base =
       id("queryId", r.queryId, "token ID")(s => IdFormats.Token.matches(s)) ++
         Vector(
-          Option.when(r.auditSchemaVersion != SchemaVersions.QueryAudit)(
+          Option.when(!QueryAuditRecord.SupportedVersions.contains(r.auditSchemaVersion))(
             UnsupportedSchemaVersion(
               "QueryAuditRecord",
               String.valueOf(r.auditSchemaVersion),
-              Set(SchemaVersions.QueryAudit)
+              QueryAuditRecord.SupportedVersions
             )
           ),
           Option.when(r.evidenceBundleId == null)(BlankField("evidenceBundleId"))

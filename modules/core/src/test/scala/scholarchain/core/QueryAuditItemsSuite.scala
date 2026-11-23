@@ -203,6 +203,30 @@ class QueryAuditItemsSuite extends munit.FunSuite:
     }
   }
 
+  test("audit item (repair 02 R1): a traced query-audit-v5 record keeps traceId inside the JSON") {
+    Vector(
+      (tracedAudit, "query-audit-v5.json", audit),
+      (tracedUnplannedAudit, "query-audit-v5-unplanned.json", unplannedAudit)
+    ).foreach { (traced, name, untraced) =>
+      val t = ok(QueryAuditItem.from(traced))
+      val item = ok(QueryAuditItem.encode(t))
+      // Same item layout as the untraced record: the trace ID adds no attribute.
+      assertEquals(item.keySet, ok(QueryAuditItem.encode(ok(QueryAuditItem.from(untraced)))).keySet)
+      assertEquals(item("auditSchemaVersion"), AttributeValue.S("query-audit-v5"))
+      assertEquals(item("auditJson"), AttributeValue.S(canonical(fixture(name))))
+      assertEquals(roundTripLine(item, QueryAuditItem.fromItem), t)
+      assertEquals(t.record.map(_.traceId), Right(Some(P10TraceId)))
+      // The attribute must still name the JSON's own version.
+      val mislabelled = QueryAuditItem.validate(t.copy(auditSchemaVersion = "query-audit-v4"))
+      assert(mislabelled.exists(_.message.contains("auditSchemaVersion")), mislabelled)
+    }
+    // Existing v4 items stay readable (backward compatible).
+    assertEquals(
+      roundTripLine(ok(QueryAuditItem.encode(auditItem)), QueryAuditItem.fromItem).record,
+      Right(audit)
+    )
+  }
+
   test("audit item: a truncation audit keeps llmCalls inside the JSON, same layout") {
     val t = ok(QueryAuditItem.from(truncatedAudit))
     val item = ok(QueryAuditItem.encode(t))

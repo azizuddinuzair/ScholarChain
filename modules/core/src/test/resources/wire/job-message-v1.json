@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "job-message-v1",
+  "jobId": "job-01JTEST",
+  "queryId": "qry-01JTEST",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "requestHash": "sha256:3e44cef96316c6080775f2341958642f97a3b02dfd4fd5331f3a08673c75db29",
+  "request": {
+    "schemaVersion": "query-request-v1",
+    "question": null,
+    "mode": "async",
+    "dryRun": true,
+    "constraints": {
+      "yearFrom": null,
+      "yearTo": null,
+      "topics": [],
+      "institutions": [],
+      "venues": []
+    },
+    "analysis": {
+      "rankingMetric": "DISTINCT_COAUTHOR_COUNT",
+      "includeTeamSize": false,
+      "includeBridgeMetrics": false,
+      "includeCommunities": false,
+      "includePaths": false,
+      "secondaryOrderings": []
+    },
+    "retrieval": {
+      "graphLimit": 10,
+      "vectorLimit": null,
+      "maxPathDepth": null
+    },
+    "output": {
+      "includeEvidence": true,
+      "includeScores": true,
+      "includeUncertainty": true
+    },
+    "structured": {
+      "operations": [],
+      "researcherNames": [],
+      "researcherIds": [],
+      "windowId": "all-years",
+      "comparisonWindowIds": [],
+      "k": 10
+    }
+  },
+  "enqueuedAt": "2026-11-22T18:00:00Z"
+}

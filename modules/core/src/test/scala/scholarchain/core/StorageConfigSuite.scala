@@ -47,7 +47,9 @@ class StorageConfigSuite extends munit.FunSuite:
     "SCHOLARCHAIN_DYNAMODB_ENTITY_LINK_CACHE_TABLE" -> "example-entity-link-cache",
     "SCHOLARCHAIN_DYNAMODB_QUERY_SESSION_TABLE" -> "example-query-session",
     "SCHOLARCHAIN_DYNAMODB_EVIDENCE_BUNDLE_TABLE" -> "example-evidence-bundle",
-    "SCHOLARCHAIN_DYNAMODB_ARTIFACT_REGISTRY_TABLE" -> "example-artifact-registry"
+    "SCHOLARCHAIN_DYNAMODB_ARTIFACT_REGISTRY_TABLE" -> "example-artifact-registry",
+    "SCHOLARCHAIN_DYNAMODB_IDEMPOTENCY_TABLE" -> "example-idempotency",
+    "SCHOLARCHAIN_DYNAMODB_JOBS_TABLE" -> "example-jobs"
   )
 
   private val tempDir = FunFixture[Path](
@@ -79,7 +81,7 @@ class StorageConfigSuite extends munit.FunSuite:
     assertEquals(s.neptune, NeptuneSettings(8182, 5000L, 6, 100, 10000L, 7200000L))
     assertEquals(
       s.dynamodb,
-      DynamoDbSettings(DynamoDbTables(None, None, None, None, None), 25, 604800L)
+      DynamoDbSettings(DynamoDbTables(None, None, None, None, None, None, None), 25, 604800L)
     )
     assertEquals(
       s.s3Vectors,
@@ -150,6 +152,11 @@ class StorageConfigSuite extends munit.FunSuite:
       )
     )
     assertEquals(missing(LiveStore.S3_VECTORS), Vector("SCHOLARCHAIN_VECTOR_BUCKET"))
+    // config-v8: the live idempotency and job stores need both service tables.
+    assertEquals(
+      missing(LiveStore.DYNAMODB_API),
+      Vector("SCHOLARCHAIN_DYNAMODB_IDEMPOTENCY_TABLE", "SCHOLARCHAIN_DYNAMODB_JOBS_TABLE")
+    )
     val noRegion = loaded(requiredEnv + ("SCHOLARCHAIN_VECTOR_BUCKET" -> "example-vectors"))
     val errs = noRegion.storage.liveCheck(LiveStore.S3_VECTORS).left.toOption.get
     assertEquals(errs.flatMap(_.envVar), Vector("AWS_REGION"))
@@ -195,7 +202,12 @@ class StorageConfigSuite extends munit.FunSuite:
     val dup = errorsFor(
       requiredEnv ++ tablesEnv + ("SCHOLARCHAIN_DYNAMODB_QUERY_SESSION_TABLE" -> "example-run-ledger")
     )
-    assert(dup.exists(_.message.contains("five different tables")), dup)
+    assert(dup.exists(_.message.contains("must name different tables")), dup)
+    // config-v8: a service table may not reuse another table's name either.
+    val dupService = errorsFor(
+      requiredEnv ++ tablesEnv + ("SCHOLARCHAIN_DYNAMODB_JOBS_TABLE" -> "example-idempotency")
+    )
+    assert(dupService.exists(_.message.contains("must name different tables")), dupService)
   }
 
   test("storage integer settings are range-checked at their bounds") {

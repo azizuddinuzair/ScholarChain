@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "job-record-v1",
+  "jobId": "job-01JTEST",
+  "queryId": "qry-01JTEST",
+  "state": "FAILED",
+  "stage": "SYNTHESIS",
+  "attempts": 3,
+  "createdAt": "2026-11-22T18:00:00Z",
+  "updatedAt": "2026-11-22T18:05:00Z",
+  "resultUrl": null,
+  "error": {
+    "schemaVersion": "api-error-v1",
+    "error": "DOWNSTREAM_FAILURE",
+    "message": "the LLM provider failed after the allowed retries",
+    "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+    "retryable": true
+  },
+  "requestHash": "sha256:a5f01f0e9470767ed31d9a5e6a6646e4fe6240453fa6ed172c7ec733a73ee9ce"
+}

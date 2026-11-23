@@ -747,7 +747,8 @@ class WireSuite extends munit.FunSuite:
     }
     // Phase 9 moved the three runtime records without provenance to v2 as well, and the query
     // audit record to v2 (pre-emptive routing before step 5), v3 (repair 04 part 2), and v4
-    // (repair 05), and the LLM spend ledger to v2 (repair 04) and v3 (repair 05).
+    // (repair 05), and the LLM spend ledger to v2 (repair 04) and v3 (repair 05). Phase 10 Session
+    // B repair 02 moved the explain view to v2 (traceId).
     assertEquals(
       SchemaVersions.retired.keySet,
       withProvenance.map(_.schemaVersion).toSet ++
@@ -756,7 +757,8 @@ class WireSuite extends munit.FunSuite:
           SchemaVersions.AnswerClaim,
           SchemaVersions.AnswerResponse,
           SchemaVersions.QueryAudit,
-          SchemaVersions.LlmSpendLedger
+          SchemaVersions.LlmSpendLedger,
+          SchemaVersions.ExplainView
         )
     )
     assertEquals(summon[WireContract[MatchCandidate]].schemaVersion, "match-candidate-v4")

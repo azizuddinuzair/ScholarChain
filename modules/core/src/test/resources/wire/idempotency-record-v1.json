@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "idempotency-record-v1",
+  "idempotencyKey": "client-key-0001",
+  "requestHash": "sha256:a5f01f0e9470767ed31d9a5e6a6646e4fe6240453fa6ed172c7ec733a73ee9ce",
+  "state": "COMPLETED",
+  "queryId": "qry-01JTEST",
+  "responseRef": {
+    "kind": "QUERY_ACCEPTED",
+    "httpStatus": 202,
+    "queryId": "qry-01JTEST",
+    "jobId": "job-01JTEST"
+  },
+  "createdAt": "2026-11-22T18:00:00Z",
+  "updatedAt": "2026-11-22T18:00:01Z",
+  "expiresAt": "2026-11-23T18:00:00Z"
+}

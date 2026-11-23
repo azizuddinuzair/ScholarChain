@@ -53,7 +53,7 @@ class ConfigLoaderSuite extends munit.FunSuite:
 
   test("loads config/scholarchain.conf defaults plus required environment values") {
     val c = loaded(requiredEnv)
-    assertEquals(c.configVersion, "config-v7")
+    assertEquals(c.configVersion, "config-v8")
     assertEquals(c.storage.targets.rawBucket, None)
     assertEquals(c.llm.model, None) // no file default; optional at load
     assertEquals(c.entityResolution.acceptThreshold, 0.93)
@@ -112,6 +112,8 @@ class ConfigLoaderSuite extends munit.FunSuite:
   }
 
   private val fullEnv: Map[String, String] = requiredEnv ++ Map(
+    // The emulator variables below are accepted only in the emulator environment (config-v8).
+    "SCHOLARCHAIN_ENVIRONMENT" -> "emulator",
     "AWS_REGION" -> "eu-west-1",
     "SCHOLARCHAIN_RAW_BUCKET" -> "test-raw", // environment-only (config-v5)
     "SCHOLARCHAIN_CURATED_BUCKET" -> "test-curated",
@@ -131,6 +133,8 @@ class ConfigLoaderSuite extends munit.FunSuite:
     "SCHOLARCHAIN_DYNAMODB_QUERY_SESSION_TABLE" -> "test-query-session",
     "SCHOLARCHAIN_DYNAMODB_EVIDENCE_BUNDLE_TABLE" -> "test-evidence-bundle",
     "SCHOLARCHAIN_DYNAMODB_ARTIFACT_REGISTRY_TABLE" -> "test-artifact-registry",
+    "SCHOLARCHAIN_DYNAMODB_IDEMPOTENCY_TABLE" -> "test-idempotency",
+    "SCHOLARCHAIN_DYNAMODB_JOBS_TABLE" -> "test-jobs",
     "SCHOLARCHAIN_DYNAMODB_BATCH_SIZE" -> "10",
     "SCHOLARCHAIN_S3_VECTORS_BATCH_SIZE" -> "100",
     "SCHOLARCHAIN_S3_VECTORS_MAX_TOP_K" -> "20",
@@ -187,6 +191,9 @@ class ConfigLoaderSuite extends munit.FunSuite:
     "SCHOLARCHAIN_QUERY_EMBEDDING_PROVIDER" -> "bedrock",
     "SCHOLARCHAIN_EMR_MODE" -> "serverless",
     "SCHOLARCHAIN_BUDGETS_ENABLED" -> "true",
+    "SCHOLARCHAIN_GRAPH_BACKEND" -> "neptune",
+    "SCHOLARCHAIN_STORES" -> "aws",
+    "SCHOLARCHAIN_QUEUE" -> "sqs",
     "SCHOLARCHAIN_LLM_MODEL_ID" -> "test-llm-model",
     "SCHOLARCHAIN_BEDROCK_MODEL_ID" -> "test.bedrock-model:1",
     "SCHOLARCHAIN_VECTOR_SUBSET_SOURCE_DIR" -> "target/test-embeddings-source",
@@ -197,7 +204,43 @@ class ConfigLoaderSuite extends munit.FunSuite:
     "SCHOLARCHAIN_TEXT_LOCAL_ROOT" -> "target/test-texts",
     "SCHOLARCHAIN_RUNTIME_OUTPUT_ROOT" -> "target/test-runtime",
     "SCHOLARCHAIN_LOCAL_GRAPH_MAX_HEAP" -> "1536m",
-    "SCHOLARCHAIN_SYNCHRONOUS_DEADLINE_MS" -> "777",
+    // api.synchronousDeadlineMs (moved from operations in config-v8); at least the graph timeout.
+    "SCHOLARCHAIN_SYNCHRONOUS_DEADLINE_MS" -> "2000",
+    "SCHOLARCHAIN_API_BIND_HOST" -> "0.0.0.0",
+    "SCHOLARCHAIN_QUERY_API_PORT" -> "9180",
+    "SCHOLARCHAIN_EVIDENCE_GRAPH_API_PORT" -> "9181",
+    "SCHOLARCHAIN_JOB_WORKER_PORT" -> "9182",
+    "SCHOLARCHAIN_API_MAX_REQUEST_BYTES" -> "4096",
+    "SCHOLARCHAIN_API_STORE_TIMEOUT_MS" -> "500",
+    "SCHOLARCHAIN_API_QUEUE_TIMEOUT_MS" -> "600",
+    "SCHOLARCHAIN_API_VECTOR_TIMEOUT_MS" -> "700",
+    "SCHOLARCHAIN_API_READ_RETRY_MAX_ATTEMPTS" -> "2",
+    "SCHOLARCHAIN_API_READ_RETRY_BASE_BACKOFF_MS" -> "50",
+    "SCHOLARCHAIN_API_READ_RETRY_MAX_BACKOFF_MS" -> "400",
+    "SCHOLARCHAIN_API_BREAKER_FAILURE_THRESHOLD" -> "7",
+    "SCHOLARCHAIN_API_BREAKER_OPEN_MS" -> "5000",
+    "SCHOLARCHAIN_API_BREAKER_HALF_OPEN_MAX_CALLS" -> "2",
+    "SCHOLARCHAIN_API_RATE_LIMIT_PER_MINUTE" -> "120",
+    "SCHOLARCHAIN_API_RATE_LIMIT_BURST" -> "5",
+    "SCHOLARCHAIN_API_IDEMPOTENCY_TTL_SECONDS" -> "3600",
+    "SCHOLARCHAIN_API_MAX_THREADS" -> "4",
+    "SCHOLARCHAIN_API_MAX_QUEUED_REQUESTS" -> "8",
+    "SCHOLARCHAIN_JOBS_QUEUE_NAME" -> "test-jobs-queue", // environment-only (config-v8)
+    "SCHOLARCHAIN_JOBS_DEAD_LETTER_QUEUE_NAME" -> "test-jobs-dlq",
+    "SCHOLARCHAIN_JOBS_VISIBILITY_TIMEOUT_SECONDS" -> "600",
+    "SCHOLARCHAIN_JOBS_MAX_RECEIVES" -> "5",
+    "SCHOLARCHAIN_JOBS_RECEIVE_WAIT_SECONDS" -> "0",
+    "SCHOLARCHAIN_JOBS_LOCAL_QUEUE_CAPACITY" -> "7",
+    "SCHOLARCHAIN_JOBS_WORKER_CONCURRENCY" -> "3",
+    "SCHOLARCHAIN_JOBS_RECORD_TTL_SECONDS" -> "7200",
+    "SCHOLARCHAIN_JOBS_RECEIVE_BACKOFF_MIN_MS" -> "40", // repair 02 ruling R4
+    "SCHOLARCHAIN_JOBS_RECEIVE_BACKOFF_MAX_MS" -> "900",
+    "SCHOLARCHAIN_EMULATOR_S3_ENDPOINT" -> "http://localhost:4566",
+    "SCHOLARCHAIN_EMULATOR_DYNAMODB_ENDPOINT" -> "http://127.0.0.1:4567",
+    "SCHOLARCHAIN_EMULATOR_S3_VECTORS_ENDPOINT" -> "http://localstack:4568",
+    "SCHOLARCHAIN_EMULATOR_NEPTUNE_ENDPOINT" -> "https://[::1]:8182",
+    "SCHOLARCHAIN_EMULATOR_SQS_ENDPOINT" -> "http://localstack:4566/",
+    "SCHOLARCHAIN_EMULATOR_TRUST_STORE_PATH" -> "target/emulator/truststore",
     "SCHOLARCHAIN_MAX_WORKFLOW_RETRIES" -> "1",
     "SCHOLARCHAIN_MAX_CONCURRENT_LLM_CALLS" -> "4",
     "SCHOLARCHAIN_API_AUTH_SECRET_ID" -> "test-secret-name"
@@ -252,8 +295,8 @@ class ConfigLoaderSuite extends munit.FunSuite:
   )
 
   private val fullExpected = ScholarChainConfig(
-    "config-v7",
-    ApplicationConfig("test-env"),
+    "config-v8",
+    ApplicationConfig("emulator"),
     StorageConfig(
       StorageTargets(
         Some("eu-west-1"),
@@ -272,7 +315,9 @@ class ConfigLoaderSuite extends munit.FunSuite:
           Some("test-entity-link-cache"),
           Some("test-query-session"),
           Some("test-evidence-bundle"),
-          Some("test-artifact-registry")
+          Some("test-artifact-registry"),
+          Some("test-idempotency"),
+          Some("test-jobs")
         ),
         10,
         604800L // file-only
@@ -335,7 +380,10 @@ class ConfigLoaderSuite extends munit.FunSuite:
       LlmProvider.BEDROCK,
       EmbeddingProvider.BEDROCK,
       EmrMode.SERVERLESS,
-      budgetsEnabled = true
+      budgetsEnabled = true,
+      GraphBackend.NEPTUNE,
+      StoreBackend.AWS,
+      QueueBackend.SQS
     ),
     // Only the model IDs have environment overrides; every other llm key is file-only.
     RuntimeConfigSuite.defaultLlm.copy(
@@ -355,7 +403,38 @@ class ConfigLoaderSuite extends munit.FunSuite:
     RuntimeConfigSuite.defaultQueryEmbedding,
     RuntimeOutputConfig("target/test-runtime"),
     LocalGraphConfig(HeapSize.parse("1536m").get),
-    OperationsConfig(777L, 1, 4),
+    // File-only api keys (token variable name, read-retry jitter, LLM budget, excerpt length) keep
+    // their file defaults.
+    ApiConfig(
+      bindHost = "0.0.0.0",
+      ports = ApiPorts(9180, 9181, 9182),
+      tokenEnvVar = "SCHOLARCHAIN_API_TOKEN",
+      maxRequestBytes = 4096,
+      synchronousDeadlineMs = 2000L,
+      timeouts = ApiTimeouts(500L, 600L, 700L),
+      readRetry = RetryPolicy(2, 50L, 400L, JitterMode.FULL),
+      circuitBreaker = CircuitBreakerConfig(7, 5000L, 2),
+      rateLimit = RateLimitConfig(120, 5),
+      llmBudget = LlmBudgetConfig(60, 0.25),
+      idempotencyTtlSeconds = 3600L,
+      threadPool = ThreadPoolConfig(4, 8),
+      evidenceExcerptChars = 1000
+    ),
+    JobsConfig(Some("test-jobs-queue"), Some("test-jobs-dlq"), 600, 5, 0, 7, 3, 7200L, 40L, 900L),
+    // Graph exploration is file-only.
+    ServiceConfigSuite.defaultGraphExploration,
+    EmulatorConfig(
+      active = true,
+      EmulatorEndpoints(
+        Some("http://localhost:4566"),
+        Some("http://127.0.0.1:4567"),
+        Some("http://localstack:4568"),
+        Some("https://[::1]:8182"),
+        Some("http://localstack:4566/")
+      ),
+      Some("target/emulator/truststore")
+    ),
+    OperationsConfig(1, 4),
     SecretsConfig(Some("test-secret-name"))
   )
 
@@ -489,7 +568,8 @@ class ConfigLoaderSuite extends munit.FunSuite:
         "config-v3",
         "config-v4",
         "config-v5",
-        "config-v6"
+        "config-v6",
+        "config-v7"
       )
         .foreach { version =>
           val f = write(
@@ -501,7 +581,7 @@ class ConfigLoaderSuite extends munit.FunSuite:
           )
           val errors = errorsFor(requiredEnv + ("SCHOLARCHAIN_CONFIG_FILE" -> f.toString))
           assertEquals(errors.map(_.path), Vector("scholarchain.configVersion"), version)
-          assert(errors.head.message.contains("config-v7"), errors)
+          assert(errors.head.message.contains("config-v8"), errors)
         }
   }
 
@@ -1023,8 +1103,15 @@ class ConfigLoaderSuite extends munit.FunSuite:
     // Storage live targets are environment-only (config-v5): the placeholder file sets none, so
     // live adapters refuse to start and local runs use fakes. Table names have no placeholder.
     assertEquals(c.storage.targets, StorageTargets(None, None, None, None, None, None, None, None))
-    assertEquals(c.storage.dynamodb.tables, DynamoDbTables(None, None, None, None, None))
+    assertEquals(
+      c.storage.dynamodb.tables,
+      DynamoDbTables(None, None, None, None, None, None, None)
+    )
     LiveStore.values.foreach(s => assert(c.storage.liveCheck(s).isLeft, s.toString))
+    // Queue names are environment-only too (config-v8), and the emulator profile is inactive.
+    assertEquals((c.jobs.queueName, c.jobs.deadLetterQueueName), (None, None))
+    assert(c.jobs.liveCheck(c.storage.targets.region).isLeft)
+    assert(!c.emulator.active)
     // Environment variables still win over placeholders, and supply the environment-only targets.
     assertEquals(
       loaded(env + ("SCHOLARCHAIN_ENVIRONMENT" -> "real-from-shell")).application.environment,

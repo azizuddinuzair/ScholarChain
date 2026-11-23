@@ -1,0 +1,67 @@
+{
+  "schemaVersion": "query-audit-v5",
+  "queryId": "qry-test-9-abstain",
+  "requestHash": "sha256:58dfb84277e38d578989fd9e4bdd48c571f4e57b890efee49077ae88bc9fdb57",
+  "questionHash": "sha256:e7c0f9fc14d9a00030a953de8ab588f3d0a5233f6e86f89c22de92ede550fb26",
+  "queryPlan": null,
+  "resolvedResearcherIds": [],
+  "evidenceBundleId": null,
+  "evidenceIds": [],
+  "metricVersions": {
+    "graphPolicyVersion": "graph-v1"
+  },
+  "graphRunId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+  "promptVersions": {
+    "planner": "planner-v2",
+    "synthesis": "not-used"
+  },
+  "schemaVersions": {
+    "QueryPlan": "query-plan-v3",
+    "PlanProposal": "plan-proposal-v2",
+    "QueryAudit": "query-audit-v5"
+  },
+  "modelVersions": {
+    "planner": "claude-haiku-5-5",
+    "synthesis": "not-used",
+    "embedding": "not-used"
+  },
+  "tokenCounts": [
+    {
+      "stage": "planner",
+      "calls": 2,
+      "inputTokens": 3100,
+      "outputTokens": 410
+    }
+  ],
+  "stageLatenciesMs": {
+    "planner": 1530
+  },
+  "verificationCounts": {
+    "verified": 0,
+    "partiallySupported": 0,
+    "unsupported": 0,
+    "conflicting": 0
+  },
+  "abstained": true,
+  "abstentionReasons": [
+    "INVALID_LLM_OUTPUT"
+  ],
+  "llmFailures": [],
+  "llmCalls": [
+    {
+      "stage": "planner",
+      "status": "MALFORMED_OUTPUT",
+      "stopReason": "end_turn",
+      "rejectionReason": "plan proposal: operation 'listVenues' is not in the allowlist"
+    },
+    {
+      "stage": "planner",
+      "status": "MALFORMED_OUTPUT",
+      "stopReason": "end_turn",
+      "rejectionReason": "plan proposal: operation 'listVenues' is not in the allowlist"
+    }
+  ],
+  "answerHash": "sha256:5f3040c93822904f5f5092f81bfd15f9c3526c953a6e852a261fffd74cfb6468",
+  "recordedAt": "2026-11-20T09:30:00Z",
+  "traceId": "0af7651916cd43dd8448eb211c80319c"
+}

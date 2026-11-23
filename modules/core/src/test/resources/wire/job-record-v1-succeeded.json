@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "job-record-v1",
+  "jobId": "job-01JTEST",
+  "queryId": "qry-01JTEST",
+  "state": "SUCCEEDED",
+  "stage": "CLAIM_VERIFICATION",
+  "attempts": 1,
+  "createdAt": "2026-11-22T18:00:00Z",
+  "updatedAt": "2026-11-22T18:00:12Z",
+  "resultUrl": "/v1/jobs/job-01JTEST/result",
+  "error": null,
+  "requestHash": "sha256:a5f01f0e9470767ed31d9a5e6a6646e4fe6240453fa6ed172c7ec733a73ee9ce"
+}
