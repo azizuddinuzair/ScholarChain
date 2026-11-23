@@ -68,6 +68,10 @@ object OutputNames:
   val Groups: String = s"block-groups/${InternalFormats.BlockGroup}"
   val Unblocked: String = s"unblocked/${InternalFormats.Unblocked}"
   val OversizeTeams: String = s"oversize-teams/${InternalFormats.OversizeTeam}"
+
+  /** No longer written since D69 (every team is expanded, large ones in chunks); the name stays so
+    * that readers of runs made before D69 still compile, and an absent output reads as empty.
+    */
   val UnexpandedTeams: String = s"unexpanded-teams/${InternalFormats.UnexpandedTeam}"
   val RawRefs: String = s"raw-refs/${InternalFormats.RawRef}"
 

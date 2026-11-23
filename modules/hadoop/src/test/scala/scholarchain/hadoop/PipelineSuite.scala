@@ -354,6 +354,119 @@ class PipelineSuite extends munit.FunSuite:
     assertEquals(PipelineSettings.DefaultMaxRecordBytes, default.pipeline.dblpMaxRecordBytes)
   }
 
+  // D68: the cluster driver (Tool / ToolRunner) in local mode, from file:// URIs, on the same samples.
+  private def driverArgs(outputRoot: java.nio.file.Path, extra: Vector[String] = Vector.empty) =
+    (Vector(
+      "--input-root",
+      TestSupport.repoRoot.resolve("datasets").toUri.toString,
+      "--output-root",
+      outputRoot.toUri.toString,
+      "--attempt",
+      "1",
+      "--code-version",
+      "test",
+      "--dblp",
+      "2026-11-01=samples/dblp/dblp-2026-11-01-sample.xml",
+      "--dtd",
+      "samples/dblp/dblp.dtd",
+      "--openalex-works",
+      "2026-10-14=samples/openalex/works-snapshot-2026-10-14-head.jsonl",
+      "--openalex-works",
+      "api-2026-11-13=samples/openalex/works-linked-dblp.jsonl",
+      "--openalex-authors",
+      "api-2026-11-13=samples/openalex/authors-linked-dblp.jsonl",
+      "--crossref-works",
+      "api-2026-11-13=samples/crossref/works-linked-dblp.jsonl",
+      "--orcid",
+      "2026-10-13=samples/orcid"
+    ) ++ extra).toArray
+
+  private val driverEnv = Map("SCHOLARCHAIN_PIPELINE_DEFAULT_REDUCERS" -> "2")
+
+  private def runDriver(outputRoot: java.nio.file.Path, args: Array[String]) =
+    val conf = Pipeline.localConfiguration(outputRoot.resolve("_hadoop-tmp").toString, Some(2))
+    val driver = new PipelineDriver(driverEnv, TestSupport.repoRoot, _ => ())
+    val code = org.apache.hadoop.util.ToolRunner.run(conf, driver, args)
+    (code, driver)
+
+  test("the cluster driver runs J01-J09 from URIs with the same run ID, counters, and records") {
+    val outRoot = TestSupport.workDir("driver")
+    val (code, driver) = runDriver(outRoot, driverArgs(outRoot))
+    assertEquals(code, 0)
+    val d = driver.lastResult.get
+    // Same manifest inputs (named relative to the input root), config, code, and attempt: the
+    // driver's run ID equals the local pipeline's, and the path holds it and the DBLP snapshot.
+    assertEquals(d.manifest.runId, first.manifest.runId)
+    assertEquals(d.manifest.inputSnapshots, first.manifest.inputSnapshots)
+    assert(d.runRoot.toString.startsWith("file:"), d.runRoot.toString)
+    assert(d.runRoot.toString.contains("snapshot=dblp-2026-11-01"), d.runRoot.toString)
+    assert(d.runRoot.toString.endsWith("run=" + d.manifest.runId.stripPrefix("sc:run:")))
+    assertEquals(d.jobs.map(_.stage), Stage.values.toVector)
+    // Counters (scholarchain and scholarchain.detail groups) and record counts match job by job.
+    d.jobs.zip(first.jobs).foreach { (dj, lj) =>
+      Vector(Counters.Group, Counters.DetailGroup)
+        .foreach(g => assertEquals(dj.counters.get(g), lj.counters.get(g), s"${dj.stage} $g"))
+      assertEquals(
+        dj.outputs.map(o => o.dir -> o.records),
+        lj.outputs.map(o => o.dir -> o.records),
+        dj.stage.toString
+      )
+    }
+    // Same run ID, so even the content digests and the run output manifest are identical.
+    assertEquals(d.jobs.flatMap(_.outputs), first.jobs.flatMap(_.outputs))
+    def readText(p: HPath) =
+      java.nio.file.Files.readString(java.nio.file.Paths.get(p.toUri.getPath))
+    assertEquals(
+      readText(new HPath(d.runRoot, Pipeline.OutputManifestFile)),
+      readText(new HPath(first.runRoot, Pipeline.OutputManifestFile))
+    )
+    Stage.values.foreach { s =>
+      assert(
+        java.nio.file.Files.exists(
+          java.nio.file.Paths.get(
+            new HPath(RunLayout.stageDir(d.runRoot, s), "_counters.json").toUri.getPath
+          )
+        ),
+        s"$s _counters.json"
+      )
+    }
+    assert(d.report.exists(_.startsWith("run output manifest: ")), d.report.take(8))
+    // Fail-if-exists: a second run into the same output root is refused, nothing is overwritten.
+    val conf = Pipeline.localConfiguration(TestSupport.workDir("driver-tmp").toString)
+    val before = OutputDigest.digests(conf, d.runRoot)
+    val e = intercept[IllegalStateException](runDriver(outRoot, driverArgs(outRoot)))
+    assert(e.getMessage.contains("earlier invocation"), e.getMessage)
+    assertEquals(OutputDigest.digests(conf, d.runRoot), before)
+  }
+
+  test("the cluster driver refuses bad arguments (exit 2) and missing inputs, writing nothing") {
+    val outRoot = TestSupport.workDir("driver-bad")
+    // No --output-root: usage error, exit 2.
+    val noOut = driverArgs(outRoot).toVector
+    val i = noOut.indexOf("--output-root")
+    val (code, driver) = runDriver(outRoot, (noOut.take(i) ++ noOut.drop(i + 2)).toArray)
+    assertEquals(code, 2)
+    assertEquals(driver.lastResult, None)
+    assert(
+      DriverArgs.parse(noOut.take(i) ++ noOut.drop(i + 2)).left.exists(_.contains("--output-root"))
+    )
+    assert(DriverArgs.parse(Vector("--input-root", "x")).isLeft)
+    // A missing input fails before any output is written.
+    val missing = driverArgs(outRoot).map(a =>
+      if a == "samples/dblp/dblp.dtd" then "samples/dblp/no-such.dtd" else a
+    )
+    val e = intercept[IllegalArgumentException](runDriver(outRoot, missing))
+    assert(e.getMessage.contains("input not found"), e.getMessage)
+    assert(!java.nio.file.Files.exists(outRoot.resolve("snapshot=dblp-2026-11-01")))
+    // An absolute URI input is used as given.
+    val abs = TestSupport.repoRoot.resolve("datasets/samples/dblp/dblp.dtd").toUri.toString
+    val conf = Pipeline.localConfiguration(TestSupport.workDir("driver-res").toString)
+    assertEquals(
+      PipelineDriver.resolve(conf, new HPath("file:///nonexistent-root"), abs).toUri.getPath,
+      TestSupport.repoRoot.resolve("datasets/samples/dblp/dblp.dtd").toString
+    )
+  }
+
   test("candidates carry the feature-set version; missing coauthor input is absent, not 0.0") {
     val conf = Pipeline.localConfiguration(TestSupport.workDir("cand-tmp").toString)
     val candidates = Vector(Stage.J04, Stage.J06).flatMap { s =>

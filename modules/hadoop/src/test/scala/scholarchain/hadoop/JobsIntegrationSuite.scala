@@ -661,24 +661,73 @@ class JobsIntegrationSuite extends munit.FunSuite:
     }
   }
 
+  // D69: a team above maxPairExpansionPerWork is expanded in full, in chunks (row-major blocks of
+  // at most maxPairExpansionPerWork pairs, each its own reduce group).
   test(
-    "giant teams are counted and listed; a team above the pair bound is not expanded or truncated"
+    "giant teams are counted and listed; a team above the pair bound is chunked, fully expanded"
   ) {
+    val lines = (c: org.apache.hadoop.conf.Configuration, dir: HPath) =>
+      val out = Vector.newBuilder[String]
+      OutputFiles.partFiles(c, dir).foreach(f => OutputFiles.lines(c, f.getPath)(out += _))
+      out.result()
+    // Cap 3: the 3-author teams (3 pairs) are not chunked; the 5-author team (10 pairs) is cut
+    // into blocks of 3 + 3 + 3 + 1 pairs. Three reducers, so the blocks are spread over them.
     val dir = TestSupport.workDir("giant")
-    val (c, j07, r07, j08, r08) = teamsAndPairs(dir, TestSupport.settings(giant = 4, maxPairs = 6L))
+    val (c, j07, r07, j08, r08) =
+      teamsAndPairs(dir, TestSupport.settings(reducers = 3, giant = 4, maxPairs = 3L))
     assertEquals(r07.counter(Counters.OversizeTeam), 1L)
     assertEquals(r08.counter(Counters.OversizeTeam), 1L)
-    assertEquals(r08.counter("UNEXPANDED_TEAMS", Counters.DetailGroup), 1L)
-    assertEquals(r08.counter(Counters.EmittedPair), 6L)
+    assertEquals(r08.counter("CHUNKED_TEAMS", Counters.DetailGroup), 1L)
+    assertEquals(r08.counter("PAIR_BLOCKS", Counters.DetailGroup), 4L)
+    assertEquals(r08.counter("TEAMS_EXPANDED", Counters.DetailGroup), 3L)
+    assertEquals(r08.counter("UNEXPANDED_TEAMS", Counters.DetailGroup), 0L)
+    assertEquals(r08.counter(Counters.EmittedPair), 3L + 3L + 10L)
+    val teams = records[MentionTeam](c, new HPath(j07, OutputNames.Teams))
     val pairs = records[MentionPairCandidate](c, new HPath(j08, OutputNames.Pairs))
-    assert(!pairs.exists(_.workId == "doi:10.5555/test.0005"), "the 5-author team is not truncated")
-    val listed = Vector.newBuilder[String]
-    OutputFiles
-      .partFiles(c, new HPath(j08, OutputNames.UnexpandedTeams))
-      .foreach(f => OutputFiles.lines(c, f.getPath)(listed += _))
+    teams.foreach { t =>
+      val n = t.teamSize
+      val mine = pairs.filter(_.workId == t.workId)
+      assertEquals(mine.size.toLong, n.toLong * (n - 1) / 2, s"exactly n(n-1)/2: ${t.workId}")
+      val pos =
+        mine.map(p => (math.min(p.positionA, p.positionB), math.max(p.positionA, p.positionB)))
+      assertEquals(pos.distinct.size, pos.size, s"no duplicates: ${t.workId}")
+      assert(
+        mine.forall(p => p.positionA != p.positionB && p.mentionA != p.mentionB),
+        "no self-pair"
+      )
+      assertEquals(pos.toSet, (for i <- 0 until n; j <- i + 1 until n yield (i, j)).toSet)
+      mine.foreach { p =>
+        assertEquals(p.teamSize, n)
+        assertEquals(p.year, t.year)
+        assertEquals(t.mentionIds(p.positionA), p.mentionA)
+        assertEquals(t.mentionIds(p.positionB), p.mentionB)
+        assertEquals(p.provenance.sources, t.provenance.sources)
+        assertEquals(p.provenance.runId, t.provenance.runId)
+        assertEquals(
+          p.provenance.schemaVersion,
+          scholarchain.core.wire.SchemaVersions.MentionPairCandidate
+        )
+      }
+    }
+    // Nothing is listed as unexpanded any more; J07 lists the oversize team as expanded.
     assertEquals(
-      listed.result().map(l => ujson.read(l)("workId").str),
-      Vector("doi:10.5555/test.0005")
+      OutputFiles.partFiles(c, new HPath(j08, OutputNames.UnexpandedTeams)),
+      Vector.empty
     )
-    assertEquals(OutputFiles.partFiles(c, new HPath(j07, OutputNames.OversizeTeams)).size, 1)
+    assertEquals(
+      lines(c, new HPath(j07, OutputNames.OversizeTeams)).map { l =>
+        val o = ujson.read(l)
+        (o("workId").str, o("pairCount").num.toLong, o("expanded").bool)
+      },
+      Vector(("doi:10.5555/test.0005", 10L, true))
+    )
+    // The chunked output holds exactly the records of an unchunked run (same run ID, so the same
+    // JSON lines, provenance included), whatever the reducer count.
+    val (c2, _, _, j08b, r08b) =
+      teamsAndPairs(TestSupport.workDir("giant-unchunked"), TestSupport.settings(reducers = 1))
+    assertEquals(r08b.counter("CHUNKED_TEAMS", Counters.DetailGroup), 0L)
+    assertEquals(
+      lines(c, new HPath(j08, OutputNames.Pairs)).sorted,
+      lines(c2, new HPath(j08b, OutputNames.Pairs)).sorted
+    )
   }

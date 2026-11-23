@@ -95,7 +95,7 @@ object LocalArgs:
           all("--config-file").lastOption.getOrElse(DefaultConfigFile)
         )
 
-/** Outcome of one local run. */
+/** Outcome of one run (local bounded pipeline or cluster driver). */
 final case class LocalRunResult(
     manifest: RunManifest,
     runRoot: Path,
@@ -157,35 +157,17 @@ object LocalBoundedPipeline:
       outputRoot.resolve("_hadoop-tmp").toString,
       Some(config.pipeline.local.maxTasks)
     )
-    val codeDigest = CodeDigest.of()
-    val manifest = Pipeline.manifest(
+    val r = Pipeline.execute(
+      conf,
       config,
       inputs,
-      Pipeline.sha256(conf, inputs.dtdPath),
+      display,
+      outputRoot.toString,
       a.codeVersion,
-      codeDigest,
       a.attempt,
-      display
-    ) match
-      case Right(m) => m
-      case Left(e)  => throw new IllegalStateException(e)
-    val settings = PipelineSettings.fromConfig(config, manifest.runId) match
-      case Right(s) => s
-      case Left(e)  => throw new IllegalStateException(e)
-    val runRoot = RunLayout.runRoot(outputRoot.toString, inputs.dblp.snapshot, manifest.runId)
-    // Refuses a run root of an earlier invocation (ruling 10).
-    Pipeline.writeManifest(conf, runRoot, manifest)
-    log(s"run ID: ${manifest.runId}")
-    log(s"code digest: $codeDigest")
-    log(s"run root: $runRoot")
-    val jobs = Pipeline.run(conf, settings, inputs, runRoot, log)
-    LocalRunResult(
-      manifest,
-      runRoot,
-      settings,
-      jobs,
-      report(conf, manifest, settings, runRoot, jobs)
+      log
     )
+    r.copy(report = report(conf, r.manifest, r.settings, r.runRoot, r.jobs))
 
   /** The run report. It reports only jobs run in this invocation: it refuses a job result not run
     * now, and a run root holding any output that no job of this invocation digested (ruling 10).
@@ -209,7 +191,7 @@ object LocalBoundedPipeline:
         s"refusing to report: $runRoot holds outputs not produced in this invocation: " +
           foreign.mkString(", ")
       )
-    val x = RunReport.extremes(conf, runRoot, settings.maxPairExpansionPerWork)
+    val x = RunReport.extremes(conf, runRoot)
     val outputManifest = new Path(runRoot, Pipeline.OutputManifestFile)
     Vector(
       "==== ScholarChain local bounded pipeline ====",

@@ -89,6 +89,84 @@ class PairExpansionSuite extends munit.FunSuite:
     assertEquals(seen.size, 7140)
   }
 
+  // D69: chunked (row-major block) expansion of teams above maxPairExpansionPerWork.
+
+  test("pairIndex numbers the pairs of pairs() 0, 1, 2, ... in row-major order") {
+    for n <- Vector(2, 3, 5, 17, 120) do
+      val t = team(s"journals/x/Idx$n", n)
+      val idx = PairExpansion
+        .pairs(t)
+        .map { p =>
+          val (lo, hi) = (math.min(p.positionA, p.positionB), math.max(p.positionA, p.positionB))
+          PairExpansion.pairIndex(n.toLong, lo.toLong, hi.toLong)
+        }
+        .toVector
+      assertEquals(idx, (0L until PairExpansion.pairCount(n.toLong)).toVector, s"n=$n")
+    intercept[IllegalArgumentException](PairExpansion.pairIndex(5L, 2L, 2L)) // self-pair
+    intercept[IllegalArgumentException](PairExpansion.pairIndex(5L, 3L, 1L))
+    intercept[IllegalArgumentException](PairExpansion.pairIndex(5L, 0L, 5L))
+  }
+
+  test("blocks cover every pair index exactly once, each at most the cap") {
+    for n <- Vector(2, 3, 4, 5, 10, 37, 120); cap <- Vector(1L, 2L, 3L, 7L, 100L, 7139L, 7140L) do
+      val total = PairExpansion.pairCount(n.toLong)
+      val blocks = PairExpansion.blockCount(n.toLong, cap)
+      val sizes = (0L until blocks).map(b => PairExpansion.blockSize(n.toLong, cap, b))
+      assertEquals(sizes.sum, total, s"n=$n cap=$cap")
+      assert(sizes.forall(s => s >= 1 && s <= cap), s"n=$n cap=$cap sizes=$sizes")
+      assertEquals(PairExpansion.blockSize(n.toLong, cap, blocks), 0L)
+      assertEquals(PairExpansion.blockSize(n.toLong, cap, -1L), 0L)
+      // blockOf of every index agrees with blockSize.
+      val byBlock = (0L until total).groupBy(PairExpansion.blockOf(_, cap)).view.mapValues(_.size)
+      (0L until blocks).foreach(b => assertEquals(byBlock(b).toLong, sizes(b.toInt)))
+      assertEquals(PairExpansion.chunked(n.toLong, cap), total > cap)
+    assertEquals(PairExpansion.blockCount(5L, 3L), 4L) // 10 pairs: 3 + 3 + 3 + 1
+    assertEquals(PairExpansion.blockCount(1L, 3L), 0L)
+    intercept[IllegalArgumentException](PairExpansion.blockCount(5L, 0L))
+  }
+
+  test("chunk keys group by work ID plus block; plain keys group by work ID as before") {
+    def group(k: String): String =
+      val b = k.getBytes(java.nio.charset.StandardCharsets.UTF_8)
+      new String(
+        b,
+        0,
+        PairKeys.groupLength(b, 0, b.length),
+        java.nio.charset.StandardCharsets.UTF_8
+      )
+    val plain = PairKeys.key("dblp:conf/x/A", 3, 12)
+    assertEquals(plain, "dblp:conf/x/A\t0000003\t0000012")
+    assertEquals(group(plain), "dblp:conf/x/A")
+    assertEquals(PairKeys.parseGroup(plain), ("dblp:conf/x/A", None))
+    val chunk = PairKeys.chunkKey("dblp:conf/x/A", 41L, 3, 12)
+    assertEquals(chunk, "dblp:conf/x/A\t#41\t0000003\t0000012")
+    assertEquals(group(chunk), "dblp:conf/x/A\t#41")
+    assertEquals(PairKeys.parseGroup(chunk), ("dblp:conf/x/A", Some(41L)))
+    // Different blocks of one work are different groups (so they can go to different reducers).
+    assertNotEquals(
+      group(PairKeys.chunkKey("w", 0L, 0, 1)),
+      group(PairKeys.chunkKey("w", 1L, 0, 4))
+    )
+    // Plain keys partition exactly as the work-ID-only J07 partitioner (unchanged outputs).
+    val p = new PairGroupPartitioner
+    val w = new WorkIdPartitioner
+    Vector("dblp:a", "doi:10.1/x", "arxiv:2201.00001").foreach { id =>
+      val k = new org.apache.hadoop.io.Text(PairKeys.key(id, 1, 2))
+      assertEquals(p.getPartition(k, k, 7), w.getPartition(k, k, 7), id)
+    }
+    // The raw-bytes grouping comparator agrees with group().
+    val cmp = new PairGroupingComparator
+    def ser(s: String) =
+      val bos = new java.io.ByteArrayOutputStream()
+      new org.apache.hadoop.io.Text(s).write(new java.io.DataOutputStream(bos))
+      bos.toByteArray
+    val a = ser(PairKeys.chunkKey("w", 2L, 0, 5))
+    val b = ser(PairKeys.chunkKey("w", 2L, 1, 3))
+    val c = ser(PairKeys.chunkKey("w", 3L, 1, 4))
+    assertEquals(cmp.compare(a, 0, a.length, b, 0, b.length), 0)
+    assert(cmp.compare(a, 0, a.length, c, 0, c.length) != 0)
+  }
+
   test("team() rebuilds the ordered team from author-paper records in any order") {
     val w = WorkRecord(
       SchemaVersions.Work,

@@ -7,6 +7,33 @@ import scholarchain.core.ids.RunId
 import scholarchain.core.model.RunInputs
 import scholarchain.hadoop.common.{PipelineSettings, TaskSettings}
 
+/** Test-only limits from `hadoop-test.properties` on the test classpath (D75). A JVM system
+  * property `scholarchain.test.<key>` overrides the file. A missing, non-numeric, or non-positive
+  * value fails loudly instead of falling back silently.
+  */
+object TestConfig:
+  val Resource = "hadoop-test.properties"
+
+  private lazy val props: java.util.Properties =
+    val p = new java.util.Properties()
+    val in = Option(getClass.getClassLoader.getResourceAsStream(Resource))
+      .getOrElse(throw new IllegalStateException(s"test resource $Resource not found"))
+    try p.load(in)
+    finally in.close()
+    p
+
+  def seconds(key: String): Long =
+    val text = sys.props
+      .get(s"scholarchain.test.$key")
+      .orElse(Option(props.getProperty(key)))
+      .getOrElse(throw new IllegalStateException(s"$Resource lacks $key"))
+      .trim
+    text.toLongOption
+      .filter(_ >= 1)
+      .getOrElse(
+        throw new IllegalStateException(s"test limit $key is not whole seconds >= 1: '$text'")
+      )
+
 /** Shared test fixtures and paths. Tests run with the repository root as working directory. */
 object TestSupport:
   val repoRoot: Path = Paths.get(sys.props("user.dir")).toAbsolutePath.normalize

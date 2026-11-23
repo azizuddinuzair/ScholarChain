@@ -195,7 +195,10 @@ object RunReport:
       largestBlockKey: String
   )
 
-  def extremes(conf: Configuration, runRoot: Path, maxPairs: Long): Extremes =
+  /** Largest team, largest pair expansion (every team is expanded in full since D69, so it is the
+    * pair count of the largest team), largest blocking group, and largest emitted block.
+    */
+  def extremes(conf: Configuration, runRoot: Path): Extremes =
     var maxTeam = 0
     var maxTeamWork = "-"
     var largest = 0L
@@ -211,7 +214,7 @@ object RunReport:
             maxTeam = n
             maxTeamWork = w
           val pairs = scholarchain.hadoop.teams.PairExpansion.pairCount(n.toLong)
-          if pairs <= maxPairs && (pairs > largest || (pairs == largest && w < largestWork)) then
+          if pairs > largest || (pairs == largest && w < largestWork) then
             largest = pairs
             largestWork = w
         }

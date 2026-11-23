@@ -212,6 +212,52 @@ object Pipeline:
       indent = 2
     )
 
+  /** One complete run, shared by [[LocalBoundedPipeline]] and the cluster [[PipelineDriver]]:
+    * builds the run manifest (run ID from the input snapshots, configuration hash, code digest, and
+    * attempt), derives the run root `<outputRoot>/snapshot=dblp-<snapshot>/run=<hex>/`, writes
+    * `run-manifest.json` there (refusing a run root that already exists, ruling 10), and runs J01
+    * to J09 ([[run]]), which writes each job's `_counters.json` and the run output manifest
+    * `run-outputs.json`. All IO goes through the Hadoop FileSystem of each path (`file://`,
+    * `hdfs://`, `s3://`). The result's `report` is empty; callers add their own.
+    *
+    * @param display
+    *   the name of an input path in the manifest (for example its path relative to the input root,
+    *   so the run ID does not depend on where the inputs are stored)
+    */
+  def execute(
+      conf: Configuration,
+      config: ScholarChainConfig,
+      inputs: PipelineInputs,
+      display: String => String,
+      outputRoot: String,
+      codeVersion: String,
+      attempt: Int,
+      log: String => Unit
+  ): LocalRunResult =
+    val codeDigest = CodeDigest.of()
+    val m = manifest(
+      config,
+      inputs,
+      sha256(conf, inputs.dtdPath),
+      codeVersion,
+      codeDigest,
+      attempt,
+      display
+    ) match
+      case Right(v) => v
+      case Left(e)  => throw new IllegalStateException(e)
+    val settings = PipelineSettings.fromConfig(config, m.runId) match
+      case Right(s) => s
+      case Left(e)  => throw new IllegalStateException(e)
+    val runRoot = RunLayout.runRoot(outputRoot, inputs.dblp.snapshot, m.runId)
+    // Refuses a run root of an earlier invocation (ruling 10).
+    writeManifest(conf, runRoot, m)
+    log(s"run ID: ${m.runId}")
+    log(s"code digest: $codeDigest")
+    log(s"run root: $runRoot")
+    val jobs = run(conf, settings, inputs, runRoot, log)
+    LocalRunResult(m, runRoot, settings, jobs, Vector.empty)
+
   private def out(runRoot: Path, stage: Stage, output: String): String =
     new Path(RunLayout.stageDir(runRoot, stage), output).toString
 

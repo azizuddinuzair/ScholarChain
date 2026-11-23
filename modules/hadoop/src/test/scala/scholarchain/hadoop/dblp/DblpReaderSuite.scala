@@ -14,13 +14,21 @@ import org.apache.hadoop.mapreduce.lib.input.FileInputFormat
 import org.apache.hadoop.mapreduce.task.TaskAttemptContextImpl
 
 import scholarchain.core.ids.TextHash
-import scholarchain.hadoop.TestSupport
+import scholarchain.hadoop.{TestConfig, TestSupport}
 import scholarchain.hadoop.common.Settings
 
 /** Record boundaries of the DBLP XML input format: whole file, every split size, gzip, and the
   * truncated final record.
+  *
+  * D75: every test's timeout comes from test configuration (`dblpReader.timeoutSeconds` in
+  * `hadoop-test.properties`, larger than munit's 30 s default). The every-split-size tests read
+  * each distinct split once ([[SplitCache]]), and a separate guard fails if the reader becomes
+  * pathologically slow (`dblpReader.throughputBudgetSeconds`).
   */
 class DblpReaderSuite extends munit.FunSuite:
+  override val munitTimeout =
+    scala.concurrent.duration.Duration(TestConfig.seconds("dblpReader.timeoutSeconds"), "s")
+
   final case class Rec(
       offset: Long,
       recordType: String,
@@ -30,20 +38,42 @@ class DblpReaderSuite extends munit.FunSuite:
       fullHash: Option[String] = None
   )
 
+  /** Records and unknown-element count of each split already read, by (file, start, length, record
+    * limit). The reader is deterministic for a given split, and the input format aligns split
+    * boundaries to record starts, so many split sizes produce the same splits: reading each
+    * distinct split once checks exactly the same splits as reading all of them, at a fraction of
+    * the cost (D75).
+    */
+  private final class SplitCache:
+    val entries =
+      scala.collection.mutable.HashMap.empty[(String, Long, Long, Int), (Vector[Rec], Long)]
+    var hits = 0L
+
   private def read(
       file: Path,
       maxSplit: Long = Long.MaxValue,
-      maxRecordBytes: Int = 1 << 24
-  ): Vector[Rec] = readCounting(file, maxSplit, maxRecordBytes)._1
+      maxRecordBytes: Int = 1 << 24,
+      cache: Option[SplitCache] = None
+  ): Vector[Rec] = readCounting(file, maxSplit, maxRecordBytes, cache)._1
+
+  /** A job configuration with Hadoop's default resources parsed once (D75). Building a fresh
+    * `Configuration` and `Job` per read parses the default XML resources again each time, which
+    * dominated the every-split-size tests (about 1,300 reads each); a copy of this one does not.
+    */
+  private lazy val baseConf: Configuration =
+    val c = Job.getInstance(new Configuration()).getConfiguration
+    c.set("fs.defaultFS", "file:///")
+    c.size() // forces the default resources to load now
+    c
 
   /** The records of every split, and the sum of the readers' unknown top-level element counts. */
   private def readCounting(
       file: Path,
       maxSplit: Long = Long.MaxValue,
-      maxRecordBytes: Int = 1 << 24
+      maxRecordBytes: Int = 1 << 24,
+      cache: Option[SplitCache] = None
   ): (Vector[Rec], Long) =
-    val conf = new Configuration()
-    conf.set("fs.defaultFS", "file:///")
+    val conf = new Configuration(baseConf)
     conf.setInt(Settings.DblpMaxRecordBytes, maxRecordBytes)
     val job = Job.getInstance(conf)
     FileInputFormat.setInputPaths(job, new HPath(file.toString))
@@ -52,7 +82,7 @@ class DblpReaderSuite extends munit.FunSuite:
     val format = new DblpXmlInputFormat
     val splits = format.getSplits(job).asScala.toVector
     var unknown = 0L
-    val recs = splits.flatMap { split =>
+    def readSplit(split: org.apache.hadoop.mapreduce.InputSplit): (Vector[Rec], Long) =
       val ctx = new TaskAttemptContextImpl(job.getConfiguration, new TaskAttemptID())
       val reader = format.createRecordReader(split, ctx).asInstanceOf[DblpRecordReader]
       reader.initialize(split, ctx)
@@ -67,9 +97,25 @@ class DblpReaderSuite extends munit.FunSuite:
           new String(v.bytes, StandardCharsets.ISO_8859_1),
           v.fullHash
         )
-      unknown += reader.unknownTopLevelElements
+      val u = reader.unknownTopLevelElements
       reader.close()
-      out.result()
+      (out.result(), u)
+    val recs = splits.flatMap { split =>
+      val (r, u) = cache match
+        case None    => readSplit(split)
+        case Some(c) =>
+          val fs = split.asInstanceOf[org.apache.hadoop.mapreduce.lib.input.FileSplit]
+          val k = (file.toString, fs.getStart, fs.getLength, maxRecordBytes)
+          c.entries.get(k) match
+            case Some(hit) =>
+              c.hits += 1
+              hit
+            case None =>
+              val v = readSplit(split)
+              c.entries(k) = v
+              v
+      unknown += u
+      r
     }
     (recs, unknown)
 
@@ -211,7 +257,37 @@ class DblpReaderSuite extends munit.FunSuite:
   test("the lexical fixture yields the same records at every split size (M1)") {
     val whole = read(lexical)
     val size = Files.size(lexical)
-    (1L to size).foreach(s => assertEquals(read(lexical, s), whole, s"split size $s"))
+    // Every split size is still checked; each distinct split is read once (D75).
+    val cache = new SplitCache
+    (1L to size).foreach(s =>
+      assertEquals(read(lexical, s, cache = Some(cache)), whole, s"split size $s")
+    )
+    assert(
+      cache.entries.nonEmpty && cache.hits > 0,
+      s"${cache.entries.size} splits, ${cache.hits} hits"
+    )
+  }
+
+  // D75: the guard against a pathologically slow reader, independent of the fixture tests above.
+  test("reader slowness guard: a ~4 MB lexical document is read within the configured budget") {
+    val n = 25000
+    val records = (0 until n).map { i =>
+      s"<article key=\"perf/r$i\" mdate=\"2020-01-01\"><!-- </article> <article key=\"x/c$i\"> -->" +
+        s"<title>Title $i <![CDATA[ </article> ]]> &amp; more</title><author>Author $i</author>" +
+        "<year>2020</year></article>"
+    }
+    val f = writeFile("perf.xml", doc(records*), StandardCharsets.UTF_8)
+    assert(Files.size(f) > 3L * 1024 * 1024, s"${Files.size(f)} bytes")
+    val budget = TestConfig.seconds("dblpReader.throughputBudgetSeconds")
+    val started = System.nanoTime()
+    val whole = read(f)
+    val split = read(f, maxSplit = 256L * 1024)
+    val secs = (System.nanoTime() - started) / 1e9
+    assertEquals(whole.size, n)
+    assert(whole.forall(r => !r.truncated && !r.tooLarge))
+    assertEquals(keyOf(whole.last), s"perf/r${n - 1}")
+    assertEquals(split, whole)
+    assert(secs <= budget.toDouble, f"read took $secs%.1f s, budget $budget s")
   }
 
   test("split boundaries are aligned to record starts (never inside markup)") {
@@ -261,7 +337,8 @@ class DblpReaderSuite extends munit.FunSuite:
     assertEquals(recs.map(_.truncated), Vector(false, false, false))
     assertEquals(recs.map(_.recordType), Vector("article", "article", "inproceedings"))
     val size = Files.size(f)
-    (1L to size).foreach(s => assertEquals(read(f, s), recs, s"split size $s"))
+    val cache = new SplitCache
+    (1L to size).foreach(s => assertEquals(read(f, s, cache = Some(cache)), recs, s"split size $s"))
   }
 
   test("an unclosed quote in an unknown tag outside records does not swallow records (H1)") {
@@ -291,8 +368,9 @@ class DblpReaderSuite extends munit.FunSuite:
     // inside an unknown element.
     assertEquals(unknown, 3L)
     val size = Files.size(f)
+    val cache = new SplitCache
     (1L to size).foreach { s =>
-      val (r, u) = readCounting(f, s)
+      val (r, u) = readCounting(f, s, cache = Some(cache))
       assertEquals(r, recs, s"split size $s")
       assertEquals(u, 3L, s"split size $s")
     }

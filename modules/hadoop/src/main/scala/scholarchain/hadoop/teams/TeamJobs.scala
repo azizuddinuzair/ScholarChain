@@ -17,6 +17,41 @@ object PairExpansion:
   /** Number of unordered pairs of `n` authors: `n * (n - 1) / 2` (0 for n < 2). */
   def pairCount(n: Long): Long = if n < 2 then 0L else n * (n - 1) / 2
 
+  /** Row-major index of the position pair `(i, j)`, `0 <= i < j < n`, among the `n * (n - 1) / 2`
+    * pairs of a team of `n`: row `i` holds the `n - 1 - i` pairs `(i, i + 1) .. (i, n - 1)`, so the
+    * pairs of [[pairs]] arrive with indexes 0, 1, 2, ... in order.
+    */
+  def pairIndex(n: Long, i: Long, j: Long): Long =
+    require(0 <= i && i < j && j < n, s"pair ($i, $j) of a team of $n")
+    i * (2 * n - i - 1) / 2 + (j - i - 1)
+
+  /** Whether a team of `n` authors is expanded in chunks (D69): its pair count exceeds the per-work
+    * bound `maxPairsPerBlock` (`pipeline.maxPairExpansionPerWork`). Such a team is still expanded
+    * in full; its pairs are split into [[blockCount]] blocks of consecutive row-major pair indexes,
+    * each sent to its own reduce group, so no single reduce call receives more than
+    * `maxPairsPerBlock` pairs.
+    */
+  def chunked(n: Long, maxPairsPerBlock: Long): Boolean = pairCount(n) > maxPairsPerBlock
+
+  /** The block of the pair with row-major index `index`: `index / maxPairsPerBlock`. */
+  def blockOf(index: Long, maxPairsPerBlock: Long): Long =
+    require(maxPairsPerBlock >= 1, s"maxPairsPerBlock $maxPairsPerBlock < 1")
+    index / maxPairsPerBlock
+
+  /** Number of blocks of a team of `n`: `ceil(pairCount(n) / maxPairsPerBlock)`. */
+  def blockCount(n: Long, maxPairsPerBlock: Long): Long =
+    require(maxPairsPerBlock >= 1, s"maxPairsPerBlock $maxPairsPerBlock < 1")
+    val total = pairCount(n)
+    total / maxPairsPerBlock + (if total % maxPairsPerBlock == 0 then 0 else 1)
+
+  /** Number of pairs in block `block` of a team of `n` (`maxPairsPerBlock` for every block but the
+    * last; 0 for a block that does not exist).
+    */
+  def blockSize(n: Long, maxPairsPerBlock: Long, block: Long): Long =
+    val start = block * maxPairsPerBlock
+    val total = pairCount(n)
+    if block < 0 || start >= total then 0L else math.min(maxPairsPerBlock, total - start)
+
   /** Every unordered pair of author positions `(i, j)`, `i < j`, of a team, as
     * MentionPairCandidates in canonical mention order (`mentionA < mentionB`), each carrying the
     * work ID, year, team size, both author positions, and the team's provenance (with the pair
@@ -93,7 +128,9 @@ object PairExpansion:
     }
 
 /** A work whose author team is larger than `giantTeamThreshold` (hadoop-internal
-  * `oversize-team-v1`).
+  * `oversize-team-v1`). Since D69 every team is expanded in full (a team over the per-work pair
+  * bound is expanded in chunks), so J07 always writes `expanded = true`; the field stays for the
+  * format.
   */
 final case class OversizeTeamRecord(
     workId: String,
@@ -345,16 +382,21 @@ class PublicationTeamReducer extends BaseReducer:
               kept,
               team.teamSize,
               pairs,
-              pairs <= settings.maxPairExpansionPerWork
+              // D69: every team is expanded in full (chunked above maxPairExpansionPerWork).
+              true
             )
           )
         )
 
-/** J08 mapper: one MentionTeam -> its `n * (n - 1) / 2` coauthor pairs keyed by [[PairKeys]]
-  * (`<work id>\t<low position>\t<high position>`), with value
-  * `<n>\t<low position>\t<high position>\t<pair json>`. A team whose pair count exceeds
-  * `maxPairExpansionPerWork` is not expanded (never truncated): it is listed in `unexpanded-teams`
-  * and counted.
+/** J08 mapper: one MentionTeam -> all of its `n * (n - 1) / 2` coauthor pairs, with value
+  * `<n>\t<low position>\t<high position>\t<pair json>`. Every team is expanded in full, never
+  * truncated (D69). A team with at most `maxPairExpansionPerWork` pairs is keyed by
+  * [[PairKeys.key]] (`<work id>\t<low position>\t<high position>`: one reduce group per work). A
+  * larger team is chunked: its pairs, in row-major order, are cut into blocks of
+  * `maxPairExpansionPerWork` consecutive pairs ([[PairExpansion.blockOf]]) and keyed by
+  * [[PairKeys.chunkKey]] (`<work id>\t#<block>\t<low>\t<high>`: one reduce group per block, each
+  * partitioned on its own, so the blocks go to different reducers). Chunked teams are counted in
+  * `CHUNKED_TEAMS`. Pairs are generated lazily, so the mapper never holds a team's pairs.
   */
 class CoauthorPairMapper extends BaseMapper[LongWritable, Text]:
   override def map(
@@ -368,30 +410,24 @@ class CoauthorPairMapper extends BaseMapper[LongWritable, Text]:
       .decode[MentionTeam](value.toString, spec, split, key.get, settings, counters, out)
       .foreach { team =>
         val n = team.teamSize
-        val expected = PairExpansion.pairCount(n.toLong)
         if n > settings.giantTeamThreshold then counters.inc(Counters.OversizeTeam)
+        val cap = settings.maxPairExpansionPerWork
+        val chunk = n >= 2 && PairExpansion.chunked(n.toLong, cap)
         if n < 2 then counters.detail("SINGLE_AUTHOR_TEAMS")
-        else if expected > settings.maxPairExpansionPerWork then
-          counters.detail("UNEXPANDED_TEAMS")
-          out.write(
-            OutputNames.UnexpandedTeams,
-            write(
-              OversizeTeamRecord(
-                team.workId,
-                team.provenance.sources.head.sourceRecordId,
-                n,
-                expected,
-                false
-              )
-            )
-          )
         else
+          if chunk then counters.detail("CHUNKED_TEAMS")
+          var index = 0L
           PairExpansion.pairs(team).foreach { p =>
             Wire.encode(p) match
               case Right(json) =>
                 val lo = math.min(p.positionA, p.positionB)
                 val hi = math.max(p.positionA, p.positionB)
-                emit(context, PairKeys.key(team.workId, lo, hi), s"$n\t$lo\t$hi\t$json")
+                val k =
+                  if chunk then
+                    PairKeys.chunkKey(team.workId, PairExpansion.blockOf(index, cap), lo, hi)
+                  else PairKeys.key(team.workId, lo, hi)
+                index += 1
+                emit(context, k, s"$n\t$lo\t$hi\t$json")
               case Left(errors) =>
                 counters.inc(Counters.SchemaFailure)
                 throw new IllegalStateException(
@@ -403,11 +439,44 @@ class CoauthorPairMapper extends BaseMapper[LongWritable, Text]:
       }
 
 /** J08 map output keys `<work id>\t<low position>\t<high position>` (positions zero-padded to 7
-  * digits, so byte order is numeric order). Partitioning and grouping use the work ID only
-  * (secondary sort): one reduce call per work, with its pairs arriving sorted by position pair.
+  * digits, so byte order is numeric order), or, for a chunked team (D69),
+  * `<work id>\t#<block>\t<low position>\t<high position>`. The group of a key ([[groupLength]]) is
+  * its work ID, plus its `#<block>` field when it has one. Partitioning and grouping use the group
+  * only (secondary sort): one reduce call per work (per block of a chunked team), with its pairs
+  * arriving sorted by position pair. An unchunked key's group is exactly its work ID, as before
+  * D69, so unchunked teams are partitioned exactly as before. Work IDs never contain a tab (J07
+  * keys rely on the same), so the `#` field cannot be confused with a work ID.
   */
 object PairKeys:
   def key(workId: String, lo: Int, hi: Int): String = s"$workId\t${pad(lo)}\t${pad(hi)}"
+
+  /** Key of a pair in block `block` of a chunked team. */
+  def chunkKey(workId: String, block: Long, lo: Int, hi: Int): String =
+    s"$workId\t#$block\t${pad(lo)}\t${pad(hi)}"
+
+  /** Length of the group prefix of a UTF-8 key: the first field, plus a tab and the second field
+    * when the second field starts with `#` (a chunked team's block).
+    */
+  def groupLength(bytes: Array[Byte], start: Int, length: Int): Int =
+    val first = firstFieldLength(bytes, start, length)
+    if first + 1 < length && bytes(start + first + 1) == '#' then
+      val rest = start + first + 1
+      first + 1 + firstFieldLength(bytes, rest, length - first - 1)
+    else first
+
+  /** The work ID and, for a chunked team's key, its block. */
+  def parseGroup(key: String): (String, Option[Long]) =
+    key.split("\t", -1) match
+      case Array(w, b, _, _) if b.startsWith("#") =>
+        (
+          w,
+          Some(
+            b.drop(1)
+              .toLongOption
+              .getOrElse(throw new IllegalStateException(s"J08 key with a bad block: $key"))
+          )
+        )
+      case parts => (parts.head, None)
 
   /** Zero-padded decimal (no `String.format`, so no default-locale digits). */
   def pad(i: Int): String =
@@ -420,7 +489,7 @@ object PairKeys:
     while i < length && bytes(start + i) != '\t' do i += 1
     i
 
-/** Partitions J08 map output by work ID only (FNV-1a of the first key field). */
+/** Partitions J07 map output by work ID only (FNV-1a of the first key field). */
 class WorkIdPartitioner extends org.apache.hadoop.mapreduce.Partitioner[Text, Text]:
   override def getPartition(key: Text, value: Text, numPartitions: Int): Int =
     StableKeyPartitioner.partition(
@@ -429,7 +498,7 @@ class WorkIdPartitioner extends org.apache.hadoop.mapreduce.Partitioner[Text, Te
       numPartitions
     )
 
-/** Groups J08 map output by work ID only. */
+/** Groups J07 map output by work ID only. */
 class WorkIdGroupingComparator extends org.apache.hadoop.io.WritableComparator(classOf[Text], true):
   override def compare(
       b1: Array[Byte],
@@ -461,9 +530,62 @@ class WorkIdGroupingComparator extends org.apache.hadoop.io.WritableComparator(c
       PairKeys.firstFieldLength(y.getBytes, 0, y.getLength)
     )
 
-/** J08 reducer: per work, streams the pairs (sorted by position pair, never buffered), checks that
-  * they are strictly increasing (so distinct) and number exactly `n * (n - 1) / 2`, and writes
-  * them. A mismatch fails the job (an internal invariant).
+/** Partitions J08 map output by key group ([[PairKeys.groupLength]]: the work ID, plus the block of
+  * a chunked team), FNV-1a as every other partitioner. For an unchunked team this is exactly the
+  * work-ID partition of [[WorkIdPartitioner]].
+  */
+class PairGroupPartitioner extends org.apache.hadoop.mapreduce.Partitioner[Text, Text]:
+  override def getPartition(key: Text, value: Text, numPartitions: Int): Int =
+    StableKeyPartitioner.partition(
+      key.getBytes,
+      PairKeys.groupLength(key.getBytes, 0, key.getLength),
+      numPartitions
+    )
+
+/** Groups J08 map output by key group ([[PairKeys.groupLength]]). */
+class PairGroupingComparator extends org.apache.hadoop.io.WritableComparator(classOf[Text], true):
+  override def compare(
+      b1: Array[Byte],
+      s1: Int,
+      l1: Int,
+      b2: Array[Byte],
+      s2: Int,
+      l2: Int
+  ): Int =
+    val n1 = org.apache.hadoop.io.WritableUtils.decodeVIntSize(b1(s1))
+    val n2 = org.apache.hadoop.io.WritableUtils.decodeVIntSize(b2(s2))
+    val g1 = PairKeys.groupLength(b1, s1 + n1, l1 - n1)
+    val g2 = PairKeys.groupLength(b2, s2 + n2, l2 - n2)
+    org.apache.hadoop.io.WritableComparator.compareBytes(b1, s1 + n1, g1, b2, s2 + n2, g2)
+
+  override def compare(
+      a: org.apache.hadoop.io.WritableComparable[?],
+      b: org.apache.hadoop.io.WritableComparable[?]
+  ): Int =
+    val x = a.asInstanceOf[Text]
+    val y = b.asInstanceOf[Text]
+    org.apache.hadoop.io.WritableComparator.compareBytes(
+      x.getBytes,
+      0,
+      PairKeys.groupLength(x.getBytes, 0, x.getLength),
+      y.getBytes,
+      0,
+      PairKeys.groupLength(y.getBytes, 0, y.getLength)
+    )
+
+/** J08 reducer: per key group (a work, or one block of a chunked team), streams the pairs (sorted
+  * by position pair, never buffered) and writes them. Memory per call is constant: a few counters,
+  * whatever the team size. Checks (internal invariants; a mismatch fails the job):
+  *   - unchunked work: the pairs are strictly increasing (so distinct) and number exactly
+  *     `n * (n - 1) / 2`;
+  *   - block `b` of a chunked team: the pairs carry the consecutive row-major indexes
+  *     `b * cap, b * cap + 1, ...` ([[PairExpansion.pairIndex]], `cap` =
+  *     `maxPairExpansionPerWork`), so they are distinct, in order, and belong to this block, and
+  *     they number exactly [[PairExpansion.blockSize]]. Since the blocks partition the index range
+  *     `0 until n * (n - 1) / 2`, all blocks together hold every pair exactly once.
+  *
+  * `TEAMS_EXPANDED` counts each team once (a chunked team in its block 0); `PAIR_BLOCKS` counts the
+  * blocks of chunked teams.
   */
 class CoauthorPairReducer extends BaseReducer:
   override def reduce(
@@ -471,7 +593,8 @@ class CoauthorPairReducer extends BaseReducer:
       values: java.lang.Iterable[Text],
       context: Reducer[Text, Text, NullWritable, Text]#Context
   ): Unit =
-    val workId = key.toString.takeWhile(_ != '\t')
+    val (workId, block) = PairKeys.parseGroup(key.toString)
+    val cap = settings.maxPairExpansionPerWork
     val it = values.iterator()
     var n = -1
     var count = 0L
@@ -483,18 +606,35 @@ class CoauthorPairReducer extends BaseReducer:
       if n < 0 then n = size.toInt
       if !(l > prevLo || (l == prevLo && h > prevHi)) || size.toInt != n then
         throw new IllegalStateException(s"work $workId: pair ($l, $h) out of order or repeated")
+      block.foreach { b =>
+        val index = PairExpansion.pairIndex(n.toLong, l.toLong, h.toLong)
+        if index != b * cap + count then
+          throw new IllegalStateException(
+            s"work $workId block $b: pair ($l, $h) has index $index, expected ${b * cap + count}"
+          )
+      }
       prevLo = l
       prevHi = h
       count += 1
       out.write(OutputNames.Pairs, json)
-    val expected = PairExpansion.pairCount(n.toLong)
+    val expected = block match
+      case None    => PairExpansion.pairCount(n.toLong)
+      case Some(b) =>
+        if !PairExpansion.chunked(n.toLong, cap) then
+          throw new IllegalStateException(s"work $workId: block $b of a team that is not chunked")
+        PairExpansion.blockSize(n.toLong, cap, b)
     if count != expected then
       throw new IllegalStateException(
-        s"work $workId: $count pairs, expected $expected for $n authors"
+        s"work $workId${block.fold("")(b => s" block $b")}: $count pairs, expected $expected " +
+          s"for $n authors"
       )
     counters.inc(Counters.EmittedPair, count)
     counters.inc(Counters.Accepted, count)
-    counters.detail("TEAMS_EXPANDED")
+    block match
+      case None    => counters.detail("TEAMS_EXPANDED")
+      case Some(b) =>
+        counters.detail("PAIR_BLOCKS")
+        if b == 0 then counters.detail("TEAMS_EXPANDED")
 
 object PublicationTeamJob:
   def configure(
@@ -533,8 +673,8 @@ object CoauthorPairExpansionJob:
       classOf[CoauthorPairReducer],
       outputDir
     )
-    job.setPartitionerClass(classOf[WorkIdPartitioner])
-    job.setGroupingComparatorClass(classOf[WorkIdGroupingComparator])
+    job.setPartitionerClass(classOf[PairGroupPartitioner])
+    job.setGroupingComparatorClass(classOf[PairGroupingComparator])
     TaggedInputs.set(job.getConfiguration, inputs)
     job
 
