@@ -17,7 +17,8 @@ import scholarchain.core.runtime.{
   ResolutionStatus,
   StageTokens,
   VerificationCounts,
-  VerificationStatus
+  VerificationStatus,
+  WorkflowContext
 }
 import scholarchain.core.runtime.{
   LlmCallFailure,
@@ -52,9 +53,10 @@ import scholarchain.storage.keyvalue.{QueryAuditStore, QueryAuditWrite}
 /** Everything one query produced.
   *
   * @param audit
-  *   the query-audit-v4 record written through the audit port and read back equal. Every query that
-  *   returns an AnswerResponse has one: the planned shape when the planner produced a plan, the
-  *   unplanned shape (no plan, no bundle) when it abstained before or during planning.
+  *   the audit record written through the audit port and read back equal: query-audit-v5 carrying
+  *   the run's trace ID when the run had one ([[WorkflowContext]]), query-audit-v4 otherwise. Every
+  *   query that returns an AnswerResponse has one: the planned shape when the planner produced a
+  *   plan, the unplanned shape (no plan, no bundle) when it abstained before or during planning.
   * @param issues
   *   ScholarChain's internal messages (validation details, stage failures) for the operator; never
   *   part of the answer.
@@ -98,9 +100,16 @@ final case class WorkflowResult(
   *   - a draft after which no claim is shown (no verified and no labelled claim):
   *     NO_VERIFIED_CLAIMS (repair 05), instead of an empty answer text; removed claims stay listed.
   *
-  * Audit: every query that returns an AnswerResponse gets a query-audit-v4 record written ONLY
-  * through `QueryAuditStore.record(audit, bundleOption)`, including a planner abstention (window
-  * not materialized, invalid plan, planner output invalid after the retry, cap), which gets the
+  * Trace (Phase 10 Session B repair 02, ruling R1): `answer(request, context)` copies
+  * `context.traceId` onto the audit record of the run (query-audit-v5; query-audit-v4 when the run
+  * has no trace ID), and records that audit version under `QueryAudit` in its `schemaVersions`. The
+  * trace ID is a per-call argument, never instance state, so one workflow serves concurrent
+  * requests. A context whose trace ID does not have [[WorkflowContext.TraceIdForm]] fails the run
+  * (Left) before any stage runs, with a message that does not echo the value.
+  *
+  * Audit: every query that returns an AnswerResponse gets an audit record written ONLY through
+  * `QueryAuditStore.record(audit, bundleOption)`, including a planner abstention (window not
+  * materialized, invalid plan, planner output invalid after the retry, cap), which gets the
   * unplanned shape with no bundle. The record holds `QueryRequestHash` of the structured request
   * ([[QueryRequestFile.toJson]]) and `QuestionHash` of the raw question, never the question text.
   * The write counts only when `.complete` is true, and the record is read back with `readQuery` and
@@ -295,7 +304,8 @@ final class QueryWorkflow(
   private final case class Used(
       planner: PlannerOutcome,
       synthesisRan: Boolean,
-      semanticRan: Boolean
+      semanticRan: Boolean,
+      traceId: Option[String]
   ):
     def promptVersions: Map[String, String] = Map(
       QueryAuditRecord.PlannerStage -> planner.promptVersion.getOrElse(NotUsed),
@@ -307,8 +317,13 @@ final class QueryWorkflow(
         (if synthesisRan then synthesizer.modelVersion.getOrElse(NoModel) else NotUsed),
       "embedding" -> (if semanticRan then embeddingModelVersion.getOrElse(NotUsed) else NotUsed)
     )
+
+    /** The record schemas of this run; `QueryAudit` names the audit version actually written
+      * (query-audit-v5 with a trace ID, query-audit-v4 without).
+      */
     def schemaVersions: Map[String, String] =
       BaseSchemaVersions ++
+        Map(QueryAuditKey -> QueryAuditRecord.schemaVersionFor(traceId)) ++
         Option.when(planner.promptVersion.isDefined)(
           QueryAuditRecord.PlannerSchemaKey -> planSchemaVersion
         ) ++
@@ -348,8 +363,9 @@ final class QueryWorkflow(
     "secondaryOrdering" -> SecondaryOrdering.Version
   )
 
-  /** The planned-shape audit (query-audit-v4) of a query whose planner produced `plan`, with the
-    * query's failed provider requests (`llmFailures`) and its LLM requests (`llmCalls`).
+  /** The planned-shape audit (query-audit-v5 carrying `used.traceId`, or v4 untraced) of a query
+    * whose planner produced `plan`, with the query's failed provider requests (`llmFailures`) and
+    * its LLM requests (`llmCalls`).
     */
   private def plannedAudit(
       request: StructuredRequest,
@@ -383,14 +399,16 @@ final class QueryWorkflow(
         QueryAuditRecord.answerHash(response),
         now().toString,
         llmFailures(plan.queryId),
-        llmCalls(plan.queryId)
+        llmCalls(plan.queryId),
+        traceId = used.traceId
       ),
       bundle
     )
 
-  /** The unplanned-shape audit (query-audit-v4) of a query whose planner abstained: no plan, no
-    * researcher, no bundle; the planner's versions, token counts (from the spend ledger, when a
-    * call was made), latency, reasons, failed provider requests, and the answer hash.
+  /** The unplanned-shape audit (query-audit-v5 carrying `used.traceId`, or v4 untraced) of a query
+    * whose planner abstained: no plan, no researcher, no bundle; the planner's versions, token
+    * counts (from the spend ledger, when a call was made), latency, reasons, failed provider
+    * requests, and the answer hash.
     */
   private def unplannedAudit(
       request: StructuredRequest,
@@ -415,7 +433,8 @@ final class QueryWorkflow(
         QueryAuditRecord.answerHash(response),
         now().toString,
         llmFailures(response.queryId),
-        llmCalls(response.queryId)
+        llmCalls(response.queryId),
+        traceId = used.traceId
       ),
       None
     )
@@ -443,13 +462,34 @@ final class QueryWorkflow(
               Left("audit read-back differs from the record written")
             case Right(Some(_)) => Right((record, w))
 
-  /** Answers one request. */
+  /** Answers one request with no request trace (the Phase 9 CLI and batch runs): the audit is an
+    * untraced query-audit-v4 record. Same as `answer(request, WorkflowContext.untraced)`.
+    */
   def answer(request: StructuredRequest): Either[String, WorkflowResult] =
+    answer(request, WorkflowContext.untraced)
+
+  /** Answers one request in `context` (ruling R1): every audit record this run writes carries
+    * `context.traceId`. An invalid context fails closed (Left) before any stage runs, so no LLM
+    * call, retrieval, or audit write happens; the message names the field, never the value.
+    */
+  def answer(
+      request: StructuredRequest,
+      context: WorkflowContext
+  ): Either[String, WorkflowResult] =
+    WorkflowContext.validate(context) match
+      case es if es.nonEmpty =>
+        Left("workflow context is invalid: " + es.map(_.message).mkString("; "))
+      case _ => answerTraced(request, context.traceId)
+
+  private def answerTraced(
+      request: StructuredRequest,
+      traceId: Option[String]
+  ): Either[String, WorkflowResult] =
     val lat = mutable.LinkedHashMap.empty[String, Long]
     val po = timed(lat, QueryAuditRecord.PlannerStage)(planner.plan(request))
     po.plan match
       case None =>
-        val used = Used(po, synthesisRan = false, semanticRan = false)
+        val used = Used(po, synthesisRan = false, semanticRan = false, traceId)
         for
           r <- respond(
             po.queryId,
@@ -465,7 +505,7 @@ final class QueryWorkflow(
           a <- unplannedAudit(request, po, r, used, lat)
         yield WorkflowResult(r, po, None, None, Vector.empty, a._1, a._2, po.issues)
       case Some(plan) if po.abstentionReasons.contains(AbstentionReason.UNSUPPORTED_CONSTRAINT) =>
-        val used = Used(po, synthesisRan = false, semanticRan = false)
+        val used = Used(po, synthesisRan = false, semanticRan = false, traceId)
         for
           r <- respond(
             plan.queryId,
@@ -480,7 +520,7 @@ final class QueryWorkflow(
           )
           a <- plannedAudit(request, plan, None, None, r, used, lat, 0L)
         yield WorkflowResult(r, po, None, None, Vector.empty, a._1, a._2, po.issues)
-      case Some(plan) => planned(request, po, plan, lat)
+      case Some(plan) => planned(request, po, plan, lat, traceId)
 
   private def stageFailure(
       request: StructuredRequest,
@@ -488,9 +528,10 @@ final class QueryWorkflow(
       plan: QueryPlan,
       rs: Option[ResolutionStage],
       lat: mutable.LinkedHashMap[String, Long],
+      traceId: Option[String],
       issue: String
   ): Either[String, WorkflowResult] =
-    val used = Used(po, synthesisRan = false, semanticRan = false)
+    val used = Used(po, synthesisRan = false, semanticRan = false, traceId)
     val reasons = po.abstentionReasons ++ rs.toVector.flatMap(nameReasons) :+
       AbstentionReason.EMPTY_EVIDENCE
     for
@@ -513,13 +554,16 @@ final class QueryWorkflow(
       request: StructuredRequest,
       po: PlannerOutcome,
       plan: QueryPlan,
-      lat: mutable.LinkedHashMap[String, Long]
+      lat: mutable.LinkedHashMap[String, Long],
+      traceId: Option[String]
   ): Either[String, WorkflowResult] =
     timed(lat, "resolver")(resolver.resolveAll(plan)) match
-      case Left(e)   => stageFailure(request, po, plan, None, lat, s"resolution failed: $e")
+      case Left(e) =>
+        stageFailure(request, po, plan, None, lat, traceId, s"resolution failed: $e")
       case Right(rs) =>
         retrieval.run(plan, rs, request.question) match
-          case Left(e)   => stageFailure(request, po, plan, Some(rs), lat, s"retrieval failed: $e")
+          case Left(e) =>
+            stageFailure(request, po, plan, Some(rs), lat, traceId, s"retrieval failed: $e")
           case Right(rr) =>
             rr.stageLatencyMs.foreach((k, v) => lat(k) = lat.getOrElse(k, 0L) + v)
             builder.build(
@@ -531,10 +575,18 @@ final class QueryWorkflow(
               rr.queryEmbeddingInputType
             ) match
               case Left(e) =>
-                stageFailure(request, po, plan, Some(rs), lat, s"evidence bundle failed: $e")
+                stageFailure(
+                  request,
+                  po,
+                  plan,
+                  Some(rs),
+                  lat,
+                  traceId,
+                  s"evidence bundle failed: $e"
+                )
               case Right(bb) =>
                 lat("EvidenceBuilderAgent") = bb.latencyMs
-                answerFromBundle(request, po, plan, rs, rr, bb.bundle, lat)
+                answerFromBundle(request, po, plan, rs, rr, bb.bundle, lat, traceId)
 
   private def answerFromBundle(
       request: StructuredRequest,
@@ -543,7 +595,8 @@ final class QueryWorkflow(
       rs: ResolutionStage,
       rr: RetrievalResult,
       bundle: QueryEvidenceBundle,
-      lat: mutable.LinkedHashMap[String, Long]
+      lat: mutable.LinkedHashMap[String, Long],
+      traceId: Option[String]
   ): Either[String, WorkflowResult] =
     val (orderings, withdrawn) = SecondaryOrdering.restrictToBundle(rr.secondaryOrderings, bundle)
     val retrievalNotes = (rr.notes ++ withdrawn).map(_.message)
@@ -645,7 +698,7 @@ final class QueryWorkflow(
               true
             )
 
-    val used = Used(po, synthesisRan, semanticRan)
+    val used = Used(po, synthesisRan, semanticRan, traceId)
     for
       r <- timed(lat, "assembly")(
         respond(
@@ -690,7 +743,13 @@ object QueryWorkflow:
   /** Recorded as the synthesis model of the deterministic dry-run draft. */
   val NoModel: String = "none-deterministic"
 
-  /** Record schemas and pipeline rule versions recorded with every query. */
+  /** The `schemaVersions` key under which a run records the audit version it wrote. */
+  val QueryAuditKey: String = "QueryAudit"
+
+  /** Record schemas and pipeline rule versions recorded with every query. `QueryAudit` here is the
+    * untraced version; a traced run replaces it with query-audit-v5
+    * ([[QueryAuditRecord.schemaVersionFor]]).
+    */
   val BaseSchemaVersions: Map[String, String] = Map(
     "QueryPlan" -> SchemaVersions.QueryPlan,
     "ResolutionResult" -> SchemaVersions.ResolutionResult,
@@ -699,7 +758,7 @@ object QueryWorkflow:
     "AnswerDraft" -> SchemaVersions.AnswerDraft,
     "AnswerClaim" -> SchemaVersions.AnswerClaim,
     "AnswerResponse" -> SchemaVersions.AnswerResponse,
-    "QueryAudit" -> SchemaVersions.QueryAudit,
+    QueryAuditKey -> SchemaVersions.QueryAudit,
     "LlmSpendLedger" -> SchemaVersions.LlmSpendLedger,
     "evidenceRender" -> EvidenceRenderer.Version,
     "truncation" -> EvidenceBuilderAgent.TruncationPolicyVersion,
