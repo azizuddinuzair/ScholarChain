@@ -190,3 +190,12 @@ rulings, carried minors and remaining risks recorded in this file.
 
 ## Accepted commit
 1bd4415017e48203a010ac05e5d9a3f3e72dc79f (also in commit.txt).
+
+## Addendum (recorded 2026-11-23 02:10): accepted commit corrected
+After the gate push, `git status --short` showed project/SparkClasspathGuard.scala untracked: the build-engineer
+territory commit named only build.sbt and project/Dependencies.scala, and build.sbt references this guard, so the
+commit recorded above would not build from a clean checkout. The file was committed unchanged as a build-engineer
+follow-up ("phase-10 build-engineer: sparkAnalytics classpath guard source (missed in the territory commit)"). The
+accepted commit is corrected to that follow-up commit, recorded on the next line and in commit.txt. The ratification
+statement above applies to the corrected commit. No other file changed.
+Corrected accepted commit: 074b882999a3b528550ec55bebc5715d08e25959
