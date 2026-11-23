@@ -132,3 +132,210 @@ BLOCKED-ON OWNER: none
 BLOCKED-ON EVIDENCE: none
 NEXT GATE: The orchestrator appends this report to /home/rezas/ScholarChain/docs/agent-runs/phase-10/review-report.md under "## Session A repair 01", then the human ratifies in human-gate.md and restarts the session.
 ```
+
+# Session B: Phase 10
+
+## Step 8: code-reviewer
+
+I've finished the review round: **REQUEST_CHANGES**. There is 1 major finding and 6 minor ones. The major one is that trace IDs never reach the workflow or the audit record, which Step 4 item 4 requires and the work order lists as never-cut. I checked every finding against the file and line cited.
+
+```text
+STATUS: COMPLETE
+OWNER: code-reviewer
+WORK ORDER: Phase 10 Session B, Step 8 (one read-only review round over Steps 1 to 7, the test-engineer routing run and the Step 5 rerun)
+FILES CREATED: none
+FILES MODIFIED: none
+COMMANDS RUN: none (Read, Grep and Glob only)
+TEST RESULTS: The reports include an observed passing sbt check tail after each step's last code edit:
+- Step 1: 729 s, 1,549 tests.
+- Step 2: 713 s, with verifySparkClasspath OK and a negative run that fails as intended.
+- Step 3: 722 s, 1,618 tests.
+- Step 4: 776 s, 1,661 tests, no service JVM running.
+- Step 5: the first run FAILED (GiantTeamSuite). test-engineer's check then passed (751 s), and the Step 5 rerun passed (756 s) with no further edit.
+- Step 6: 819 s, 1,674 tests.
+- Step 7: 814 s; no source changed.
+All three guards printed OK and markTestRun updated the marker in every passing run. No report shows a "tests not verified" warning. One exception: after the stop hook blocked the Step 5 first run, that agent stopped again, and under decision 24 a second stop is let through with the warning. The warning would have printed after the report was written, so it could not appear there. The rerun's passing check after the last edit supersedes it, but the human gate should record it. The evidence supports the change as tested. It does not cover the defects below, which the existing tests do not exercise.
+VALIDATION RESULTS:
+VERDICT: REQUEST_CHANGES
+
+Check results, in work-order order:
+1. Routes are thin; graph exploration is bounded and allowlisted. PASS, with m1.
+2. Every error body carries traceId; the status table matches. PASS, with m3 on retryable flags.
+3. Auth on every route except healthz/readyz; no tokens in logs or bodies; health bodies show status words only. PASS.
+4. Idempotency and job transitions use versioned conditional writes. PASS, with m2 and m4.
+5. Async path: queue, worker, dead letters, bounded pools, both circuit breakers present. PASS, with m5.
+6. Frozen contract test and an end-to-end evidence-backed test (QueryApiSuite:255, :370). PASS.
+7. Hadoop driver: real Tool/ToolRunner, Hadoop URIs, fail-if-exists, counters. Chunk expansion is exact (the reducer checks the index per block). The D75 guard has a 60 s budget. PASS.
+8. Spark entry: no hardcoded master (GraphPipelineMain.scala:227). The collect table has 39 rows matching 39 action call sites; the 40th grep hit, GraphPipeline.scala:63, is a plain Scala collection call. PASS, with m6.
+9. sqs is on storage only (Dependencies.scala:80, :101). No new library, and the guards are wired. SparkClasspathGuard.scala does no process, network or credential calls and writes no files. PASS.
+10. README commands match the code: ports 8080/8081/8082 (scholarchain.conf:724-729), sbt 1.12.15, main class names, -Xmx1536m. The replay record shows observed output and invents no results. PASS.
+11. Evidence rule. PASS, with the note above.
+Ownership: no file was changed outside its owner's territory.
+
+--- domain-engineer (primary), rag-engineer, service-engineer ---
+M1 (major). The trace ID is not passed into the workflow or the audit record. Step 4 item 4 requires that propagation, and the work order lists "trace IDs" as never-cut.
+- Where:
+  - modules/core/src/main/scala/scholarchain/core/runtime/Audit.scala has no traceId or requestId field (0 matches).
+  - modules/rag/src/main/scala has 0 traceId references.
+  - modules/services/src/main/scala/scholarchain/services/app/WorkflowEngine.scala:116-140: toStructured passes no trace ID, so the trace reaches only the service log lines.
+- Failing input: POST /v1/query with `traceparent: 00-0af7651916cd43dd8448eb211c80319c-...`, then read the stored query-audit-v4 record or GET /v1/explain/{queryId}. Neither contains the trace ID.
+- Impact: a trace cannot be linked to its audit or evidence record without the logs. Step 4 already disclosed this as risk 3.
+- Owners, in order: domain-engineer adds the field (core contract), rag-engineer threads it through QueryWorkflow, service-engineer passes ctx.traceId.
+- The human may instead rule this a known limitation in repair-02.
+
+--- service-engineer ---
+m1 (minor). Anyone holding the token can force a huge graph exploration with a forged cursor.
+- Where:
+  - modules/core/src/main/scala/scholarchain/core/api/GraphApi.scala:25 allows offsets up to 1,000,000.
+  - GraphApi.scala:172-186: the cursor binding is a public, unkeyed hash, so any client can compute a valid cursor for any offset.
+  - modules/services/src/main/scala/scholarchain/services/app/EvidenceGraphService.scala:95-127 keeps every found neighbor in memory until offset + limit + 1 are found.
+- Failing input: `GET /v1/graph/nodes/<well-connected researcher>/neighbors?depth=3&limit=200&cursor=<self-computed cursor for offset 1000000>`.
+- Impact: up to about 1M neighbor objects per request, limited only by the 15 s deadline. That puts pressure on a heap already near 1.5 GiB, across 16 concurrent requests.
+- Fix options: a lower offset cap (domain-engineer) or a bounded buffer in the service.
+
+m2 (minor). A retry after a partial failure gets 502 "retryable" over and over.
+- Where:
+  - modules/core/src/main/scala/scholarchain/core/api/Idempotency.scala:115-117: retry() keeps the original queryId.
+  - modules/services/src/main/scala/scholarchain/services/app/QueryService.scala:94-95 reruns the query under that same ID.
+- Failing input:
+  1. A sync POST with Idempotency-Key k. The workflow writes its audit record, then the answer write fails (store unavailable), so the key is marked FAILED.
+  2. The client retries, as `retryable=true` tells it to. The rerun's audit write conflicts with the existing record and returns 502 again, until the 24 h TTL expires.
+- Step 4 disclosed this as risk 4.
+
+m3 (minor). Some permanent inconsistencies are marked retryable.
+- Where: QueryService.scala:299-302 and :340-342 return DOWNSTREAM_FAILURE (502, retryable=true).
+- Failing input: GET /v1/jobs/{id}/result for a SUCCEEDED job whose answer record is missing returns 502 retryable on every call. It should be INTERNAL, or not retryable.
+
+m4 (minor). A crashed or deferred job can lose one of its redeliveries.
+- Where:
+  - modules/storage/src/main/scala/scholarchain/storage/service/ServiceRecordStores.scala:252-256: claim() refuses a RUNNING job whose last update is newer than the staleness window.
+  - modules/services/src/main/scala/scholarchain/services/app/JobWorker.scala:48 and :74 pass the full visibility timeout as that window, and :101 updates the job right after the claim.
+- Failing input: a worker claims at T0, reports its stage at T2 > T0, then dies (or defers on a 429 admission). The SQS redelivery at about T0+300 s finds the job still fresh until T2+300 s. It is refused and uses a receive.
+- Impact: with maxReceives=3 (scholarchain.conf:829), roughly one effective retry instead of two.
+- Fix options: pass a window shorter than the visibility timeout (service-engineer), or change the claim rule (storage-engineer).
+
+m5 (minor). Worker loop threads spin with no pause when receive keeps failing.
+- Where: JobWorker.scala:200-203 sleeps only when the engine is not ready. :152-155 turns a receive failure into an empty batch, so the loop retries at once.
+- Failing input: the local queue file lock throws, or SQS is unreachable while the engine is ready. Each loop thread retries continuously and writes a WARN line every iteration.
+- Impact: CPU use and unbounded log growth.
+
+Evidence route deviation (minor, needs a human decision). EvidenceGraphService.scala:175-182 requires `?queryId=`, so the specified form `GET /v1/evidence/{evidenceId}` returns 400. The deviation is documented (Step 4 risk 2, README).
+
+--- spark-engineer ---
+m6 (minor). modules/spark/README.md:122 says "5 example notes per report item", but IdentityJob.scala:1064 collects limit(10). The new collect table (README:619) states 10, so the README contradicts itself. Step 6 disclosed this as risk 4.
+
+Questions (not verified, not findings): none.
+ASSUMPTIONS: (1) The exploration-memory estimate in m1 is based on Step 4's 451 coauthors for a single researcher and on the 100-row template limit (scholarchain.conf:90); I did not measure it. (2) The m4 timing assumes SQS long polling returns as soon as the message becomes visible again.
+RISKS:
+- Off-list commands were used, all read-only:
+  - Step 2: `sleep 1`.
+  - Step 3: `sleep 2`.
+  - Step 4: sed, cmp, echo, and `tail | head`.
+  - Step 5 rerun: `;` and `|` joins.
+  - Step 6: a blocked grep that contained a `for` loop; the agent then used the Read tool, which the guard rule permits.
+  - Step 7: `bash .claude/hooks/*.sh`, cat and sed.
+  None ran anything off the list, and there was no guard workaround.
+- Carried and not re-raised:
+  - The local service-stores files only grow (Step 3 risk 2).
+  - A handed-off job reports no stage (Step 4 risk 5).
+  - The graph breaker counts parameter rejections as failures (Step 4 risk 7).
+  - There is one shared token, so 403 is never returned.
+  - The EMR, YARN and spark-submit commands are untested until Phases 13-14.
+- The query-api and job-worker start commands were not replayed in Step 7.
+MANUAL ACTION REQUIRED: The human writes docs/agent-runs/phase-10/repair-02.md naming which findings are blockers, at least M1 or a ruling that accepts it as a known limitation. At the gate, record the probable decision-24 warning stop at the end of the Step 5 first run.
+BLOCKED-ON OWNER: none
+BLOCKED-ON EVIDENCE: none
+NEXT GATE: The orchestrator appends the Session B records and stops; the human presents REQUEST_CHANGES and writes repair-02.md (one repair round; minors may be carried).
+```
+
+# Session B repair 02
+
+## Repair step E: code-reviewer
+
+I'm approving this repair round. Rulings R1 to R5 and R7 are implemented, each implementation step's report shows a passing `sbt check` after its last code edit, and every file stayed inside its owner's area. There is one new minor finding (m-R3a below), which becomes a known limitation at the gate.
+
+```text
+STATUS: COMPLETE
+OWNER: code-reviewer
+WORK ORDER: Phase 10 Session B repair 02, step E (one read-only review of the repair diff from steps A to D, checked against rulings R1 to R5 and R7)
+FILES CREATED: none
+FILES MODIFIED: none
+COMMANDS RUN: none (Read and Grep only)
+TEST RESULTS: The pasted reports show a passing sbt check after each step's last code edit:
+- Step A (domain-engineer): 919 s, 1,686 tests, 0 failed.
+- Step B (rag-engineer): 1046 s, 1,694 tests, 0 failed (8 new in WorkflowTraceSuite).
+- Step C (service-engineer): 847 s, 1,708 tests, 0 failed (14 new services tests); the scalafmt check ran.
+In all three runs verifyHadoopClasspath, verifySparkClasspath and verifyPlatformPin printed OK and markTestRun updated the marker. No report shows a "tests not verified" stop-hook warning. Step D changed only modules/spark/README.md, so under decision 24 it is docs-only and needs no check. This evidence supports the change.
+VALIDATION RESULTS:
+VERDICT: APPROVE
+
+R1 (trace ID reaches the workflow and the audit record): PASS.
+- Core:
+  - WorkflowContext and TraceIds.context: core/runtime/Audit.scala:41-64 and core/api/ApiErrors.scala:193.
+  - query-audit-v5 carries the trace ID; v4 stays current for records without one. The version comes from schemaVersionFor (Audit.scala:200-202).
+  - Validation ties the version to the trace ID (Audit.scala:471-482). SchemaVersions.supported accepts both versions (SchemaVersions.scala:351).
+  - ExplainView copies audit.traceId (EvidenceApi.scala:309).
+- Rag:
+  - QueryWorkflow.answer(request, context) checks the context before any stage runs (QueryWorkflow.scala:475-482).
+  - Every audit path passes used.traceId to the planned and unplanned audit builders (:403, :437).
+  - schemaVersions["QueryAudit"] names the version actually written (:326).
+- Services:
+  - WorkflowEngine.run calls w.answer(..., context) (WorkflowEngine.scala:64-81).
+  - The sync path passes the traceId (QueryService.scala:200), and so does the async path through JobMessage.of(..., traceId, ...) (:157).
+  - The deadline handoff keeps the running workflow's context and sends the same traceId in its job message (:254).
+  - The worker passes m.traceId (JobWorker.scala:113).
+  - No main code calls the one-argument answer any more.
+- Tests:
+  - TracePropagationSuite:58 (sync) and :73 (async) check that the response header, the explain record and the audit record carry the same ID. They also fail if any query-audit-v4 line is stored, so they would have failed on the old behaviour.
+  - WorkflowTraceSuite covers every audit path, fail-closed inputs, and concurrent runs.
+R2 (retryable flags): PASS.
+- ApiErrorCode (ApiErrors.scala:47-67): only the 429, 502, 503 and 504 codes are retryable. INTERNAL (500) and both 409s (IDEMPOTENCY_IN_PROGRESS, JOB_NOT_FINISHED) are not.
+- The two missing-answer cases now return INTERNAL (QueryService.scala:302, :342).
+- Downstream.read (:154) and JobWorker admission (:108) follow the new flags.
+R3 (cursor bound): PASS.
+- NeighborsQuery.parse refuses a cursor whose offset is below 1, is not a multiple of limit, or is above maxCursorOffset (GraphApi.scala:161-169). The binding covers node, direction, depth, limit, edge types and window (:185-199).
+- GraphExplorer.explore checks the offset again itself before any graph call (EvidenceGraphService.scala:101-108). Next cursors are issued only through NeighborsCursor.next (:155).
+- Config: maxCursorOffset is file-only, default 1000, and range-checked (ConfigLoader.scala:1422). boundedBy keeps it (ServiceConfig.scala:239-243).
+- Worst case: maxCursorOffset 1000 + maxResultLimit 100 (scholarchain.conf:92) + 1 = 1,101 neighbours per request.
+- Tests: hand-built cursors are refused (EvidenceGraphApiSuite:147, :183, :200).
+R4 (worker backoff): PASS.
+- ReceiveBackoff (JobWorker.scala:301-316) draws each pause from [min, ceiling(n)] and is capped at the max. The ceiling helper is overflow-safe (ServiceConfig.scala:175-182).
+- loopOnce pauses after every failed receive and after any exception while polling; a successful receive resets the count (JobWorker.scala:178-200). The dead-letter thread backs off as well (:250-262).
+- Min and max come from config (scholarchain.conf:845+); the loader checks the ranges and that max >= min (ConfigLoader.scala:1368-1379).
+- Tests: WorkerSuite:129 checks the exact delay sequence, :161 one pause per failure and the reset, :204 an upper bound on receives over real threads.
+R5 (Spark README): PASS. modules/spark/README.md:122-124 now matches IdentityJob.scala:1064-1065 (limit(10)) and the Driver collects row at README:621.
+R7 (evidence route): PASS. A missing queryId returns 400 INVALID_FIELD (EvidenceGraphService.scala:198-201), and EvidenceGraphApiSuite:220 checks it. There is no code change, so the deviation goes into the gate record.
+Ownership: step A changed only modules/core/** and config/**, step B only modules/rag/**, step C only modules/services/**, step D only modules/spark/README.md. No violations.
+Build files: none changed in this repair.
+
+--- service-engineer (primary), domain-engineer (contract) ---
+m-R3a (minor, new; under the single-round rule it becomes a known limitation). The cursor cap ends pagination silently.
+- Where:
+  - EvidenceGraphService.scala:150-155. When more neighbours exist but the next offset would be above maxCursorOffset, nextCursor is None.
+  - The neighbors-page-v1 contract (GraphApi.scala:264-275) has no field to say the page was cut off.
+- Failing input: `GET /v1/graph/nodes/<researcher with more than 1,100 neighbours within depth 3>/neighbors?depth=3&limit=100`, then follow nextCursor. Page 11 (offset 1000) comes back with nextCursor null, which looks exactly like the true end of the neighbour set.
+- Impact: a client cannot tell "no more neighbours" from "the cap was reached", which hides uncertainty. Bounded neighbour exploration is not a source for counts, so no exact count is affected.
+- EvidenceGraphApiSuite:183 tests this behaviour as intended.
+- Fix options: a truncated flag in a new neighbors-page version (domain-engineer), with the service setting it (service-engineer); or a documented limit in the services README.
+
+Carried items (R6), recorded and not raised as blockers:
+- m2: an Idempotency-Key retry after a partial failure keeps returning 502. Steps B and C confirm that a rerun under the same queryId with a new traceparent is refused at the audit write and returns 502. This is the same class, since the old read-back already compared whole records, timestamps included (QueryWorkflow.scala:461).
+- m4: a crashed job can lose one redelivery.
+
+Questions (not verified, not findings): none.
+ASSUMPTIONS:
+- For an idempotent replay, the response header carries the new request's trace ID, while the explain and audit records keep the original run's trace ID. I read R1 as covering requests that run the workflow, not replays of a stored response.
+- The step reports' test counts and check tails are their observed output; I cannot run sbt.
+RISKS (existing behaviour outside the repair diff, for the gate record):
+- Downstream.audit (Downstream.scala:163-175) maps every audit read Left, including a stored record that fails decode or validation, to 502 DOWNSTREAM_FAILURE retryable. Same class as R2, but at a file:line the step 8 review did not cite.
+- receiveWaitSeconds accepts 0 (scholarchain.conf:833). With 0, a healthy but empty queue returns at once, and loopOnce does not pause after a successful receive. R4 covers failed receives only, so this is outside the ruling. The default of 10 s long-polls.
+- The Spark example limits (5 and 10) are literals, not config values. Step D disclosed this; it is carried.
+- Off-list read-only commands were used in steps A to D (sed -n, cut, joins with ; and |, git status --short). None wrote anything and none worked around a guard.
+MANUAL ACTION REQUIRED: At the gate, record:
+- m-R3a and the RISKS items above as known limitations;
+- the R6 carried items, including the same-queryId retry under a new traceparent;
+- the R7 documented route deviation.
+BLOCKED-ON OWNER: none
+BLOCKED-ON EVIDENCE: none
+NEXT GATE: The orchestrator appends the repair step reports to docs/agent-runs/phase-10/agent-report.md and this review to review-report.md under "# Session B repair 02", using the Edit tool. Then it stops for the human gate.
+```

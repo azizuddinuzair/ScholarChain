@@ -87,3 +87,106 @@ code-reviewer step 2 and repair reviews, repair-01.md and the validation output 
 classification, the nested-paths precedence rule, and decision 24) at the commit recorded on the next line, with the
 rulings and limitations recorded in this section. It takes effect for Session B after a Claude Code restart.
 Amendment 7 commit: 46bc5ed4bf8e1964a3f4ed271fa698adde15c814
+
+### Session A addendum (recorded 2026-11-23)
+Post-restart probes, 2026-11-22 14:41, fresh default-mode session: `echo 'aws dynamodb delete-table --table-name X'`
+and `echo 'aws s3vectors delete-index --index-name X'` were both blocked by guard-dangerous.sh with the DynamoDB and
+S3 Vectors deletion messages; neither command ran.
+
+## Session B: Phase 10 work order
+Owning agents: domain-engineer (step 1, repair A: API contracts, error codes, config-v8, traceId fields, cursor cap and
+backoff config), build-engineer (step 2: sqs on storage, sparkAnalytics classpath guard, services jar), storage-engineer
+(step 3: job queue, idempotency store, job store, emulator readiness), service-engineer (step 4, repair C: three
+services, R4 properties, local smoke, trace propagation, cursor check, worker backoff), hadoop-engineer (step 5:
+cluster driver, chunked expansion, skew notes, DblpReaderSuite limit), test-engineer (step 5 routing: one test
+expectation updated for chunked expansion), spark-engineer (step 6, repair D: spark-submit entry, driver collects
+table), documentation-engineer (step 7: root README), rag-engineer (repair B: traceId on audit records).
+Reviewer: code-reviewer (read-only; step 8 REQUEST_CHANGES with one major M1 and six minors; repair 02 review APPROVE
+with one new minor).
+Constitutional files changed in Session B: none (amendment 7 was ratified in Session A).
+
+### B1. Starting state
+Amendment 7 commit (above) on top of the Phase 9 accepted commit f9b18783c632d27c08987ce92f2bb0927976a481. Inputs: the
+Phase 9 local runtime assets under target/ (local graph backend, 10,000-vector subset, benchmark-v1). Launch
+2026-11-22 about 15:00 CST: Claude Code CLI from a WSL shell with the project keys, `claude --permission-mode
+acceptEdits`, allow list in .claude/settings.local.json (human-owned, gitignored): the 39 rules after removing the two
+emr-smoke-run.sh entries plus Bash(timeout * java *) and Bash(nohup timeout * java *), 41 rules. Phase 9 ran in the
+VS Code extension's "Edit automatically" mode, which is the same acceptEdits mode (recorded here as asked in the
+Phase 9 handoff).
+
+### B2. What was reviewed
+docs/agent-runs/phase-10/prompt.md, step 1-7 reports (including the blocked first step 5 run, the test-engineer routing
+and the rerun), the step 8 review, docs/agent-runs/phase-10/repair-02.md, repair step A-D reports and the repair
+review (agent-report.md and review-report.md, Session B sections).
+
+### B3. Human rulings
+- 2026-11-22 at launch: no checkpoint stop; cut line 3 applied (no local spark-submit); GET /metrics and circuit
+  breakers kept (both in the course spec).
+- 2026-11-22 22:50: repair-02.md rulings R1-R7 (repair M1 trace propagation, retryable mapping, cursor bound, worker
+  backoff, Spark README; carry the idempotency 502-after-partial-failure and lost-redelivery minors; accept the
+  evidence route deviation).
+- 2026-11-23: accept the repair; carry m-R3a and the reviewer's out-of-scope risks (B8). The idle-polling risk
+  (receiveWaitSeconds = 0) is handled in the Phase 12-13 work order addendum: the cloud environment sets SQS long
+  polling to 20 seconds through config, no hardcoding.
+
+### B4. Manual changes (disclosure)
+- .claude/settings.local.json: two java allow rules added before launch (B1).
+- No human edits to agent-owned files.
+
+### B5. Process incidents
+- I6. The first step 5 run was BLOCKED: a test-engineer test still expected giant teams to get no pairs. Routed to
+  test-engineer, who updated the expectation in tests/**; step 5 reran in a fresh context with no further code change
+  and passed. Owner separation held.
+- I7. Stop hook (decision 24): after its first block, the first step 5 run probably stopped a second time with the
+  "tests not verified" warning, and the orchestrator's own stop may have been let through once while test-engineer
+  ran; the orchestrator did not see the warning either time (known limitation Q1). Later passing sbt checks cover both;
+  every step and repair step has a passing sbt check after its last code edit (evidence rule met).
+- I8. Off-list commands: step 7 ran `claude --version`, which the work order excluded; several steps used read-only
+  commands not on the list (sed -n, cut, command joins). None wrote files or worked around a guard.
+- I9. Subagents ran in the background as in Session A; steps still ran strictly one after another.
+
+### B6. Run results
+- Tests: 1,708 after repair 02 (sbt check passed after steps A, B and C with all three classpath guards OK).
+- Real-data smoke (step 4): the three services started from the services jar, one at a time (never all three at once);
+  they need -Xmx1536m rather than -Xmx1g; 3 live Anthropic calls, USD 0.0082; project LLM total about USD 0.31.
+- Hadoop: ToolRunner cluster driver runs J01-J09 in local mode from URIs; chunked expansion fixture exact; real outputs
+  unchanged (no team exceeded the cap in any run).
+- Spark: GraphPipelineMain takes its master from spark-submit (entry proved by test; spark-submit not run locally);
+  driver-collects table lists 39 call sites.
+- README: agent catalog, replay section, version record and local service commands; allowed local commands replayed.
+  NOT RUN (need the human or AWS): interactive claude sessions, the in-session dangerous-command probe, the replay
+  exercise on a branch; carried to the Phase 17 README completion.
+
+### B7. Decisions taken at the gate
+- Accept Phase 10 at the commit below.
+- Evidence route deviation accepted: GET /v1/evidence/{evidenceId} keeps the spec's path; queryId is a required query
+  parameter (evidence IDs are scoped to one query's bundle); a missing queryId returns 400 with a traceId. Listed in
+  the report's deviations.
+- Task sizing for Phase 12: each service task needs at least 2048 MiB.
+
+### B8. Known limitations carried to the final report
+- m-R3a: when a neighbours list reaches the cursor cap, the last page has no next cursor, indistinguishable from the
+  true end of the list.
+- Retrying the same Idempotency-Key after a partial failure keeps returning 502 (client workaround: a new key).
+- A crashed job can lose one redelivery.
+- Audit read failures map to 502 retryable even when the stored record is corrupt.
+- receiveWaitSeconds = 0 lets an idle worker poll with no pause (handled by configuration in Phase 12-13).
+- The Spark example limits (5 and 10) are hardcoded rather than read from config.
+- The rag-engineer half of the temperature/audit cleanup (a request refused before sending still uses the old reason
+  code and retry note) is carried.
+- The three services were never run at the same time locally (memory); first joint run is in the AWS window.
+
+## Phase decision
+ACCEPTED.
+
+## Ratification statement
+I, Uzair Azizuddin, reviewed the Phase 10 Session A work order and amendment 7 records (ratified above), the Session B
+work order, the step 1-7 reports including the step 5 routing, the step 8 review, repair-02.md, the repair A-D reports
+and the repair review, and the evidence recorded above. I accept the Phase 10 RESTful microservices (query-api,
+evidence-graph-api, job-worker with versioned routes, typed errors, idempotency, async jobs, authentication, trace IDs,
+health and readiness, metrics and circuit breakers), the Hadoop cluster driver with chunked pair expansion, the Spark
+spark-submit entry, the sparkAnalytics classpath guard and the root README, at the commit recorded below, with the
+rulings, carried minors and remaining risks recorded in this file.
+
+## Accepted commit
+1bd4415017e48203a010ac05e5d9a3f3e72dc79f (also in commit.txt).
