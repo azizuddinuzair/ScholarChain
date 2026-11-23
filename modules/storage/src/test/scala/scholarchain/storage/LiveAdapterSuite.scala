@@ -8,6 +8,7 @@ import scala.jdk.CollectionConverters.*
 import scholarchain.core.config.ConfigLoader
 import scholarchain.core.storage.*
 import scholarchain.storage.Fixtures.*
+import scholarchain.storage.aws.AwsClients.NoEmulator
 import scholarchain.storage.keyvalue.*
 import scholarchain.storage.objectstore.*
 
@@ -17,7 +18,7 @@ import scholarchain.storage.objectstore.*
 class LiveAdapterSuite extends munit.FunSuite:
 
   test("the live S3 adapter refuses to start without the Region and the four bucket names") {
-    val r = S3ObjectBackend.create(storage)
+    val r = S3ObjectBackend.create(storage, NoEmulator)
     val vars = r.left.toOption.get.flatMap(_.envVar).toSet
     assertEquals(
       vars,
@@ -29,11 +30,11 @@ class LiveAdapterSuite extends munit.FunSuite:
         "SCHOLARCHAIN_RAG_BUCKET"
       )
     )
-    assert(S3ObjectBackend.store(storage).isLeft)
+    assert(S3ObjectBackend.store(storage, NoEmulator).isLeft)
   }
 
   test("the live DynamoDB adapter refuses to start without the Region and the five table names") {
-    val r = LiveDynamoBackend.create(storage)
+    val r = LiveDynamoBackend.create(storage, NoEmulator)
     assertEquals(
       r.left.toOption.get.flatMap(_.envVar).toSet,
       Set(
@@ -45,7 +46,7 @@ class LiveAdapterSuite extends munit.FunSuite:
         "SCHOLARCHAIN_DYNAMODB_ARTIFACT_REGISTRY_TABLE"
       )
     )
-    assert(KeyValueTables.live(storage).isLeft)
+    assert(KeyValueTables.live(storage, NoEmulator).isLeft)
   }
 
   test("a partly configured adapter still refuses, naming only what is missing") {
@@ -59,10 +60,10 @@ class LiveAdapterSuite extends munit.FunSuite:
     val cfg =
       ConfigLoader.load(env, repoRoot).fold(es => fail(es.map(_.message).mkString("; ")), identity)
     assertEquals(
-      S3ObjectBackend.create(cfg.storage).left.toOption.get.flatMap(_.envVar),
+      S3ObjectBackend.create(cfg.storage, cfg.emulator).left.toOption.get.flatMap(_.envVar),
       Vector("SCHOLARCHAIN_RAG_BUCKET")
     )
-    assertEquals(LiveDynamoBackend.create(cfg.storage).left.toOption.get.size, 4)
+    assertEquals(LiveDynamoBackend.create(cfg.storage, cfg.emulator).left.toOption.get.size, 4)
   }
 
   test("storage sources hardcode no Region, endpoint, ARN, account ID, or bucket") {
@@ -99,7 +100,7 @@ class LiveAwsSuite extends munit.FunSuite:
   test("live S3: put twice (second Unchanged) and read back".tag(Live)) {
     val cfg = liveConfig()
     val s = S3ObjectBackend
-      .store(cfg.storage)
+      .store(cfg.storage, cfg.emulator)
       .fold(es => fail(es.map(_.message).mkString("; ")), identity)
     val l =
       S3Layout.logKey(GraphRunId, "live-test/probe.txt").fold(es => fail(es.mkString), identity)
@@ -117,7 +118,9 @@ class LiveAwsSuite extends munit.FunSuite:
   test("live DynamoDB: a disposable QuerySession row round-trips".tag(Live)) {
     val cfg = liveConfig()
     val t =
-      KeyValueTables.live(cfg.storage).fold(es => fail(es.map(_.message).mkString("; ")), identity)
+      KeyValueTables
+        .live(cfg.storage, cfg.emulator)
+        .fold(es => fail(es.map(_.message).mkString("; ")), identity)
     val s = session("qry-live-test")
     val w = t.querySession.put(s)
     assert(

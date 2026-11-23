@@ -6,8 +6,6 @@ import java.time.Duration
 import scala.jdk.CollectionConverters.*
 import scala.util.control.NonFatal
 
-import software.amazon.awssdk.awscore.retry.AwsRetryStrategy
-import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration
 import software.amazon.awssdk.core.document.Document
 import software.amazon.awssdk.core.exception.{
   ApiCallAttemptTimeoutException,
@@ -15,7 +13,6 @@ import software.amazon.awssdk.core.exception.{
   SdkClientException,
   SdkServiceException
 }
-import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.neptunedata.NeptunedataClient
 import software.amazon.awssdk.services.neptunedata.model.{
   ExecuteGremlinQueryRequest,
@@ -27,11 +24,19 @@ import software.amazon.awssdk.services.neptunedata.model.{
   StartLoaderJobRequest
 }
 
-import scholarchain.core.config.{ConfigError, LiveStore, StorageConfig}
+import scholarchain.core.config.{
+  AwsService,
+  ConfigError,
+  ConfigKeys,
+  EmulatorConfig,
+  LiveStore,
+  StorageConfig
+}
 import scholarchain.core.ids.IdFormats
 import scholarchain.core.model.PathStatus
 import scholarchain.core.storage.{BucketRole, NeptuneLabel, NeptuneRelType}
 import scholarchain.storage.{Retrier, TransientStorageException}
+import scholarchain.storage.aws.AwsClients
 
 /** One Neptune bulk-load job as the loader endpoint receives it. Fixed options (not environment
   * specific): openCypher format, mode NEW, fail on error, MEDIUM parallelism, queued, user-provided
@@ -438,29 +443,44 @@ object NeptuneGraphStore:
     */
   def create(
       config: StorageConfig,
-      access: GraphAccess
+      access: GraphAccess,
+      emulator: EmulatorConfig
   ): Either[Vector[ConfigError], NeptuneGraphStore] =
     val check = access match
       case GraphAccess.READ => config.liveCheck(LiveStore.NEPTUNE_QUERY)
       case GraphAccess.LOAD => config.liveCheck(LiveStore.NEPTUNE_BULK_LOAD)
-    check.map { _ =>
-      val t = config.targets
-      val client = SdkNeptuneDataClient.create(
-        t.region.get,
-        t.neptuneEndpoint.get,
-        config.neptune.port,
-        config.apiCallTimeoutMs
-      )
-      val target = Option.when(access == GraphAccess.LOAD)(
-        LoadTarget(t.graphBucket.get, t.neptuneLoaderRoleArn.get, t.region.get)
-      )
-      NeptuneGraphStore(
-        client,
-        GraphTemplates(config.neptune),
-        Retrier.system(config.retry),
-        target
-      )
+    // Under the emulator profile the Neptune endpoint override replaces the Neptune endpoint.
+    val needed = check.left.toOption.map { errs =>
+      if emulator.endpointFor(AwsService.NEPTUNE).isDefined then
+        errs.filterNot(_.envVar == ConfigKeys.NeptuneEndpoint.envVar)
+      else errs
     }
+    val checked: Either[Vector[ConfigError], Unit] =
+      needed.filter(_.nonEmpty).fold(Right(()))(Left(_))
+    checked
+      .flatMap { _ =>
+        val t = config.targets
+        SdkNeptuneDataClient
+          .create(
+            t.region.get,
+            t.neptuneEndpoint,
+            config.neptune.port,
+            config.apiCallTimeoutMs,
+            emulator
+          )
+          .map(client => (t, client))
+      }
+      .map { (t, client) =>
+        val target = Option.when(access == GraphAccess.LOAD)(
+          LoadTarget(t.graphBucket.get, t.neptuneLoaderRoleArn.get, t.region.get)
+        )
+        NeptuneGraphStore(
+          client,
+          GraphTemplates(config.neptune),
+          Retrier.system(config.retry),
+          target
+        )
+      }
 
 /** `neptunedata` client. The SDK's own retries are off (the configured policy is the only retry);
   * every call has a timeout (the query timeout for queries, the API call timeout otherwise).
@@ -551,27 +571,40 @@ object SdkNeptuneDataClient:
     */
   val GremlinSerializer: String = "application/vnd.gremlin-v3.0+json;types=false"
 
+  /** The `neptunedata` SDK client (no network call): Region, SDK retries off, the API call timeout,
+    * and the endpoint `https://<endpoint>:<port>`, or, under the emulator profile, the Neptune
+    * endpoint override and trust store ([[AwsClients]]).
+    */
+  def sdkClient(
+      region: String,
+      endpoint: Option[String],
+      port: Int,
+      apiCallTimeoutMs: Long,
+      emulator: EmulatorConfig
+  ): Either[Vector[ConfigError], NeptunedataClient] =
+    val own = endpoint.map(e => URI.create(s"https://$e:$port"))
+    if !emulator.active && own.isEmpty then
+      val k = ConfigKeys.NeptuneEndpoint
+      Left(Vector(ConfigError(k.path, k.envVar, s"'${k.path}' is not set (${k.envVar.get}).")))
+    else
+      AwsClients.build(
+        NeptunedataClient.builder(),
+        AwsService.NEPTUNE,
+        region,
+        apiCallTimeoutMs,
+        emulator,
+        own
+      )(_.build())
+
   def create(
       region: String,
-      endpoint: String,
+      endpoint: Option[String],
       port: Int,
-      apiCallTimeoutMs: Long
-  ): SdkNeptuneDataClient =
-    SdkNeptuneDataClient(
-      NeptunedataClient
-        .builder()
-        .region(Region.of(region))
-        .endpointOverride(URI.create(s"https://$endpoint:$port"))
-        .overrideConfiguration(
-          ClientOverrideConfiguration
-            .builder()
-            .retryStrategy(AwsRetryStrategy.doNotRetry())
-            .apiCallTimeout(Duration.ofMillis(apiCallTimeoutMs))
-            .build()
-        )
-        .build(),
-      apiCallTimeoutMs
-    )
+      apiCallTimeoutMs: Long,
+      emulator: EmulatorConfig
+  ): Either[Vector[ConfigError], SdkNeptuneDataClient] =
+    sdkClient(region, endpoint, port, apiCallTimeoutMs, emulator)
+      .map(SdkNeptuneDataClient(_, apiCallTimeoutMs))
 
 /** Conversion between SDK documents and uJson values. */
 object SdkDocuments:

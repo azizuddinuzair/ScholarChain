@@ -251,7 +251,10 @@ object KeyValueTables:
 
   /** The live tables; refuses to start (Left) unless the Region and all five table names are set.
     */
-  def live(config: StorageConfig): Either[Vector[ConfigError], KeyValueTables] =
+  def live(
+      config: StorageConfig,
+      emulator: scholarchain.core.config.EmulatorConfig
+  ): Either[Vector[ConfigError], KeyValueTables] =
     LiveDynamoBackend
-      .create(config)
+      .create(config, emulator)
       .map(b => KeyValueTables(b, config.dynamodb.batchSize, Retrier.system(config.retry)))

@@ -1,11 +1,7 @@
 package scholarchain.storage.objectstore
 
-import java.time.Duration
-
 import scala.jdk.CollectionConverters.*
 
-import software.amazon.awssdk.awscore.retry.AwsRetryStrategy
-import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration
 import software.amazon.awssdk.core.exception.{
   ApiCallAttemptTimeoutException,
   ApiCallTimeoutException,
@@ -13,7 +9,6 @@ import software.amazon.awssdk.core.exception.{
   SdkServiceException
 }
 import software.amazon.awssdk.core.sync.RequestBody
-import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.model.{
   GetObjectRequest,
@@ -24,9 +19,10 @@ import software.amazon.awssdk.services.s3.model.{
   S3Exception
 }
 
-import scholarchain.core.config.{ConfigError, LiveStore, StorageConfig}
+import scholarchain.core.config.{AwsService, ConfigError, EmulatorConfig, LiveStore, StorageConfig}
 import scholarchain.core.storage.{BucketRole, S3Location}
 import scholarchain.storage.{Retrier, TransientStorageException}
+import scholarchain.storage.aws.AwsClients
 
 /** Live S3 backend (AWS SDK for Java 2.x). Bucket names and the Region come only from configuration
   * ([[StorageConfig.targets]], environment-only). The SDK's own retries are off so that the
@@ -127,26 +123,40 @@ final class S3ObjectBackend private (client: S3Client, buckets: Map[BucketRole, 
 
 object S3ObjectBackend:
 
-  /** Refuses to start (Left, naming each missing environment variable) unless the Region and all
-    * four bucket names are configured. Credentials come from the default provider chain; none is
-    * read or held here.
+  /** The S3 client of the live backend (no network call): Region, SDK retries off, the API call
+    * timeout, and, under the emulator profile, the S3 endpoint override with path-style access and
+    * the emulator trust store ([[AwsClients]]). Refused like [[create]].
     */
-  def create(config: StorageConfig): Either[Vector[ConfigError], S3ObjectBackend] =
-    config.liveCheck(LiveStore.S3).map { _ =>
+  def client(
+      config: StorageConfig,
+      emulator: EmulatorConfig
+  ): Either[Vector[ConfigError], S3Client] =
+    config.liveCheck(LiveStore.S3).flatMap { _ =>
+      AwsClients.build(
+        S3Client.builder(),
+        AwsService.S3,
+        config.targets.region.get,
+        config.apiCallTimeoutMs,
+        emulator
+      ) { b =>
+        // Emulators serve buckets by path, not by virtual host.
+        if emulator.active then b.forcePathStyle(true)
+        b.build()
+      }
+    }
+
+  /** Refuses to start (Left, naming each missing environment variable) unless the Region and all
+    * four bucket names are configured, and, under the emulator profile, the S3 endpoint override.
+    * Credentials come from the default provider chain; none is read or held here.
+    */
+  def create(
+      config: StorageConfig,
+      emulator: EmulatorConfig
+  ): Either[Vector[ConfigError], S3ObjectBackend] =
+    client(config, emulator).map { c =>
       val t = config.targets
-      val client = S3Client
-        .builder()
-        .region(Region.of(t.region.get))
-        .overrideConfiguration(
-          ClientOverrideConfiguration
-            .builder()
-            .retryStrategy(AwsRetryStrategy.doNotRetry())
-            .apiCallTimeout(Duration.ofMillis(config.apiCallTimeoutMs))
-            .build()
-        )
-        .build()
       S3ObjectBackend(
-        client,
+        c,
         Map(
           BucketRole.RAW -> t.rawBucket.get,
           BucketRole.CURATED -> t.curatedBucket.get,
@@ -157,5 +167,8 @@ object S3ObjectBackend:
     }
 
   /** The live object store: [[HashCheckedObjectStore]] over S3 with the configured retry policy. */
-  def store(config: StorageConfig): Either[Vector[ConfigError], ObjectStore] =
-    create(config).map(b => HashCheckedObjectStore(b, Retrier.system(config.retry)))
+  def store(
+      config: StorageConfig,
+      emulator: EmulatorConfig
+  ): Either[Vector[ConfigError], ObjectStore] =
+    create(config, emulator).map(b => HashCheckedObjectStore(b, Retrier.system(config.retry)))

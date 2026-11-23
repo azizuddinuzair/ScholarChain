@@ -419,12 +419,13 @@ class NeptuneAdapterSuite extends munit.FunSuite:
   test("the live Neptune and S3 Vectors adapters refuse to start without configuration") {
     def vars(e: Either[Vector[scholarchain.core.config.ConfigError], ?]) =
       e.left.toOption.get.flatMap(_.envVar).toSet
+    val noEmulator = scholarchain.storage.aws.AwsClients.NoEmulator
     assertEquals(
-      vars(NeptuneGraphStore.create(Fixtures.storage, GraphAccess.READ)),
+      vars(NeptuneGraphStore.create(Fixtures.storage, GraphAccess.READ, noEmulator)),
       Set("AWS_REGION", "SCHOLARCHAIN_NEPTUNE_ENDPOINT")
     )
     assertEquals(
-      vars(NeptuneGraphStore.create(Fixtures.storage, GraphAccess.LOAD)),
+      vars(NeptuneGraphStore.create(Fixtures.storage, GraphAccess.LOAD, noEmulator)),
       Set(
         "AWS_REGION",
         "SCHOLARCHAIN_NEPTUNE_ENDPOINT",
@@ -433,10 +434,10 @@ class NeptuneAdapterSuite extends munit.FunSuite:
       )
     )
     assertEquals(
-      vars(scholarchain.storage.vector.S3VectorsBackend.create(Fixtures.storage)),
+      vars(scholarchain.storage.vector.S3VectorsBackend.create(Fixtures.storage, noEmulator)),
       Set("AWS_REGION", "SCHOLARCHAIN_VECTOR_BUCKET")
     )
-    assert(scholarchain.storage.vector.S3VectorsBackend.store(Fixtures.storage).isLeft)
+    assert(scholarchain.storage.vector.S3VectorsBackend.store(Fixtures.storage, noEmulator).isLeft)
     // Partly configured: the endpoint alone is not enough for LOAD.
     val env = Fixtures.MinimalEnv ++ Map(
       "AWS_REGION" -> "eu-west-1",
@@ -446,7 +447,7 @@ class NeptuneAdapterSuite extends munit.FunSuite:
       .load(env, Fixtures.repoRoot)
       .fold(es => fail(es.map(_.message).mkString("; ")), identity)
     assertEquals(
-      vars(NeptuneGraphStore.create(cfg.storage, GraphAccess.LOAD)),
+      vars(NeptuneGraphStore.create(cfg.storage, GraphAccess.LOAD, cfg.emulator)),
       Set("SCHOLARCHAIN_NEPTUNE_LOADER_ROLE_ARN", "SCHOLARCHAIN_GRAPH_BUCKET")
     )
   }

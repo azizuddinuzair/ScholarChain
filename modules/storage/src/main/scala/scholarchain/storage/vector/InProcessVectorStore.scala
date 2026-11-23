@@ -174,7 +174,7 @@ object InProcessVectorStore:
       config,
       () =>
         S3ObjectBackend
-          .store(config.storage)
+          .store(config.storage, config.emulator)
           .left
           .map(_.map(_.message).mkString("; "))
     )

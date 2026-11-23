@@ -1,12 +1,8 @@
 package scholarchain.storage.vector
 
-import java.time.Duration
-
 import scala.collection.concurrent.TrieMap
 import scala.jdk.CollectionConverters.*
 
-import software.amazon.awssdk.awscore.retry.AwsRetryStrategy
-import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration
 import software.amazon.awssdk.core.document.Document
 import software.amazon.awssdk.core.exception.{
   ApiCallAttemptTimeoutException,
@@ -14,7 +10,6 @@ import software.amazon.awssdk.core.exception.{
   SdkClientException,
   SdkServiceException
 }
-import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.s3vectors.S3VectorsClient
 import software.amazon.awssdk.services.s3vectors.model.{
   GetIndexRequest,
@@ -26,8 +21,9 @@ import software.amazon.awssdk.services.s3vectors.model.{
   VectorData
 }
 
-import scholarchain.core.config.{ConfigError, LiveStore, StorageConfig}
+import scholarchain.core.config.{AwsService, ConfigError, EmulatorConfig, LiveStore, StorageConfig}
 import scholarchain.storage.{Retrier, TransientStorageException}
+import scholarchain.storage.aws.AwsClients
 
 /** Live S3 Vectors backend (AWS SDK for Java 2.x). The vector bucket and the Region come only from
   * configuration (environment-only). The SDK's own retries are off, so the configured retry policy
@@ -213,28 +209,38 @@ object S3VectorsBackend:
   /** Refuses to start (Left, naming each missing environment variable) unless the Region and the
     * vector bucket are configured. No client is built before the check passes.
     */
-  def create(config: StorageConfig): Either[Vector[ConfigError], S3VectorsBackend] =
-    config.liveCheck(LiveStore.S3_VECTORS).map { _ =>
-      val t = config.targets
-      val client = S3VectorsClient
-        .builder()
-        .region(Region.of(t.region.get))
-        .overrideConfiguration(
-          ClientOverrideConfiguration
-            .builder()
-            .retryStrategy(AwsRetryStrategy.doNotRetry())
-            .apiCallTimeout(Duration.ofMillis(config.apiCallTimeoutMs))
-            .build()
-        )
-        .build()
-      S3VectorsBackend(client, t.vectorBucket.get)
+  def create(
+      config: StorageConfig,
+      emulator: EmulatorConfig
+  ): Either[Vector[ConfigError], S3VectorsBackend] =
+    client(config, emulator).map(c => S3VectorsBackend(c, config.targets.vectorBucket.get))
+
+  /** The S3 Vectors client (no network call): Region, SDK retries off, the API call timeout, and,
+    * under the emulator profile, the S3 Vectors endpoint override and trust store ([[AwsClients]]).
+    * Refused like [[create]].
+    */
+  def client(
+      config: StorageConfig,
+      emulator: EmulatorConfig
+  ): Either[Vector[ConfigError], S3VectorsClient] =
+    config.liveCheck(LiveStore.S3_VECTORS).flatMap { _ =>
+      AwsClients.build(
+        S3VectorsClient.builder(),
+        AwsService.S3_VECTORS,
+        config.targets.region.get,
+        config.apiCallTimeoutMs,
+        emulator
+      )(_.build())
     }
 
   /** The live vector store: [[CheckedVectorStore]] over S3 Vectors with the configured indexes,
     * batch size, top-K bound, and retry policy.
     */
-  def store(config: StorageConfig): Either[Vector[ConfigError], CheckedVectorStore] =
-    create(config).map(b =>
+  def store(
+      config: StorageConfig,
+      emulator: EmulatorConfig
+  ): Either[Vector[ConfigError], CheckedVectorStore] =
+    create(config, emulator).map(b =>
       CheckedVectorStore(
         b,
         Retrier.system(config.retry),

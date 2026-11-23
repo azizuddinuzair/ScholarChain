@@ -1,18 +1,13 @@
 package scholarchain.storage.keyvalue
 
-import java.time.Duration
-
 import scala.jdk.CollectionConverters.*
 
-import software.amazon.awssdk.awscore.retry.AwsRetryStrategy
-import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration
 import software.amazon.awssdk.core.exception.{
   ApiCallAttemptTimeoutException,
   ApiCallTimeoutException,
   SdkClientException,
   SdkServiceException
 }
-import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient
 import software.amazon.awssdk.services.dynamodb.model.{
   AttributeValue as SdkValue,
@@ -27,9 +22,10 @@ import software.amazon.awssdk.services.dynamodb.model.{
   WriteRequest
 }
 
-import scholarchain.core.config.{ConfigError, LiveStore, StorageConfig}
+import scholarchain.core.config.{AwsService, ConfigError, EmulatorConfig, LiveStore, StorageConfig}
 import scholarchain.core.storage.{AttributeValue, DynamoTable, PutCondition}
 import scholarchain.storage.TransientStorageException
+import scholarchain.storage.aws.AwsClients
 
 /** Live DynamoDB backend (AWS SDK for Java 2.x). Table names and the Region come only from
   * configuration. SDK retries are off (the configured policy is the only retry, and retries are
@@ -171,23 +167,36 @@ final class LiveDynamoBackend private (client: DynamoDbClient, names: Map[Dynamo
 
 object LiveDynamoBackend:
 
+  /** A DynamoDB client (no network call): the Region (required), SDK retries off, the API call
+    * timeout, and, under the emulator profile, the DynamoDB endpoint override and trust store
+    * ([[AwsClients]]). Used by this backend and by the Phase 10 service stores.
+    */
+  def client(
+      config: StorageConfig,
+      emulator: EmulatorConfig
+  ): Either[Vector[ConfigError], DynamoDbClient] =
+    config.targets.region match
+      case None =>
+        val k = scholarchain.core.config.ConfigKeys.StorageRegion
+        Left(Vector(ConfigError(k.path, k.envVar, s"'${k.path}' is not set (${k.envVar.get}).")))
+      case Some(region) =>
+        AwsClients.build(
+          DynamoDbClient.builder(),
+          AwsService.DYNAMODB,
+          region,
+          config.apiCallTimeoutMs,
+          emulator
+        )(_.build())
+
   /** Refuses to start (Left, naming each missing environment variable) unless the Region and all
     * five table names are configured. Credentials come from the default provider chain.
     */
-  def create(config: StorageConfig): Either[Vector[ConfigError], LiveDynamoBackend] =
-    config.liveCheck(LiveStore.DYNAMODB).map { _ =>
+  def create(
+      config: StorageConfig,
+      emulator: EmulatorConfig
+  ): Either[Vector[ConfigError], LiveDynamoBackend] =
+    config.liveCheck(LiveStore.DYNAMODB).flatMap(_ => client(config, emulator)).map { client =>
       val tb = config.dynamodb.tables
-      val client = DynamoDbClient
-        .builder()
-        .region(Region.of(config.targets.region.get))
-        .overrideConfiguration(
-          ClientOverrideConfiguration
-            .builder()
-            .retryStrategy(AwsRetryStrategy.doNotRetry())
-            .apiCallTimeout(Duration.ofMillis(config.apiCallTimeoutMs))
-            .build()
-        )
-        .build()
       LiveDynamoBackend(
         client,
         Map(

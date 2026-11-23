@@ -83,5 +83,9 @@ object TextStore:
   def openLive(config: ScholarChainConfig): Either[String, TextStore] =
     open(
       config,
-      () => S3ObjectBackend.store(config.storage).left.map(_.map(_.message).mkString("; "))
+      () =>
+        S3ObjectBackend
+          .store(config.storage, config.emulator)
+          .left
+          .map(_.map(_.message).mkString("; "))
     )

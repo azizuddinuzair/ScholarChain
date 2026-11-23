@@ -140,9 +140,13 @@ object AuditFixtures:
       q: String = Q,
       answerHash: String = "sha256:" + "a" * 64
   ): QueryAuditRecord =
-    QueryAuditRecord(
-      SchemaVersions.QueryAudit,
+    // Phase 10 D76: the current planned constructor. The request hash is the one the removed
+    // query-audit-v1 path derived (QueryRequestHash of the plan's wire JSON), so stored items and
+    // every expectation below are unchanged.
+    QueryAuditRecord.planned(
       q,
+      QueryRequestHash.of(upickle.default.writeJs(plan(q))),
+      None,
       plan(q),
       Vector(R1),
       b.map(_.bundleId),
