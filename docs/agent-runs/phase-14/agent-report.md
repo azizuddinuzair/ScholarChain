@@ -265,3 +265,130 @@ BLOCKED-ON OWNER: none
 BLOCKED-ON EVIDENCE: none
 
 NEXT GATE: Step 2: code-reviewer does one read-only review round. It checks that the amended decision 22 matches the evidence, that no other rule or owner changed, and that the Versions.scala claim (spark 4.1.1, hadoop 3.4.2, both compliant) is correct. After that comes human ratification and a session restart.
+
+# Pre-flight repairs
+
+Work order: docs/agent-runs/phase-14/prompt-preflight-repairs.md. Orchestrator: main session, 2026-11-24.
+
+Orchestrator note: the first step 1 launch was stopped by the orchestrator before it made any edit (`git status` of
+infra/, scripts/ and config/ was clean afterwards). Its prompt pasted only an excerpt of the R1 source report and
+added an orchestrator note about the rate-limit variable, contrary to section 1 (orchestrator protocol). Step 1 was
+relaunched in a fresh context with both source reports pasted in full and no added commentary. The report below is
+from the relaunch.
+
+## Step 1: infra-engineer (final report, verbatim)
+
+Step 1 is done. R1: the pipeline script now runs a Hadoop cluster and then, only after it has terminated, a separate Spark cluster. The release labels come from two new Terraform variables. R2 needed no routing: config/ already has the environment override, so I only wired it into the evidence-graph-api task. terraform fmt -check, terraform validate and bash -n all passed, and checkov shows no new findings. I made no AWS calls, did not run terraform plan, and did not execute the pipeline script.
+
+**R1: two EMR releases**
+- `variables.tf` drops `emr_release_label` and adds `hadoop_release_label` (default emr-7.14.0) and `spark_release_label` (default emr-spark-8.1.0). Each validation pins the decision-22 value exactly. This file is the only place in infra/ and scripts/ that names a release label; the grep is under VALIDATION RESULTS. `course.tfvars.example` no longer sets a label.
+- The `emr` output now has `hadoop_release_label` and `spark_release_label` instead of `release_label`.
+- `scripts/run-bounded-pipeline.sh` was rewritten:
+  - **Hadoop half:** a cluster on `hadoop_release_label` with `Applications=Hadoop`. The step exports `HADOOP_USER_CLASSPATH_FIRST=true` for the driver and passes `-D mapreduce.job.user.classpath.first=true` to the tasks (PipelineDriver runs through ToolRunner, so it accepts that option). Afterwards it collects `_counters.json`, `run-manifest.json` and `run-outputs.json`.
+  - **Spark half:** a cluster on `spark_release_label` with `Applications=Spark`. Step 1 is the D71 spark-submit with an uncompressed HDFS event log (ActionOnFailure CONTINUE). Step 2 copies the event logs to `<emr log prefix><label>-spark/spark-events/` (TERMINATE_CLUSTER). The script then downloads them and writes `target/pipeline/<label>/spark/stage-metrics.tsv`, one row per completed stage attempt.
+  - **One cluster at a time:** each half waits for TERMINATED before the next starts. Before each create, a read-only `list-clusters --active` check refuses (exit 3) if any EMR cluster in the Region is active. A failed Hadoop half stops the run before the Spark cluster is created.
+  - **Flags:** `--hadoop-only` and `--spark-only` run one half and exclude each other. `--max-wait-minutes` now applies to each cluster.
+  - **Run record:** one section per half, with keys prefixed `hadoop_` and `spark_`: cluster ID, name, release, applications, shape, final state, cluster timeline, step states with start and end times, run IDs, outputs, log URI, start and end times, and a result. `start_utc` and `end_utc` stay at the top level.
+  - **R6:** the header and README state the $9 rule, and the script prints a warning for `--works 50000`. It does not enforce it, as R6 says.
+- `scripts/archive-evidence.sh` now reads `run_ids` with or without the `hadoop_`/`spark_` prefix and also records the pipeline cluster IDs.
+
+**R2: rate limit**
+`config/scholarchain.conf` (lines 788-789) already has `requestsPerMinutePerToken = ${?SCHOLARCHAIN_API_RATE_LIMIT_PER_MINUTE}`, so step 3 has nothing to add for R2. The new variable `evidence_graph_api_rate_limit_per_minute` (default 6000, validated 1..100000) is set in `locals.tf` only in `service_env["evidence-graph-api"]`. query-api gets no override, so its rate limit and LLM budget keep their defaults.
+
+**For step 5 (experiment-engineer):** the record no longer has a bare `cluster_id`, `final_cluster_state`, `steps` or `run_ids`; they are now `hadoop_*` and `spark_*`. `experiments/performance-v1.json` (lines 22, 30-31, 43) and `experiments/README.md` (line 121) still use the old keys, and `collect.py emr` must be called once per cluster.
+
+```text
+STATUS: COMPLETE
+OWNER: infra-engineer
+WORK ORDER: docs/agent-runs/phase-14/prompt-preflight-repairs.md, step 1 (R1 release-label variables and two sequential transient EMR clusters; R2 evidence-graph-api rate-limit environment override)
+FILES CREATED: none
+FILES MODIFIED: infra/terraform/environments/course/variables.tf, infra/terraform/environments/course/outputs.tf, infra/terraform/environments/course/locals.tf, infra/terraform/environments/course/course.tfvars.example, infra/terraform/README.md, scripts/run-bounded-pipeline.sh, scripts/archive-evidence.sh
+BUILD OUTPUTS: none (no target/ output; no plan file)
+COMMANDS RUN: ls; grep (release labels, rate-limit keys, run-record consumers, config block structure); wc -l; git status --short; git diff --stat; terraform version; which checkov tflint shellcheck trivy; terraform fmt -check -recursive ../.. (first run exit 3, alignment in locals.tf, fixed with Edit; second run exit 0); terraform fmt -check -diff locals.tf; terraform validate (twice, both "Success! The configuration is valid."); checkov -d infra/terraform --framework terraform --skip-download (twice: compact and summary); bash -n on both changed scripts. Read-tool reads: scripts/run-bounded-pipeline.sh, scripts/lib/common.sh, scripts/archive-evidence.sh (lines 278-289), course variables.tf, outputs.tf, locals.tf, course.tfvars.example, infra/terraform/README.md (lines 220-519), modules/iam/emr.tf, config/scholarchain.conf (lines 770-809), modules/hadoop/README.md (lines 50-89), modules/spark/README.md (lines 60-99). NOT RUN: terraform plan (it makes read-only AWS calls and this session has no AWS calls; the human replays scripts/plan.sh at the gate); scripts/run-bounded-pipeline.sh --help and --dry-run (scripts may not be run in this session; the exact lines are under MANUAL ACTION REQUIRED); terraform fmt in write mode (formatting was fixed with Edit).
+TEST RESULTS: No sbt-covered file was touched (infra/ and scripts/ only), so sbt check does not apply; step 6 runs bash scripts/check.sh. No scripts have automated tests. No stop-hook "tests not verified" warning occurred.
+VALIDATION RESULTS:
+- terraform fmt -check -recursive: exit 0 (after the locals.tf alignment fix).
+- terraform validate: "Success! The configuration is valid.", exit 0.
+- checkov 3.4.7: "Passed checks: 424, Failed checks: 37, Skipped checks: 0", identical to the baseline recorded in infra/terraform/README.md (after repair 01). No new findings: the changes add two variables, one output field and one task environment entry, and no resource.
+- bash -n: scripts/run-bounded-pipeline.sh exit 0; scripts/archive-evidence.sh exit 0.
+- Literal-label grep over infra/, scripts/ and .github/ (excluding scripts/emr-smoke-run.sh): the labels appear only in variables.tf lines 527, 530, 538 and 541 (default and validation of the two variables). The script holds only format regexes (emr-X.Y.Z and emr-spark-X.Y.Z), not values.
+- shellcheck, tflint, trivy: NOT INSTALLED (skipped, not passed).
+- terraform plan: NOT RUN (see COMMANDS RUN).
+ASSUMPTIONS:
+1. EMR creates hdfs:///var/log/spark/apps on Spark clusters (EMR's default event-log directory), so spark.eventLog.dir pointing there works on emr-spark-8.1.0. If it is missing, the Spark step fails at start and the run reports FAILED.
+2. An emr-spark-8.1.0 cluster with Applications=Spark provides YARN and HDFS. The D71 command (--master yarn, hdfs:// checkpoint dir) already assumed this.
+3. The EC2 instance role's existing s3:PutObject on the EMR log prefix is enough for the collector's `aws s3 cp --recursive` (a local-to-S3 upload needs no ListBucket). No IAM change was made.
+4. The Hadoop jobs jar bundles scala3-library and scala-library 2.13 and does not bundle Hadoop. Step 2 (build-engineer) verifies this; classpath-first only helps if it is true.
+5. In Spark 4.1 event logs, SparkListenerStageCompleted events carry "Stage Info" with "Stage ID", "Stage Attempt ID", "Stage Name", "Number of Tasks", "Submission Time", "Completion Time" and an optional "Failure Reason". If parsing fails the script warns and does not fail the run.
+6. A second cluster start-up adds about 10 to 15 minutes of node time per run (assumption, noted in the README).
+RISKS:
+1. Plan impact (not observed, because no plan ran): the evidence-graph-api ECS task definition gets a new revision because of the environment change (task definitions use skip_destroy, so the old revision stays for rollback.sh), and the service updates to it. No stateful resource is destroyed or replaced. No IAM, KMS, security group or public-access change. No new high-cost resource. Only the `emr` output's shape changes (release_label replaced by hadoop_release_label and spark_release_label).
+2. The run-record format changed (see "For step 5" above).
+3. scripts/emr-smoke-run.sh (superseded Phase 4 dry-run record, never run live) still contains the literal labels emr-spark-8.1.0 and an emr-7 regex. I left it unchanged as a record. If R1's "no literal release label elsewhere" covers it, the human can decide to delete it (git history keeps the record) in a later work order.
+4. With CONTINUE on the spark-submit step, a failed Spark job still runs the collector before auto-termination (a few minutes of extra node time). The script still reports FAILED from the step states.
+5. The script has not been executed even in --dry-run. Its first execution is the human's dry-run replay.
+6. Raising evidence-graph-api to 6000/min per task removes most 429s during the load test. Burst stays at the config default of 10, because R2 names only the per-minute rate.
+MANUAL ACTION REQUIRED:
+1. Replay at the gate (human; these are the exact lines):
+   AWS_PROFILE=dryrun-noop bash scripts/run-bounded-pipeline.sh --help
+   AWS_PROFILE=dryrun-noop bash scripts/run-bounded-pipeline.sh --works 10000 --er-run-id 0123456789abcdef --dry-run
+   AWS_PROFILE=dryrun-noop bash scripts/run-bounded-pipeline.sh --works 10000 --hadoop-only --dry-run
+   AWS_PROFILE=dryrun-noop bash scripts/run-bounded-pipeline.sh --works 50000 --spark-only --er-run-id 0123456789abcdef --dry-run
+   AWS_PROFILE=dryrun-noop bash scripts/run-bounded-pipeline.sh --works 10000 --hadoop-only --spark-only --dry-run   (expected: exit 2, "exclude each other")
+   Expected in the full dry run: STEP markers for preflight, Terraform outputs, uploads, step definitions, then "hadoop half" (active-cluster check, create-cluster with --release-label "<terraform output emr.hadoop_release_label>" and --applications Name=Hadoop, wait, timelines) and then "spark half" (create-cluster with "<terraform output emr.spark_release_label>" and Name=Spark, the event-log download, stage-metrics.tsv), then "RESULT: DRY RUN". On a dirty tree, or without the jars or slice, dry-run refusal lines appear and the run still exits 0.
+2. Replay scripts/plan.sh with the real course.tfvars. Confirm the only changes are the evidence-graph-api task definition revision, the service update, and the emr output fields, with no destroy or replacement of stateful resources.
+3. Copy the new evidence_graph_api_rate_limit_per_minute line into the gitignored course.tfvars (the default is already 6000).
+4. Required environment variables by name: none new. The script needs the bootstrap identity's AWS credentials in the human's shell, as before.
+BLOCKED-ON OWNER: none
+BLOCKED-ON EVIDENCE: none (R2 config key exists: config/scholarchain.conf line 789, requestsPerMinutePerToken = ${?SCHOLARCHAIN_API_RATE_LIMIT_PER_MINUTE})
+NEXT GATE: Step 2: build-engineer confirms that the Hadoop jobs jar bundles scala3-library and scala-library 2.13 and does not bundle Hadoop. Step 5 (experiment-engineer) should be given the run-record key change. The step 7 code-reviewer checks this diff against R1 and R2, and the human replays the dry runs and plan.sh at the gate.
+```
+
+## Step 2: build-engineer (final report, verbatim)
+
+Step 2 is done, and no change was needed. The Hadoop jobs jar already bundles scala3-library_3 3.3.7 and scala-library 2.13.16 and contains no Hadoop classes. I edited no files. As a confirmation run, `sbt hadoop/test` passed: 101 tests, 0 failed. I did not run `sbt check`, because the work order puts the full check in step 6.
+
+**Jar**
+- Path: `modules/hadoop/target/scala-3.3.7/scholarchain-hadoop-0.1.0.jar`
+- Size: 16,254,483 bytes on disk, 37,107,498 bytes uncompressed, 7065 entries
+- sha256: 6a3eb31b40519a601a4b17cc03be892767cc2bc056f2dbbe81b65e4667cf7ffe
+- Rebuilt in this run with `sbt -batch hadoop/assembly`, the first half of the `packageJobs` alias.
+
+**Why it is right as it stands**
+- In `build.sbt` (lines 122-139), the `hadoop` project uses the shared fat-jar merge rules and has no `assemblyExcludedJars`, so both Scala libraries get bundled. That is intended: the comment at line 130 says the MapReduce task classpath has no Scala.
+- `project/Dependencies.scala` (lines 66-67) marks hadoop-client-api and hadoop-client-runtime as `Provided`, so they stay out of the jar.
+
+**Scala entries found (`unzip -l`)**
+- 3593 entries under `scala/`, mainly `scala/collection` (1171), `scala/jdk` (433), `scala/runtime` (432), `scala/quoted` (347), `scala/util` (162), `scala/compiletime` (38), `scala/deriving` (8).
+- From scala-library 2.13: `scala/Predef.class`, `scala/collection/immutable/List.class`, `library.properties`, `rootdoc.txt`, and the renamed `LICENSE_scala-library-2.13.16` and `NOTICE_scala-library-2.13.16`.
+- From scala3-library_3: 98 `.tasty` files under `scala/` (for example `scala/Tuple.tasty`, `scala/CanEqual.tasty`, `scala/IArray$package.tasty`), plus `scala/Tuple.class`, `scala/deriving/Mirror.class`, `scala/runtime/LazyVals.class` and `scala/util/boundary.class`.
+
+**Everything bundled (the jars on `hadoop/assembly/fullClasspath`)**
+- Scala: scala-library-2.13.16, scala3-library_3-3.3.7
+- JSON: upickle_3, upickle-core_3, upickle-implicits_3, ujson_3, upack_3 (all 4.4.3) and geny_3-1.1.1
+- Config: config-1.4.10 (Typesafe)
+
+**Hadoop and other checks**
+- 0 entries under `org/apache/hadoop/`.
+- Top-level folders are only `scala`, `scholarchain`, `upickle`, `ujson`, `upack`, `geny`, `com` (Typesafe config) and `META-INF` (MANIFEST.MF only).
+- No slf4j, logback, log4j, guava, protobuf, jackson, `software/amazon` or other AWS entries.
+
+Step 1's assumption 4 holds. With the user classpath first, the bundled Scala 3.3.7 and 2.13.16 libraries take precedence on the emr-7.14.0 cluster.
+
+```text
+STATUS: COMPLETE
+OWNER: build-engineer
+WORK ORDER: docs/agent-runs/phase-14/prompt-preflight-repairs.md, step 2 (read-only check that the Hadoop jobs jar built by packageJobs bundles scala3-library and scala-library 2.13 and does not bundle Hadoop; fix the packaging only if it does not)
+FILES CREATED: none
+FILES MODIFIED: none
+BUILD OUTPUTS: modules/hadoop/target/scala-3.3.7/scholarchain-hadoop-0.1.0.jar (rebuilt; 16,254,483 bytes; sha256 6a3eb31b40519a601a4b17cc03be892767cc2bc056f2dbbe81b65e4667cf7ffe; sbt jar hash de4f79d884e8be06d0ea13bb3e7159fd466fb275); compile and test outputs under modules/*/target from hadoop/test. The jar listing was saved to the session scratchpad: /tmp/claude-1000/-home-rezas-ScholarChain/0e665496-1ec2-4946-9d34-8b7740ae1fa3/scratchpad/hjar.txt
+COMMANDS RUN: grep (build.sbt packaging settings; project/Dependencies.scala hadoop wiring); ls (project/, existing jars); sbt -batch hadoop/assembly ("[success] Total time: 3 s"); ls -l and sha256sum on the jar; unzip -l on the jar, saved to the scratchpad and filtered with grep, awk, cut, sort, uniq, wc; sbt -batch "show hadoop/assembly/fullClasspath"; sbt -batch hadoop/test; timeout 160 tail --pid to wait for it. Read tool: build.sbt lines 60-174. Not run: sbt check (step 6 runs bash scripts/check.sh under the evidence rule of this session) and sbt clean (forbidden).
+TEST RESULTS: sbt -batch hadoop/test: "[info] Passed: Total 101, Failed 0, Errors 0, Passed 101" and "[success] Total time: 194 s (0:03:14.0), completed Nov 24, 2026, 1:46:57 AM". This includes PipelineSuite (15 passed) and JobsIntegrationSuite (15 passed). No file was edited, so this is a confirmation run, not evidence for a change. No stop-hook warning occurred.
+VALIDATION RESULTS: The jar bundles scala3-library_3-3.3.7 (98 scala/*.tasty files, scala/Tuple.class, scala/deriving/Mirror.class, scala/runtime/LazyVals.class, scala/util/boundary.class) and scala-library-2.13.16 (scala/Predef.class, scala/collection/immutable/List.class, library.properties, LICENSE_scala-library-2.13.16). It has 0 org/apache/hadoop/ entries and no AWS, logging or Guava classes. Assembly classpath: config-1.4.10, geny_3-1.1.1, scala-library-2.13.16, scala3-library_3-3.3.7, ujson_3, upack_3, upickle-core_3, upickle-implicits_3, upickle_3 (4.4.3). Module graph unchanged.
+ASSUMPTIONS: An Applications=Hadoop cluster on emr-7.14.0 puts no conflicting Scala 3 library on the task classpath. Either way, the user-classpath-first setting from step 1 makes the bundled 3.3.7 and 2.13.16 libraries take precedence.
+RISKS: (1) The bundled scala-library is 2.13.16, which is the version scala3-library_3 3.3.7 depends on. If the Hadoop cluster ever provides a different scala-library, classpath-first keeps the bundled one, as intended. (2) Typesafe config 1.4.10 and upickle are also bundled. Hadoop 3.4 does not ship either, so no conflict is expected, but this has not been observed on a cluster.
+MANUAL ACTION REQUIRED: none
+BLOCKED-ON OWNER: none
+BLOCKED-ON EVIDENCE: none
+NEXT GATE: Step 3 (domain-engineer). Step 6 runs bash scripts/check.sh as the passing sbt check for the session. Step 7 code-reviewer.
+```
