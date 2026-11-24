@@ -1,0 +1,8 @@
+start_utc,latency_ms,http_status,route,step,concurrency,worker,curl_exit,node_id
+2026-11-24T10:59:59.000Z,80.000,200,GET /v1/graph/nodes/{id},1,2,1,0,openalex:A5000463269
+2026-11-24T11:00:01.000Z,85.000,200,GET /v1/graph/nodes/{id},1,2,2,0,openalex:A5001293187
+2026-11-24T11:00:06.000Z,12.000,503,GET /v1/graph/nodes/{id},1,2,1,0,openalex:A5001877078
+2026-11-24T11:00:20.000Z,5000.000,000,GET /v1/graph/nodes/{id},1,2,2,7,openalex:A5002468400
+2026-11-24T11:01:00.000Z,11.000,503,GET /v1/graph/nodes/{id},1,2,1,0,openalex:A5005985769
+2026-11-24T11:01:31.000Z,90.000,200,GET /v1/graph/nodes/{id},1,2,2,0,openalex:A5007469649
+2026-11-24T11:02:31.000Z,10.000,503,GET /v1/graph/nodes/{id},1,2,1,0,openalex:A5007552080

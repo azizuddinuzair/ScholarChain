@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "experiment-manifest-v1",
+  "id": "performance-v1",
+  "description": "Pipeline timings at two DBLP slice sizes (10,000 and 50,000 works) on EMR, from scripts/run-bounded-pipeline.sh run records plus EMR cluster and step timelines, next to local runs of the same slices. The program below only derives the timings table from the frozen records; the EMR runs are separate human-run invocations of scripts/run-bounded-pipeline.sh, and the local runs are timed with experiments/bin/time-local.sh.",
+  "command": [
+    "experiments/tools/summarize.py",
+    "emr",
+    "--pipeline-root", "target/pipeline",
+    "--local-root", "target/experiments/performance-v1-local",
+    "--clock-root", "target/experiments/performance-v1-clock"
+  ],
+  "limits": {
+    "maxMinutes": 5,
+    "emrRuns": 2,
+    "emrRunSizes": [10000, 50000],
+    "emrShape": "Terraform output emr (default multi-node: 1 primary + core_instance_count core, on-demand, auto-terminate, idle timeout); run-bounded-pipeline.sh refuses total_vcpus above ec2_vcpu_quota",
+    "emrMaxWaitMinutesPerRun": 180,
+    "localRuns": 2,
+    "llmCalls": 0,
+    "maxCostUsd": 3.0
+  },
+  "metrics": [
+    "target/pipeline/<label>/run-record.txt (two transient clusters, Phase 14 pre-flight R1): label, commit, halves, works, emr_mode, start_utc, end_utc, and per half (prefix hadoop_ or spark_) cluster_id, release, applications, shape, final_cluster_state, cluster_timeline, steps, run_ids, start_utc, end_utc, result",
+    "target/pipeline/<label>/emr-hadoop/ and emr-spark/: emr-cluster.json (Status.Timeline CreationDateTime, ReadyDateTime, EndDateTime) and emr-steps.json (per step Status.State and Timeline StartDateTime, EndDateTime), one collect.py emr call per cluster; account IDs masked",
+    "target/pipeline/<label>/spark/stage-metrics.tsv (written by run-bounded-pipeline.sh; kept as raw evidence, not part of the derived table)",
+    "target/experiments/performance-v1-local/*.csv: size_works, label, stage, start_utc, end_utc, exit_code (time-local.sh)",
+    "target/experiments/performance-v1-clock/<run>/clock-start.csv and clock-end.csv: workstation-to-AWS clock offset sampled by the human just before and just after each EMR run (collect.py clock)",
+    "derived: <run dir>/timings.csv (size_works, platform, run_label, stage, state, start_utc, end_utc, seconds, source, clock_basis); <run dir>/timings-excluded.csv (every run record left out, with its reason); <run dir>/timings-clock.csv (clock_offset_applied_ms, start, end, uncertainty and status per clock directory)"
+  ],
+  "runSelection": "Only run records whose every half has <half>_result=COMPLETED enter timings.csv; failed, interrupted or timed-out runs (exit 5 or 6 of run-bounded-pipeline.sh) and records of another commit are listed in timings-excluded.csv with the reason, never dropped silently. If the completed runs name more than one commit, summarize.py refuses and the human reruns the derivation with --commit <sha>.",
+  "clockSynchronization": "No timings row mixes clocks: script_wall_clock and <half>:half_wall_clock are workstation start and end times, cluster and step rows are EMR timeline (AWS) times, local rows are workstation times; clock_basis names the clock of each row. The measured offsets are reported in timings-clock.csv.",
+  "runs": {
+    "emr": [
+      "python3 experiments/tools/collect.py clock --phase start --region us-east-2 --out-dir target/experiments/performance-v1-clock/w10000-<UTC stamp>; bash scripts/run-bounded-pipeline.sh --works 10000 --er-run-id <hex> (or --hadoop-only); python3 experiments/tools/collect.py emr --region us-east-2 --cluster-id <hadoop_cluster_id> --out-dir target/pipeline/<label>/emr-hadoop; python3 experiments/tools/collect.py emr --region us-east-2 --cluster-id <spark_cluster_id> --out-dir target/pipeline/<label>/emr-spark; python3 experiments/tools/collect.py clock --phase end --region us-east-2 --out-dir target/experiments/performance-v1-clock/w10000-<same stamp>",
+      "the same commands with --works 50000 and w50000-<UTC stamp>, only if the running window estimate is under $9 at that time (Phase 14 pre-flight ruling R6)"
+    ],
+    "local": [
+      "experiments/bin/time-local.sh --size 10000 --stage hadoop-local --label w10000-local --out target/experiments/performance-v1-local/w10000-hadoop-local.csv -- sbt \"hadoop/Test/runMain scholarchain.hadoop.pipeline.LocalBoundedPipeline <the modules/hadoop/JOBS.md arguments, with --dblp 2026-11-01=<the 10000-works slice>>\"",
+      "experiments/bin/time-local.sh --size 50000 --stage hadoop-local --label w50000-local --out target/experiments/performance-v1-local/w50000-hadoop-local.csv -- sbt \"hadoop/Test/runMain scholarchain.hadoop.pipeline.LocalBoundedPipeline <the same arguments, with the 50000-works slice>\""
+    ],
+    "same inputs": "both platforms read the same slice files (datasets/downloads/dblp/release-2026-11-01/slices/dblp-2026-11-01-works-<N>.xml, produced by dataset-engineer's slicing tool) and the same enrichment samples; the local timing includes sbt start-up, which the derived table states"
+  },
+  "environment": "course",
+  "region": "us-east-2",
+  "commitSha": "each run-record.txt (commit=) and run-experiment's run-record.txt; all EMR runs in timings.csv name the same commit (enforced by summarize.py emr: it refuses mixed commits unless --commit selects one, and lists the others in timings-excluded.csv)",
+  "startEndTimes": "run-record.txt start_utc and end_utc per EMR run; EMR timelines; local CSV start_utc and end_utc",
+  "runIds": "run-record.txt hadoop_run_ids, spark_run_ids, hadoop_cluster_id and spark_cluster_id per EMR run; the local runs' run IDs are in their logs (<out>.log)",
+  "datasetSnapshot": {
+    "dblp": "2026-11-01, slices of the first 10,000 and 50,000 complete records (slice SHA-256 in each run-record.txt slice_sha256=)",
+    "enrichment": "OpenAlex 2026-10-14 and api-2026-11-13, Crossref api-2026-11-13, ORCID 2026-10-13 samples (as run-bounded-pipeline.sh uploads them)"
+  },
+  "configuration": {
+    "configFile": "config/scholarchain.conf (config_sha256= in each run-record.txt)"
+  },
+  "budgetNote": "infra/terraform/README.md plans ONE EMR run per window (expected total about $8.92; worst case plus a second 4-hour multi-node run about $13.41, over the $12 bound). This manifest needs TWO EMR runs (10k and 50k). It needs explicit human approval of the second run; otherwise run only the 50k slice on EMR and report 10k locally only, and say so in the results.",
+  "approval": "PENDING-HUMAN (Phase 15 gate: manifest, budget, and the second EMR run)"
+}

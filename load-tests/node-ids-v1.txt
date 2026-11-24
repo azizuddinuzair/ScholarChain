@@ -1,0 +1,42 @@
+# node-ids-v1: fixed Researcher node IDs for load-tests/graph-read-load.sh. Owner: experiment-engineer.
+# Source: Phase 7 load files, graph run sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11
+#   (target/load/run=e45b5aee.../neptune/, load-files-manifest-v1; the same files scripts/load-graph.sh loads).
+# Selection rule (deterministic): the distinct :START_ID values of COAUTHORED_WITH edges with
+#   windowId all-years (edges/COAUTHORED_WITH/part-0000[0-4].csv), sorted with LC_ALL=C; the first 8
+#   openalex:, the first 12 orcid:, and the first 12 sc:researcher: IDs; plus orcid:0000-0002-9514-4992,
+#   the node the Phase 10 smoke test read (200, 5 coauthors). Every ID was checked to be a Researcher
+#   row in nodes/Researcher/part-00000.csv (0 missing).
+# Lines starting with # and blank lines are ignored by the load generator.
+openalex:A5000463269
+openalex:A5001293187
+openalex:A5001877078
+openalex:A5002468400
+openalex:A5005985769
+openalex:A5007469649
+openalex:A5007552080
+openalex:A5008647638
+orcid:0000-0001-5000-0453
+orcid:0000-0001-5000-258X
+orcid:0000-0001-5001-1750
+orcid:0000-0001-5001-349X
+orcid:0000-0001-5002-8800
+orcid:0000-0001-5004-312X
+orcid:0000-0001-5005-4822
+orcid:0000-0001-5005-657X
+orcid:0000-0001-5006-0827
+orcid:0000-0001-5006-4684
+orcid:0000-0001-5007-1956
+orcid:0000-0001-5007-2721
+sc:researcher:sc-id-v1:0000135cfdc868d80658c76a954e5b36b50dc14e1affdc0645d168fc9e59fa45
+sc:researcher:sc-id-v1:00003711684f796c8da137b9454334feae9d345d715ea4d84a6cab5b208c2d6c
+sc:researcher:sc-id-v1:0000dc99604787a6956686a83126b8bee4a14f195249708049eaefcf41eb705a
+sc:researcher:sc-id-v1:0002256d5492dfe341d1c78060c7c6e68fda21a01cb9fcc6100c72199de7bb74
+sc:researcher:sc-id-v1:0002ca70a92d96c6225fcf95c475d78ce670364aefea2003a8baadcccf7270c5
+sc:researcher:sc-id-v1:00037a3f84a517facf1606ae17d72bf999062664399fce6cebf9227ff46901b5
+sc:researcher:sc-id-v1:0003b5436f99ff0cc14cac194178e90eafaa6db4ed146910626cb0774de4e0e8
+sc:researcher:sc-id-v1:000410f9b53815ce1dbaf49659ed0f3b2f8caa4f12b9680fa23c32a026a481a4
+sc:researcher:sc-id-v1:00061a0f936863d5f028e047089373700a5e6c6c08a7582714ba32269dc32455
+sc:researcher:sc-id-v1:0007111ec2c6e8b30713f1f0efa9347f7520b1edf2352083ac6b964f5ee5eb2e
+sc:researcher:sc-id-v1:0007671b986ba7611a6a340f31ec643893c73269229ed9bf98c8a7afe33fc872
+sc:researcher:sc-id-v1:0007e2eb6f3dfc61314dc4ef4fc4c8a12998f7fbf21b2ac4b415525df29122c4
+orcid:0000-0002-9514-4992

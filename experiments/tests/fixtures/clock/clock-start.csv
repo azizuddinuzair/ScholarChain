@@ -1,0 +1,2 @@
+phase,url,status,method,samples,samples_used,first_send_utc,last_recv_utc,mid_utc,offset_ms,uncertainty_ms,lower_ms,upper_ms
+start,https://monitoring.us-east-2.amazonaws.com/,ok,interval-intersection,10,10,2026-11-24T09:59:00.000Z,2026-11-24T09:59:11.100Z,2026-11-24T09:59:05.550Z,40000.000,100.000,39900.000,40100.000

@@ -1,0 +1,79 @@
+{
+  "schemaVersion": "experiment-manifest-v1",
+  "id": "elasticity-v1",
+  "description": "Elasticity of evidence-graph-api (0.25 vCPU, 2048 MiB Fargate tasks, 1..4 tasks): a stepped read-only load on the two graph read routes drives scale-out 1 -> 4, then 30 minutes with no load observe scale-in 4 -> 1. The load never calls /v1/query or any route that reaches the LLM.",
+  "command": [
+    "experiments/bin/clocked-run.sh",
+    "--",
+    "experiments/bin/elasticity-run.sh",
+    "--observe-minutes", "30",
+    "--",
+    "--node-ids", "load-tests/node-ids-v1.txt",
+    "--steps", "2,4,8,16,16",
+    "--step-seconds", "180",
+    "--depth", "1",
+    "--limit", "20",
+    "--neighbors-percent", "75",
+    "--edge-types", "COAUTHORED_WITH",
+    "--request-timeout", "10",
+    "--think-ms", "0"
+  ],
+  "limits": {
+    "maxMinutes": 50,
+    "loadSeconds": 900,
+    "observeMinutes": 30,
+    "clockSampleMaxSecondsEach": 60,
+    "maxConcurrency": 16,
+    "loadGeneratorHardCaps": {"maxConcurrency": 64, "maxTotalSeconds": 1200, "maxDepth": 3, "maxLimit": 100, "maxRequestTimeoutSeconds": 30},
+    "evidenceGraphApiTasks": {"min": 1, "max": 4, "cpuUnits": 256, "memoryMiB": 2048},
+    "llmCalls": 0,
+    "maxCostUsd": 0.5
+  },
+  "metrics": [
+    "ECS/ContainerInsights RunningTaskCount Average (ClusterName, ServiceName=evidence-graph-api), 60 s",
+    "ECS/ContainerInsights DesiredTaskCount Average (ClusterName, ServiceName=evidence-graph-api), 60 s",
+    "AWS/ECS CPUUtilization Average and Maximum (ClusterName, ServiceName=evidence-graph-api), 60 s",
+    "AWS/ApplicationELB RequestCountPerTarget Sum (TargetGroup=evidence-graph-api, LoadBalancer), 60 s",
+    "AWS/ApplicationELB RequestCount Sum (TargetGroup, LoadBalancer), 60 s",
+    "AWS/ApplicationELB TargetResponseTime Average and p95 (TargetGroup, LoadBalancer), 60 s",
+    "AWS/ApplicationELB HTTPCode_Target_5XX_Count Sum (TargetGroup, LoadBalancer), 60 s",
+    "AWS/ApplicationELB HealthyHostCount Minimum (TargetGroup, LoadBalancer), 60 s",
+    "load/requests.csv: one row per request (start_utc, latency_ms, http_status, route, step)",
+    "phase-markers.csv: load_start, load_stop, observe_end (UTC, workstation clock)",
+    "clock/clock-start.csv and clock/clock-end.csv: workstation-to-AWS clock offset (offset_ms = AWS minus workstation, uncertainty_ms) from the HTTP Date header of https://monitoring.us-east-2.amazonaws.com/, sampled by experiments/bin/clocked-run.sh before the load and after the observation; clock/clock-<phase>-samples.csv per sample",
+    "<poll dir>/service.csv and <poll dir>/tasks.csv (optional 5 s poll of running tasks and target health; <poll dir> = target/experiments/elasticity-v1-poll-<UTC stamp>, started before run-experiment.sh creates the run directory)"
+  ],
+  "clockSynchronization": "Workstation times (requests.csv, phase-markers.csv, poll times) are compared with AWS times (CloudWatch datapoints) only after the markers are moved onto the AWS clock by the measured offset: summarize.py scaling --metrics ... --clock <run dir>/clock. The applied offset is the mean of the start and end samples; the reported uncertainty is the larger sample uncertainty plus half the start-to-end drift. The poll-based scaling summary compares workstation times only and needs no correction. If a clock sample failed, the summary labels the metrics-based times MIXED and uncorrected.",
+  "environment": "course",
+  "region": "us-east-2",
+  "commitSha": "recorded at run time by scripts/run-experiment.sh in target/experiments/elasticity-v1/<stamp>/run-record.txt (commit=); the run is refused on a dirty tree",
+  "startEndTimes": "run-record.txt start_utc and end_utc (UTC); load/load-record.txt load_start_utc and load_end_utc; phase-markers.csv",
+  "runIds": "the run-experiment stamp target/experiments/elasticity-v1/<stamp>/ is the experiment run ID; the graph served is graph run sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11 (loaded by scripts/load-graph.sh)",
+  "datasetSnapshot": {
+    "dblp": "2026-11-01 (bounded prefix of the Phase 4 to 7 local run)",
+    "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+    "nodeIds": "load-tests/node-ids-v1.txt (33 Researcher IDs from the Phase 7 load files; selection rule in the file header)"
+  },
+  "configuration": {
+    "configFile": "config/scholarchain.conf (SHA-256 recorded by the human at the gate; 6258bc0d82a268594fdc58a75a111ac8ad270a9f8c8d44372c07f23a81933df3 at manifest time)",
+    "apiRateLimit": "evidence-graph-api in the course environment: 6000 requests per minute per token, burst 10, per task process (in-memory token bucket), through SCHOLARCHAIN_API_RATE_LIMIT_PER_MINUTE from Terraform variable evidence_graph_api_rate_limit_per_minute (default 6000; Phase 14 pre-flight ruling R2), the environment override of api.rateLimit.requestsPerMinutePerToken (config default 60). query-api keeps its config defaults and is not called. The value in force is the deployed task definition's; the human confirms it at the gate.",
+    "graphExploration": "maxDepth 3, maxLimit 100, edgeTypes COAUTHORED_WITH,AFFILIATED_WITH",
+    "autoscaling": "Terraform defaults: target tracking on ECSServiceAverageCPUUtilization 60 % and ALBRequestCountPerTarget 300 per target per minute, scale-out cooldown 60 s, scale-in cooldown 120 s; health check /readyz every 15 s, healthy threshold 2; grace period 180 s; deregistration delay 30 s",
+    "tokenEnvVar": "SCHOLARCHAIN_API_TOKEN (api.auth.tokenEnvVar); the value is never in the manifest, the logs or the results"
+  },
+  "loadProfileRationale": "Scale-out to 4 needs more than 900 requests per minute in total (3 targets x 300) under the request-count policy; concurrency 2 to 16 back-to-back read requests over the internet is expected to exceed that from the second step on. Five 180 s steps (15 min) leave time for the 60 s cooldown, task start and the 180 s health-check grace period at each step. Requests refused with 429 by the per-task rate limit (6000 per minute in the course environment) still count in RequestCountPerTarget, so they still drive scale-out; the summary reports 429 separately from errors.",
+  "collect": [
+    "python3 experiments/tools/collect.py poll --region us-east-2 --cluster scholarchain-course --service evidence-graph-api --target-group-name scholarchain-course-evgraph --interval 5 --duration-minutes 55 --out-dir target/experiments/elasticity-v1-poll-<UTC stamp> (optional, started just before the run; this is <poll dir>)",
+    "python3 experiments/tools/collect.py metrics --region us-east-2 --cluster scholarchain-course --service evidence-graph-api --load-balancer-name scholarchain-course-alb --target-group-name scholarchain-course-evgraph --start <load_start - 5 min> --end <observe_end + 5 min> --out-dir <run dir>/metrics"
+  ],
+  "summarize": [
+    "python3 experiments/tools/summarize.py load --requests <run dir>/load/requests.csv --steps <run dir>/load/steps.csv --out <run dir>/derived-load-summary.csv",
+    "python3 experiments/tools/summarize.py scaling --metrics <run dir>/metrics/metrics.csv --markers <run dir>/phase-markers.csv --clock <run dir>/clock --out <run dir>/derived-scaling-metrics.csv",
+    "python3 experiments/tools/summarize.py scaling --poll <poll dir>/service.csv --markers <run dir>/phase-markers.csv --clock <run dir>/clock --out <run dir>/derived-scaling-poll.csv"
+  ],
+  "knownConstraints": [
+    "With one shared token, the per-task rate limit (6000 per minute = 100 per second refill, burst 10) can still answer some requests with 429 when one task receives more than about 100 requests per second (possible at concurrency 16 before scale-out). 429 is reported separately from errors, and latency is reported for all requests and for 2xx only. The limit was set by the human ruling R2 through Terraform, never by this experiment.",
+    "CloudWatch task counts are 1-minute averages; scale-out and scale-in times from metrics have 60 s resolution. The optional poll gives about 5 s resolution."
+  ],
+  "approval": "PENDING-HUMAN (Phase 15 gate: manifest and budget)"
+}

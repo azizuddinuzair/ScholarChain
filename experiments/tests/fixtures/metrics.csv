@@ -1,0 +1,17 @@
+timestamp_utc,metric_id,namespace,metric_name,stat,dimensions,value
+2026-11-24T09:58:00Z,running,ECS/ContainerInsights,RunningTaskCount,Average,ClusterName=scholarchain-course;ServiceName=evidence-graph-api,4
+2026-11-24T09:59:00Z,running,ECS/ContainerInsights,RunningTaskCount,Average,ClusterName=scholarchain-course;ServiceName=evidence-graph-api,1
+2026-11-24T10:00:00Z,running,ECS/ContainerInsights,RunningTaskCount,Average,ClusterName=scholarchain-course;ServiceName=evidence-graph-api,1
+2026-11-24T10:01:00Z,running,ECS/ContainerInsights,RunningTaskCount,Average,ClusterName=scholarchain-course;ServiceName=evidence-graph-api,1
+2026-11-24T10:02:00Z,running,ECS/ContainerInsights,RunningTaskCount,Average,ClusterName=scholarchain-course;ServiceName=evidence-graph-api,1.5
+2026-11-24T10:03:00Z,desired,ECS/ContainerInsights,DesiredTaskCount,Average,ClusterName=scholarchain-course;ServiceName=evidence-graph-api,4
+2026-11-24T10:03:00Z,running,ECS/ContainerInsights,RunningTaskCount,Average,ClusterName=scholarchain-course;ServiceName=evidence-graph-api,2
+2026-11-24T10:04:00Z,running,ECS/ContainerInsights,RunningTaskCount,Average,ClusterName=scholarchain-course;ServiceName=evidence-graph-api,3.25
+2026-11-24T10:05:00Z,running,ECS/ContainerInsights,RunningTaskCount,Average,ClusterName=scholarchain-course;ServiceName=evidence-graph-api,4
+2026-11-24T10:10:00Z,running,ECS/ContainerInsights,RunningTaskCount,Average,ClusterName=scholarchain-course;ServiceName=evidence-graph-api,4
+2026-11-24T10:15:00Z,running,ECS/ContainerInsights,RunningTaskCount,Average,ClusterName=scholarchain-course;ServiceName=evidence-graph-api,4
+2026-11-24T10:20:00Z,running,ECS/ContainerInsights,RunningTaskCount,Average,ClusterName=scholarchain-course;ServiceName=evidence-graph-api,3
+2026-11-24T10:25:00Z,running,ECS/ContainerInsights,RunningTaskCount,Average,ClusterName=scholarchain-course;ServiceName=evidence-graph-api,2
+2026-11-24T10:30:00Z,running,ECS/ContainerInsights,RunningTaskCount,Average,ClusterName=scholarchain-course;ServiceName=evidence-graph-api,1.5
+2026-11-24T10:33:00Z,running,ECS/ContainerInsights,RunningTaskCount,Average,ClusterName=scholarchain-course;ServiceName=evidence-graph-api,1
+2026-11-24T10:34:00Z,running,ECS/ContainerInsights,RunningTaskCount,Average,ClusterName=scholarchain-course;ServiceName=evidence-graph-api,1

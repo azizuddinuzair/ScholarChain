@@ -1,0 +1,77 @@
+{
+  "schemaVersion": "experiment-manifest-v1",
+  "id": "failure-recovery-v1",
+  "description": "Failure recovery of evidence-graph-api: under a light, steady read-only load, the HUMAN stops the one running evidence-graph-api task by hand; measure the time to a new RUNNING task, the time to a healthy ALB target, and the client-visible errors in between. The program below only sends the steady load; it never stops, scales or changes anything. The load never calls /v1/query or any route that reaches the LLM.",
+  "command": [
+    "experiments/bin/clocked-run.sh",
+    "--",
+    "load-tests/graph-read-load.sh",
+    "--node-ids", "load-tests/node-ids-v1.txt",
+    "--steps", "1",
+    "--step-seconds", "900",
+    "--depth", "1",
+    "--limit", "20",
+    "--neighbors-percent", "50",
+    "--edge-types", "COAUTHORED_WITH",
+    "--request-timeout", "5",
+    "--think-ms", "2000"
+  ],
+  "limits": {
+    "maxMinutes": 20,
+    "loadSeconds": 900,
+    "clockSampleMaxSecondsEach": 60,
+    "maxConcurrency": 1,
+    "expectedRequestRatePerMinute": "about 25 (1 worker, 2 s pause): far below the rate limit (6000 per minute in the course environment, 60 at the config default) and below the 300 per target per minute scale-out target, so no scale-out interferes",
+    "tasksStopped": 1,
+    "evidenceGraphApiTasks": {"min": 1, "max": 4, "cpuUnits": 256, "memoryMiB": 2048},
+    "llmCalls": 0,
+    "maxCostUsd": 0.1
+  },
+  "metrics": [
+    "stop-utc.txt: the UTC time the human ran the stop command (written by the human step below; workstation clock)",
+    "<poll dir>/tasks.csv: per 5 s poll, every evidence-graph-api task (task ID, lastStatus, startedAt, private IP, ALB target state); <poll dir> = target/experiments/failure-recovery-v1-poll-<UTC stamp>, started before run-experiment.sh creates the run directory",
+    "<poll dir>/service.csv: per 5 s poll, desired, running, pending, and healthy/initial/unhealthy/draining target counts",
+    "<poll dir>/service-events.json: ECS service events (account IDs masked)",
+    "load/requests.csv: one row per request (start_utc, latency_ms, http_status, route)",
+    "clock/clock-start.csv and clock/clock-end.csv: workstation-to-AWS clock offset (offset_ms = AWS minus workstation, uncertainty_ms) from the HTTP Date header of https://monitoring.us-east-2.amazonaws.com/, sampled by experiments/bin/clocked-run.sh before and after the load; clock/clock-<phase>-samples.csv per sample",
+    "AWS/ApplicationELB HealthyHostCount Minimum and HTTPCode_Target_5XX_Count Sum, ECS/ContainerInsights RunningTaskCount (collect.py metrics, 60 s)"
+  ],
+  "clockSynchronization": "The stop time, poll times and request times are all workstation clock, so seconds_to_running_poll, seconds_to_healthy_target, seconds_to_service_recovered and the error window need no correction. seconds_to_ecs_started_at compares ECS startedAt (AWS clock) with the stop time moved onto the AWS clock by the measured offset (summarize.py recovery --clock <run dir>/clock); the uncorrected value and the offset, its uncertainty and its status are reported beside it. If a clock sample failed, the summary says the value is uncorrected.",
+  "humanRunStep": {
+    "who": "the human, in their own shell, about 5 minutes after the run starts; never an agent and never this manifest's program",
+    "commands": [
+      "TASK_ID=\"$(aws ecs list-tasks --region us-east-2 --cluster scholarchain-course --service-name evidence-graph-api --desired-status RUNNING --query 'taskArns[0]' --output text)\"; TASK_ID=\"${TASK_ID##*/}\"; echo \"$TASK_ID\"",
+      "date -u +%Y-%m-%dT%H:%M:%S.%3NZ > <run dir>/stop-utc.txt; cat <run dir>/stop-utc.txt",
+      "aws ecs stop-task --region us-east-2 --cluster scholarchain-course --task \"$TASK_ID\" --reason 'phase15 failure-recovery-v1 (human-run)' --query 'task.lastStatus' --output text"
+    ],
+    "precondition": "exactly one evidence-graph-api task RUNNING and healthy (desired 1) before the stop; the poll collector already running"
+  },
+  "measure": [
+    "seconds_to_running_poll: stop -> first poll where the new task's lastStatus is RUNNING (5 s resolution)",
+    "seconds_to_ecs_started_at: stop (moved onto the AWS clock by the measured offset) -> the new task's ECS startedAt; exact up to clock_uncertainty_ms",
+    "seconds_to_healthy_target: stop -> first poll where the new task's ALB target is healthy",
+    "seconds_to_service_recovered: stop -> first poll with running >= desired and healthy targets >= desired",
+    "errors_in_window: requests with HTTP 5xx or no response between stop and healthy + 60 s"
+  ],
+  "environment": "course",
+  "region": "us-east-2",
+  "commitSha": "recorded at run time by scripts/run-experiment.sh in target/experiments/failure-recovery-v1/<stamp>/run-record.txt (commit=); the run is refused on a dirty tree",
+  "startEndTimes": "run-record.txt start_utc and end_utc; load/load-record.txt load_start_utc and load_end_utc; stop-utc.txt; clock/clock-start.csv and clock/clock-end.csv",
+  "runIds": "the run-experiment stamp target/experiments/failure-recovery-v1/<stamp>/; the stopped and the replacement task IDs (task IDs only, no ARNs) in the recovery summary",
+  "datasetSnapshot": {
+    "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+    "nodeIds": "load-tests/node-ids-v1.txt"
+  },
+  "configuration": {
+    "configFile": "config/scholarchain.conf (6258bc0d82a268594fdc58a75a111ac8ad270a9f8c8d44372c07f23a81933df3 at manifest time)",
+    "replacement": "ECS service desired count 1 (min_tasks 1); health check /readyz every 15 s, timeout 5 s, healthy threshold 2; health-check grace period 180 s; deregistration delay 30 s; the task loads the graph and vector subset at start (readiness 'loading' until done)"
+  },
+  "collect": [
+    "python3 experiments/tools/collect.py poll --region us-east-2 --cluster scholarchain-course --service evidence-graph-api --target-group-name scholarchain-course-evgraph --interval 5 --duration-minutes 20 --out-dir target/experiments/failure-recovery-v1-poll-<UTC stamp> (started just before the run; this is <poll dir>)",
+    "python3 experiments/tools/collect.py metrics --region us-east-2 --cluster scholarchain-course --service evidence-graph-api --load-balancer-name scholarchain-course-alb --target-group-name scholarchain-course-evgraph --start <run start - 5 min> --end <run end + 5 min> --out-dir <run dir>/metrics"
+  ],
+  "summarize": [
+    "python3 experiments/tools/summarize.py recovery --tasks <poll dir>/tasks.csv --service <poll dir>/service.csv --stop-utc \"$(cat <run dir>/stop-utc.txt)\" --requests <run dir>/load/requests.csv --clock <run dir>/clock --out <run dir>/derived-recovery.csv"
+  ],
+  "approval": "PENDING-HUMAN (Phase 15 gate: manifest, budget, and the human-run stop step)"
+}

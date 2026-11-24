@@ -1,0 +1,6 @@
+poll_utc,desired,running,pending,targets_healthy,targets_initial,targets_unhealthy,targets_draining,targets_other
+2026-11-24T11:00:00.000Z,1,1,0,1,0,0,0,0
+2026-11-24T11:00:05.000Z,1,0,0,0,0,0,1,0
+2026-11-24T11:00:45.000Z,1,1,0,0,1,0,0,0
+2026-11-24T11:01:30.000Z,1,1,0,1,0,0,0,0
+2026-11-24T11:01:35.000Z,1,1,0,1,0,0,0,0
