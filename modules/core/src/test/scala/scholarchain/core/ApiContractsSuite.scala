@@ -769,6 +769,51 @@ class ApiContractsSuite extends munit.FunSuite:
     )
   }
 
+  test("P11-F2: findings that name stable IDs explain; key-shaped findings are redacted by of") {
+    val edgeId = "sc:coauthor-edge:" + "0123456789abcdef" * 4
+    val idFindings = Vector(
+      s"ASSERTION_VALUE_CONFLICT: claim names $R2 with distinctCoauthorCount=999",
+      // A detail truncated by the verifier inside the hex part of an ID.
+      ("SUBJECT_NOT_IN_EVIDENCE: subjectId " + R3).take(110) + "...",
+      s"COAUTHOR_EDGE_MISSING: $edgeId",
+      s"MISSING_EVIDENCE_ID: $P9MetricEvidenceId",
+      "TEXT_HASH_MISMATCH: sha256:" + "ab" * 32
+    )
+    // Before the repair, each of these made validate reject the view (HTTP 500 on explain).
+    idFindings.foreach(f => assert(ExplainView.findingAcceptable(f), f))
+    val named = response.copy(removedClaims = Vector(removedClaim.copy(findings = idFindings)))
+    val v = ExplainView.of(audit, Some(named), Some(bundle)).fold(fail(_), identity)
+    valid(v)
+    assertEquals(
+      v.claimOutcomes.find(_.claimId == removedClaim.claimId).map(_.findings),
+      Some(idFindings)
+    )
+    // The key-shape backstop still holds around IDs and on its own.
+    val keyShaped = Vector(
+      "UNSUPPORTED: Bearer abcdefghijklmnopqrst",
+      "X: " + "A" * 45,
+      s"X: $R2" + "Q" * 45,
+      s"X: $R2 sk-ant-api03-abcdefghijklmnop",
+      "X: sc:" + "k" * 40 + ":" + "ab" * 32,
+      "X: sc:researcher:" + "v" * 40 + ":" + "ab" * 32
+    )
+    keyShaped.foreach(f => assert(!ExplainView.findingAcceptable(f), f))
+    rejects(
+      v.copy(claimOutcomes = v.claimOutcomes.map(_.copy(findings = keyShaped.take(1)))),
+      "finding"
+    )
+    // of never builds a view that fails its contract: unacceptable findings become a fixed code.
+    val bad = keyShaped ++ Vector("Y" * (ExplainView.MaxFindingChars + 1), "  ", "A\u0007B")
+    val withBad =
+      response.copy(removedClaims = Vector(removedClaim.copy(findings = bad :+ idFindings.head)))
+    val redacted = ExplainView.of(audit, Some(withBad), Some(bundle)).fold(fail(_), identity)
+    valid(redacted)
+    assertEquals(
+      redacted.claimOutcomes.find(_.claimId == removedClaim.claimId).map(_.findings),
+      Some(bad.map(_ => ExplainView.RedactedFinding) :+ idFindings.head)
+    )
+  }
+
   test("R1: the explain view shows the audit's trace ID (null for an untraced audit)") {
     val untraced = ExplainView.of(audit, Some(response), Some(bundle)).fold(fail(_), identity)
     assertEquals(untraced.traceId, None)

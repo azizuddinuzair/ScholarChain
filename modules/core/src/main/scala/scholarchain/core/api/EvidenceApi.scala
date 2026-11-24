@@ -242,6 +242,30 @@ object ExplainView:
   /** Longest verifier finding code. */
   val MaxFindingChars: Int = 200
 
+  /** The fixed finding that [[of]] shows in place of a finding that [[findingAcceptable]] refuses
+    * (Phase 11 finding P11-F2): the explain view never fails its contract because of finding text.
+    */
+  val RedactedFinding: String = "FINDING_REDACTED"
+
+  /** A ScholarChain stable ID (or a sha256 text hash) inside free text: `sc:<kind>:` with an
+    * optional identity version, then lowercase hex up to 64 digits that ends at a non-token
+    * character. Fewer than 64 digits covers an ID the verifier truncated. Kind and version are
+    * bounded to 32 characters, so masking never hides a long opaque run.
+    */
+  private val StableIdInText =
+    ("(?:sc:[a-z][a-z0-9\\-]{0,31}:(?:[a-z0-9][a-z0-9.\\-]{0,31}:)?|sha256:)" +
+      "[0-9a-f]{1,64}(?![A-Za-z0-9+/=_\\-])").r
+
+  /** True when `f` is an acceptable finding code: not blank, at most [[MaxFindingChars]]
+    * characters, no control character, and nothing key-shaped ([[LlmFailureDetail.looksSecret]])
+    * once the ScholarChain stable IDs in it are masked. Before Phase 11 repair 01 the key check ran
+    * on the raw text, so any 64-hex stable ID (a researcher ID in a removed claim's finding) made
+    * `GET /v1/explain` fail its wire contract (P11-F2).
+    */
+  def findingAcceptable(f: String): Boolean =
+    f != null && f.trim.nonEmpty && f.length <= MaxFindingChars && !f.exists(_.isControl) &&
+      !LlmFailureDetail.looksSecret(StableIdInText.replaceAllIn(f, "sc:ID"))
+
   /** The explain view of a query from its audit record, its answer (claim outcomes), and its bundle
     * (template IDs, indexes, retrieval modes). Left when the answer or bundle belongs to another
     * query.
@@ -295,7 +319,13 @@ object ExplainView:
           stages,
           audit.verificationCounts,
           claims.map(cl =>
-            ClaimOutcome(cl.claimId, cl.claimType, cl.status, cl.evidenceIds, cl.findings)
+            ClaimOutcome(
+              cl.claimId,
+              cl.claimType,
+              cl.status,
+              cl.evidenceIds,
+              cl.findings.map(f => if findingAcceptable(f) then f else RedactedFinding)
+            )
           ),
           audit.abstained,
           audit.abstentionReasons,
@@ -401,8 +431,7 @@ object ExplainView:
         )
         o.findings.foreach(f =>
           c.require(
-            f != null && f.trim.nonEmpty && f.length <= MaxFindingChars &&
-              !f.exists(_.isControl) && !LlmFailureDetail.looksSecret(f),
+            findingAcceptable(f),
             s"claimOutcomes[$i].findings",
             s"must be finding codes of 1 to $MaxFindingChars characters"
           )
