@@ -133,8 +133,13 @@ locals {
   )
 
   service_env = {
-    "query-api"          = merge(local.common_env, local.workflow_env)
-    "evidence-graph-api" = local.common_env
+    "query-api" = merge(local.common_env, local.workflow_env)
+    # Phase 14 pre-flight R2: evidence-graph-api alone gets the raised per-token rate limit for the
+    # load test, through the ${?SCHOLARCHAIN_API_RATE_LIMIT_PER_MINUTE} override of
+    # api.rateLimit.requestsPerMinutePerToken. query-api keeps the config default.
+    "evidence-graph-api" = merge(local.common_env, {
+      SCHOLARCHAIN_API_RATE_LIMIT_PER_MINUTE = tostring(var.evidence_graph_api_rate_limit_per_minute)
+    })
     "job-worker" = merge(local.common_env, local.workflow_env, {
       # Human addendum 2026-11-23: 20 s long polling, so idle workers do not spin.
       SCHOLARCHAIN_JOBS_RECEIVE_WAIT_SECONDS = tostring(var.jobs_receive_wait_seconds)

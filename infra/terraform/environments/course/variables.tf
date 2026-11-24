@@ -517,14 +517,29 @@ variable "neptune_load_prefix" {
 # EMR (transient clusters are created by scripts/run-bounded-pipeline.sh, not by Terraform)
 # ------------------------------------------------------------------------------------------------
 
-variable "emr_release_label" {
-  description = "EMR release label; the pin of docs/agents.md decision 22."
+# Amendment 8 (docs/agents.md decision 22): two EMR releases. These two variables are the only
+# place in infra/ and scripts/ that names a release label; scripts/run-bounded-pipeline.sh reads
+# them from the `emr` output. Changing either needs a ratified amendment.
+
+variable "hadoop_release_label" {
+  description = "EMR release label of the transient Hadoop MapReduce cluster (Applications=Hadoop); the Hadoop pin of docs/agents.md decision 22 (amendment 8)."
+  type        = string
+  default     = "emr-7.14.0"
+
+  validation {
+    condition     = var.hadoop_release_label == "emr-7.14.0"
+    error_message = "hadoop_release_label must be the Hadoop target release of docs/agents.md decision 22 (amendment 8); changing it needs a ratified amendment."
+  }
+}
+
+variable "spark_release_label" {
+  description = "EMR release label of the transient Spark cluster (Applications=Spark); the Spark pin of docs/agents.md decision 22 (amendment 8)."
   type        = string
   default     = "emr-spark-8.1.0"
 
   validation {
-    condition     = var.emr_release_label == "emr-spark-8.1.0"
-    error_message = "emr_release_label must be emr-spark-8.1.0 (docs/agents.md decision 22); changing it needs a ratified amendment."
+    condition     = var.spark_release_label == "emr-spark-8.1.0"
+    error_message = "spark_release_label must be the Spark target release of docs/agents.md decision 22 (amendment 8); changing it needs a ratified amendment."
   }
 }
 
@@ -743,6 +758,17 @@ variable "llm_task_caps" {
   validation {
     condition     = var.llm_task_caps.cap_dollars > 0 && var.llm_task_caps.cap_dollars <= 1 && var.llm_task_caps.cap_calls >= 1 && var.llm_task_caps.cap_calls <= 200 && floor(var.llm_task_caps.cap_calls) == var.llm_task_caps.cap_calls
     error_message = "llm_task_caps needs 0 < cap_dollars <= 1.00 and a whole cap_calls in 1..200 (within llm.runCaps)."
+  }
+}
+
+variable "evidence_graph_api_rate_limit_per_minute" {
+  description = "evidence-graph-api only: per-token request rate limit per minute, passed as SCHOLARCHAIN_API_RATE_LIMIT_PER_MINUTE (the environment override of api.rateLimit.requestsPerMinutePerToken in config/scholarchain.conf; range 1..100000). Course default 6000 for the load test (Phase 14 pre-flight ruling R2). query-api gets no override and keeps the config default; its LLM budget is unchanged. The limiter is per task process."
+  type        = number
+  default     = 6000
+
+  validation {
+    condition     = var.evidence_graph_api_rate_limit_per_minute >= 1 && var.evidence_graph_api_rate_limit_per_minute <= 100000 && floor(var.evidence_graph_api_rate_limit_per_minute) == var.evidence_graph_api_rate_limit_per_minute
+    error_message = "evidence_graph_api_rate_limit_per_minute must be a whole number in 1..100000 (the config range of api.rateLimit.requestsPerMinutePerToken)."
   }
 }
 

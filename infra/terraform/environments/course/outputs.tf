@@ -176,9 +176,10 @@ output "stateful_safety" {
 }
 
 output "emr" {
-  description = "Inputs for scripts/run-bounded-pipeline.sh (transient clusters with auto-termination). The shape follows emr_mode: multi-node = 1 primary + core_instance_count core instances; single-node = one primary_instance_type node and no core group. All instances on-demand."
+  description = "Inputs for scripts/run-bounded-pipeline.sh (transient clusters with auto-termination, one at a time: a Hadoop cluster on hadoop_release_label, then a Spark cluster on spark_release_label; amendment 8). The shape follows emr_mode and is the same for both: multi-node = 1 primary + core_instance_count core instances; single-node = one primary_instance_type node and no core group. All instances on-demand."
   value = {
-    release_label          = var.emr_release_label
+    hadoop_release_label   = var.hadoop_release_label
+    spark_release_label    = var.spark_release_label
     mode                   = var.emr_mode
     primary_instance_type  = local.emr_shape.primary_instance_type
     core_instance_type     = local.emr_shape.core_instance_type

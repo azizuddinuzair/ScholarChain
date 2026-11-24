@@ -237,6 +237,13 @@ query-api and job-worker also get `SCHOLARCHAIN_LLM_MODEL_ID`, `SCHOLARCHAIN_EMB
 (the paid-call confirmation), and the two queue names. job-worker also gets
 `SCHOLARCHAIN_JOBS_RECEIVE_WAIT_SECONDS=20`.
 
+evidence-graph-api alone also gets `SCHOLARCHAIN_API_RATE_LIMIT_PER_MINUTE`, from the variable
+`evidence_graph_api_rate_limit_per_minute` (course default 6000; Phase 14 pre-flight ruling R2).
+This is the environment override of `api.rateLimit.requestsPerMinutePerToken` in
+`config/scholarchain.conf`, raised for the load test. The limiter is per task process. query-api
+gets no override and keeps the config default and its LLM budget. Changing the variable changes
+only the evidence-graph-api task definition, which gets a new revision.
+
 Secrets are injected by ECS from SSM by ARN:
 
 - query-api and job-worker: Anthropic key, Voyage key, API token;
@@ -281,10 +288,33 @@ No loader role ARN is passed: the services only read the graph.
 
 ## EMR cluster shape (transient clusters)
 
-Terraform defines no cluster. `scripts/run-bounded-pipeline.sh` creates a transient cluster from
+Terraform defines no cluster. `scripts/run-bounded-pipeline.sh` creates transient clusters from
 the `emr` output, with auto-termination after the last step and an idle-timeout auto-termination
-policy (`emr_idle_timeout_seconds`). The shape follows the `emr_mode` switch (resume 01 ruling
-R3), with on-demand instances only:
+policy (`emr_idle_timeout_seconds`).
+
+Two EMR releases (amendment 8, `docs/agents.md` decision 22; Phase 14 pre-flight ruling R1):
+
+- The Hadoop half runs on `hadoop_release_label` with `Applications=Hadoop`. Its one step runs the
+  D68 `PipelineDriver` with the user classpath first (`HADOOP_USER_CLASSPATH_FIRST=true` for the
+  driver JVM, `-D mapreduce.job.user.classpath.first=true` for the tasks), so the Scala libraries
+  bundled in the job jar win over anything on the cluster.
+- The Spark half runs on `spark_release_label` with `Applications=Spark`. Its first step is the D71
+  spark-submit with an uncompressed event log on the cluster's HDFS. A second step copies the
+  event logs to `<emr log prefix><label>-spark/spark-events/` before auto-termination. The script
+  then downloads them and writes `stage-metrics.tsv`.
+- The two clusters never run at the same time, because the EC2 quota is 8 vCPU. The Hadoop cluster
+  terminates before the Spark cluster is created, and the script refuses to create a cluster while
+  any EMR cluster in the Region is active. `--hadoop-only` and `--spark-only` run one half.
+- The two variables, with their defaults and validations in `variables.tf`, are the only place in
+  `infra/` and `scripts/` that names a release label. The script reads them from the `emr` output
+  (`hadoop_release_label`, `spark_release_label`).
+- The run record `target/pipeline/<label>/run-record.txt` has one section per half, with keys
+  prefixed `hadoop_` and `spark_`: cluster ID, name, release, applications, shape, final state,
+  cluster timeline, step states with step start and end times, run IDs, outputs, log URI, and start
+  and end times.
+
+Both clusters use the same shape. It follows the `emr_mode` switch (resume 01 ruling R3), with
+on-demand instances only:
 
 | `emr_mode` | Shape | vCPU | Variables |
 |---|---|---|---|
@@ -411,7 +441,7 @@ helpers and the exit-code convention are in `scripts/lib/common.sh`.
 | 5 | `scripts/deploy.sh --approved-plan-sha256 <sha>` | applies exactly the recorded plan (clean tree, plan commit = HEAD, checksum match, same account and Region, services at baseline), waits for ECS |
 | 6 | `scripts/load-graph.sh` | uploads the Phase 7 Neptune load files to `<load prefix>run_id=<hex>/neptune/`, runs the one-off graph-loader task (nodes job, then relationships job), records the load IDs, counts and status under `target/release/graph-load-<stamp>/` |
 | 7 | `scripts/smoke-test.sh` | one live query (see the script header) |
-| 8 | `scripts/run-bounded-pipeline.sh --works 10000 --er-run-id <hex>` | uploads inputs, runs one transient EMR cluster in the `emr_mode` shape |
+| 8 | `scripts/run-bounded-pipeline.sh --works 10000 --er-run-id <hex>` | uploads inputs, then runs a transient Hadoop cluster (`hadoop_release_label`) and after it terminates a transient Spark cluster (`spark_release_label`), both in the `emr_mode` shape; `--hadoop-only` or `--spark-only` runs one half |
 | 9 | `scripts/run-experiment.sh --manifest experiments/...` | runs one experiment-engineer manifest |
 | 10 | `scripts/archive-evidence.sh` | writes `evidence/<stamp>/` manifests, uploads bulk evidence, downloads a verified local copy outside the repository |
 | 11 | `scripts/cleanup.sh --list`, then `--confirm <inventory sha256>` | after the safety and evidence checks, empties the buckets, destroys the environment, deletes leftover task definition revisions and the SSM parameters (human invocation only) |
@@ -460,7 +490,11 @@ Notes:
 6. Confirm the SNS e-mail subscriptions, and check whether the account's EBS
    encryption-by-default setting is on in us-east-2 (EMR local disks).
 7. Run the EMR pipeline once in the default multi-node shape (6 vCPU); a rerun should use
-   `emr_mode = single-node` to stay within the $12 window (see the cost estimate).
+   `emr_mode = single-node` to stay within the $12 window (see the cost estimate). The Hadoop and
+   Spark clusters of one run follow each other, so they add one extra cluster start-up (about
+   10 to 15 minutes of node time, an assumption) over a single cluster. Window cost rule (Phase 14
+   pre-flight R6): the 50,000-work runs happen only if the running window estimate is under $9 at
+   that time. This is a human decision, not a check in the script.
 
 ## Window cost estimate (us-east-2)
 
