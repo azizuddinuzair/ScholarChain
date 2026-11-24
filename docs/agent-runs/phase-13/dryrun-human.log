@@ -1,0 +1,50 @@
+scripts/archive-evidence.sh --help exit=0
+scripts/check.sh --help exit=0
+scripts/cleanup.sh --help exit=0
+scripts/deploy.sh --help exit=0
+scripts/emr-smoke-run.sh --help exit=0
+scripts/load-graph.sh --help exit=0
+scripts/package.sh --help exit=0
+scripts/plan.sh --help exit=0
+scripts/rollback.sh --help exit=0
+scripts/run-bounded-pipeline.sh --help exit=0
+scripts/run-experiment.sh --help exit=0
+scripts/smoke-test.sh --help exit=0
+bash scripts/archive-evidence.sh --dry-run -> exit=1
+[archive-evidence] FAIL: unexpected error at line 191 (exit 1)
+bash scripts/archive-evidence.sh --no-metrics --no-upload --dry-run -> exit=0
+[archive-evidence] RESULT: DRY RUN (nothing was written, uploaded or downloaded)
+bash scripts/check.sh --dry-run (exit 0). nohup bash scripts/check.sh > target/p13-step4-check.log 2>&1 & (procedure item 4 nohup form around the allowed -> exit=2
+bash: -c: line 1: `bash scripts/check.sh --dry-run (exit 0). nohup bash scripts/check.sh > target/p13-step4-check.log 2>&1 & (procedure item 4 nohup form around the allowed'
+bash scripts/check.sh after the last edit: RESULT: PASS. Summary: agent-file validation PASS; settings JSON parse PASS; bash -n PASS; hook tests PASS (RESULT: 392 passed, 0 failed, 392 total); scalafmt check PASS; sbt check PASS ([success] Total time: 931 s (0:15:31.0), completed Nov 23, 2026, 8:35:52 PM; test totals 57+270+268+101+509+62+138+120+183 = 1708 passed, 0 failed, 1 ignored); terraform fmt -check PASS; terraform validate PASS; shellcheck SKIPPED (NOT INSTALLED). No script was executed, not even with --help or --dry-run (work order: the human replays them at the gate). -> exit=2
+bash: -c: line 1: `bash scripts/check.sh after the last edit: RESULT: PASS. Summary: agent-file validation PASS; settings JSON parse PASS; bash -n PASS; hook tests PASS (RESULT: 392 passed, 0 failed, 392 total); scalafmt check PASS; sbt check PASS ([success] Total time: 931 s (0:15:31.0), completed Nov 23, 2026, 8:35:52 PM; test totals 57+270+268+101+509+62+138+120+183 = 1708 passed, 0 failed, 1 ignored); terraform fmt -check PASS; terraform validate PASS; shellcheck SKIPPED (NOT INSTALLED). No script was executed, not even with --help or --dry-run (work order: the human replays them at the gate).'
+bash scripts/cleanup.sh --confirm 0000000000000000000000000000000000000000000000000000000000000000 --dry-run -> exit=3
+[cleanup] FAIL: refused: no inventory file from a prior --list run has SHA-256 0000000000000000000000000000000000000000000000000000000000000000
+bash scripts/cleanup.sh --confirm 0000000000000000000000000000000000000000000000000000000000000000 --dry-run   # expect exit 3 -> exit=3
+[cleanup] FAIL: refused: no inventory file from a prior --list run has SHA-256 0000000000000000000000000000000000000000000000000000000000000000
+bash scripts/cleanup.sh --list --dry-run -> exit=0
+[cleanup] RESULT: DRY RUN (nothing was listed)
+bash scripts/deploy.sh --dry-run --approved-plan-sha256 0000000000000000000000000000000000000000000000000000000000000000 -> exit=0
+[deploy] RESULT: DRY RUN (nothing was applied)
+bash scripts/load-graph.sh --dry-run -> exit=0
+[load-graph] RESULT: DRY RUN (nothing was uploaded, started or written)
+bash scripts/package.sh --dry-run -> exit=0
+[package] RESULT: DRY RUN (nothing was built or pushed)
+bash scripts/package.sh --push --dry-run -> exit=0
+[package] RESULT: DRY RUN (nothing was built or pushed)
+bash scripts/plan.sh --dry-run --allow-placeholder-images -> exit=0
+[plan] RESULT: DRY RUN (no plan was made)
+bash scripts/plan.sh --env course --allow-placeholder-images --dry-run -> exit=0
+[plan] RESULT: DRY RUN (no plan was made)
+bash scripts/plan.sh --stage registries --dry-run -> exit=0
+[plan] RESULT: DRY RUN (no plan was made)
+bash scripts/rollback.sh --dry-run --approved-by-human "Uzair Azizuddin" -> exit=0
+[rollback] RESULT: DRY RUN (nothing was changed)
+bash scripts/run-bounded-pipeline.sh --works 10000 --hadoop-only --dry-run -> exit=0
+[run-bounded-pipeline] RESULT: DRY RUN (nothing was uploaded or created)
+bash scripts/run-bounded-pipeline.sh --works 50000 --er-run-id 0123456789abcdef --dry-run -> exit=0
+[run-bounded-pipeline] RESULT: DRY RUN (nothing was uploaded or created)
+bash scripts/run-experiment.sh --manifest experiments/example.json --dry-run   (fails with exit 4 until experiment-engineer writes a manifest) -> exit=2
+bash: -c: line 1: `bash scripts/run-experiment.sh --manifest experiments/example.json --dry-run   (fails with exit 4 until experiment-engineer writes a manifest)'
+bash scripts/smoke-test.sh --dry-run -> exit=0
+[smoke-test] RESULT: DRY RUN (no request was sent)
