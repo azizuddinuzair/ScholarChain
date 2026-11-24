@@ -2,6 +2,9 @@
 # scripts/emr-smoke-run.sh -- bounded EMR smoke run for the ScholarChain Hadoop (and Spark) jobs.
 # Owner: infra-engineer.
 #
+# SUPERSEDED (Phase 13): scripts/run-bounded-pipeline.sh is the EMR run script. This file is kept
+# unchanged below as the Phase 4 dry-run record; it has no live mode and makes no AWS call.
+#
 # PHASE 4: DRY-RUN IS THE ONLY MODE.
 #   This script prints the exact commands that a later, human-approved phase would run. It makes
 #   NO AWS CLI call of any kind (mutating or read-only), calls no AWS SDK, reads no credential or
