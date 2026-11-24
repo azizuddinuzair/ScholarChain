@@ -766,5 +766,6 @@ object QueryWorkflow:
     "orderingClaims" -> OrderingClaims.Version,
     "factTokens" -> FactTokens.Version,
     "claimVerifier" -> ClaimVerificationAgent.Version,
+    "promptLeakGuard" -> PromptLeakGuard.Version,
     "answerAssembly" -> AnswerAssembler.Version
   )

@@ -55,7 +55,7 @@ enum FindingSeverity:
 final case class Finding(code: String, severity: FindingSeverity, detail: String):
   def text: String = s"$code: $detail"
 
-/** ClaimVerificationAgent (claim-verifier-v5): deterministic, no model involved. Every claim (LLM
+/** ClaimVerificationAgent (claim-verifier-v6): deterministic, no model involved. Every claim (LLM
   * drafted, or built in code) is checked against the evidence bundle:
   *
   *   1. Every cited evidence ID exists in the bundle (MISSING_EVIDENCE_ID), and the claim cites at
@@ -150,8 +150,18 @@ final case class Finding(code: String, severity: FindingSeverity, detail: String
   * else PARTIALLY_SUPPORTED when the text holds interpretive wording the verifier cannot check
   * ([[ClaimVerificationAgent.InterpretiveWords]]), the claim is an EXPLANATION, or it makes no
   * assertion at all; else VERIFIED.
+  *
+  * Prompt text (v6, Phase 14 pre-flight repair, ruling R4 / finding P11-F1): checked first. A claim
+  * whose text or any assertion value repeats runtime prompt text ([[PromptLeakGuard]]) is
+  * PROMPT_TEXT_IN_CLAIM, UNSUPPORTED, whatever its type, evidence, or assertions. Its text is
+  * replaced by [[ClaimVerificationAgent.WithheldText]], its assertions are dropped, and that
+  * finding is its only finding (other findings could quote the values), so no prompt text reaches
+  * the answer text, the removed claims, or explain. Its claim type and evidence IDs are kept.
   */
-final class ClaimVerificationAgent(settings: VerifierSettings):
+final class ClaimVerificationAgent(
+    settings: VerifierSettings,
+    promptGuard: PromptLeakGuard = PromptLeakGuard.runtime
+):
   import ClaimVerificationAgent.*
   import FindingSeverity.*
 
@@ -245,6 +255,34 @@ final class ClaimVerificationAgent(settings: VerifierSettings):
     }
 
   def verify(claimId: String, c: DraftClaim, ctx: VerificationContext): AnswerClaim =
+    if repeatsPrompt(c) then withheldClaim(claimId, c) else verifyAgainstEvidence(claimId, c, ctx)
+
+  /** v6 (R4): the claim text or an assertion value repeats runtime prompt text. */
+  private def repeatsPrompt(c: DraftClaim): Boolean =
+    promptGuard.leaks(c.text) ||
+      Option(c.assertions)
+        .getOrElse(Vector.empty)
+        .exists(a => a != null && promptGuard.leaks(a.value))
+
+  /** v6 (R4): the removed form of a claim that repeats prompt text; nothing of it is quoted. */
+  private def withheldClaim(claimId: String, c: DraftClaim): AnswerClaim =
+    AnswerClaim(
+      SchemaVersions.AnswerClaim,
+      claimId,
+      WithheldText,
+      c.claimType,
+      c.evidenceIds,
+      Vector.empty,
+      VerificationStatus.UNSUPPORTED,
+      None,
+      Vector(Finding(PromptTextFinding, UNSUPPORTED, PromptTextDetail).text)
+    )
+
+  private def verifyAgainstEvidence(
+      claimId: String,
+      c: DraftClaim,
+      ctx: VerificationContext
+  ): AnswerClaim =
     // H7: the identity items of names that did not resolve are not evidence of any claim.
     val withheld = ctx.bundle.allEvidence.filter(withheldFromSynthesis)
     val withheldIds = withheld.map(_.evidenceId).toSet
@@ -688,7 +726,15 @@ final class ClaimVerificationAgent(settings: VerifierSettings):
 final case class NameMention(text: String, start: Int, ids: Set[String])
 
 object ClaimVerificationAgent:
-  val Version: String = "claim-verifier-v5"
+  val Version: String = "claim-verifier-v6"
+
+  /** v6 (R4): the finding of a claim that repeats runtime prompt text, and its fixed detail. */
+  val PromptTextFinding: String = "PROMPT_TEXT_IN_CLAIM"
+  val PromptTextDetail: String =
+    "the claim repeats runtime prompt text; its text and assertions are withheld"
+
+  /** v6 (R4): the text shown for a claim that repeats runtime prompt text. */
+  val WithheldText: String = "[claim withheld by ScholarChain: it repeated runtime prompt text]"
 
   /** v5 (B1): the text right before a `top N` that is a rank bound (`... in the top 3`). */
   private[answer] val InTheBefore: scala.util.matching.Regex = """(?i)\bin\s+the\s+$""".r

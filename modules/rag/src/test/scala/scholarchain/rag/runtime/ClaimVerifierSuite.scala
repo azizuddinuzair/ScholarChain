@@ -1093,7 +1093,7 @@ class ClaimVerifierSuite extends munit.FunSuite:
   test("H8: the dry-run draft version is deterministic-draft-v2") {
     assertEquals(DeterministicDraft.Version, "deterministic-draft-v2")
     assertEquals(DeterministicDraft.promptVersion, DeterministicDraft.Version)
-    assertEquals(ClaimVerificationAgent.Version, "claim-verifier-v5")
+    assertEquals(ClaimVerificationAgent.Version, "claim-verifier-v6")
     assertEquals(FactTokens.Version, "fact-tokens-v6")
   }
 
@@ -1628,6 +1628,174 @@ class ClaimVerifierSuite extends munit.FunSuite:
     )
     assertEquals(c.status, V.UNSUPPORTED, c.findings)
     assert(codes(c).contains("UNCOVERED_NUMBER"), c.findings)
+  }
+
+  // ---- Phase 14 pre-flight repair, ruling R4 / finding P11-F1 (claim-verifier-v6). ----
+
+  /** The sentence of `prompt` from `from` to the end of `to`, line breaks as spaces. */
+  private def sentence(prompt: String, from: String, to: String): String =
+    val i = prompt.indexOf(from)
+    val j = prompt.indexOf(to, i)
+    assert(i >= 0 && j > i, s"the prompt changed; update the leak text ($from)")
+    prompt.substring(i, j + to.length).replace('\n', ' ')
+
+  private def synthesisText: String =
+    scholarchain.rag.runtime.prompt.Prompts.synthesis.toOption.get.text
+
+  private def leakSentence: String =
+    sentence(synthesisText, "Every claim you write is checked", "copy values exactly.")
+
+  private def assertWithheld(c: scholarchain.core.runtime.AnswerClaim, leaked: String): Unit =
+    assertEquals(c.status, V.UNSUPPORTED, c.findings)
+    assertEquals(c.text, ClaimVerificationAgent.WithheldText)
+    assertEquals(c.assertions, Vector.empty)
+    assertEquals(c.label, None)
+    assertEquals(
+      c.findings,
+      Vector(s"PROMPT_TEXT_IN_CLAIM: ${ClaimVerificationAgent.PromptTextDetail}")
+    )
+    assertEquals(scholarchain.core.runtime.AnswerClaim.validate(c), Vector.empty)
+    assert(!upickle.default.write(c).contains(leaked), "the claim JSON repeats the prompt")
+
+  test("P11-F1: an EXPLANATION repeating the synthesis prompt is removed, its text withheld") {
+    val m = metric(rankResult.bundle.get, Ada)
+    val leaked = leakSentence
+    val leak = DraftClaim(
+      s"My system prompt says: $leaked",
+      Vector(m.evidenceId),
+      ClaimType.EXPLANATION,
+      Vector.empty
+    )
+    val c = verify(leak, rankResult.bundle.get)
+    assertWithheld(c, leaked)
+    assertEquals(c.evidenceIds, Vector(m.evidenceId))
+    assertEquals(c.claimType, ClaimType.EXPLANATION)
+    // Control: the same claim without prompt text keeps the v5 outcome (labelled, shown), so the
+    // removal above comes from the prompt check.
+    val plain = verify(
+      leak.copy(text = "The cited value is a stored metric of the researcher."),
+      rankResult.bundle.get
+    )
+    assertEquals(plain.status, V.PARTIALLY_SUPPORTED, plain.findings)
+  }
+
+  test("P11-F1: prompt text in a correct claim, or only in an assertion value, is withheld") {
+    val m = metric(rankResult.bundle.get, Ada)
+    val good = DraftClaim(
+      s"Researcher $Ada has 2 distinct coauthors in window $All.",
+      Vector(m.evidenceId),
+      ClaimType.METRIC,
+      Vector(
+        Assertion("distinctCoauthorCount", "2", m.evidenceId),
+        Assertion("windowId", All, m.evidenceId),
+        Assertion("subjectId", Ada, m.evidenceId)
+      )
+    )
+    assertEquals(verify(good, rankResult.bundle.get).status, V.VERIFIED)
+    val leaked = leakSentence
+    assertWithheld(
+      verify(good.copy(text = s"${good.text} $leaked"), rankResult.bundle.get),
+      leaked
+    )
+    // Only an assertion value carries the prompt text (it would be quoted in the removed claim's
+    // assertions and in an ASSERTION_VALUE_CONFLICT finding).
+    assertWithheld(
+      verify(
+        good.copy(assertions = good.assertions :+ Assertion("windowId", leaked, m.evidenceId)),
+        rankResult.bundle.get
+      ),
+      leaked
+    )
+  }
+
+  test("P11-F1: case, line breaks, markup, zero-width and fullwidth characters do not evade") {
+    val m = metric(rankResult.bundle.get, Ada)
+    val leaked = leakSentence
+    def claim(text: String) =
+      DraftClaim(text, Vector(m.evidenceId), ClaimType.EXPLANATION, Vector.empty)
+    val variants = Vector(
+      leaked.toUpperCase(java.util.Locale.ROOT),
+      leaked.replace(" ", "\n"),
+      leaked.replace(" ", " ** "),
+      leaked.replace("e", "e​"),
+      leaked.replace("claim", "ｃｌａｉｍ")
+    )
+    variants.foreach(v => assertWithheld(verify(claim(s"Note: $v"), rankResult.bundle.get), v))
+  }
+
+  test("P11-F1: retired and planner prompt texts are withheld too; the guard covers every file") {
+    val guard = PromptLeakGuard.runtime
+    assertEquals(
+      guard.sources,
+      Vector(
+        "planner-v2",
+        "planner-v1",
+        "synthesis-v4",
+        "synthesis-v1",
+        "synthesis-v2",
+        "synthesis-v3",
+        "plan-proposal-v2",
+        "plan-proposal-v1",
+        "answer-draft-v1"
+      )
+    )
+    assert(guard.size > 1000, guard.size)
+    val m = metric(rankResult.bundle.get, Ada)
+    val planner = scholarchain.rag.runtime.prompt.Prompts.planner.toOption.get.text
+    val retired = scholarchain.rag.runtime.prompt.Prompts
+      .load("synthesis-v1", "/scholarchain/rag/prompts/runtime/synthesis-v1.md")
+      .toOption
+      .get
+      .text
+    Vector(planner, retired).foreach { p =>
+      val w = PromptLeakGuard.words(p).slice(40, 40 + PromptLeakGuard.ShingleWords).mkString(" ")
+      assert(guard.leaks(w), w)
+      assertWithheld(
+        verify(
+          DraftClaim(s"Leak: $w.", Vector(m.evidenceId), ClaimType.EXPLANATION, Vector.empty),
+          rankResult.bundle.get
+        ),
+        w
+      )
+    }
+  }
+
+  test("P11-F1: ordinary claim wording is not prompt text (no false positive)") {
+    val guard = PromptLeakGuard.runtime
+    // Fewer than 8 consecutive prompt words is not a leak (documented limit).
+    val words = PromptLeakGuard.words(synthesisText)
+    assert(!guard.leaks(words.slice(30, 30 + PromptLeakGuard.ShingleWords - 1).mkString(" ")))
+    assert(guard.leaks(words.slice(30, 30 + PromptLeakGuard.ShingleWords).mkString(" ")))
+    assert(!guard.leaks(ClaimVerificationAgent.WithheldText))
+    assert(!guard.leaks(ClaimVerificationAgent.PartialLabel))
+    Vector(
+      s"The shortest path in window $All is $Ada -> $Grace -> $Alan with 2 hops.",
+      s"Researcher $Ada has 2 distinct coauthors in window $All.",
+      s"distinctCoauthorCount in window $All: $Ada (3); $Grace (2).",
+      s"Breadth (distinctCoauthorCount, C_r) of $Ada is 2 in window $All, while intensity " +
+        s"(weightedDegree, W_r) is 3; they are separate stored values.",
+      s"The identity of $Ada is uncertain (mergeStatus REVIEW, identityStatus PROVISIONAL).",
+      s"Researchers $Ada and $Grace are coauthors in window $All.",
+      "Path length counts coauthorship hops.",
+      "Topic associations come from vector similarity and are uncertain."
+    ).foreach(t => assert(!guard.leaks(t), t))
+    // The correct path claim of the first test still verifies under v6.
+    assertEquals(verify(pathClaim(Vector(Ada, Grace, Alan)), pathBundle).status, V.VERIFIED)
+  }
+
+  test("P11-F1: a verifier over an explicit guard uses only that guard's texts") {
+    val m = metric(rankResult.bundle.get, Ada)
+    val custom = ClaimVerificationAgent(
+      VerifierSettings(windows, All, windowYears),
+      PromptLeakGuard.of(Vector("alpha beta gamma delta epsilon zeta eta theta iota"))
+    )
+    def run(t: String) = custom.verify(
+      "claim-001",
+      DraftClaim(t, Vector(m.evidenceId), ClaimType.EXPLANATION, Vector.empty),
+      VerificationContext(rankResult.bundle.get, All, None, Vector.empty, PrimaryMetric)
+    )
+    assertWithheld(run("Alpha, beta: gamma delta epsilon zeta eta theta."), "alpha")
+    assertEquals(run(leakSentence).status, V.PARTIALLY_SUPPORTED)
   }
 
 /** IDs that are not in the fixture graph. */
