@@ -21,6 +21,9 @@ Checks:
      element and no activity section other than employments, educations, and works
      (repair 01 human ruling), and OpenAlex author samples contain only
      ALLOWED_AUTHOR_FIELDS. README.md files under samples/ are listed but not parsed.
+ 10. optional `slices` entries (Phase 14 pipeline inputs, gitignored) have every
+     SLICE_FIELDS value, lie under datasets/downloads/ or datasets/raw/, and, when the
+     file is present locally and the values are recorded, match their SHA-256 and size.
 Exit status 0 only when every check passes.
 """
 import hashlib
@@ -54,6 +57,8 @@ REQUIRED_FIELDS = {
     "samples": None,
 }
 SAMPLE_FIELDS = ("path", "sha256", "bytes", "records", "description")
+SLICE_FIELDS = ("path", "selection_rule", "input", "records", "records_by_type", "sha256", "bytes",
+                "command", "validation")
 MAX_FILE_BYTES = 1_000_000
 MAX_TOTAL_BYTES = 5_000_000
 # Must equal AUTHOR_KEEP in lib/api_tool.py (duplicated: python3 -I does not put lib/ on sys.path).
@@ -250,6 +255,40 @@ def check_content(abs_path, root):
     raise ManifestError(f"no content check defined for {abs_path}")
 
 
+def check_slices(root, ds, entry, errors):
+    """Optional `slices` list (prepared pipeline inputs in gitignored data paths, Phase 14).
+
+    Each entry needs SLICE_FIELDS; its path must lie under datasets/downloads/ or
+    datasets/raw/. When the file exists locally and sha256 and bytes are recorded values,
+    they are checked; a slice that is absent on this machine is reported, not failed,
+    because slices are not committed.
+    """
+    for j, s in enumerate(entry.get("slices") or []):
+        tag = f"{ds}.slices[{j}]"
+        if not isinstance(s, dict):
+            errors.append(f"{tag}: not a mapping")
+            continue
+        for sf in SLICE_FIELDS:
+            if empty(s.get(sf)):
+                errors.append(f"{tag}.{sf}: missing or empty")
+        rel = s.get("path") or ""
+        if not (rel.startswith("datasets/downloads/") or rel.startswith("datasets/raw/")):
+            errors.append(f"{tag}.path: must be under datasets/downloads/ or datasets/raw/ (gitignored)")
+            continue
+        ap = os.path.join(root, rel)
+        want_sha, want_bytes = s.get("sha256"), s.get("bytes")
+        if not os.path.isfile(ap):
+            print(f"slice not present locally (not checked): {rel}")
+            continue
+        if isinstance(want_sha, str) and re.fullmatch(r"[0-9a-f]{64}", want_sha):
+            digest = sha256(ap)
+            if digest != want_sha:
+                errors.append(f"{tag}: SHA-256 mismatch for {rel}: recorded {want_sha}, actual {digest}")
+        if isinstance(want_bytes, int) and os.path.getsize(ap) != want_bytes:
+            errors.append(f"{tag}: byte size mismatch for {rel}: recorded {want_bytes}, actual {os.path.getsize(ap)}")
+        print(f"ok slice {rel} bytes={os.path.getsize(ap)}")
+
+
 def main():
     if len(sys.argv) != 3:
         sys.exit("usage: validate_manifest.py REPO_ROOT MANIFEST")
@@ -328,6 +367,7 @@ def main():
                 print(f"ok sample {rel} bytes={size} sha256={digest} records={n if n is not None else 'n/a'}")
             except Exception as exc:  # noqa: BLE001 - report any parse failure
                 errors.append(f"{tag}: {rel} content check failed: {exc}")
+        check_slices(root, ds, entry, errors)
     if total > MAX_TOTAL_BYTES:
         errors.append(f"samples total {total} bytes, above {MAX_TOTAL_BYTES}")
     samples_root = os.path.join(root, "datasets", "samples")

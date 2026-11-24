@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!DOCTYPE dblp SYSTEM "dblp.dtd">
+<dblp>
+<www mdate="2020-01-01" key="homepages/00/0001">
+<author>Fixture Person A</author>
+<title>Home Page</title>
+</www>
+<article mdate="2021-02-03" key="journals/fx/A01">
+<author>Fixture Ren&eacute; One</author>
+<author>Fixture Person Two</author>
+<title>A synthetic article for the slice tests.</title>
+<year>2021</year>
+<journal>Fixture J.</journal>
+<ee>https://doi.org/10.0000/fixture.a01</ee>
+</article>
+<proceedings mdate="2021-03-04" key="conf/fx/2021">
+<editor>Fixture Editor</editor>
+<title>Proceedings of the Fixture Conference 2021</title>
+<year>2021</year>
+</proceedings>
+<inproceedings mdate="2021-03-04" key="conf/fx/B02">
+<author>Fixture J&uuml;rgen Three</author>
+<title>A synthetic paper with &lt;markup&gt; in its title.</title>
+<year>2021</year>
+<booktitle>FX</booktitle>
+<crossref>conf/fx/2021</crossref>
+</inproceedings>
+<data mdate="2022-01-01" key="data/00/C03">
+<author>Fixture Person Four</author>
+<title>A synthetic data record.</title>
+<year>2022</year>
+</data>
+<incollection mdate="2022-05-06" key="reference/fx/D04" publtype="encyclopedia">
+<title>Synthetic entry.</title>
+<year>2022</year>
+<booktitle>Fixture Encyclopedia</booktitle>
+</incollection>
+<book mdate="2022-07-08" key="books/fx/E05">
+<author>Fixture Person Five</author>
+<title>A synthetic book.</title>
+<year>2022</year>
+</book>
+<www mdate="2020-01-01" key="homepages/00/0002">
+<author>Fixture Person B</author>
+<title>Home Page</title>
+</www>
+<phdthesis mdate="2023-01-02" key="phd/fx/F06">
+<author>Fixture Person Six</author>
+<title>A synthetic thesis.</title>
+<year>2023</year>
+<school>Fixture University</school>
+</phdthesis>
+<mastersthesis mdate="2023-03-04" key="ms/fx/G07">
+<author>Fixture Person Seven</author>
+<title>A synthetic master's thesis.</title>
+<year>2023</year>
+<school>Fixture University</school>
+</mastersthesis>
+<article mdate="2024-01-01" key="journals/fx/H08">
+<author>Fixture Person Eight</author>
+<author>Fixture Person Nine</author>
+<title>Another synthetic article.</title>
+<year>2024</year>
+<journal>Fixture J.</journal>
+</article>
+</dblp>

@@ -14,8 +14,12 @@
 # Strict YAML subset (read by datasets/scripts/lib/validate_manifest.py without PyYAML):
 # block mappings and sequences, double-quoted or plain scalars, full-line comments only.
 # s3_raw_prefix values are templates: {raw_bucket} is filled by infrastructure, never here.
-manifest_version: "1.1.0"
-manifest_date: "2026-11-13"
+# 1.2.0 (2026-11-23, Phase 14 step 0): dblp.slices added (pipeline slices for --works 10000 and
+# 50000; tool datasets/scripts/slice-dblp.sh); no upstream fact was re-fetched for this change.
+# Phase 14 repair 01 (2026-11-24T03:59Z UTC): slice counts, counts by type, sizes, and SHA-256
+# values filled from observed slice-tool output, grep -c, and sha256sum; no network fetch.
+manifest_version: "1.2.0"
+manifest_date: "2026-11-23"
 datasets:
   dblp:
     name: "DBLP computer science bibliography, monthly XML snapshot release"
@@ -52,6 +56,7 @@ datasets:
         - "datasets/downloads/dblp/release-2026-11-01/ (range-read prefix and DTD)"
         - "datasets/downloads/dblp/sample/ (default sample output)"
         - "datasets/raw/dblp/snapshot_date=2026-11-01/ (full release, only with --full --confirm; untested in Phase 3)"
+        - "datasets/downloads/dblp/release-2026-11-01/slices/ (pipeline slices from bash datasets/scripts/slice-dblp.sh --works N, with a .sha256 file per slice and dblp.dtd; see slices below)"
     format:
       file_format: "XML (single document, root element dblp, encoding ISO-8859-1, DOCTYPE dblp SYSTEM dblp.dtd; character entities defined in the DTD)"
       compression: "gzip (.xml.gz), single stream"
@@ -65,7 +70,7 @@ datasets:
       etag_policy: "Observed on the release URL (HEAD 2026-11-13T03:03Z UTC): ETag '4286fc89-65f5b814192e5', Last-Modified 'Tue, 03 Nov 2026 09:01:15 GMT', Content-Length 1116142729. The ETag is recorded for change detection only and is not treated as a content hash. The MD5 is authoritative."
       sample_checksums: "SHA-256 per sample file under samples below; checked by datasets/scripts/validate-manifest.sh"
     schema_version: "dblp DTD release 2023-06-28 (DOI 10.4230/dblp.xml.dtd.2023-06-28), listed under 'Schema' on the 2026-11-01 release page"
-    subset_rule: "Sample: HTTP Range read of the first 16777216 compressed bytes of the pinned release; complete top-level records only; deterministic selection of at most 120 records: (1) the 3 publication records (article, inproceedings, incollection, book) with the most authors plus the data record with the most authors, (2) the first 20 records of any type, (3) further publication records with at least 2 authors and a DOI, round-robin over record types and venue streams. Records are byte-for-byte copies in document order. Integrated functional run (later phase): UNVERIFIED: subset rule for at least 100,000 works is not yet chosen."
+    subset_rule: "Sample: HTTP Range read of the first 16777216 compressed bytes of the pinned release; complete top-level records only; deterministic selection of at most 120 records: (1) the 3 publication records (article, inproceedings, incollection, book) with the most authors plus the data record with the most authors, (2) the first 20 records of any type, (3) further publication records with at least 2 authors and a DOI, round-robin over record types and venue streams. Records are byte-for-byte copies in document order. Bounded EMR pipeline slices (Phase 14 step 0): the first N records in file order of the types the Hadoop reader accepts, for N = 10000 and 50000 (rule under slices below). Integrated functional run (later phase): UNVERIFIED: subset rule for at least 100,000 works is not yet chosen."
     incremental_update_strategy: "Pin one monthly release per pipeline run (snapshot_date partition in S3). To update, add a new monthly release DOI, rerun the full download into a new snapshot_date partition, and reprocess. UNVERIFIED: no record-level change feed was found on the pages fetched, so differences are derived by comparing DBLP keys and the mdate attribute (defined in the DTD) across releases."
     linkage_fields:
       - "dblp_key (record key attribute, e.g. conf/igarss/KrischRBPRWHKDS21)"
@@ -87,6 +92,8 @@ datasets:
       - "dblp README.txt: 'it cannot be precluded that there are flaws, errors, inconsitencies, and missing entries in the provided data'."
     validation_commands:
       - "bash datasets/scripts/validate-manifest.sh"
+      - "bash datasets/scripts/test-dblp-slice.sh   (slice tool tests on a synthetic fixture)"
+      - "grep -c -E '^<(article|inproceedings|incollection|book|phdthesis|mastersthesis)[[:space:]>]' <slice file>   (equals the slice's records; per slice under slices below)"
       - "gzip -t datasets/raw/dblp/snapshot_date=2026-11-01/dblp-2026-11-01.xml.gz   (after a full download; untested in Phase 3)"
       - "(cd datasets/raw/dblp/snapshot_date=2026-11-01 && sha256sum -c dblp-2026-11-01.xml.gz.sha256)   (after a full download; untested in Phase 3)"
     samples:
@@ -100,6 +107,33 @@ datasets:
         bytes: 13134
         records: "not applicable (DTD)"
         description: "Copy of dblp-2023-06-28.dtd (MD5 96e4283e71886dec2173718957293648, equal to the DROPS page), named dblp.dtd so the sample's DOCTYPE resolves."
+    # Prepared pipeline inputs for scripts/run-bounded-pipeline.sh --works 10000|50000 (Phase 14
+    # step 0). Gitignored local files, never committed; they are uploaded with the committed DTD
+    # (datasets/samples/dblp/dblp.dtd) to the run's raw prefix by that script. Checked by
+    # datasets/scripts/validate-manifest.sh when present locally.
+    slices:
+      - path: "datasets/downloads/dblp/release-2026-11-01/slices/dblp-2026-11-01-works-10000.xml"
+        selection_rule: "The first 10000 top-level records, in file order, of the 2026-11-01 release whose element is one of article, inproceedings, incollection, book, phdthesis, mastersthesis (pipeline.dblp.recordTypes in config/scholarchain.conf, the types the Hadoop reader accepts); records of other types (proceedings, www, person, data) are skipped. Records are byte-for-byte copies; the release's XML declaration, DOCTYPE, and <dblp> start tag are copied byte for byte; each record is preceded by a newline and the file ends with a newline, </dblp>, and a newline. Tool: datasets/scripts/lib/dblp_slice.py (streaming)."
+        input: "datasets/downloads/dblp/release-2026-11-01/dblp-2026-11-01.xml.gz.prefix-16777216 (HTTP Range read of the first 16777216 bytes of the pinned release; the first N complete records of a prefix are the first N records of the release). Input: 16777216 bytes, SHA-256 62d59ff664ae15fdf4a3dfb0a64b4e1e2559642198477b09555d92658ca07c2f (printed by the slice tool, Phase 14 repair 01, 2026-11-24T03:59Z UTC)."
+        records: 10000
+        records_by_type: "incollection=9947, book=53 (article, inproceedings, phdthesis, mastersthesis: 0). Observed 2026-11-24T03:59Z UTC from the tool summary and from grep -c per type on the output; grep -c of all accepted start tags: 10000. Records of other types skipped before the last selected record: proceedings=1."
+        sha256: "8f957f8becbde95dcef8b090a7073b6a60cb05adb91560e4adf6f13164d5c7a8"
+        bytes: 4222813
+        well_formed: "yes: expat parse with the DTD resolved, parsed counts equal to the selection (tool check before rename); a second run produced the same SHA-256"
+        limitations: "Not representative of DBLP as a whole: the release begins with reference works, so this slice is almost entirely encyclopedia entries (incollection) and books, with no article or inproceedings record. Many encyclopedia entries have no author or one author, so the coauthorship graph from this slice is small and sparse."
+        command: "bash datasets/scripts/slice-dblp.sh --works 10000"
+        validation: "grep -c -E '^<(article|inproceedings|incollection|book|phdthesis|mastersthesis)[[:space:]>]' datasets/downloads/dblp/release-2026-11-01/slices/dblp-2026-11-01-works-10000.xml   (expect 10000); (cd datasets/downloads/dblp/release-2026-11-01/slices && sha256sum -c dblp-2026-11-01-works-10000.xml.sha256); python3 -I datasets/scripts/lib/dblp_slice.py check datasets/downloads/dblp/release-2026-11-01/slices/dblp-2026-11-01-works-10000.xml --dtd datasets/samples/dblp/dblp.dtd"
+      - path: "datasets/downloads/dblp/release-2026-11-01/slices/dblp-2026-11-01-works-50000.xml"
+        selection_rule: "The first 50000 top-level records, in file order, of the 2026-11-01 release whose element is one of article, inproceedings, incollection, book, phdthesis, mastersthesis (pipeline.dblp.recordTypes in config/scholarchain.conf, the types the Hadoop reader accepts); records of other types (proceedings, www, person, data) are skipped. Same construction as the 10000 slice, so the 10000 slice's records are exactly the first 10000 records of this slice. Tool: datasets/scripts/lib/dblp_slice.py (streaming)."
+        input: "datasets/downloads/dblp/release-2026-11-01/dblp-2026-11-01.xml.gz.prefix-16777216 (154515 complete records of all types, manifest size.observed). Input: 16777216 bytes, SHA-256 62d59ff664ae15fdf4a3dfb0a64b4e1e2559642198477b09555d92658ca07c2f (printed by the slice tool, Phase 14 repair 01, 2026-11-24T03:59Z UTC). The prefix holds at least 50000 records of the accepted types (the slice succeeded); the exact total of accepted records in the prefix is UNVERIFIED: not counted."
+        records: 50000
+        records_by_type: "incollection=44798, book=4718, inproceedings=472, mastersthesis=6, article=3, phdthesis=3. Observed 2026-11-24T03:59Z UTC from the tool summary and from grep -c per type on the output; grep -c of all accepted start tags: 50000. Records of other types skipped before the last selected record: data=30631, proceedings=32."
+        sha256: "153706367d5adb540d4058c3c745b7da32cd6979e680aea0804e3986cdfea274"
+        bytes: 23737143
+        well_formed: "yes: expat parse with the DTD resolved, parsed counts equal to the selection (tool check before rename)"
+        limitations: "Not representative of DBLP as a whole: about 90% encyclopedia entries (incollection) and about 9% books, with only 3 article and 472 inproceedings records, because the release begins with reference works."
+        command: "bash datasets/scripts/slice-dblp.sh --works 50000"
+        validation: "grep -c -E '^<(article|inproceedings|incollection|book|phdthesis|mastersthesis)[[:space:]>]' datasets/downloads/dblp/release-2026-11-01/slices/dblp-2026-11-01-works-50000.xml   (expect 50000); (cd datasets/downloads/dblp/release-2026-11-01/slices && sha256sum -c dblp-2026-11-01-works-50000.xml.sha256); python3 -I datasets/scripts/lib/dblp_slice.py check datasets/downloads/dblp/release-2026-11-01/slices/dblp-2026-11-01-works-50000.xml --dtd datasets/samples/dblp/dblp.dtd"
 
   openalex:
     name: "OpenAlex"
