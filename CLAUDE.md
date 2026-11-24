@@ -43,7 +43,7 @@ Rules:
 
 ## Target platform
 
-- The build targets Amazon EMR release `emr-spark-8.1.0`. The version pin rule for `scala3`, `spark`, `hadoop`, and the JVM target is `docs/agents.md` section 5, decision 22. Changing the target EMR release is a human decision recorded by a ratified amendment.
+- The build targets two Amazon EMR releases (amendment 8): Hadoop MapReduce jobs run on `emr-7.14.0`, and Spark jobs run on `emr-spark-8.1.0`. The version pin rule for `scala3`, `spark`, `hadoop`, and the JVM target is `docs/agents.md` section 5, decision 22. Changing either target EMR release is a human decision recorded by a ratified amendment.
 
 ## Commands and definition of done
 
