@@ -1,0 +1,123 @@
+# Example variable values for the course environment. NO SECRETS: secret values live only in SSM
+# Parameter Store SecureString parameters that the human creates in the window; this file names
+# them only. Copy to course.tfvars (gitignored by convention) and replace the REPLACE values.
+# The placeholder values below are valid for `terraform plan` but not for a real window.
+
+# Resume 01 ruling R1: us-east-2 (the only Region the organization policy allows this account).
+aws_region            = "us-east-2"
+availability_zone_ids = ["use2-az1", "use2-az2"]
+project               = "scholarchain"
+environment = "course"
+
+course          = "REPLACE-course-code"
+owner           = "REPLACE-owner-name"
+cost_center     = "REPLACE-cost-center"
+expiration_date = "2026-12-31"
+
+# Globally unique S3 bucket name suffix (not an account ID).
+bucket_name_suffix = "replace-me-0000"
+
+# Set to the client's public IPv4 address as a /32 in the window. 0.0.0.0/0 is refused.
+# 203.0.113.0/24 is a documentation range (RFC 5737), a placeholder for plan only.
+allowed_ingress_cidrs = ["203.0.113.10/32"]
+
+# Switches (config/scholarchain.conf scholarchain.switches).
+vector_backend     = "inprocess" # final: S3 Vectors is denied by an organization SCP
+llm_provider       = "anthropic"
+embedding_provider = "voyage"
+emr_mode           = "multi-node" # R3; single-node is the fallback
+budgets_enabled    = false # set true only if the Budgets API works for the account
+graph_backend      = "neptune"
+stores             = "aws"
+queue              = "sqs"
+
+# Fargate bounds (resume 01 ruling R2, quota 4 vCPU in us-east-2): sum of max_tasks x vCPU =
+# 2 x 0.5 + 4 x 0.25 + 2 x 0.25 = 2.5; a rolling deploy of the largest service at maximum adds
+# 1.0, so 3.5 <= 4. Scale-out happens only during the load test (R5).
+fargate_vcpu_quota = 4
+fargate_services = {
+  "query-api"          = { cpu = 512, memory = 2048, min_tasks = 1, max_tasks = 2 }
+  "evidence-graph-api" = { cpu = 256, memory = 2048, min_tasks = 1, max_tasks = 4 }
+  "job-worker"         = { cpu = 256, memory = 2048, min_tasks = 1, max_tasks = 2 }
+}
+# One-off graph-loader task (repair 01 ruling R4; scripts/load-graph.sh): 0.25 vCPU, so the total
+# with everything at maximum during a rolling deploy is 3.5 + 0.25 = 3.75 <= 4. Verify the image
+# tag exists in the public ECR gallery before the window.
+graph_loader_image  = "public.ecr.aws/aws-cli/aws-cli:2.22.0"
+graph_loader_cpu    = 256
+graph_loader_memory = 512
+
+scale_out_cooldown_seconds = 60
+scale_in_cooldown_seconds  = 120
+log_retention_days         = 7
+
+# Job queue (human addendum 2026-11-23: 20 s long polling for the job-worker).
+jobs_visibility_timeout_seconds = 300
+jobs_max_receives               = 3
+jobs_receive_wait_seconds       = 20
+
+# EMR (transient clusters only; docs/agents.md decision 22).
+# Resume 01 ruling R3: multi-node = 1 primary + 2 core m5.large on-demand (6 vCPU of the 8 vCPU
+# EC2 quota); single-node fallback = one m5.xlarge (4 vCPU).
+emr_release_label             = "emr-spark-8.1.0"
+ec2_vcpu_quota                = 8
+emr_primary_instance_type     = "m5.large"
+emr_core_instance_type        = "m5.large"
+emr_core_instance_count       = 2
+emr_single_node_instance_type = "m5.xlarge"
+emr_idle_timeout_seconds      = 1800
+
+# Neptune.
+neptune_engine_version             = "1.4.5.0"
+neptune_preferred_instance_classes = ["db.t4g.medium", "db.t3.medium"]
+neptune_backup_retention_days      = 1
+
+# Stateful safety: the course window is a one-day environment removed by scripts/cleanup.sh, so
+# cleanup mode is true from the first apply (repair 01 ruling R2: deletion protection off, no final
+# Neptune snapshot, ECR repositories deletable with images). scripts/cleanup.sh refuses to delete
+# anything unless the applied cleanup_mode is true and Neptune and every DynamoDB table report
+# deletion protection off. The variable default (false) stays protective for persistent
+# environments.
+cleanup_mode = true
+
+# SecureString parameter NAMES (the human creates the parameters with the aws/ssm key).
+ssm_parameter_names = {
+  anthropic_api_key = "/scholarchain/course/anthropic-api-key"
+  voyage_api_key    = "/scholarchain/course/voyage-api-key"
+  api_token         = "/scholarchain/course/api-token"
+}
+
+# Images: scripts/package.sh tags and pushes each image with the Git commit SHA. The 40-zero values
+# are placeholders that are valid for plan only.
+image_tags = {
+  "query-api"          = "0000000000000000000000000000000000000000"
+  "evidence-graph-api" = "0000000000000000000000000000000000000000"
+  "job-worker"         = "0000000000000000000000000000000000000000"
+}
+
+# Runtime models (not secrets). embedding_model_id must equal scholarchain.embedding.model.
+llm_model_id       = "claude-haiku-5-5"
+embedding_model_id = "voyage-4"
+
+# RAG-bucket key of the uploaded vector subset manifest (replace with the uploaded snapshot path).
+vector_subset_s3_key = "vector-subset/REPLACE-run/snapshot/vector-subset-manifest.json"
+
+# LLM caps per query-api and job-worker task process (worst case: caps x 4 processes at max scale).
+llm_task_caps = { cap_dollars = 0.25, cap_calls = 50 }
+
+# Heap from the task size: 75 % of 2048 MiB = 1536 MiB.
+jvm_max_ram_percent      = 75
+readonly_root_filesystem = true
+
+# Scaling targets (scale-out and scale-in cooldowns above).
+cpu_target_percent = 60
+request_count_targets = {
+  "query-api"          = 30
+  "evidence-graph-api" = 300
+}
+
+# Alarms and budget. Put real e-mail addresses only in the gitignored course.tfvars.
+alarm_5xx_rate_percent      = 5
+alert_email_addresses       = []
+budget_limit_usd            = 20
+budget_alert_thresholds_usd = [10, 15, 20]
