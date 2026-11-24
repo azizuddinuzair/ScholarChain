@@ -1,3 +1,13 @@
-# The docker build context is the repository root. Send only the staged services application.
+# The docker build context is the repository root (docker/services/Dockerfile). Deny everything,
+# then admit only the services assembly jar and the versioned, secret-free config file. This keeps
+# target/ caches, datasets, evaluation data, .git, .terraform, keys, .env files and local settings
+# (.claude/settings.local.json) out of the build context.
+#
+# The jar directory is written literally: the legacy Docker builder descends into an excluded
+# directory only when an exception pattern starts with that directory's literal path, so a
+# wildcard such as scala-* in the middle of the path silently excludes the jar. When the Scala
+# version (project/Versions.scala, scala3) changes, update this line and the SERVICES_JAR default
+# in docker/services/Dockerfile; a mismatch fails the build with "file not found".
 *
-!modules/services/target/universal/stage/
+!modules/services/target/scala-3.3.7/scholarchain-services-*.jar
+!config/scholarchain.conf

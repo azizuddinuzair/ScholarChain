@@ -54,7 +54,9 @@ lazy val markTestRun =
     "Runs all tests, verifyHadoopClasspath, verifySparkClasspath, and verifyPlatformPin, then " +
       "updates .claude/.last-test-run."
   )
-lazy val dockerLocalServices = taskKey[String]("Builds the local services container image.")
+lazy val dockerLocalServices = taskKey[String](
+  "Builds the three local service images (scholarchain-<service>:local) from the assembly jar."
+)
 
 // Settings shared by every project.
 lazy val commonSettings: Seq[Setting[_]] = Seq(
@@ -185,16 +187,20 @@ lazy val services = module("services", "modules/services")
     // `java -Xmx1g -cp <jar> <main class>`; `sbt services/Compile/discoveredMainClasses` lists them.
     servicesAssemblySettings,
     assembly / assemblyJarName := s"scholarchain-services-${version.value}.jar",
+    // `sbt dockerLocal`: builds the assembly jar, then one local image per service
+    // (scholarchain-<service>:local) from docker/services/Dockerfile, selected by --target.
     dockerLocalServices := {
-      val stageDir = (Universal / stage).value
+      val jar = assembly.value
       val root = (ThisBuild / baseDirectory).value
-      DockerLocal.build(
-        streams.value.log,
-        root,
-        root / "docker" / "services" / "Dockerfile",
-        stageDir,
-        s"scholarchain/services:${version.value}-local"
-      )
+      DockerLocal
+        .build(
+          streams.value.log,
+          root,
+          root / "docker" / "services" / "Dockerfile",
+          jar,
+          DockerLocal.serviceTargets
+        )
+        .mkString(",")
     }
   )
 

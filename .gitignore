@@ -41,6 +41,14 @@ secrets/
 !*.tfvars.example
 *.tfplan
 tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
 
 # Local dataset download areas, exactly as reported by dataset-engineer (Phase 3, step 1):
 # datasets/downloads/{dblp,openalex,orcid,crossref}/... and datasets/raw/<dataset>/snapshot_date=.../
