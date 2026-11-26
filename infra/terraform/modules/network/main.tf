@@ -322,6 +322,33 @@ resource "aws_vpc_security_group_ingress_rule" "neptune_from_graph_loader" {
   to_port                      = var.neptune_port
 }
 
+# Neptune egress (Phase 14 window repair 02, ruling R1). A Neptune bulk load makes the cluster read
+# the load files from S3 itself, through the S3 gateway endpoint on the private route table. With no
+# egress rule the security group drops that traffic and POST /loader times out. Only HTTPS to the
+# Region's S3 managed prefix list is allowed (the prefix list the gateway endpoint routes); the
+# prefix list is looked up by name through a data source, never as a literal ID. Neptune needs no
+# other outbound path: it has no internet route, and the loader role is assumed by the Neptune
+# service, not from inside the VPC.
+data "aws_prefix_list" "s3" {
+  name = "com.amazonaws.${data.aws_region.current.region}.s3"
+}
+
+resource "aws_vpc_security_group_egress_rule" "neptune_to_s3" {
+  security_group_id = aws_security_group.neptune.id
+  description       = "HTTPS to S3 through the gateway endpoint (bulk-load file reads)"
+  prefix_list_id    = data.aws_prefix_list.s3.id
+  ip_protocol       = "tcp"
+  from_port         = 443
+  to_port           = 443
+
+  lifecycle {
+    precondition {
+      condition     = data.aws_prefix_list.s3.id == aws_vpc_endpoint.s3.prefix_list_id
+      error_message = "The S3 prefix list found by name must be the one the S3 gateway endpoint routes."
+    }
+  }
+}
+
 resource "aws_vpc_security_group_ingress_rule" "neptune_from_emr" {
   for_each = aws_security_group.emr
 
@@ -335,6 +362,13 @@ resource "aws_vpc_security_group_ingress_rule" "neptune_from_emr" {
 
 # EMR nodes need outbound access to the EMR service, S3, and the Region's EMR software
 # repositories; EMR documents an allow-all egress rule on its managed groups.
+# Audit (Phase 14 window repair 02, ruling R2): kept as is. The default outbound rule of the
+# EMR-managed primary and core groups is allow-all, and EMR's documentation does not list a
+# narrower outbound set that a cluster is guaranteed to start with (node-to-node traffic in
+# multi-node mode, the EMR service, S3 through the gateway endpoint, the EMR software buckets,
+# CloudWatch, Neptune). Those destinations are public AWS endpoints whose addresses are not fixed
+# without a NAT gateway or interface endpoints, so a narrower rule is not attempted for a transient
+# cluster that lives a few hours.
 resource "aws_vpc_security_group_egress_rule" "emr_all" {
   for_each = aws_security_group.emr
 

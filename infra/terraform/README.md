@@ -156,6 +156,20 @@ transient EMR nodes run in a public subnet (EMR needs an outbound path to its se
 NAT gateway); EMR manages the rules of its own security groups, including primary-to-core
 traffic in multi-node mode.
 
+Security-group egress (Phase 14 window repair 02 audit). Security groups are stateful, so replies
+to accepted inbound connections need no egress rule; only connections a component opens itself
+do. Destinations on `0.0.0.0/0` are public AWS or third-party endpoints with no fixed addresses
+(no NAT gateway, no interface endpoints).
+
+| Group | Egress | Why |
+|---|---|---|
+| `<prefix>-alb` | TCP task port to the query-api and evidence-graph-api groups | forwarding and `/readyz` health checks (`traffic-port`) |
+| `<prefix>-query-api`, `<prefix>-evidence-graph-api`, `<prefix>-job-worker` | TCP 443 to `0.0.0.0/0`; TCP 8182 to the Neptune group | ECR (and its S3 layers), CloudWatch Logs, SSM, SQS, S3 and DynamoDB (through the gateway endpoints, whose prefix-list ranges the rule covers), Anthropic and Voyage APIs; Neptune queries |
+| `<prefix>-graph-loader` | TCP 443 to `0.0.0.0/0`; TCP 8182 to the Neptune group | public ECR image pull, CloudWatch Logs; Neptune loader API |
+| `<prefix>-neptune` | TCP 443 to the Region's S3 managed prefix list (data source `aws_prefix_list`, name `com.amazonaws.<region>.s3`) | bulk-load file reads through the S3 gateway endpoint (added by repair 02; before it the group had no egress and `POST /loader` timed out) |
+| `<prefix>-emr-primary`, `<prefix>-emr-core` | all traffic to `0.0.0.0/0` | EMR's documented default for its managed groups: EMR service, S3, EMR software buckets, CloudWatch, node-to-node, Neptune |
+| default security group | none | unused |
+
 The two Availability Zones are chosen by zone ID (`availability_zone_ids`, a `zone-id` filter on
 the data source), so the set never grows when AWS adds a zone, and the plan fails if a listed
 zone is not available. VPC flow logs record all traffic (10-minute aggregation) to the logs
@@ -545,7 +559,8 @@ checkov 3.4.7 (`checkov -d infra/terraform --framework terraform --skip-download
 resume 01 changes: 370 passed, 38 failed. After: 387 passed, 34 failed. After repair 01 (graph-loader
 task, Container Insights log group): 424 passed, 37 failed; the three new failures are CKV_AWS_158
 on the graph-loader and Container Insights log groups and CKV2_AWS_5 on the graph-loader security
-group, each covered by an existing row below. checkov reports no severities without a Prisma Cloud
+group, each covered by an existing row below. After Phase 14 window repair 02 (Neptune egress to
+the S3 prefix list): 426 passed, 37 failed, the same 37 findings. checkov reports no severities without a Prisma Cloud
 API key, so the severity column below is our own assessment.
 
 Fixed (cheap, no customer-managed key, cents of cost):

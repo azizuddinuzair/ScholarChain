@@ -381,9 +381,14 @@ SPARK_STEPS_JSON="$(jq -n --arg env "$ENV_NAME" --arg art "$ART" --arg sjar "$(b
            "--checkpoint-dir", "hdfs:///scholarchain/graph-checkpoints"]},
    {Name: "02-collect-spark-event-logs", ActionOnFailure: "TERMINATE_CLUSTER", Type: "CUSTOM_JAR",
     Jar: "command-runner.jar", Args: ["bash", "-c", $cs]}]')"
+# The instance groups use the AWS CLI's `emr create-cluster --instance-groups` format, whose keys
+# are Name, InstanceGroupType, BidPrice, InstanceType, InstanceCount, CustomAmiId, EbsConfiguration,
+# AutoScalingPolicy and Configurations. That format has no "Market" key (that key belongs to the
+# RunJobFlow API's InstanceGroupConfig): a group with no BidPrice is on-demand, and this course
+# never sets BidPrice (no Spot). Phase 14 window repair 02, ruling R5.
 GROUPS_JSON="$(jq -n --arg p "$PRIMARY_TYPE" --arg c "$CORE_TYPE" --argjson n "$CORE_COUNT" '
-  [{Name: "primary", InstanceGroupType: "MASTER", InstanceType: $p, InstanceCount: 1, Market: "ON_DEMAND"}]
-  + (if $n > 0 then [{Name: "core", InstanceGroupType: "CORE", InstanceType: $c, InstanceCount: $n, Market: "ON_DEMAND"}] else [] end)')"
+  [{Name: "primary", InstanceGroupType: "MASTER", InstanceType: $p, InstanceCount: 1}]
+  + (if $n > 0 then [{Name: "core", InstanceGroupType: "CORE", InstanceType: $c, InstanceCount: $n}] else [] end)')"
 sc_run mkdir -p "$WORK_DIR"
 if ((SC_DRY_RUN)); then
   sc_log "DRY-RUN: ${WORK_DIR}/instance-groups.json would contain:"
