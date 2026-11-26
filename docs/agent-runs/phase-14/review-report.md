@@ -536,3 +536,63 @@ BLOCKED-ON OWNER: none
 BLOCKED-ON EVIDENCE: none
 NEXT GATE: The orchestrator appends the step reports and this review under "# Window repair 03" in docs/agent-runs/phase-14/agent-report.md and review-report.md, then stops for the human gate.
 ```
+
+# Window repair 04
+
+Step B (code-reviewer), final report verbatim:
+
+```text
+STATUS: COMPLETE
+OWNER: code-reviewer
+WORK ORDER: Phase 14 window repair 04, step B (read-only, one round): check that rulings R1 and R2 are met and that nothing else changed. docs/agent-runs/phase-14/repair-04.md
+FILES CREATED: none
+FILES MODIFIED: none
+COMMANDS RUN: none. I used only Read, Grep and Glob, on named files and on globs limited to *.tf, *.example and *.sh. I did not read any state file, any .terraform/ directory, or course.tfvars.
+TEST RESULTS: The step A report shows `terraform fmt -check -recursive` exiting 0, `terraform validate` returning "Success! The configuration is valid.", and checkov 3.4.7 at 426 passed and 37 failed, the same 37 as window repair 02. No Scala, sbt or script file changed, so `sbt check` does not apply. This is enough evidence for a change to a variable's validation and to documentation. `terraform plan` was not run, as the work order says, so the in-place-only claim still has to be checked at the human plan gate.
+VALIDATION RESULTS:
+Verdict: APPROVE
+
+R1 is met.
+- /home/rezas/ScholarChain/infra/terraform/environments/course/variables.tf:478 now allows exactly ["db.t4g.medium", "db.t3.medium", "db.r6g.large"]. The error message at line 479 matches it.
+- variables.tf:473: the description calls db.r6g.large load-time sizing for the bounded course window. It gives about $0.35/hour versus about $0.09, says the class changes in place, and says teardown follows the window.
+- variables.tf:475: the default is still ["db.t4g.medium", "db.t3.medium"].
+- No other Neptune, IAM or stateful change:
+  - modules/neptune/main.tf and modules/neptune/variables.tf still pass the class only through data.aws_neptune_orderable_db_instance.smallest_burstable to aws_neptune_cluster_instance.this.instance_class (main.tf:20-24, 111).
+  - The cluster settings at main.tf:79-104 are unchanged, including deletion protection, snapshot, backups and iam_roles.
+  - course main.tf:82 still passes the variable straight through.
+  - course.tfvars.example:74 is unchanged and still the default.
+  - A grep finds no other instance-class reference in infra/terraform/**/*.tf, *.example or scripts/.
+  - The two changed files match the step A report and the snapshot git status at session start. I could not run git diff myself.
+- instance_class on aws_neptune_cluster_instance is a modifiable attribute, not ForceNew, so an in-place update is the expected plan result. The plan has not been observed, so this stays a human-gate check.
+
+R2 is met.
+- README.md:78-89 (stateful safety) covers the in-place change and that the cluster, volume and deletion settings are unchanged. It covers the restart caused by apply_immediately and the readiness outage, and says not to change the class during a load or the load test. It says the gate refuses any plan with a destroy or replace.
+- README.md:378-390 covers the reason for the change, the default, how to select the class, and the exact expected plan.
+- README.md:562 and 590-599 cover cost. The arithmetic checks: 0.35 - 0.09 = 0.26; 6 h × 0.26 = 1.56, and 8.92 + 1.56 = 10.48; 24 h × 0.26 = 6.24, and 8.92 + 6.24 = 15.16.
+- README.md:514-516: the load-graph note now cross-references the new class.
+
+Findings. None is critical or major. All three are minor, and all are owned by infra-engineer.
+- m1, minor, /home/rezas/ScholarChain/infra/terraform/README.md:594. The text says that in the worst cases "even a few hours of db.r6g.large push the total further past $12". But the first worst case, $11.91 at line 584, is under $12, so "further past" is wrong for that row. Example: worst case plus 1 h on r6g is 11.91 + 0.26 = $12.17, which crosses $12 rather than going "further past" it. Impact: the documentation is slightly inaccurate. The conclusion is still conservative.
+- m2, minor, /home/rezas/ScholarChain/infra/terraform/README.md:516. The continuation line of the load-graph.sh bullet lost its two-space indent and is now over 160 characters. Markdown lazy continuation still renders it inside the bullet, so the effect is cosmetic: the source no longer follows the file's wrapping.
+- m3, minor, /home/rezas/ScholarChain/infra/terraform/README.md:599. The existing sentence "The one-EMR-run-per-window rule ..." was joined onto the end of the new repair-04 paragraph as a long line. Impact: the carried review-m3 note now reads as part of the r6g paragraph. This is cosmetic.
+
+Carried descriptive drift. This is not a finding, because R1 forbids other Neptune changes. The comments at modules/neptune/main.tf:1-13, the data source name `smallest_burstable` at main.tf:20 and 111, and modules/neptune/variables.tf:12 ("smallest burstable only") still describe burstable-only classes. The step A report records this as risk 2.
+
+Ownership: no violations. Only infra/** files changed, by infra-engineer.
+Security: no IAM, network, secret or credential change.
+ASSUMPTIONS:
+- The working tree changed only the two files the step A report lists. Without git diff I checked this through the snapshot git status and by reading the related Neptune module and environment files.
+- The prices ($0.35/hour and $0.09/hour) are the work order's figures. I did not verify them.
+RISKS:
+1. The plan has not been run. The human must confirm the plan shows exactly 0 to add, 1 to change and 0 to destroy, with the change being `~ module.neptune.aws_neptune_cluster_instance.this` on instance_class only, and no replacement.
+2. The instance restarts during the class change, so services stop being ready and graph queries fail for several minutes.
+3. Cost: keeping db.r6g.large for the whole window brings the expected total to about $15.16, over the $12 bound. Only documentation covers this; no script enforces it.
+4. The module comments and the data source name still say burstable only, as noted under carried drift.
+MANUAL ACTION REQUIRED:
+- Human: set `neptune_preferred_instance_classes = ["db.r6g.large"]` in course.tfvars, run scripts/plan.sh, and check the plan as in risk 1 before approving deploy.sh with the plan checksum.
+- Human: decide when to tear down or switch back, against the running window estimate (pre-flight R6).
+- Optional: route m1 to m3 to infra-engineer in a later repair. They do not block.
+BLOCKED-ON OWNER: none
+BLOCKED-ON EVIDENCE: none
+NEXT GATE: The orchestrator appends this report under "# Window repair 04" in docs/agent-runs/phase-14/review-report.md. Then comes the human plan review (in-place instance_class update only, 0 destroy and 0 replace), then the deploy-engineer apply after human approval, then a rerun of scripts/load-graph.sh.
+```

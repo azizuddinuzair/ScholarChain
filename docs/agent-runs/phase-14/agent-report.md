@@ -786,3 +786,48 @@ BLOCKED-ON OWNER: none
 BLOCKED-ON EVIDENCE: none
 NEXT GATE: Step D, code-reviewer (read-only, one round) on R1-R5, covering the storage and services changes, the infra scripts and README, and the check.sh tail above.
 ```
+
+# Window repair 04
+
+Step A (infra-engineer), final report verbatim:
+
+```text
+STATUS: COMPLETE
+OWNER: infra-engineer
+WORK ORDER: Phase 14 window repair 04, step A (rulings R1 and R2), docs/agent-runs/phase-14/repair-04.md
+FILES CREATED: none
+FILES MODIFIED:
+- infra/terraform/environments/course/variables.tf (variable neptune_preferred_instance_classes only: description, validation condition, error_message)
+- infra/terraform/README.md (sections "Stateful resources: deletion settings and backups", "Neptune instance class", "Window cost estimate (us-east-2)", and the load-graph.sh note in "Scripts and the window workflow")
+COMMANDS RUN:
+1. `cd /home/rezas/ScholarChain && grep -rn --exclude='*.tfstate*' --exclude='*.tfvars' --exclude-dir=.terraform -i -E "t4g.medium|neptune_preferred|r6g" infra/`. BLOCKED by guard-dangerous.sh. Hook message: "command referencing secret material (... Terraform state)". It matched the text of the exclude pattern. I did not retry it in any other form. Under the guard rule I used only the Read tool, on these named files: environments/course/variables.tf, README.md, modules/neptune/main.tf, modules/neptune/variables.tf, environments/course/course.tfvars.example. No state, .terraform/ or course.tfvars file was read.
+2. `cd /home/rezas/ScholarChain && grep -n -A3 'module "neptune"' infra/terraform/environments/course/main.tf`. Confirmed the module address is module "neptune" (main.tf:77).
+3. `cd infra/terraform/environments/course && terraform fmt -check -recursive ../..`. Exit 0, no files listed. course.tfvars was not flagged this time.
+4. `terraform validate -no-color`. "Success! The configuration is valid." Exit 0.
+5. `cd /home/rezas/ScholarChain && checkov -d infra/terraform --framework terraform --skip-download --compact --quiet`, with output summarized through grep, sort and uniq.
+6. `git status --short`, `git diff --stat`. Only the two files above changed: 45 insertions, 5 deletions.
+terraform plan: NOT RUN, as the work order says.
+TEST RESULTS: none. No Scala, sbt or script files were touched, so sbt check does not apply.
+VALIDATION RESULTS:
+- terraform fmt -check -recursive: PASS (exit 0)
+- terraform validate: PASS ("Success! The configuration is valid.")
+- checkov 3.4.7 (terraform framework): Passed checks 426, Failed checks 37, Skipped 0. These are identical to window repair 02, with the same 37 findings: CKV2_AWS_5 x8, CKV_AWS_119 x7, CKV_AWS_158 x4, CKV_AWS_136 x3, CKV_AWS_378 x2, CKV_AWS_130 x2, and one each of CKV_AWS_347, 333, 332, 26, 21, 18, 171, 145, 144, CKV2_AWS_62 and CKV2_AWS_28. There are no new findings, and all 37 are covered by the README's accepted table.
+- bash -n: not applicable (no scripts touched).
+ASSUMPTIONS:
+- R1 is met by changing only the course variable's validation and description. Validation now allows ["db.t4g.medium", "db.t3.medium", "db.r6g.large"]. The default stays ["db.t4g.medium", "db.t3.medium"]. The human selects the larger class in the gitignored course.tfvars with neptune_preferred_instance_classes = ["db.r6g.large"]. I did not edit course.tfvars or course.tfvars.example.
+- Changing instance_class on aws_neptune_cluster_instance is an in-place update in hashicorp/aws 6.73.0 (not ForceNew). Because apply_immediately = true, the instance restarts during the apply. This is an assumption: the human must confirm the plan shows `~` (update in place) for module.neptune.aws_neptune_cluster_instance.this only, with 0 to add, 0 to destroy and 0 to replace. The README tells the gate to refuse any other plan.
+- Prices are $0.35/hour for db.r6g.large and $0.09/hour for db.t4g.medium, as in the work order (assumption, verify). The README states +$0.26 per hour on r6g, about $10.48 expected for 6 hours on r6g, and about $15.16 if kept for all 24 hours (over $12).
+RISKS:
+1. Process: the grep blocked in command 1 is recorded above with the hook message. No workaround was attempted.
+2. Some text still says "smallest burstable" and was left unchanged to keep R1's no-other-Neptune-change scope. This includes the header comment and the data source name `smallest_burstable` in modules/neptune/main.tf (lines 1-13, 20, 111), and the module variable description at modules/neptune/variables.tf:12 ("smallest burstable only"). These are descriptive only and the course variable validation is the real bound. Renaming the data source would also change addresses. A later repair may update the comments and description only.
+3. Cost: keeping db.r6g.large for the whole window puts the expected total over the $12 bound. The human must tear down or switch back after the load. This is documented, not enforced by any script.
+4. Availability: the in-place class change restarts the instance (several minutes). Services' /readyz and graph queries fail meanwhile. Do not change the class during a load job or the load test.
+5. The README's checkov paragraph was not updated to say "unchanged after repair 04" (outside R2's scope). The observed counts are the same as the ones it already states.
+MANUAL ACTION REQUIRED:
+- Human: set neptune_preferred_instance_classes = ["db.r6g.large"] in course.tfvars. Run scripts/plan.sh and confirm the plan is exactly 0 to add, 1 to change, 0 to destroy, with the change being instance_class on module.neptune.aws_neptune_cluster_instance.this and no replacement. Then approve deploy.sh with the plan checksum, then rerun scripts/load-graph.sh.
+- Human: decide the teardown or switch-back timing against the running window estimate (pre-flight R6).
+- Required environment variables: none new.
+BLOCKED-ON OWNER: none
+BLOCKED-ON EVIDENCE: none
+NEXT GATE: Step B, code-reviewer (read-only, one round): check that R1 and R2 are met and nothing else changed. Then the human plan review (in-place update of instance_class only, 0 destroy and 0 replace) and deploy-engineer apply after human approval.
+```
