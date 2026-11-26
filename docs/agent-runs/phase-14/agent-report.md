@@ -392,3 +392,182 @@ BLOCKED-ON OWNER: none
 BLOCKED-ON EVIDENCE: none
 NEXT GATE: Step 3 (domain-engineer). Step 6 runs bash scripts/check.sh as the passing sbt check for the session. Step 7 code-reviewer.
 ```
+
+# Window repair 02
+
+## Step A: infra-engineer (R1-R4)
+
+## Phase 14 window repair 02, step A (infra-engineer)
+
+The Neptune egress rule (R1) is in place, and fmt, validate and checkov pass with no new findings. The audit (R2) found no other group that needed a change. On R4: the API services will **not** become ready once the graph is loaded. They fail at startup before they ever contact Neptune, so loading the graph does not fix the 503. Details are under R4.
+
+### R1: Neptune egress
+- File: `infra/terraform/modules/network/main.tf`, lines 324-351.
+- New data source `data.aws_prefix_list.s3` (line 332). It looks the prefix list up by name, `com.amazonaws.${data.aws_region.current.region}.s3`. There is no literal ID.
+- New rule `aws_vpc_security_group_egress_rule.neptune_to_s3` (line 336): TCP 443 from the Neptune group to that prefix list.
+- A precondition on the rule checks that the looked-up ID equals `aws_vpc_endpoint.s3.prefix_list_id`.
+- Nothing else about Neptune changed. The group's description is unchanged, because changing it would force the group to be replaced.
+
+### R2: egress audit, before and after
+Security groups are stateful, so replies to inbound traffic need no egress rule.
+
+| Group | Before | After |
+|---|---|---|
+| `alb` | TCP task port to the query-api and evidence-graph-api groups (`alb_to_service`, line 237). This covers forwarding and the `traffic-port` `/readyz` health checks. | unchanged (sufficient) |
+| `query-api`, `evidence-graph-api`, `job-worker` | TCP 443 to 0.0.0.0/0 (`service_https`, line 262; comment at 259-261 justifies the wildcard) and TCP 8182 to the Neptune group (`service_to_neptune`). The 443 rule covers ECR and its S3 layers, CloudWatch Logs, SSM, SQS, the Anthropic and Voyage APIs, and S3 and DynamoDB through the gateway endpoints (the prefix-list address ranges fall inside 0.0.0.0/0). | unchanged (sufficient) |
+| `graph-loader` | TCP 443 to 0.0.0.0/0 (public ECR pull, CloudWatch Logs; justified at 295-297) and TCP 8182 to the Neptune group | unchanged (sufficient). Its task role has no S3 grant: Neptune reads the load files itself. |
+| `neptune` | **none** (`IpPermissionsEgress = []`) | TCP 443 to the S3 managed prefix list (new) |
+| `emr-primary`, `emr-core` | all traffic to 0.0.0.0/0 (`emr_all`, line 372) | rule unchanged; I rewrote its justification comment for R2 (EMR's documented default for its managed groups; no fixed addresses without NAT or interface endpoints) |
+| default security group | none (unused) | unchanged |
+
+I also added this table to the "Network" section of `infra/terraform/README.md`, and updated the checkov line in the "checkov results" section.
+
+### R3: expected plan delta (I did not run plan; the human runs `scripts/plan.sh`)
+- **Plan: 1 to add, 0 to change, 0 to destroy.** The one addition is `module.network.aws_vpc_security_group_egress_rule.neptune_to_s3`.
+- The data source is read at plan time.
+- No ECS service, task definition, image, IAM, stateful resource or security group is changed or replaced. Any other diff in the plan would come from outside this change and should be queried.
+
+### R4: what `/readyz` checks (read-only)
+`/readyz` returns 200 only when every check is `ok` or `not-used` (`modules/services/src/main/scala/scholarchain/services/http/ServiceServer.scala:97-103`).
+
+**query-api** (`QueryApiMain.scala:58-67`):
+- `graph` and `vectors`: whether the one-time background engine load at startup succeeded.
+- `stores`: a consistent DynamoDB read of a key that never exists in the jobs table.
+- `queue`: SQS GetQueueAttributes.
+- `audit`: a read of the QuerySession/EvidenceBundle tables for `readiness-probe`.
+- Each check has a store timeout.
+
+**evidence-graph-api** (`EvidenceGraphApiMain.scala:35-45`):
+- `graph`: whether the graph load succeeded.
+- `audit`: the same audit read as query-api.
+- `vectors`, `stores` and `queue` are `not-used`.
+
+**Why loading the graph does not make them ready:**
+- The "graph" load (`ServiceRuntime.loadGraph`, `ServiceRuntime.scala:105-124`) does not query Neptune. `NeptuneGraphStore.create` only builds the client (`modules/storage/.../graph/NeptuneGraphStore.scala:444-483`), so an empty graph does not cause the 503.
+- Its first step, `LocalGraphMain.graphRunFromSubset` (`modules/storage/src/main/scala/scholarchain/storage/graph/LocalGraphMain.scala:97-109`), reads only `vectorSubset.serving.localDir` (`SCHOLARCHAIN_VECTOR_SUBSET_DIR`).
+- ECS sets `SCHOLARCHAIN_VECTOR_SUBSET_SOURCE=s3` plus the S3 key and no local directory (`infra/terraform/environments/course/locals.tf:111-113`).
+- So in the cloud the load returns "no --graph-run-id and no vectorSubset.serving.localDir (SCHOLARCHAIN_VECTOR_SUBSET_DIR)". Readiness then reports `graph: failed` on both APIs, and query-api also reports `vectors: failed`.
+- A failed load stays failed until the task restarts (`ServiceMain.loadInto`). A restarted task fails the same way.
+- The in-process vector store does handle the S3 source (`InProcessVectorStore.scala:139-161`); only the graph-run lookup lacks it.
+- This is inferred from the code. The human can confirm it read-only with a `load-failed` event in the service log groups.
+- Fixing it is outside infra: `storage-engineer` (`modules/storage`, S3 support in `graphRunFromSubset`) or `service-engineer` (`modules/services`). Setting `SCHOLARCHAIN_VECTOR_SUBSET_DIR` in Terraform would not help, because the image contains no subset snapshot.
+
+```text
+STATUS: COMPLETE
+OWNER: infra-engineer
+WORK ORDER: Phase 14 window repair 02, step A (docs/agent-runs/phase-14/repair-02.md, rulings R1-R4), under the Phases 12-13 command forms and report rules (docs/agent-runs/phase-12/prompt.md)
+FILES CREATED: none
+FILES MODIFIED: infra/terraform/modules/network/main.tf; infra/terraform/README.md
+COMMANDS RUN: find/grep over infra and modules (read-only); cd infra/terraform/environments/course && terraform fmt -check -recursive ../.. (exit 3; only flagged course.tfvars); cd infra/terraform && terraform fmt -check -recursive modules (exit 0); cd infra/terraform/environments/course && terraform fmt -check backend.tf locals.tf main.tf outputs.tf providers.tf variables.tf versions.tf (exit 0); terraform validate -no-color ("Success! The configuration is valid.", exit 0); mkdir -p target/terraform; checkov -d infra/terraform --framework terraform --skip-download --compact --quiet -o cli > target/terraform/checkov-repair02.txt (exit 1 because accepted findings exist); git diff --stat; git status --short; git check-ignore -v (course.tfvars). NOT RUN: terraform plan (the human runs scripts/plan.sh), tflint, trivy config (not requested for this step), any aws CLI call.
+TEST RESULTS: none (no sbt-built file changed; sbt check not required)
+VALIDATION RESULTS: terraform fmt -check passes on every tracked .tf file (modules and the course environment). It flags infra/terraform/environments/course/course.tfvars, the human's gitignored file (.gitignore:40 *.tfvars), which I did not edit or read and which is not part of this change. terraform validate: Success. checkov 3.4.7: "Passed checks: 426, Failed checks: 37, Skipped checks: 0" (before, per the README: 424 passed, 37 failed). The 37 failures are the same IDs and counts as the accepted table in infra/terraform/README.md (CKV2_AWS_5 x8, CKV_AWS_119 x7, CKV_AWS_158 x4, CKV_AWS_136 x3, CKV_AWS_130 x2, CKV_AWS_378 x2, and one each of CKV2_AWS_28, CKV2_AWS_62, CKV_AWS_144, CKV_AWS_145, CKV_AWS_171, CKV_AWS_18, CKV_AWS_21, CKV_AWS_26, CKV_AWS_332, CKV_AWS_333, CKV_AWS_347). No new finding, so no new justification is needed. Build output: target/terraform/checkov-repair02.txt.
+ASSUMPTIONS: The Neptune bulk loader needs only S3 over HTTPS from its security group; it assumes the loader role on the service side, not from inside the VPC (AWS documents only the S3 gateway endpoint as the network prerequisite). The S3 managed prefix list for the Region is the one the existing gateway endpoint uses; the precondition checks this at apply. The EMR allow-all egress stays as EMR's documented default for managed groups.
+RISKS: (1) R4 finding: both APIs stay 503 after the graph load, because the graph-run lookup reads only a local directory that the ECS tasks do not have. This needs a code change by storage-engineer or service-engineer. (2) If the loader also turns out to need another endpoint (for example STS), POST /loader would still fail. The loader log after the next apply will show it. (3) The EMR and task groups keep 0.0.0.0/0 on 443 (tasks) or all ports (EMR), as justified in the comments; no NAT or interface endpoints exist to narrow them.
+MANUAL ACTION REQUIRED: Run scripts/plan.sh and confirm exactly 1 add (module.network.aws_vpc_security_group_egress_rule.neptune_to_s3), 0 change, 0 destroy, 0 replace. Then deploy through scripts/deploy.sh with the plan checksum and rerun scripts/load-graph.sh. Optionally run `terraform fmt` on your local course.tfvars. To confirm R4 read-only, look for `load-failed` events with component graph or workflow in the query-api and evidence-graph-api log groups. Route the readiness fix to storage-engineer or service-engineer.
+BLOCKED-ON OWNER: none (the readiness fix in R4 is outside this step's territory: storage-engineer for modules/storage or service-engineer for modules/services)
+BLOCKED-ON EVIDENCE: modules/storage/src/main/scala/scholarchain/storage/graph/LocalGraphMain.scala:97-109 reads only vectorSubset.serving.localDir; infra/terraform/environments/course/locals.tf:111-113 sets SCHOLARCHAIN_VECTOR_SUBSET_SOURCE=s3 with no SCHOLARCHAIN_VECTOR_SUBSET_DIR; modules/services/src/main/scala/scholarchain/services/compose/ServiceRuntime.scala:105-107 calls graphRunFromSubset first in loadGraph.
+NEXT GATE: Step B, code-reviewer (read-only, one round) on R1-R3; then the human runs plan.sh, reviews the 1-add plan, and applies it through deploy.sh.
+```
+
+# Window repair 02 addendum
+
+## Step A2: infra-engineer (R5)
+
+## Phase 14 window repair 02, step A2 (R5): report
+
+I removed the invalid `"Market"` key from the instance-groups JSON in `scripts/run-bounded-pipeline.sh`. That key caused the STEP 06 `ParamValidation` failure. I checked the other JSON the script passes to the CLI and none of it needed a change. `bash -n` passed and the `--dry-run` printed the corrected JSON, exit 0. shellcheck is not installed, so it did not run.
+
+### What changed (one edit, about line 384)
+Both instance groups lost `Market: "ON_DEMAND"`. The CLI `--instance-groups` format only accepts Name, InstanceGroupType, BidPrice, InstanceType, InstanceCount, CustomAmiId, EbsConfiguration, AutoScalingPolicy and Configurations. A group with no BidPrice runs on-demand, and this course never sets BidPrice. A 5-line comment above `GROUPS_JSON` explains this and cites R5. Nothing else in the file changed: `git diff` shows 7 lines added, 2 removed.
+
+### Check of the other JSON and arguments against `aws emr create-cluster`
+- **hadoop-steps.json and spark-steps.json (`--steps`):** these already use the CLI step format (Type `CUSTOM_JAR`, Name, ActionOnFailure, Jar, Args as a list of strings). No API-format key such as `HadoopJarStep` is used, and the ActionOnFailure values (`TERMINATE_CLUSTER`, `CONTINUE`) are valid. No change.
+- **Auto-termination policy:** passed as `--auto-termination-policy IdleTimeout=1800`, which is the CLI shorthand form, not a file. No change.
+- **Configurations:** the script passes no `--configurations` and no Configurations inside the groups. Nothing to check.
+- **Other shorthand arguments:** `--applications Name=<app>`, `--ec2-attributes SubnetId=...,InstanceProfile=...,EmrManagedMasterSecurityGroup=...,EmrManagedSlaveSecurityGroup=...` and `--tags Key=Value ...` are valid CLI forms. No change.
+
+### Each JSON file before and after
+Values are as the dry run shows them, with Terraform placeholders. It shows the default multi-node shape; in single-node mode the core group is left out.
+
+instance-groups.json **before** (from the old code; this is the form that failed):
+```
+[{"Name":"primary","InstanceGroupType":"MASTER","InstanceType":"<primary type>","InstanceCount":1,"Market":"ON_DEMAND"},
+ {"Name":"core","InstanceGroupType":"CORE","InstanceType":"<core type>","InstanceCount":2,"Market":"ON_DEMAND"}]
+```
+instance-groups.json **after** (observed in the dry run):
+```
+[
+  {"Name": "primary", "InstanceGroupType": "MASTER", "InstanceType": "<terraform output emr.primary_instance_type>", "InstanceCount": 1},
+  {"Name": "core", "InstanceGroupType": "CORE", "InstanceType": "<terraform output emr.core_instance_type>", "InstanceCount": 2}
+]
+```
+hadoop-steps.json: the same before and after. Observed:
+```
+[{"Name":"01-hadoop-pipeline-driver-J01-J09","ActionOnFailure":"TERMINATE_CLUSTER","Type":"CUSTOM_JAR","Jar":"command-runner.jar",
+  "Args":["bash","-c","set -euo pipefail; W=$(mktemp -d /tmp/scholarchain-XXXXXX); aws s3 cp --only-show-errors s3://<terraform output emr.data_bucket>/artifacts/498b62950668593fdcd9f8ffef065e3b3d3500bd/scholarchain-hadoop-0.1.0.jar \"$W/scholarchain-hadoop-0.1.0.jar\"; aws s3 cp --only-show-errors s3://<terraform output emr.data_bucket>/artifacts/498b62950668593fdcd9f8ffef065e3b3d3500bd/scholarchain.conf \"$W/scholarchain.conf\"; export SCHOLARCHAIN_ENVIRONMENT=course; export HADOOP_USER_CLASSPATH_FIRST=true; hadoop jar \"$W/scholarchain-hadoop-0.1.0.jar\" scholarchain.hadoop.pipeline.PipelineDriver -D mapreduce.job.user.classpath.first=true --input-root s3://<terraform output emr.data_bucket>/raw/dblp-2026-11-01-works-10000 --output-root s3://<terraform output emr.data_bucket>/hadoop --attempt 1 --code-version 498b62950668593fdcd9f8ffef065e3b3d3500bd --dblp 2026-11-01=dblp/dblp-2026-11-01-works-10000.xml --dtd dblp/dblp.dtd --openalex-works 2026-10-14=openalex/works-snapshot-2026-10-14-head.jsonl --openalex-works api-2026-11-13=openalex/works-linked-dblp.jsonl --openalex-authors api-2026-11-13=openalex/authors-linked-dblp.jsonl --crossref-works api-2026-11-13=crossref/works-linked-dblp.jsonl --orcid 2026-10-13=orcid --config-file \"$W/scholarchain.conf\""]}]
+```
+spark-steps.json: the same before and after. Observed:
+```
+[{"Name":"01-spark-graph-pipeline","ActionOnFailure":"CONTINUE","Type":"CUSTOM_JAR","Jar":"command-runner.jar",
+  "Args":["spark-submit","--master","yarn","--deploy-mode","cluster","--class","scholarchain.spark.GraphPipelineMain",
+   "--conf","spark.yarn.appMasterEnv.SCHOLARCHAIN_ENVIRONMENT=course","--conf","spark.eventLog.enabled=true",
+   "--conf","spark.eventLog.dir=hdfs:///var/log/spark/apps","--conf","spark.eventLog.compress=false",
+   "--files","s3://<terraform output emr.data_bucket>/artifacts/498b6295.../scholarchain.conf",
+   "s3://<terraform output emr.data_bucket>/artifacts/498b6295.../scholarchain-spark-0.1.0.jar",
+   "--code-version","498b62950668593fdcd9f8ffef065e3b3d3500bd","--config","scholarchain.conf",
+   "--er-run-dir","s3://<terraform output emr.data_bucket>/er-decisions/run=00000000deadbeef",
+   "--hadoop-output-root","s3://<terraform output emr.data_bucket>/hadoop","--output-root","s3://<terraform output emr.data_bucket>/graph",
+   "--checkpoint-dir","hdfs:///scholarchain/graph-checkpoints"]},
+ {"Name":"02-collect-spark-event-logs","ActionOnFailure":"TERMINATE_CLUSTER","Type":"CUSTOM_JAR","Jar":"command-runner.jar",
+  "Args":["bash","-c","set -euo pipefail; W=$(mktemp -d /tmp/scholarchain-events-XXXXXX); hdfs dfs -copyToLocal hdfs:///var/log/spark/apps \"$W/events\"; aws s3 cp --recursive --only-show-errors \"$W/events/\" <terraform output emr.log_uri>/w10000-498b62950668-20261126T004532Z-spark/spark-events/"]}]
+```
+(I shortened the commit SHA in the spark `--files` and jar paths; the dry run printed the full SHA.)
+
+### Dry-run commands and observed output
+1. `cd /home/rezas/ScholarChain && AWS_PROFILE=dryrun-noop bash scripts/run-bounded-pipeline.sh --works 10000 --dry-run`
+   - Output: `[run-bounded-pipeline] FAIL: the Spark half needs --er-run-id or --er-run-local (or pass --hadoop-only)`, exit 2. This is the script's own usage check.
+2. `cd /home/rezas/ScholarChain && AWS_PROFILE=dryrun-noop bash scripts/run-bounded-pipeline.sh --works 10000 --er-run-id 00000000deadbeef --dry-run`
+   - The ER run ID is a placeholder so that both step files print. Exit 0.
+   - It ran STEP 01 to STEP 13 and ended with `RESULT: DRY RUN (nothing was uploaded or created)`.
+   - STEP 01 reported that a live run would stop with exit 3, because the working tree is dirty (6 paths).
+   - STEP 04 printed the three JSON files exactly as shown above, after `DRY-RUN: target/pipeline/w10000-498b62950668-20261126T004532Z/<file> would contain:`.
+   - STEP 06 and STEP 10 printed the `emr create-cluster` commands with `--instance-groups file://.../instance-groups.json`, `--auto-terminate --auto-termination-policy IdleTimeout=1800` and `--steps file://.../<half>-steps.json`.
+   - `mkdir` was only printed, so the work directory was not created. No AWS call was made.
+
+### Report contract
+
+STATUS: COMPLETE
+OWNER: infra-engineer
+WORK ORDER: Phase 14 window repair 02, addendum step A2, ruling R5 only (docs/agent-runs/phase-14/repair-02.md); command forms and report rules from docs/agent-runs/phase-12/prompt.md
+FILES CREATED: none
+FILES MODIFIED: scripts/run-bounded-pipeline.sh
+COMMANDS RUN:
+- `bash -n scripts/run-bounded-pipeline.sh`: passed ("bash -n OK")
+- `which shellcheck && shellcheck scripts/run-bounded-pipeline.sh scripts/lib/common.sh`: `which` returned 1, shellcheck NOT INSTALLED
+- `git diff --stat scripts/` and `git diff scripts/run-bounded-pipeline.sh`: 1 file, 7 lines added, 2 removed
+- `cd /home/rezas/ScholarChain && AWS_PROFILE=dryrun-noop bash scripts/run-bounded-pipeline.sh --works 10000 --dry-run`: exit 2, the script's usage check (needs an ER run or --hadoop-only)
+- `cd /home/rezas/ScholarChain && AWS_PROFILE=dryrun-noop bash scripts/run-bounded-pipeline.sh --works 10000 --er-run-id 00000000deadbeef --dry-run`: exit 0, output above
+- `ls target/pipeline`
+TEST RESULTS: no sbt-built file changed, so sbt check was not required and not run. The dry run printed the corrected instance-groups.json with no Market key.
+VALIDATION RESULTS:
+- bash -n: PASS
+- shellcheck: NOT INSTALLED (skipped)
+- dry-run with AWS_PROFILE=dryrun-noop: RUN, exit 0, corrected JSON printed
+- terraform: not applicable (infra/** not touched)
+ASSUMPTIONS:
+- I checked the CLI formats against my knowledge of the AWS CLI v2 `emr create-cluster` reference. The `--instance-groups` key list matches the human-observed ParamValidation message exactly.
+- The step-file keys (Type, Name, ActionOnFailure, Jar, Args, plus the optional MainClass and Properties) follow the CLI custom-step format. They were not live-validated, because client-side validation only happens on a real call.
+- The ER run ID `00000000deadbeef` is a dry-run placeholder only.
+RISKS:
+- The step JSON passes CLI validation only once STEP 06 runs again live. If another client-side error appears, it will surface at the same step, before anything is created.
+- I did not verify whether the EMR API accepts `--auto-terminate` together with `--auto-termination-policy`. It is a CLI argument, not one of the JSON files, so I left it unchanged; it shows up at STEP 06 if rejected.
+- If `emr.subnet_id` is a private subnet, EMR also requires `ServiceAccessSecurityGroup` in `--ec2-attributes`. This is outside the R5 JSON scope and I did not check it.
+- The dry run shows the default multi-node shape as placeholders. The real shape comes from the Terraform output in a live run.
+- Worth noting: `target/pipeline/w10000-498b62950668-20261126T003214Z` already existed before my runs. I did not create it.
+MANUAL ACTION REQUIRED:
+- The human reviews the diff (step B2, code-reviewer).
+- The tree must be committed and clean before the live run; the script refuses a dirty tree with exit 3.
+- Then rerun `bash scripts/run-bounded-pipeline.sh --works 10000 --hadoop-only --env course` in the window. The S3 uploads are idempotent and will repeat.
+BLOCKED-ON OWNER: none
+BLOCKED-ON EVIDENCE: none
+NEXT GATE: step B2, code-reviewer on the R5 diff only (scripts/run-bounded-pipeline.sh, about lines 384-391); then the orchestrator appends the A2 and B2 records under "# Window repair 02".

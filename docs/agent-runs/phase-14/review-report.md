@@ -313,3 +313,126 @@ BLOCKED-ON OWNER: none
 BLOCKED-ON EVIDENCE: none
 NEXT GATE: The orchestrator appends this review to the review-report.md of phases 14, 11 and 15 under the work-order headings, then stops for the human gate.
 ```
+
+# Window repair 02
+
+## Step B: code-reviewer (R1-R3)
+
+## Phase 14 window repair 02, step B (code-reviewer)
+
+**Verdict: APPROVE.** The change meets R1 to R3 and is least privilege. I found no critical or major issue. There is one minor documentation finding, which comes from before this change, and one limit on what I could check.
+
+One condition carries to the human gate. I can't run `terraform plan`, and neither could step A, so R3 is only proven when `scripts/plan.sh` shows exactly 1 to add, 0 to change, 0 to destroy and 0 to replace. The one addition must be `module.network.aws_vpc_security_group_egress_rule.neptune_to_s3`. Any other line in the plan voids this approval for R3.
+
+### R1: Neptune egress (met)
+- **Prefix list by name:** `infra/terraform/modules/network/main.tf:332-334` looks up the Region's S3 prefix list by name, `com.amazonaws.${data.aws_region.current.region}.s3`. That is the same name expression as the S3 gateway endpoint at `:146`. There is no literal prefix-list ID.
+- **The rule:** `:336-350` adds one rule on `aws_security_group.neptune`: TCP 443 only, to that prefix list. Its precondition at `:345-348` checks that the ID found by name equals `aws_vpc_endpoint.s3.prefix_list_id`.
+  - On a fresh environment the endpoint's ID is unknown at plan time, so the check runs at apply. That is acceptable.
+- **Nothing else on Neptune changed:** the group's name and description at `:185-191` are untouched, so the group is not replaced. The ingress rules at `:284-293`, `:316-323` and `:352-361` are unchanged.
+- **The diagnosis holds:** the group is a Terraform `aws_security_group` with no inline egress, and Terraform strips AWS's default allow-all egress from groups it creates. That matches `IpPermissionsEgress = []`.
+
+### R2: egress audit (met)
+I checked each group in step A's table against the code:
+- **ALB:** egress goes only to the two API groups, on their task ports (`:237-246`). The health check uses `port = "traffic-port"` (`infra/terraform/modules/ingress/main.tf:99`), so that rule covers `/readyz`. Sufficient.
+- **query-api, evidence-graph-api, job-worker:** TCP 443 to `0.0.0.0/0` (`:262-271`, justified in the comment at `:259-261`) and TCP 8182 to the Neptune group (`:273-282`). Sufficient.
+  - S3 and DynamoDB are not narrowed to prefix lists. That is acceptable, because the 443 wildcard is needed anyway for ECR, Logs, SSM, SQS and the LLM APIs, and there are no interface endpoints.
+- **graph-loader:** TCP 443 to `0.0.0.0/0` (`:298-305`, justified at `:295-297`) and TCP 8182 to Neptune (`:307-314`). Sufficient.
+- **EMR primary and core:** the allow-all rule at `:372-379` is unchanged. Only its comment changed (`:363-371`), and it now records the R2 justification. This matches EMR's default for its managed groups.
+- **Default group:** no rules (`:67-71`).
+- **README:** the table at `infra/terraform/README.md:159-171` matches the code. The checkov line at `:562-563` records 426 passed, 37 failed.
+
+### Least privilege (met)
+- The only new permission is TCP 443 from Neptune to the S3 prefix list.
+  - It adds no CIDR wildcard and no other port.
+  - It adds no route: the private route table still has no internet route (`:130-135`).
+- The rule does not let Neptune reach the internet or any public AWS endpoint other than S3.
+
+### Nothing else changed (met, with one limit)
+- `git status` at session start shows only the two named files modified, plus the human's untracked `docs/agent-runs/phase-14/repair-02.md`.
+- The content of both files matches step A's description.
+- **Limit:** I have no shell, and the `git diff` output was not pasted into this work order. So I checked the current file contents, not a line-by-line diff. The human gate should look at `git diff` for these two files and the 1-add plan.
+- No IAM, ECS service, task definition, image or stateful resource is defined in the changed lines.
+
+### Findings by owning agent
+
+**infra-engineer**
+- **m1 (minor, from before this change):**
+  - **Where:** `infra/terraform/README.md:152-154`, in the same "Network" section that this change edited.
+  - **What:** the text says Neptune "accepts port 8182 only from the three service security groups and the two EMR security groups". It leaves out the graph-loader group, which the code allows at `infra/terraform/modules/network/main.tf:316-323`.
+  - **Failing input:** a reader using this paragraph to audit Neptune ingress would miss the graph-loader source.
+  - **Impact:** documentation only; no runtime effect.
+  - **Does not block this repair.** Fix it in a later README pass.
+
+**Questions (not verified, not findings)**
+- **Q1:** whether the Neptune bulk loader needs any outbound path besides S3, for example STS. AWS documents only the S3 gateway endpoint as the network prerequisite, and step A already lists this as risk 2. The loader log after apply will show it.
+
+```text
+STATUS: COMPLETE
+OWNER: code-reviewer
+WORK ORDER: Phase 14 window repair 02, step B (docs/agent-runs/phase-14/repair-02.md): read-only review, one round, of R1-R3, least privilege and "nothing else changed" for infra/terraform/modules/network/main.tf and infra/terraform/README.md
+FILES CREATED: none
+FILES MODIFIED: none
+COMMANDS RUN: none (Read and Grep only: infra/terraform/modules/network/main.tf in full; infra/terraform/README.md lines 145-179 and 554-565; grep over infra/ for traffic-port, health_check, aws_prefix_list and neptune_security_group)
+TEST RESULTS: No sbt-built file changed, so sbt check is not required. The evidence I was given is step A's reported output: terraform fmt -check passes on every tracked .tf file (only the human's gitignored course.tfvars is flagged), terraform validate printed "Success! The configuration is valid.", and checkov reported 426 passed, 37 failed with the same 37 accepted findings. This supports the change. terraform plan was NOT RUN by design (the human runs plan.sh), so R3 still needs the gate's plan.
+VALIDATION RESULTS: APPROVE. R1 met: infra/terraform/modules/network/main.tf:332-350 adds TCP 443 egress from the Neptune group to the S3 prefix list, looked up by name, with a precondition that it matches the gateway endpoint. R2 met: the audit table matches the code at :237-246, :262-282, :298-314 and :372-379, and the README table is at infra/terraform/README.md:159-171. R3 met by the code: only one security-group egress rule and one data source were added, and the Neptune group's description is unchanged, so the group is not replaced. Least privilege met. Findings: infra-engineer m1 (minor, from before this change): infra/terraform/README.md:152-154 leaves the graph-loader group out of the list of Neptune 8182 ingress sources (code at main.tf:316-323). No critical or major findings. Q1 is a question, not a finding.
+ASSUMPTIONS: The working tree I read is the change under review. The git status snapshot at session start (two modified files) is current. The aws_prefix_list data source and the aws_region .region attribute are valid for the pinned provider; terraform validate passing is evidence for this.
+RISKS: (1) No line diff was pasted or reviewed, so "nothing else changed" rests on the file contents and git status. (2) R3 is unproven until plan.sh shows 1 add, 0 change, 0 destroy, 0 replace. (3) The loader may need another outbound path (Q1). (4) From step A's R4 analysis: the APIs stay 503 after the graph load, which needs a code change by storage-engineer or service-engineer. That is outside this review.
+MANUAL ACTION REQUIRED: Run scripts/plan.sh and confirm the plan has exactly 1 to add (module.network.aws_vpc_security_group_egress_rule.neptune_to_s3), 0 to change, 0 to destroy and 0 to replace. Look at git diff for the two changed files. Then deploy through deploy.sh with the plan checksum and rerun load-graph.sh.
+BLOCKED-ON OWNER: none
+BLOCKED-ON EVIDENCE: none
+NEXT GATE: Human gate: plan.sh review (1 add), then apply through deploy.sh. The m1 README fix goes to infra-engineer in a later round, and the R4 readiness defect goes to storage-engineer or service-engineer.
+```
+
+# Window repair 02 addendum
+
+## Step B2: code-reviewer (R5 diff)
+
+## Phase 14 window repair 02, step B2: review of the R5 diff (scripts/run-bounded-pipeline.sh)
+
+**Verdict: APPROVE.** I found no critical, major or minor findings. Below are two questions about code outside the R5 diff, for the human. Neither one blocks R5.
+
+### Checks against the files
+
+1. **R5 is met.** At /home/rezas/ScholarChain/scripts/run-bounded-pipeline.sh:389-391, `GROUPS_JSON` now produces objects with only `Name`, `InstanceGroupType`, `InstanceType` and `InstanceCount`. All four are in the CLI `--instance-groups` key list that the human-observed ParamValidation message quotes. A Grep for `Market|BidPrice|HadoopJarStep|InstanceGroups` over /home/rezas/ScholarChain/scripts finds those words only in the new comment (lines 385-388), so no other API-format key is left in any script. The single-node path (`CORE_COUNT` 0) still drops the core group (line 391, `else [] end`).
+2. **The JSON and arguments passed to `aws emr create-cluster` (lines 463-470) match the CLI's documented formats.**
+   - `--steps file://` (lines 361-383): CLI step objects with `Name`, `ActionOnFailure`, `Type: "CUSTOM_JAR"`, `Jar: "command-runner.jar"` and `Args` as a list of strings. There is no API-only `HadoopJarStep`. The `ActionOnFailure` values `TERMINATE_CLUSTER` and `CONTINUE` are valid.
+   - `--instance-groups file://` (line 465): fixed as described in check 1.
+   - `--auto-termination-policy IdleTimeout=1800`: valid CLI shorthand, and 1800 is inside the documented 60 to 604800 s range.
+   - `--applications Name=<app>`, `--ec2-attributes SubnetId=...,InstanceProfile=...,EmrManagedMasterSecurityGroup=...,EmrManagedSlaveSecurityGroup=...`, and `--tags Key=Value ...` (line 288 builds `key=value` strings; lines 290-293): all valid CLI shorthand.
+   - The script passes no `--configurations` and no group-level `Configurations`.
+   - Unchanged, as the A2 report says.
+3. **On-demand is preserved.** Neither group sets `BidPrice`, so both stay on-demand in the CLI format. Nothing else in the script sets Spot.
+4. **Nothing else changed.** The pasted `git diff scripts/run-bounded-pipeline.sh` is one hunk: 5 comment lines added, and the two group lines changed only by dropping `Market: "ON_DEMAND"`. The other paths modified in the working tree (infra/**, phase-14 reports) belong to steps A/B of repair 02 and are outside this R5 review.
+5. **The dry run calls nothing.**
+   - Under `SC_DRY_RUN`, lines 393-403 print the JSON instead of writing it.
+   - `sc_run` (/home/rezas/ScholarChain/scripts/lib/common.sh:107-114) prints and returns without running anything, so `mkdir` (line 392) and `create-cluster` (line 472) are not executed.
+   - The `sc_aws_capture` reads (lines 450, 507-509) go through `sc_run_quiet` (common.sh:117-124), which also only prints.
+   - `sc_enable_dry_run` (common.sh:88-96) also replaces `aws`, `docker`, `curl`, `sbt` and `terraform` with functions that stop the script with exit 70, as a backstop.
+   - This matches the A2 dry-run result: exit 0, `RESULT: DRY RUN`.
+
+### Questions (outside the R5 diff, not checked live)
+- Q1, line 468 (`--auto-terminate` together with `--auto-termination-policy`), owner `infra-engineer`. I could not confirm from the repository that EMR accepts both on one cluster. If it rejects them, the failure is an error at STEP 06, before any cluster is created.
+- Q2, line 466 (`--ec2-attributes`), owner `infra-engineer`. If `emr.subnet_id` is a private subnet, EMR needs `ServiceAccessSecurityGroup`. A2 flagged this too. The live evidence passed client-side validation of everything except `Market`, so any such error would come from the service at STEP 06.
+
+### Test evidence
+- A2 reports `bash -n` passed and the dry run (`AWS_PROFILE=dryrun-noop ... --works 10000 --er-run-id 00000000deadbeef --dry-run`) exited 0 and printed the corrected instance-groups.json.
+- shellcheck was NOT INSTALLED.
+- sbt check was not required, because no sbt-built file changed.
+- No live validation is possible until the human reruns STEP 06.
+
+```text
+STATUS: COMPLETE
+OWNER: code-reviewer
+WORK ORDER: Phase 14 window repair 02, addendum step B2 (code-reviewer on the R5 diff only), docs/agent-runs/phase-14/repair-02.md; command forms and report rules from docs/agent-runs/phase-12/prompt.md
+FILES CREATED: none
+FILES MODIFIED: none
+COMMANDS RUN: none (Read and Grep only: /home/rezas/ScholarChain/scripts/run-bounded-pipeline.sh lines 340-490 and Greps; /home/rezas/ScholarChain/scripts/lib/common.sh dry-run helpers)
+TEST RESULTS: The evidence given was the A2 report. bash -n PASS. The dry run with AWS_PROFILE=dryrun-noop exited 0 and printed the corrected instance-groups.json with no Market key. shellcheck NOT INSTALLED. sbt check not applicable (no sbt-built file changed). This supports the change; client-side CLI acceptance is only confirmed when the human reruns STEP 06 live.
+VALIDATION RESULTS: APPROVE. Findings: none (critical 0, major 0, minor 0). R5 met (lines 389-391). Step JSON, auto-termination policy, applications, ec2-attributes and tags all match the CLI create-cluster formats. On-demand preserved (no BidPrice). The diff is limited to the GROUPS_JSON lines plus a comment. The dry run makes no AWS call (sc_run/sc_run_quiet print only; aws is replaced by a function that exits 70). Questions, not findings, owner infra-engineer: Q1 line 468, whether EMR accepts --auto-terminate with --auto-termination-policy; Q2 line 466, ServiceAccessSecurityGroup if the subnet is private.
+ASSUMPTIONS: The CLI --instance-groups key list is taken from the human-observed ParamValidation message. The CLI step and shorthand formats are checked against the documented AWS CLI v2 emr create-cluster reference, not live.
+RISKS: Q1 or Q2 could surface as an error at STEP 06 in the live rerun, before any cluster is created. A live run refuses a dirty tree (exit 3) until the human commits.
+MANUAL ACTION REQUIRED: The human reviews and commits the diff, then reruns `bash scripts/run-bounded-pipeline.sh --works 10000 --hadoop-only --env course` in the window.
+BLOCKED-ON OWNER: none
+BLOCKED-ON EVIDENCE: none
+NEXT GATE: The orchestrator appends A2 and B2 under "# Window repair 02" in docs/agent-runs/phase-14/agent-report.md and review-report.md; then the human commits and reruns the pipeline.
+```
