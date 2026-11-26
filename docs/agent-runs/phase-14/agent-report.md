@@ -831,3 +831,539 @@ BLOCKED-ON OWNER: none
 BLOCKED-ON EVIDENCE: none
 NEXT GATE: Step B, code-reviewer (read-only, one round): check that R1 and R2 are met and nothing else changed. Then the human plan review (in-place update of instance_class only, 0 destroy and 0 replace) and deploy-engineer apply after human approval.
 ```
+
+# Window repair 05
+
+Step A (storage-engineer), first run, final report verbatim:
+
+```text
+STATUS: BLOCKED-ON
+OWNER: storage-engineer
+WORK ORDER: Phase 14 window repair 05, step A (docs/agent-runs/phase-14/repair-05.md): R1, R2, R5, and R3 if R4 allows; module tests. Step B (check.sh) does not apply because I changed no file.
+FILES CREATED: none
+FILES MODIFIED: none
+COMMANDS RUN:
+- find modules/storage -name '*.scala' | sort, and grep for nameKeys / String[] / StrArray / NeptuneLoadContract across modules/, tests/, scripts/
+- grep on scripts/load-graph.sh (format, manifest, run ID checks)
+- grep on modules/spark/src/main/scala/scholarchain/spark/LoadFilesJob.scala (graph run ID, header and output handling)
+- sed -n on LocalGraphStore.scala lines 880-910 and GraphTemplates.scala lines 245-260
+- ls target/load/, head -c of target/load/run=e45b5aee.../load-files-manifest.json
+- find target -maxdepth 4 -iname '*manifest*.json' (to find the vector-subset manifest)
+- head -1 of every part-00000.csv under target/load/run=e45b5aee.../neptune/ (observed headers, below)
+TEST RESULTS: none run. I changed no files, so I ran neither sbt check nor scripts/check.sh.
+VALIDATION RESULTS:
+R2 header audit (observed with head -1 on the Phase 7 load files; the types come from the core contract): every node and edge header uses only String, Int, Long, Double, and Bool, except one column: `nameKeys:String[]` in neptune/nodes/Researcher. Node files start with `:ID,:LABEL` and edge files with `:ID,:START_ID,:END_ID,:TYPE`, which is the openCypher form. Assumption, not checked against AWS docs in this run: openCypher accepts Bool. So `nameKeys` is the only column to fix. It matches the human-run PARSING_ERROR exactly.
+R4 (observed): the run ID check finds no change, but it also shows that R3's "new run ID" cannot be produced. The export names its output `run=<graph run hex>` after the input graph run. LoadFilesJob.scala line 449 builds the directory with `LoadFilesLayout.runDir(src.graphRunId)`, and lines 338-354 reject any manifest whose graphRunId differs. load-graph.sh line 172 requires the manifest graphRunId to equal `sc:run:<directory hex>`, and Researcher and ResearcherMetrics rows carry `graphRunId` as a property. If we regenerate from the same accepted inputs (target/graph/run=e45b5aee...), the graph run ID stays `sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11`. That is the same ID as target/vector-subset/run=e45b5aee.../snapshot/vector-subset-manifest.json, so the evidence IDs would not change. The new output gets a fresh output root and a new manifest, but the same graph run ID. A truly new run ID would need a new Spark graph run, and that would change the evidence IDs. I recommend the human confirm that "fresh output root, same graph run ID, new manifest" meets R3.
+Why I stopped: the fix belongs to two other owners.
+1. The `String[]` type and its use for nameKeys are defined in core, `modules/core/src/main/scala/scholarchain/core/storage/NeptuneLoadContract.scala` (owner domain-engineer). Line 19 has `case STRING_ARRAY extends NeptuneType("String[]")` and line 118 has `opt("nameKeys", STRING_ARRAY)`. `researcherNode` (line 316) builds `NeptuneValue.StrArray(keys)`. The header line comes from `NeptuneLoadContract.nodeHeaderLine`. Related tests and docs: modules/core/src/test/scala/scholarchain/core/NeptuneLoadContractSuite.scala line 153 expects `"nameKeys:String[]"`, and modules/core/src/main/scala/scholarchain/core/ids/NameKey.scala line 27 describes `;` as the `String[]` delimiter.
+2. The writer is modules/spark/src/main/scala/scholarchain/spark/LoadFilesJob.scala (owner spark-engineer). Lines 164-166 special-case StrArray, and its tests in modules/spark/src/test/scala/scholarchain/spark/LoadFilesSuite.scala lines 289 and 298 read the column `"nameKeys:String[]"`. The "existing export path" for R3 is also this Spark job.
+Neither change can be made from modules/storage.
+ASSUMPTIONS:
+- The fix I propose to domain-engineer: nameKeys becomes `nameKeys:String`, with the keys joined by `;` (ArrayDelimiter) in one field. NameKey normalization (name-key-v1) already guarantees no `;` and no double quote, and the contract already rejects empty elements and elements containing `;`. The STRING_ARRAY type is removed or rejected for every openCypher column. A header test in core asserts that no `nodeHeader` or `relHeader` contains `[]`. Core adds a pure encode/decode pair for the delimited name-key string (round-trip test), and the neptune-load contract version is bumped (for example neptune-load-v2) so old and new files cannot be mixed. Whether to bump the version is domain-engineer's call. If they bump it, load-graph.sh line 174 (infra-engineer), which checks for `neptune-load-v1`, must change too.
+- After core and spark land, the storage work (mine) is:
+  - Neptune template T2 in modules/storage/src/main/scala/scholarchain/storage/graph/GraphTemplates.scala line 253 changes from `$nameKey IN r.nameKeys` to an exact delimited match: `r.nameKeys = $nameKey OR r.nameKeys STARTS WITH $nameKey + ';' OR r.nameKeys ENDS WITH ';' + $nameKey OR r.nameKeys CONTAINS ';' + $nameKey + ';'`. Alternatively, the adapter passes those pre-built strings as separate parameters. Either way the template stays parameterized.
+  - GraphModel.scala (lines 28 and 156-202) parses the delimited String into keys. LocalGraphStore.scala line 899, the GraphStore.scala fake at line 313, LocalGraphMain.scala line 267, and Preflight change to match.
+  - Fixtures change in LocalGraphFixtures.scala line 141 and PhaseSixGraph.scala line 185.
+  - R5 tests: a storage-side header test, a delimited round-trip through the storage parser, and a T2 name-key lookup template test (local plus Neptune fake).
+  - The local regeneration into a fresh root, then `bash scripts/check.sh`.
+RISKS:
+- R3 as written ("new run ID") conflicts with how the export works: the directory and manifest are keyed by the graph run ID. A new ID would invalidate the evidence IDs, which R4 forbids. A human ruling is needed (see R4 above).
+- If the contract version is bumped, scripts/load-graph.sh (infra-engineer) must accept the new version, or the load will be refused at its line 174 check.
+- Downstream modules that read Researcher props may handle `nameKeys` as an array: modules/rag EvidenceFactory, the rag and services test fixtures, and tests/adversarial RuntimeHarness. Each owner must check theirs (rag-engineer, service-engineer, test-engineer).
+- Neptune already holds 1,067,640 duplicate ResearcherMetrics rows from earlier partial loads (human evidence). A reload into a fresh output root does not remove them, and I do not delete data.
+MANUAL ACTION REQUIRED: The human rules on R3 versus R4: does "fresh output root, same graph run ID sc:run:e45b5aee..., new load-files manifest" satisfy R3? The human also decides whether the neptune-load contract version is bumped, which affects load-graph.sh.
+BLOCKED-ON OWNER: domain-engineer (core NeptuneLoadContract: no array types; nameKeys as a delimited String; header and round-trip tests in core). Then spark-engineer (LoadFilesJob StrArray handling and LoadFilesSuite header expectations). Then rerun storage-engineer for R1 (read templates and local backend), R5, R3, and check.sh. If the contract version is bumped, infra-engineer must update load-graph.sh.
+BLOCKED-ON EVIDENCE:
+- modules/core/src/main/scala/scholarchain/core/storage/NeptuneLoadContract.scala:19 `case STRING_ARRAY extends NeptuneType("String[]")`; :118 `opt("nameKeys", STRING_ARRAY)`; :316 `Option.when(keys.nonEmpty)(NeptuneValue.StrArray(keys))`
+- modules/core/src/test/scala/scholarchain/core/NeptuneLoadContractSuite.scala:153 `"nameKeys:String[]"`
+- modules/spark/src/main/scala/scholarchain/spark/LoadFilesJob.scala:164-166 (StrArray handling), :471 (header from `NeptuneLoadContract.nodeHeaderLine(label)`), :449 (output directory = graph run ID)
+- modules/spark/src/test/scala/scholarchain/spark/LoadFilesSuite.scala:289, :298 `r("nameKeys:String[]")`
+- Observed header: target/load/run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/neptune/nodes/Researcher/part-00000.csv line 1: `:ID,:LABEL,displayName:String,dblpPersonNames:String,nameKeys:String[],externalIds:String,mergeStatus:String,identityStatus:String,identityConfidence:Double,graphRunId:String`
+- Ownership: docs/agents.md section 3 (`modules/core/**` domain-engineer, `modules/spark/**` spark-engineer)
+NEXT GATE: The orchestrator routes this to domain-engineer (core contract change and tests, sbt check), then spark-engineer (writer and tests, sbt check). It then reruns storage-engineer in a fresh context for R1, R5, and R3 (after the human's R3/R4 ruling), followed by step B (check.sh) and step C (code-reviewer).
+```
+
+Human ruling on R3/R4 (given to the orchestrator in this session, 2026-11-25, in answer to the step A question): "Yes: same graph run ID is correct (the graph content is unchanged; only the openCypher file encoding changes). Regenerate into a fresh output root with a new load-files manifest, report its exact directory, and continue the chain to the end."
+
+Routed (step A BLOCKED-ON): domain-engineer, final report verbatim:
+
+```text
+STATUS: COMPLETE
+OWNER: domain-engineer
+WORK ORDER: Phase 14 window repair 05 (docs/agent-runs/phase-14/repair-05.md), the core part of R1, R2 and R5, routed from the step A (storage-engineer) BLOCKED-ON. The core contract is fixed and the core tests pass. This is not the end of the chain: other modules do not compile until their owners land their changes (see RISKS).
+FILES CREATED: none
+FILES MODIFIED:
+- modules/core/src/main/scala/scholarchain/core/storage/NeptuneLoadContract.scala
+- modules/core/src/main/scala/scholarchain/core/storage/StorageContractVersions.scala
+- modules/core/src/main/scala/scholarchain/core/ids/NameKey.scala
+- modules/core/src/main/scala/scholarchain/core/ids/StableIds.scala (doc comments only: "neptune-load-v1, unchanged in v2"; the formatter reflowed them)
+- modules/core/src/main/scala/scholarchain/core/storage/Rfc4180.scala (doc comments only)
+- modules/core/src/test/resources/wire/load-files-manifest-v1.json (contractVersions.neptune-load is now "neptune-load-v2". The file name refers to the manifest schema load-files-manifest-v1, which did not change.)
+- modules/core/src/test/scala/scholarchain/core/NeptuneLoadContractSuite.scala
+- modules/core/src/test/scala/scholarchain/core/StorageContractsSuite.scala
+COMMANDS RUN:
+- grep / sed -n / cat to read core sources, tests and fixture, and the StrArray / STRING_ARRAY / ArrayDelimiter / LoadFilesManifest / neptune-load-v1 uses in modules/, tests/ and scripts/
+- free -h (before the run: 5.2 GiB available, 5.6 GiB swap free)
+- nohup sbt "core/scalafmtCheckAll" "core/test" > target/repair05-core-test.log 2>&1 &, then timeout 160 tail --pid=210850 -f /dev/null
+- grep and tail on target/repair05-core-test.log; git status --short; git diff --stat
+TEST RESULTS (observed in target/repair05-core-test.log, run after my last edit):
+  [info] scalafmt: Checking 2 Scala sources (/home/rezas/ScholarChain/modules/core)...
+  [info] scalafmt: Checking 5 Scala sources (/home/rezas/ScholarChain/modules/core)...
+  [success] Total time: 3 s, completed Nov 25, 2026, 9:51:14 PM
+  Test run scholarchain.core.NeptuneLoadContractSuite finished: 0 failed, 0 ignored, 17 total
+  Test run scholarchain.core.StorageContractsSuite finished: 0 failed, 0 ignored, 17 total
+  [info] Passed: Total 511, Failed 0, Errors 0, Passed 511
+  [success] Total time: 20 s, completed Nov 25, 2026, 9:51:33 PM
+- I did not run sbt check or scripts/check.sh, as the work order says. The last implementing agent in the chain runs check.sh. The .claude/.last-test-run marker was not refreshed, so the stop hook (decision 24) may block my first stop attempt. That is expected; any later stop gets a warning that tests were not verified. The report, the reviewer and the human gate must record that full tests were not verified after this edit.
+VALIDATION RESULTS:
+- Before and after (R1, R2): the neptune-load-v1 Researcher header had `nameKeys:String[]`. The neptune-load-v2 header is
+  `:ID,:LABEL,displayName:String,dblpPersonNames:String,nameKeys:String,externalIds:String,mergeStatus:String,identityStatus:String,identityConfidence:Double,graphRunId:String`.
+  - `NeptuneType.STRING_ARRAY` and `NeptuneValue.StrArray` are removed, so no column can declare an array type and no value can be an array.
+  - I removed `NeptuneLoadContract.ArrayDelimiter`. Its replacement is `NeptuneLoadContract.NameKeysDelimiter`, which equals `NameKey.ListDelimiter` (";").
+  - New `NeptuneLoadContract.OpenCypherScalarTypes = Set("String","Int","Long","Double","Bool")`.
+  - Every other header was already scalar, so nameKeys was the only column to change.
+- Encoding: `Researcher.nameKeys` is one String holding the keys joined by ";", in keysOf order (distinct, sorted). There is no leading, trailing or doubled delimiter and no whitespace around it. Example: the names "Josiah Carberry" and "J. Carberry" give `j carberry;josiah carberry`. No keys gives an absent property (empty field).
+  - Why ";" cannot occur in a value: name-key-v1 normalization step 6 turns every non-letter, non-digit character into a space.
+  - The pure pair in scholarchain.core.ids.NameKey:
+    - `encodeList(keys: Seq[String]): Either[String, String]` is Left for an empty list, a null or empty element, or an element containing ";".
+    - `decodeList(text: String): Either[String, Vector[String]]` is Left for null or empty text, or for any empty element (";a", "a;", "a;;b", ";").
+  - Documented exact-match rule for lookups (for the storage T2 template): key k is in stored s exactly when s == k, or s starts with k+";", or s ends with ";"+k, or s contains ";"+k+";".
+  - Contract validation decodes a present Researcher.nameKeys value and rejects it if decoding fails. Other String columns get no list check.
+- Contract version: bumped to neptune-load-v2 (`StorageContractVersions.NeptuneLoad`, and so `StorageContractVersions.all("neptune-load")`). Reasons:
+  - Law 7: a wire change needs a version change.
+  - `LoadFilesManifest.validate` requires the current version, so a v1 manifest (and its unloadable `String[]` files) is now refused instead of being mixed with v2 files.
+  - The v1 files could not be used anyway: Neptune rejects them, and the local backend's header check would also reject them under the new contract.
+  - name-key-v1 does not change, because normalization did not change.
+  - Stable IDs do not change: ResearcherMetrics node IDs and Neptune relationship IDs are the same as in v1.
+- New and updated core tests (R5, core part):
+  - (a) "openCypher typing rule: no header of any node or edge label has an array or other type": checks every node label and relationship type header for no "[]"; each non-system column is name:Type with Type in OpenCypherScalarTypes; NeptuneType has no array type; nameKeys is an optional STRING column; malformed delimited values are refused.
+  - (b) "name-key list string: encode/decode round trip and refusals": round trip on single, multi, Unicode and hostile-name key lists; delimiter count; refusals; exact-match semantics.
+  - (c) The Researcher node test now expects `nameKeys:String` and checks a multi-key value `j carberry;josiah carberry` and its decode.
+  - (d) The frozen header test now expects Version neptune-load-v2 and `nameKeys:String`.
+  - (e) The validation test now refuses ";" in nameKeys instead of an empty array.
+  - (f) StorageContractsSuite: NeptuneLoad == neptune-load-v2, and a manifest or fixture carrying neptune-load-v1 is refused.
+ASSUMPTIONS:
+- The Neptune openCypher bulk loader accepts String, Int, Long, Double and Bool header types and rejects only array types among the types used here. I did not check this against the AWS docs in this run. The human's PARSING_ERROR named only nameKeys:String[].
+- R3/R4: whether "fresh output root, same graph run ID, new manifest" meets R3 is still the human's ruling, as step A raised. My change does not affect the graph run ID.
+RISKS:
+- The build is deliberately broken outside core until the downstream owners land their changes. These no longer compile against core because StrArray, STRING_ARRAY and ArrayDelimiter were removed:
+  - modules/spark: LoadFilesJob.scala:164-166 and LoadFilesSuite.scala:82, 94, 289, 292, 298 (spark-engineer).
+  - modules/storage: GraphModel.scala:28, 156-157, 193-202; LocalGraphStore.scala:900; NeptuneAdapterSuite.scala:37; LocalGraphFixtures.scala:141; PhaseSixGraph.scala:185 (storage-engineer).
+  - modules/rag/src/main/scala/scholarchain/rag/runtime/retrieval/EvidenceFactory.scala:28, `case NeptuneValue.StrArray(xs) => xs.mkString(";")` (rag-engineer). This needs a one-line removal. rag-engineer is not in the planned chain, so the orchestrator must route it before check.sh.
+- The contract version bump has these consequences for other owners:
+  - scripts/load-graph.sh:174 checks for `neptune-load-v1` and would refuse v2 manifests (infra-engineer).
+  - Storage, rag, services and tests fixtures use the literal "neptune-load-v1" in ObjectProvenance strings and in DynamoDbLoaderSuite.scala:95 (`csvArtifact.schemaVersion`). The last one comes from `StorageContractVersions.NeptuneLoad` at runtime, so that assertion will fail until storage-engineer updates it.
+  - READMEs in modules/storage and modules/spark mention v1.
+  - The old Phase 7 load-files manifest (run=e45b5aee...) no longer passes `Wire.decode`, so the local graph backend refuses it until the R3 regeneration.
+  - If the services or the vector-subset pin the load-files manifest SHA-256 (LocalGraphStore `expectedSha`; VectorSubsetBuilder reads loadManifestSha), the regenerated manifest has a new SHA-256 whatever the version. storage-engineer must check how it is pinned under R3/R4.
+- The full test suite was not verified after this edit, because the marker is stale and check.sh was deferred to the last agent in the chain. See TEST RESULTS.
+MANUAL ACTION REQUIRED: The human rules on R3/R4 as raised in step A. The human also confirms the neptune-load-v2 bump, which needs the load-graph.sh change by infra-engineer.
+BLOCKED-ON OWNER: none for this step. Next owners: spark-engineer (LoadFilesJob writer and tests), storage-engineer (T2 exact delimited match, GraphModel and LocalGraphStore parsing via NameKey.decodeList, fixtures, R5 storage tests, R3), rag-engineer (EvidenceFactory.scala:28), and infra-engineer (scripts/load-graph.sh:174 to accept neptune-load-v2).
+BLOCKED-ON EVIDENCE: the file:line list under RISKS.
+NEXT GATE: The orchestrator routes, in this order: spark-engineer, then rag-engineer, then storage-engineer, then infra-engineer for load-graph.sh. The last implementing agent runs `bash scripts/check.sh` and pastes its tail. Then code-reviewer (step C) reviews R1-R5.
+```
+
+Orchestrator stop-hook note: after the domain-engineer step the orchestrator's stop was blocked once by verify-tests-ran.sh (8 core files newer than the marker). The orchestrator did not run sbt check (mid-chain, other modules not yet compiling; check.sh belongs to the last implementing agent). Tests were not verified at that point.
+
+Routed: spark-engineer, final report verbatim:
+
+```text
+STATUS: COMPLETE
+OWNER: spark-engineer
+WORK ORDER: Phase 14 window repair 05 (docs/agent-runs/phase-14/repair-05.md), spark part of R1, R2 and R5. The task was to make the Neptune load-file writer and its tests match the core contract neptune-load-v2, update the spark README, and give the exact R3 regeneration command for storage-engineer. I did not run the regeneration. The spark module now matches v2 and its tests pass. Neither `sbt check` nor `bash scripts/check.sh` was run here, as the work order says. The last implementing agent in the chain runs check.sh.
+
+FILES CREATED: none
+
+FILES MODIFIED:
+- modules/spark/src/main/scala/scholarchain/spark/LoadFilesJob.scala
+  - Removed the `NeptuneValue.StrArray` branch from `replaceLineBreaks`. The H3 rule now applies only to `Str` values, and nameKeys is now a `Str`.
+  - Updated the scaladoc to say neptune-load-v2: scalar header types only, and `nameKeys:String` joined by `;`, built by core `researcherNode` with `NameKey.encodeList`.
+- modules/spark/src/test/scala/scholarchain/spark/LoadFilesSuite.scala
+  - The H3 test uses a `Str("x;y\rz")` value in place of the removed StrArray.
+  - New test "R1/R2: every header the job writes is openCypher-scalar: no array type, no '[]'".
+  - The Researcher test reads `nameKeys:String` and checks the R5 round trip.
+  - New test "R5: a multi-key Researcher row is written as one ';'-joined String that round-trips".
+- modules/spark/README.md
+  - The Phase 7 load-files output section describes neptune-load-v2: openCypher scalar types only and the `nameKeys:String` encoding.
+  - The Tests bullet lists the new header and round-trip coverage.
+
+BUILD OUTPUTS: target/repair05-spark-test.log (first run, 1 failure, fixed), target/repair05-spark-test-2.log (final run, all passed)
+
+COMMANDS RUN:
+- grep, sed -n, ls, free -h, git status --short modules/spark (reading files and checking state)
+- nohup sbt "sparkAnalytics/scalafmtCheckAll" "sparkAnalytics/test" > target/repair05-spark-test.log 2>&1 & (PID 216060), then timeout 160 tail --pid=216060 -f /dev/null three times
+- nohup sbt "sparkAnalytics/scalafmtCheckAll" "sparkAnalytics/test" > target/repair05-spark-test-2.log 2>&1 & (PID 233741, after my last edit), then timeout 160 tail --pid=233741 -f /dev/null five times
+- Final grep for StrArray, STRING_ARRAY, ArrayDelimiter and `String[]` in modules/spark/src and the README: no matches.
+
+TEST RESULTS:
+- First run: 139 tests, 1 failed. My first draft asserted that the Phase 6 fixture has a researcher with more than one name key, and it has none:
+  `LoadFilesSuite.scala:336 fixture has a researcher with more than one name key`
+  I replaced that assertion with the separate multi-key R5 test, which builds its own row.
+- Final run, after my last edit (observed in target/repair05-spark-test-2.log):
+  [info] scalafmt: Checking 1 Scala sources (/home/rezas/ScholarChain/modules/spark)...
+  [success] Total time: 4 s, completed Nov 25, 2026, 10:05:32 PM
+  Test run scholarchain.spark.LoadFilesSuite finished: 0 failed, 0 ignored, 16 total
+  (the other 17 spark suites: 0 failed each)
+  [info] Passed: Total 140, Failed 0, Errors 0, Passed 140
+  [success] Total time: 377 s (0:06:17.0), completed Nov 25, 2026, 10:11:50 PM
+- Not run: `sbt check` and `bash scripts/check.sh`. The storage and rag modules still do not compile against core v2. So `.claude/.last-test-run` is stale, and the stop hook (decision 24) may block my first stop attempt. That is expected. A later stop would carry the "tests not verified" warning, and the report, the reviewer and the human gate must record that full tests were not verified after this edit.
+
+VALIDATION RESULTS:
+- R1:
+  - The writer contains no array handling.
+  - Every header comes from `NeptuneLoadContract.nodeHeaderLine` / `relHeaderLine` (LoadFilesJob.scala, the header arguments in the per-element write plan).
+  - Researcher rows come from core `NeptuneLoadContract.researcherNode`, which joins the keys with `NameKey.encodeList`. Spark does not reimplement the encoding.
+- R2:
+  - The writer emits no header line of its own and no column outside the core contract.
+  - The new test reads the first line of every written `neptune/**.csv` part file, node and edge. It checks that the line has no `[]`, and that every non-system column (all except `:ID`, `:LABEL`, `:START_ID`, `:END_ID`, `:TYPE`) is `name:Type` with Type in `NeptuneLoadContract.OpenCypherScalarTypes` (String, Int, Long, Double, Bool).
+  - It also checks that the Researcher header has `nameKeys:String` and no `nameKeys:String[`. It passes on every written file of the fixture run.
+- R5 (spark part):
+  - (a) The header test above.
+  - (b) For every written Researcher row, `NameKey.decodeList(nameKeys) == Right(NameKey.keysOf(dblpPersonNames))` and `NameKey.encodeList(keys) == Right(nameKeys)`. The merged "Dan Dee" row still writes `dan dee`.
+  - (c) Multi-key case. A fixture researcher gets the names "Josiah Carberry", "J. Carberry" and a hostile name with a comma, double quotes and non-ASCII letters. The row goes through `researcherNode`, `LoadFilesJob.encodeNode` and an RFC 4180 parse. The written value is the 3 keys joined by `;` (2 delimiters) and decodes back to exactly those keys.
+- R3/R4 regeneration (for storage-engineer; I did not run it). This is the existing documented command, from modules/spark/README.md "Phase 7 stage load-files", with the existing `--load-output-root` option (key `load.outputRoot`). `<fresh root>` is any new directory chosen by storage-engineer, for example `target/load-v2`:
+  sbt "sparkAnalytics/runMain scholarchain.spark.GraphPipelineMain --stages load-files --graph-run-dir target/graph/run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11 --load-output-root <fresh root> --config config/local-placeholders.conf --master local[2]"
+  - The fresh root must not exist. The job refuses an existing run directory or staging directory, and a root inside or containing the graph run directory.
+  - Do not reuse `target/load`, which is the config default. It already holds `run=e45b5aee...` and would be refused.
+  - Output directory: `<fresh root>/run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/`, with the manifest at `.../load-files-manifest.json`.
+  - The output stays keyed by the same graph run ID. The job takes `graphRunId` from the run's `graph-run-manifest.json` and never recomputes it (LoadFilesLayout.runDir(src.graphRunId)). The manifest therefore has `graphRunId = sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11`, and Researcher and ResearcherMetrics rows carry the same value. This matches the human ruling that the same graph run ID is correct.
+  - The new manifest has `contractVersions.neptune-load = neptune-load-v2` and a new SHA-256.
+  - Row counts per label should equal the old run, since the job reads the same source tables. Only the Researcher file bytes change, so its SHA-256 changes.
+
+ASSUMPTIONS:
+- The Neptune openCypher loader accepts String, Int, Long, Double and Bool header types. This is carried from the earlier reports and was not checked against the AWS docs in this run.
+- Whether the Phase 7 regeneration originally passed `--config config/local-placeholders.conf` is taken from the README's documented form. storage-engineer should use the same config as the accepted Phase 7 run if it differed.
+
+RISKS:
+- Full tests were not verified after this edit. sbt check and check.sh were not run, and the storage and rag modules do not compile until their owners land their changes. The marker is stale, as noted under TEST RESULTS.
+- The fixture run has only single-key researchers. Multi-key coverage in spark comes from the separate R5 test on one changed row, not from the end-to-end fixture output.
+- Not done in this step, carried from earlier reports: scripts/load-graph.sh line 174 still requires `neptune-load-v1` (infra-engineer); rag EvidenceFactory.scala:28 (rag-engineer); storage read templates and fixtures (storage-engineer).
+
+MANUAL ACTION REQUIRED: none for this step.
+
+BLOCKED-ON OWNER: none for this step. The remaining owners in the chain are rag-engineer, storage-engineer (R1 templates, R5 storage tests, the R3 regeneration with the command above, then check.sh if it is last) and infra-engineer (load-graph.sh neptune-load-v2).
+
+BLOCKED-ON EVIDENCE: none
+
+NEXT GATE: The orchestrator routes to rag-engineer (EvidenceFactory.scala:28), storage-engineer (R1, R5, R3 using the command above) and infra-engineer (scripts/load-graph.sh:174). The last implementing agent runs `bash scripts/check.sh` and pastes its tail. Then code-reviewer reviews R1 to R5 (step C).
+```
+
+Orchestrator stop-hook note: after the spark-engineer step the orchestrator's stop was blocked once more by verify-tests-ran.sh (10 core and spark files newer than the marker). The orchestrator again did not run sbt check, for the same reason. Tests were not verified at that point.
+
+Routed: rag-engineer, final report verbatim:
+
+```text
+STATUS: COMPLETE
+OWNER: rag-engineer
+WORK ORDER: Phase 14 window repair 05 (docs/agent-runs/phase-14/repair-05.md), rag part. Make modules/rag match core neptune-load-v2: no `NeptuneValue.StrArray`, `NeptuneType.STRING_ARRAY` or `ArrayDelimiter`, and `Researcher.nameKeys` stored as one `;`-joined `Str`. nameKeys must render in evidence exactly as before. The rag source changes are done and scalafmt passes. rag tests have NOT run yet: compilation stops in modules/storage (storage-engineer's next step, not my code). Full verification waits for the final `bash scripts/check.sh` run by the last agent in the chain. This COMPLETE is for the rag edits only; it is not a passed `sbt check`.
+FILES CREATED:
+- modules/rag/src/test/scala/scholarchain/rag/runtime/ValueTextSuite.scala
+FILES MODIFIED:
+- modules/rag/src/main/scala/scholarchain/rag/runtime/retrieval/EvidenceFactory.scala
+  - Removed the `case NeptuneValue.StrArray(xs) => xs.mkString(";")` branch from `ValueText.of`. The formatter re-aligned the other cases.
+  - Updated the scaladoc: nameKeys is now a `;`-joined `Str` (core `NameKey.encodeList`) and renders as stored, which is the same text the v1 array branch produced.
+- modules/rag/src/test/scala/scholarchain/rag/runtime/RuntimeFixtures.scala
+  - `ObjectProvenance(Run, "neptune-load-v1", "fixture")` is now `ObjectProvenance(Run, StorageContractVersions.NeptuneLoad, "fixture")`, and the import is added. Reason: this literal names the contract version of the fixture CSV, which is built from the current core headers, so it must follow the current contract.
+  - The scaladoc now says the fixture is CSV in the current neptune-load contract, not "neptune-load-v1".
+  - No historical provenance strings were changed; rag has none for neptune-load.
+  - The fixture's Researcher nameKeys column was already a single string (`NameKey.normalize(name)`), so the fixture data did not change.
+BUILD OUTPUTS: target/repair05-rag-test.log
+COMMANDS RUN:
+- grep for StrArray / STRING_ARRAY / ArrayDelimiter / `String[]` / neptune-load-v / nameKeys in modules/rag, prompts/runtime and prompts/schemas; grep of the core NameKey and StorageContractVersions APIs, storage GraphNode and the GraphStore port, and rag's ValueText uses; sed -n on test and main files
+- free -h (4.0 GiB available, 5.4 GiB swap free)
+- nohup sbt "rag/scalafmtCheckAll" "rag/test" > target/repair05-rag-test.log 2>&1 & (PID 256041), then timeout 160 tail --pid=256041 -f /dev/null
+- grep and tail on the log; git status --short modules/rag
+TEST RESULTS:
+- Observed in target/repair05-rag-test.log (run after my last edit):
+  [info] scalafmt: Checking 1 Scala sources (/home/rezas/ScholarChain/modules/rag)...
+  [info] scalafmt: Checking 2 Scala sources (/home/rezas/ScholarChain/modules/rag)...
+  [success] Total time: 4 s, completed Nov 25, 2026, 10:20:35 PM
+  ...
+  [error] 12 errors found
+  [error] (storage / Compile / compileIncremental) Compilation failed
+  [error] Total time: 14 s, completed Nov 25, 2026, 10:20:49 PM
+- All 12 errors are in modules/storage: GraphModel.scala lines 28, 28, 156, 157, 157, 193, 194, 195, 196 and 202, and LocalGraphStore.scala lines 900 and 900. For example:
+  [error] -- [E008] Not Found Error: .../modules/storage/src/main/scala/scholarchain/storage/graph/GraphModel.scala:28:27
+  [error] 28 |    case Some(NeptuneValue.StrArray(xs)) => xs
+  [error]    |value StrArray is not a member of object scholarchain.core.storage.NeptuneValue
+  [error] -- [E008] Not Found Error: .../modules/storage/src/main/scala/scholarchain/storage/graph/LocalGraphStore.scala:900:41
+- No error line names modules/rag. The only modules/rag lines in the log are the two scalafmt lines. rag was never compiled, because its dependency `storage` fails first.
+- So the rag tests, including the new ValueTextSuite, have not run. Verification is deferred to the last agent's `bash scripts/check.sh` (storage-engineer, end of the chain).
+- I did not run `sbt check`, so `.claude/.last-test-run` is stale. If the stop hook blocks my first stop attempt, that is the expected decision 24 behaviour. Any later stop carries the "tests not verified" warning, and the reviewer and the human gate must record it.
+VALIDATION RESULTS:
+- After my edits, grep finds no StrArray, STRING_ARRAY, ArrayDelimiter, `String[]` or current-version "neptune-load-v1" literal in modules/rag/src, prompts/runtime or prompts/schemas. The only "neptune-load-v1" text left is in the new suite's doc comment, where it names the old v1 rendering.
+- nameKeys rendering is unchanged:
+  - Before: `StrArray(xs)` rendered as `xs.mkString(";")`.
+  - Now: the stored `Str` is already `;`-joined by `NameKey.encodeList` in the same order (keysOf: distinct, sorted), and `ValueText.of(Str(s))` returns `s`.
+  - In rag main code, nameKeys reaches evidence only through `ValueText.of` / `ValueText.fields`. The resolver queries by a single `NameKey.normalize` key through the storage T2 template, so it does not depend on the stored encoding.
+- New tests in ValueTextSuite:
+  - (1) `NameKey.encodeList(Vector("j carberry","josiah carberry"))` equals the v1 rendering "j carberry;josiah carberry". `ValueText.of` returns that string unchanged, and `decodeList` gets the keys back.
+  - (2) `ValueText.fields` on a Researcher GraphNode keeps nameKeys exactly as stored.
+  - (3) The fixture Researcher header has `nameKeys:String` and no `[]`. Ada loaded through the storage Neptune fake has `nameKeys == Str("ada lovelace")`, and her evidence field matches.
+  - These fail if rendering changes: for example a re-join with another delimiter, a split, quoting, or storage handing back a non-Str value.
+- The test resource benchmark/expected_facts.py already reads nameKeys with `.split(";")`, which matches v2. No change was needed.
+ASSUMPTIONS:
+- storage-engineer's GraphModel / InMemoryGraphStore change keeps `Researcher.nameKeys` in `GraphNode.properties` as `NeptuneValue.Str` (the stored string), as the core contract defines it. If storage puts a different value in properties, test (3) fails and the mismatch shows.
+RISKS:
+- rag compilation and tests are unverified until storage compiles (TEST RESULTS). The final check.sh must show `rag/test` passing, including ValueTextSuite.
+- The marker is stale and full tests were not verified after this edit (decision 24). The reviewer and the human gate must record this.
+- modules/services (EvidenceGraphService uses ValueText) and tests/adversarial fixtures are outside my territory. service-engineer and test-engineer must check them for StrArray or "neptune-load-v1" literals that denote the current version.
+MANUAL ACTION REQUIRED: none
+BLOCKED-ON OWNER: none for this step. Next in the chain: storage-engineer (GraphModel.scala and LocalGraphStore.scala StrArray removal, T2 template, fixtures, R5, R3, then `bash scripts/check.sh`), and infra-engineer (scripts/load-graph.sh neptune-load-v2).
+BLOCKED-ON EVIDENCE: target/repair05-rag-test.log: 12 compile errors, all in modules/storage/src/main/scala/scholarchain/storage/graph/GraphModel.scala and LocalGraphStore.scala (lines listed under TEST RESULTS).
+NEXT GATE: The orchestrator routes to storage-engineer, then infra-engineer. The last implementing agent runs `bash scripts/check.sh` and pastes its tail, which must include rag tests passing. Then code-reviewer (step C).
+```
+
+Orchestrator stop-hook note: after the rag-engineer step the orchestrator's stop was blocked a third time by verify-tests-ran.sh (13 core, spark and rag files newer than the marker). The orchestrator again did not run sbt check. Tests were not verified at that point.
+
+Routed: infra-engineer, final report verbatim:
+
+```text
+STATUS: BLOCKED-ON
+OWNER: infra-engineer
+WORK ORDER: Phase 14 window repair 05 (docs/agent-runs/phase-14/repair-05.md), infra part: scripts/load-graph.sh must accept exactly neptune-load-v2, and scripts/** and infra/** must be audited for v1 or array assumptions. The load-graph.sh change and the README change are done and validated. The status is BLOCKED-ON only because of the guard rule: my final confirmation grep was blocked by a hook, so I stopped there as CLAUDE.md requires (see BLOCKED-ON EVIDENCE). I also report an incident: an earlier grep read Terraform state files without my meaning to (see RISKS).
+FILES CREATED: none
+FILES MODIFIED:
+- scripts/load-graph.sh
+  - Line ~178: the contract check now requires `contractVersions.neptune-load == "neptune-load-v2"` exactly. Anything else, including neptune-load-v1, exits 4 with: "manifest neptune-load contract is '<x>', expected neptune-load-v2 (neptune-load-v1 files declare array columns that the openCypher loader rejects; regenerate the load files)".
+  - The header comment, which is also the --help text, changed in three places:
+    - Step 01 names neptune-load-v2, says why v1 is refused (nameKeys:String[], "Array is not supported in opencypher"), and says that v2 has openCypher scalar types only, with nameKeys as one ';'-joined String.
+    - --run-dir now says it accepts any local root (for example target/load-v2/run=<hex>) and that the S3 destination depends only on <hex>.
+    - Prerequisites say neptune-load-v2.
+  - Every other check is unchanged: load-files-manifest-v1 schema, graphRunId == sc:run:<directory hex>, the directory name run=<64 hex>, per-file bytes and SHA-256, no unlisted files, the upload object count, --format opencypher, --parallelism, --mode NEW|RESUME, fail-on-error, queue-request, user-provided-edge-ids, timeouts, and masking.
+- infra/terraform/README.md
+  - New bullet in "Scripts and the window workflow" (after the load-graph.sh bullet): window repair 05, the v2-only check, why v1 is refused, `--run-dir target/load-v2/run=<hex>`, and how the S3 prefix behaves (below).
+  - "Human actions in the window", item 5: the load files are neptune-load-v2; pass --run-dir when they are not the only run under target/load/.
+COMMANDS RUN:
+- grep -rn "neptune-load\|String\[\]\|nameKeys\|StrArray\|array" scripts infra (audit; see the incident under RISKS); wc -l scripts/load-graph.sh
+- grep -o on target/load/run=e45b5aee.../load-files-manifest.json (path format and contract version); ls target/; grep for target/load, neptune-load-v, nameKeys, String[] in scripts, the infra README, modules and environment *.tf/example files; command -v shellcheck
+- grep -n load-graph in infra/terraform/README.md; ls for shellcheck binaries
+- bash -n scripts/load-graph.sh; grep -A on scripts/lib/common.sh (to confirm the dry-run helpers make no AWS or Terraform calls)
+- bash scripts/load-graph.sh --help (exit 0)
+- bash scripts/load-graph.sh --dry-run --run-dir target/load/run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11 (exit 4: v1 refused at step 01, before any AWS step)
+- BLOCKED by guard-dangerous.sh, not run: a final grep of scripts, .github and infra that excluded Terraform state files and ran git status (exact command under BLOCKED-ON EVIDENCE)
+TEST RESULTS:
+- I did not run sbt check or scripts/check.sh, as the work order says. storage-engineer runs `bash scripts/check.sh` as the last implementing agent. I changed no sbt-built file.
+- .claude/.last-test-run is stale because of the core, spark and rag Scala edits earlier in this chain. If the stop hook blocks my first stop, that is the expected decision 24 behaviour, and any later stop carries the "tests not verified" warning, which the reviewer and the human gate must record.
+VALIDATION RESULTS (observed after my last edit):
+- `bash -n scripts/load-graph.sh`: printed "bash -n OK".
+- shellcheck: NOT INSTALLED (`command -v shellcheck` exit 1; no binary in /usr/bin or ~/.local/bin).
+- `bash scripts/load-graph.sh --help`: exit 0. The output shows the new step 01 and --run-dir text.
+- `bash scripts/load-graph.sh --dry-run --run-dir target/load/run=e45b5aee...` on the existing v1 run:
+  [load-graph] mode: DRY RUN. Every command is printed and none is run; no AWS, Docker, Terraform or sbt call is made.
+  [load-graph] STEP 01: preflight: tools and the Phase 7 load files
+  [load-graph] FAIL: manifest neptune-load contract is 'neptune-load-v1', expected neptune-load-v2 (neptune-load-v1 files declare array columns that the openCypher loader rejects; regenerate the load files)
+  exit=4
+- Audit of scripts/** and infra/**. The first grep covered all of scripts/ and infra/; .github/ was not covered:
+  - scripts/load-graph.sh:174, the `neptune-load-v1` check: changed to v2, as above.
+  - scripts/load-graph.sh, comments naming target/load as the only root: updated.
+  - scripts/run-experiment.sh:98, "command must be a non-empty array of strings": not related (experiment manifest command array). No change.
+  - infra/terraform/modules/data/s3.tf:9, the README IAM rows, modules/iam/neptune.tf, modules/iam/ecs.tf and environments/course/variables.tf:508 match only the S3 prefix "neptune-load/" and the role names: not contract versions. No change.
+  - No `String[]`, `nameKeys` or StrArray anywhere in scripts/ or infra/ (outside the state files the grep wrongly touched). The loader task script makes no assumption about column types; it passes --format opencypher only.
+  - .github/: not audited. That grep was blocked.
+- Fresh local root: no new flag was needed. load-graph.sh already has `--run-dir DIR`. It refuses a basename other than run=<64 hex>, and it resolves manifest paths (`run=<hex>/neptune/...`) against dirname(DIR), so any root works. The default (no flag) only searches target/load. Commands for the human to replay once storage-engineer has generated the v2 run:
+  - bash scripts/load-graph.sh --help
+  - bash scripts/load-graph.sh --dry-run --run-dir target/load-v2/run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11
+  - bash scripts/load-graph.sh --dry-run --run-dir target/load-v2/run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11 --mode NEW --parallelism LOW
+  - Live load (deploy-engineer or the human only; I did not run it): bash scripts/load-graph.sh --run-dir target/load-v2/run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11 [--mode NEW|RESUME] [--parallelism LOW]
+ASSUMPTIONS:
+- The regenerated manifest keeps schemaVersion load-files-manifest-v1 and `run=<hex>/neptune/...` relative paths. spark-engineer's report says only contractVersions and the Researcher bytes change.
+- The Neptune openCypher loader accepts String, Int, Long, Double and Bool. This is carried from earlier reports and not checked here.
+RISKS:
+- INCIDENT (reportable): my first audit command, `grep -rn ... scripts infra`, recursed into infra/terraform/environments/course/ and printed matching lines from the Terraform state file and its backup. That breaks the law "never read Terraform state files". The printed lines held role names, the data bucket name and the account ID. I have not repeated any of it here or in any file, and I wrote nothing derived from it. The hook did not catch it, because the command text did not name the state file. Cause: a recursive grep over infra/ with no exclusion. Accounts in reports stay masked.
+- The S3 prefix layout is unchanged, and this has consequences. The destination is `<load prefix>run_id=<hex>/` and depends only on the graph run hex, which stays e45b5aee... under the human ruling. So the v2 upload goes to the same S3 prefix as the earlier v1 upload:
+  - `s3 cp` overwrites objects with the same key, which replaces the v1 Researcher part file and the manifest object in S3. The local v1 copy under target/load stays.
+  - If the v2 part-file set differs from v1, the leftover v1-only keys make the uploaded object count check fail (exit 6) rather than load mixed files.
+  - --mode RESUME after the overwrite resumes the earlier failed load "from the same source", now with replaced objects. NEW is the cleaner choice for the node and edge jobs, but that is the human's decision.
+  - I did not change the layout. A per-contract or per-load-run S3 subprefix would be a layout change that needs a human ruling.
+- The duplicate ResearcherMetrics rows already in Neptune (1,067,640) are not removed by this change, and no script deletes data.
+- shellcheck is not installed, so no lint was run, only `bash -n`.
+- The marker is stale and full tests were not verified after this chain's Scala edits (decision 24). This is recorded for the reviewer and the human gate.
+MANUAL ACTION REQUIRED:
+- The human acknowledges the incident above (state file contents printed into the transcript; the account ID was not repeated).
+- The human authorizes or performs the blocked confirmation grep of .github/ (or rules it unnecessary), and resumes the chain with storage-engineer.
+- In the window, the human chooses --mode NEW or RESUME for the v2 load to the same S3 prefix, and replays the --help and --dry-run commands above after the regeneration.
+BLOCKED-ON OWNER: human (guard rule: blocked command). This is not a block on the deliverable: the load-graph.sh and README changes are complete and validated.
+BLOCKED-ON EVIDENCE:
+- Blocked command: `cd /home/rezas/ScholarChain && ls .github 2>&1; grep -rn "neptune-load-v1\|String\[\]\|nameKeys" scripts .github infra --exclude='*.tfstate*' --exclude-dir=.terraform 2>/dev/null; git status --short scripts infra`
+- Hook message: "BLOCKED by .claude/hooks/guard-dangerous.sh. What: command referencing secret material (.env files, secrets/ directories, private keys and keystores, AWS, Terraform, GitHub CLI, Docker, Kubernetes, or other credential files, Terraform state). Why: Secret values must never be read into an agent transcript, printed, or copied, whether through cat, less, head, tail, grep, source, cp, or any other command."
+- The block matched the exclusion pattern's text. I did not retry by any other route. The unverified scope that remains is .github/ only, because the earlier unblocked grep covered scripts/ and infra/.
+NEXT GATE: After the human ruling, the orchestrator routes to storage-engineer: R1 templates, R5 storage tests, the R3 regeneration into target/load-v2, then `bash scripts/check.sh`. Then code-reviewer (step C) reviews R1 to R5, including the load-graph.sh v2 check and the S3 overwrite risk. In the window, the human or deploy-engineer replays the load-graph.sh --dry-run with `--run-dir target/load-v2/run=e45b5aee...`.
+```
+
+Incident record (infra-engineer step): a recursive grep over infra/ printed lines from the course environment's Terraform state file and its backup (role names, data bucket name, account ID) into the infra-engineer transcript. Nothing derived from them was written to any file or report. The hook did not catch it because the command text did not name the state file. The guard then blocked the agent's confirmation grep, whose exclusion pattern named state files; no workaround was attempted.
+
+Human ruling on the infra-engineer BLOCKED-ON (given to the orchestrator in this session, 2026-11-25, verbatim): "Acknowledged; continue. Record the incident in the report. For all remaining steps: never grep or search recursively under infra/ or target/terraform; when searching infra/, restrict to source files with --include='*.tf' --include='*.md' --include='*.sh' (do not mention state files in patterns). Skip the .github/ audit (workflows only call scripts/). Route storage-engineer now (storage code, R5, regeneration into target/load-v2, check.sh), then code-reviewer."
+
+Orchestrator stop-hook note: while storage-engineer ran, the orchestrator's stop was blocked a fourth and last time by verify-tests-ran.sh (13 core, spark and rag files newer than the marker). The orchestrator did not run sbt check. The gap closed when the step B check.sh below passed and markTestRun refreshed the marker.
+
+Step A rerun and step B (storage-engineer, last implementing agent), final report verbatim:
+
+```text
+STATUS: COMPLETE
+OWNER: storage-engineer
+WORK ORDER: Phase 14 window repair 05 (docs/agent-runs/phase-14/repair-05.md), step A rerun (storage part of R1, R2 and R5; R4, then the R3 regeneration into target/load-v2) and step B (`bash scripts/check.sh`, run once after my last edit). Human rulings 1 (same graph run ID) and 2 (no recursive search under infra/ or target/terraform; skip .github) were followed. I made no aws CLI call, did not search infra/, and edited only files under modules/storage/**.
+
+FILES CREATED:
+- modules/storage/src/test/scala/scholarchain/storage/NameKeyListSuite.scala
+
+FILES MODIFIED:
+- modules/storage/src/main/scala/scholarchain/storage/graph/GraphModel.scala
+  - Removed the StrArray and STRING_ARRAY branches. A JSON array is now refused, not coerced.
+  - New `GraphNode.nameKeys`, which decodes the stored String with core `NameKey.decodeList`. The `nameKeys` property itself stays the stored `NeptuneValue.Str`.
+  - New `NameKeyList` object: `decode` delegates to core; `patterns(k)` returns `(k;, ;k, ;k;)`; `containsExact` states the T2 rule.
+  - v1 doc comments updated.
+- modules/storage/src/main/scala/scholarchain/storage/graph/GraphTemplates.scala
+  - T2 text is now `MATCH (r:Researcher) WHERE (r.nameKeys = $nameKey OR r.nameKeys STARTS WITH $nameKeyPrefix OR r.nameKeys ENDS WITH $nameKeySuffix OR r.nameKeys CONTAINS $nameKeyInfix) RETURN id(r) AS nodeId, properties(r) AS props ORDER BY nodeId ASC LIMIT $limit`.
+  - `researchersByNameKey` builds the three patterns from the validated, normalized key and passes them only as parameters.
+  - No other template reads nameKeys. There was no other array property.
+- modules/storage/src/main/scala/scholarchain/storage/graph/GraphStore.scala: the Neptune fake (InMemoryGraphStore) evaluates the same four clauses on the same parameters. Docs say v2 and describe the exact-match rule.
+- modules/storage/src/main/scala/scholarchain/storage/graph/LocalGraphStore.scala
+  - The name-key index is built from `NameKey.decodeList` of the stored String. A malformed list refuses the load.
+  - The header-mismatch message names `StorageContractVersions.NeptuneLoad`. Docs say v2.
+- modules/storage/src/main/scala/scholarchain/storage/graph/LocalGraphMain.scala: the T2 probe uses `nameKeys.headOption`.
+- modules/storage/src/main/scala/scholarchain/storage/graph/NameIndex.scala: doc only.
+- modules/storage/src/main/scala/scholarchain/storage/preflight/Preflight.scala: new violation kind `invalidNameKeys` (core decodeList). Docs say v2 and scalar headers only.
+- modules/storage/src/test/scala/scholarchain/storage/LocalGraphFixtures.scala
+  - nameKeys is written as `Str(NameKey.encodeList(keysOf(..)))`.
+  - `diamond` takes an optional per-label `nameKeys` override.
+  - Provenance uses `StorageContractVersions.NeptuneLoad`.
+- modules/storage/src/test/scala/scholarchain/storage/PhaseSixGraph.scala: nameKeys is written through encodeList; provenance and docs follow the current contract.
+- modules/storage/src/test/scala/scholarchain/storage/NeptuneAdapterSuite.scala: StrArray JSON case removed; the T2 parameter assertion includes the three pattern parameters.
+- modules/storage/src/test/scala/scholarchain/storage/NeptuneBulkLoaderSuite.scala and GraphAndVectorFakesSuite.scala: provenance uses `StorageContractVersions.NeptuneLoad`.
+- modules/storage/src/test/scala/scholarchain/storage/DynamoDbLoaderSuite.scala: line 95 now asserts `StorageContractVersions.NeptuneLoad`, and also the literal "neptune-load-v2".
+- modules/storage/README.md: neptune-load-v2, the scalar-type rule, the nameKeys encoding, the T2 exact-match text, the local-backend refusals, and the updated "unverified until the AWS window" list.
+
+BUILD OUTPUTS:
+- target/repair05-storage-test.log (storage scalafmt and tests)
+- target/repair05-load-v2-export.log (regeneration)
+- target/load-v2/run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/ (the new load run)
+- target/repair05-check.log and target/check/20261126T045135Z/* (check.sh)
+
+COMMANDS RUN:
+- grep, sed -n, find, ls, head, sha256sum, diff, wc, free -h, pgrep, git status (reading and comparing only)
+- nohup sbt "storage/scalafmtCheckAll" "storage/test" > target/repair05-storage-test.log 2>&1 & (PID 278708), then timeout 160 tail --pid
+- nohup sbt -batch "sparkAnalytics/runMain scholarchain.spark.GraphPipelineMain --stages load-files --graph-run-dir target/graph/run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11 --load-output-root target/load-v2 --config config/local-placeholders.conf --master local[2]" > target/repair05-load-v2-export.log 2>&1 & (PID 280906), then timeout 160 tail --pid
+  - This is the work-order command plus `-batch`.
+  - Config: the accepted Phase 7 run used the same `--config config/local-placeholders.conf` (docs/agent-runs/phase-07/agent-report.md:229).
+  - I did not repeat its environment prefixes (SCHOLARCHAIN_SPARK_DRIVER_MEMORY=3g, SPARK_LOCAL_DIRS, checkpoint dir), because they are not an allowed command form. The run succeeded without them.
+- bash scripts/load-graph.sh --dry-run --run-dir target/load-v2/run=e45b5aee... 2>&1 | sed (the sed only masked account-like numbers in the output; no file was edited)
+- nohup bash scripts/check.sh > target/repair05-check.log 2>&1 & (PID 283930), then 7 bounded waits with timeout 160 tail --pid and free -h
+  - The lowest reading was 602 MiB available plus 4.5 GiB free swap, above the 1 GiB stop rule.
+
+TEST RESULTS:
+- Storage pre-run, before the README edits (no source change after it):
+  - NameKeyListSuite: 0 failed, 8 total
+  - storage: Passed: Total 283, Failed 0, Errors 0, Passed 283, Ignored 1
+- Step B, `bash scripts/check.sh` after my last edit (observed tail of target/repair05-check.log):
+  [check] PASS: sbt check
+  [check]   | [info] verifyPlatformPin: OK (27 classpaths; Versions.scala3 3.3.7 is a 3.3.x patch; scala3-library_3 3.3.7; scala-library <= 2.13.17 on cluster-facing classpaths; Spark 4.1.x <= 4.1.1; Hadoop 3.4.x <= 3.4.2)
+  [check]   | [info] markTestRun: updated /home/rezas/ScholarChain/.claude/.last-test-run
+  [check]   | [success] Total time: 854 s (0:14:14.0), completed Nov 25, 2026, 11:06:41 PM
+  [check] STEP 08: terraform fmt -check ... PASS
+  [check] STEP 09: terraform validate (init -backend=false) ... PASS  Success! The configuration is valid.
+  [check] STEP 10: shellcheck (if installed)
+  [check] SKIPPED: shellcheck (NOT INSTALLED)
+  [check] STEP 11: summary
+  agent-file validation        PASS
+  settings JSON parse          PASS
+  bash -n                      PASS
+  hook tests                   PASS
+  scalafmt check               PASS
+  sbt check                    PASS
+  terraform fmt -check         PASS
+  terraform validate           PASS
+  shellcheck                   SKIPPED (NOT INSTALLED)
+  [check] RESULT: PASS
+- Per-project totals from 06-sbt-check.log: 283 (1 ignored), 62, 278, 101, 62, 511, 183, 140, 171 (1 ignored); all Failed 0, Errors 0.
+- The log shows `NameKeyListSuite finished: 0 failed, 8 total` and rag `ValueTextSuite finished: 0 failed, 3 total`. rag-engineer's deferred verification therefore passed.
+- This passing check.sh covers the core, spark, rag and infra edits made earlier in this chain. The marker was refreshed by markTestRun, not by me.
+
+VALIDATION RESULTS:
+- R1 and R2, storage side:
+  - No storage file uses StrArray, STRING_ARRAY or ArrayDelimiter.
+  - T2 is an exact delimited match and stays parameterized: the text has no caller value and no `;`.
+  - The local backend, the Neptune fake, Preflight and LocalGraphMain work on the `;`-joined String.
+  - rag's assumption holds: `GraphNode.properties("nameKeys") == NeptuneValue.Str(stored)`.
+- R5 storage tests (NameKeyListSuite, 8 tests):
+  - (a) Header test: every core node and relationship header, and the first line of every PhaseSixGraph and diamond fixture file, has no `[]`. Every property type is in OpenCypherScalarTypes. `GraphValues.parseHeader("nameKeys:String[]")` is Left.
+  - (a) The local backend refuses a `nameKeys:String[]` header and a manifest carrying neptune-load-v1.
+  - (b) Round trip: encodeList, then NeptuneLoadContract.line, then RFC 4180 parse, then GraphValues.fromCsv, then GraphNode.nameKeys and decodeList, on single-key, multi-key and overlapping-key lists. Malformed strings (";a", "a;", "a;;b", ";", "") never decode.
+  - (c) T2 on the local backend and the Neptune fake, over stored lists S="ann lee;dia s", A="ann", B="lee", C="an;bo lee;dia c", D="nn le":
+    - These keys match only their own row: "ann" only A, "lee" only B, "an" only C, "nn le" only D, "ann lee" and "dia s" only S, "bo lee" only C.
+    - These keys match nothing: "dia", "le", "bo", "ann lee dia s".
+  - (c) Other tests: the T2 template text and parameters are pinned; a malformed stored list is refused; and on every list of up to 3 keys from a 7-key alphabet, `containsExact` equals membership in the decoded list.
+- R4 (observed): the regeneration keeps graph run ID sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11 (manifest graphRunId, export log line "graph run sc:run:e45b5aee..."). No other artifact needs regenerating:
+  - The services (ServiceRuntime.scala:156) and rag QueryMain (QueryMain.scala:358) load the local graph with `expectedManifestSha256 = None`, so there is no SHA pin.
+  - VectorSubsetBuilder records `loadFilesManifestSha256` only as build provenance (subset-build-report.json and the selection settings hash). No runtime code reads it back or checks it. It names the old v1 manifest (1fc91986...), which stays unchanged under target/load.
+  - target/vector-subset/.../vector-subset-manifest.json carries the same graphRunId.
+- R3, new load run:
+  - Directory: target/load-v2/run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/
+  - Manifest: target/load-v2/run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/load-files-manifest.json
+  - SHA-256: 938755eacb04c8e335b7212f7a7b4f0caac30779ac170aee0939f29d37a535f1. The old one was 1fc919864c37971819fe28cd716152637816e655a66fbbe32dc8d5e7e7d2acb4.
+  - contractVersions: {"neptune-load":"neptune-load-v2","s3-vectors-metadata":"s3-vectors-metadata-v1","name-key":"name-key-v1","s3-layout":"s3-layout-v1","dynamodb-items":"dynamodb-items-v1"}
+- Headers of the new files (every part file of a label has the same header):
+  - Researcher: `:ID,:LABEL,displayName:String,dblpPersonNames:String,nameKeys:String,externalIds:String,mergeStatus:String,identityStatus:String,identityConfidence:Double,graphRunId:String`
+  - Work: `:ID,:LABEL,title:String,year:Int,venueId:String,doi:String,dblpKey:String`
+  - Venue: `:ID,:LABEL,name:String,venueType:String,issns:String`
+  - Topic: `:ID,:LABEL,name:String,parentTopicId:String`
+  - Institution: `:ID,:LABEL,name:String,rorId:String,countryCode:String`
+  - ResearcherMetrics: `:ID,:LABEL,researcherId:String,windowId:String,windowStartYear:Int,windowEndYear:Int,publicationCount:Long,distinctCoauthorCount:Long,totalCoauthorOccurrences:Long,averageCoauthorsPerPaper:Double,maximumCoauthorsOnOnePaper:Long,maximumTeamWorkIds:String,maximumTeamWorkCount:Long,weightedDegree:Long,componentId:String,componentSize:Long,inLargestComponent:Bool,communityId:String,communitySize:Long,approximateBetweenness:Double,crossCommunityDegree:Long,distinctOtherCommunityCount:Long,participationCoefficient:Double,bridgeScore:Double,coreness:Int,graphRunId:String`
+  - AUTHORED: `:ID,:START_ID,:END_ID,:TYPE,authorPosition:Int,mentionId:String,matchConfidence:Double,matchOutcome:String`
+  - COAUTHORED_WITH: `:ID,:START_ID,:END_ID,:TYPE,windowId:String,jointPublicationCount:Long,firstCollaborationYear:Int,lastCollaborationYear:Int,representativeWorkIds:String,supportRowCount:Long`
+  - HAS_METRICS: `:ID,:START_ID,:END_ID,:TYPE,windowId:String`
+  - AFFILIATED_WITH, HAS_TOPIC, PUBLISHED_IN: `:ID,:START_ID,:END_ID,:TYPE`
+  - None of the 19 header lines contains `[]` (count 0).
+- Row counts per label are equal for old and new (diff of the two manifests' file entries). Of the 20 entries, only the Researcher entry differs: bytes 40847845 to 40847843 (exactly the removed `[]`) and the SHA-256. All other entries are byte-identical.
+
+| Element | Rows (old = new) |
+|---|---|
+| Researcher | 163717 |
+| Work | 123460 |
+| Venue | 160 |
+| Topic | 0 |
+| Institution | 7 |
+| ResearcherMetrics | 352293 |
+| AUTHORED | 378768 |
+| COAUTHORED_WITH | 1111186 |
+| HAS_METRICS | 352293 |
+| PUBLISHED_IN | 119721 |
+| HAS_TOPIC | 0 |
+| AFFILIATED_WITH | 7 |
+| EntityLinkCache | 28765 |
+| Total nodes | 639637 |
+| Total relationships | 1961975 |
+
+- `diff` of the Researcher data rows (old vs new, header excluded) printed "Researcher data rows identical". v1 had already joined the array with `;`, so only the header changed.
+- Dry run: `bash scripts/load-graph.sh --dry-run --run-dir target/load-v2/run=e45b5aee...` exited 0. Key lines:
+  [load-graph] STEP 01: preflight: tools and the Phase 7 load files
+  [load-graph] run: target/load-v2/run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11 (graph run sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11); manifest sha256 938755eacb04c8e335b7212f7a7b4f0caac30779ac170aee0939f29d37a535f1
+  [load-graph] verified 19 Neptune files: 639637 node rows, 1961975 relationship rows (manifest counts)
+  [load-graph] STEP 02 ... loader mode NEW, parallelism LOW (both jobs), fail on error
+  [load-graph] STEP 04: upload ... s3 cp --recursive ... target/load-v2/run=e45b5aee.../neptune/ s3://<data bucket>/<load prefix>/run_id=e45b5aee.../neptune/ ... refuse unless the object count equals 19
+  [load-graph] STEP 05 ... start-loader-job ... --format opencypher ... --mode NEW --fail-on-error --parallelism LOW --queue-request --user-provided-edge-ids
+  [load-graph] STEP 06-08 (bounded wait, log, record) DRY-RUN only
+  [load-graph] RESULT: DRY RUN (nothing was uploaded, started or written)
+  exit=0
+  - The account line was printed as a placeholder and masked.
+
+ASSUMPTIONS:
+- Neptune openCypher supports `STARTS WITH`, `ENDS WITH` and `CONTAINS` with string parameters. I used precomputed pattern parameters, not `$k + ';'`, so the template does not depend on string concatenation of parameters. Not checked against a live Neptune; listed in the README as unverified until the window.
+- The bulk loader accepts String, Int, Long, Double and Bool. This is carried from the earlier reports; only the `String[]` rejection was observed.
+
+RISKS:
+- Live T2 is unverified until the window. If Neptune treats any clause differently, name resolution returns fewer candidates. The fake and the local backend are tested.
+- Local consumers default to `load.outputRoot = target/load`, which still holds the v1 run. The local graph backend now refuses that run (v1 manifest), and so would services or QueryMain run locally against the default root. Local runs need `SCHOLARCHAIN_LOAD_OUTPUT_ROOT=target/load-v2` (existing config key), or a human decision on target/load. I neither deleted nor moved anything.
+- The vector-subset build report's `loadFilesManifestSha256` names the v1 manifest (provenance of the build input). This is consistent because the graph run and data rows are identical, but a reviewer comparing it with the v2 manifest will see a different SHA-256.
+- Carried from infra-engineer: the v2 upload goes to the same S3 prefix run_id=e45b5aee... and overwrites the v1 Researcher object and the manifest. Neptune already holds 1,067,640 duplicate ResearcherMetrics rows. No data was deleted. The choice of NEW or RESUME is the human's.
+- Carried incident from infra-engineer (recorded as human ruling 2 asks): an earlier recursive grep over infra/ printed lines from Terraform state files. I did not search infra/ in this run.
+- shellcheck is not installed, so check.sh skipped it.
+
+MANUAL ACTION REQUIRED:
+- In the window, the human or deploy-engineer replays `bash scripts/load-graph.sh --dry-run --run-dir target/load-v2/run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11`, then runs the live load with the chosen `--mode`.
+- Local service or QueryMain runs set SCHOLARCHAIN_LOAD_OUTPUT_ROOT=target/load-v2.
+
+BLOCKED-ON OWNER: none
+BLOCKED-ON EVIDENCE: none
+NEXT GATE: Step C, code-reviewer (read-only, one round) on R1 to R5, including the T2 text, the S3 overwrite risk and the local load-root risk. Then the orchestrator appends the records under "# Window repair 05".
+```
