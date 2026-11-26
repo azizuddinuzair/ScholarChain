@@ -7,7 +7,7 @@ import scholarchain.core.storage.*
 import scholarchain.core.validation.ValidationError
 import scholarchain.core.validation.ValidationError.*
 
-/** neptune-load-v1, name-key-v1, and the Phase 7 stable IDs. Golden values marked GOLDEN come from
+/** neptune-load-v2, name-key-v1, and the Phase 7 stable IDs. Golden values marked GOLDEN come from
   * the independent implementation in modules/core/src/test/resources/golden/ids.py.
   */
 class NeptuneLoadContractSuite extends munit.FunSuite:
@@ -140,9 +140,9 @@ class NeptuneLoadContractSuite extends munit.FunSuite:
 
   // ---- headers and typing rule --------------------------------------------------------------------
 
-  test("node and relationship headers are frozen (neptune-load-v1)") {
+  test("node and relationship headers are frozen (neptune-load-v2)") {
     import NeptuneLoadContract.{nodeHeader, relHeader}
-    assertEquals(NeptuneLoadContract.Version, "neptune-load-v1")
+    assertEquals(NeptuneLoadContract.Version, "neptune-load-v2")
     assertEquals(
       nodeHeader(NeptuneLabel.Researcher),
       Vector(
@@ -150,7 +150,7 @@ class NeptuneLoadContractSuite extends munit.FunSuite:
         ":LABEL",
         "displayName:String",
         "dblpPersonNames:String",
-        "nameKeys:String[]",
+        "nameKeys:String",
         "externalIds:String",
         "mergeStatus:String",
         "identityStatus:String",
@@ -254,29 +254,91 @@ class NeptuneLoadContractSuite extends munit.FunSuite:
     )
   }
 
-  test("typing rule: String[] is used only for Researcher.nameKeys") {
-    val arrays =
-      NeptuneLabel.values.toVector.flatMap(l =>
-        NeptuneLoadContract
-          .nodeColumns(l)
-          .filter(_.tpe == NeptuneType.STRING_ARRAY)
-          .map(c => s"$l.${c.name}")
-      ) ++ NeptuneRelType.values.toVector.flatMap(t =>
-        NeptuneLoadContract
-          .relColumns(t)
-          .filter(_.tpe == NeptuneType.STRING_ARRAY)
-          .map(c => s"$t.${c.name}")
-      )
-    assertEquals(arrays, Vector("Researcher.nameKeys"))
-    // A String[] value is refused in any other column; a String array element may not hold ';'.
-    val row = ok(NeptuneLoadContract.workNode(work))
-    val bad = row.copy(values = row.values.updated(0, Some(NeptuneValue.StrArray(Vector("a")))))
-    assert(NeptuneLoadContract.validate(bad).exists(_.message.contains("must be String")))
-    val researcher = ok(NeptuneLoadContract.researcherNode(canonicalResearcher))
-    val semi = researcher.copy(values =
-      researcher.values.updated(2, Some(NeptuneValue.StrArray(Vector("a;b"))))
+  test("openCypher typing rule: no header of any node or edge label has an array or other type") {
+    // Window repair 05 (R1, R2): the openCypher bulk loader rejects array types ("Array is not
+    // supported in opencypher in user header fieldnameKeys:String[]"). Every header type must be
+    // one of the scalar openCypher types; system columns carry no type.
+    val headers =
+      NeptuneLabel.values.toVector.map(l => l.toString -> NeptuneLoadContract.nodeHeader(l)) ++
+        NeptuneRelType.values.toVector.map(t => t.toString -> NeptuneLoadContract.relHeader(t))
+    assertEquals(headers.size, NeptuneLabel.values.length + NeptuneRelType.values.length)
+    val system = Set(":ID", ":LABEL", ":START_ID", ":END_ID", ":TYPE")
+    headers.foreach { (element, header) =>
+      header.foreach { h =>
+        assert(!h.contains("[]"), s"$element header '$h' has an array type")
+        if !system.contains(h) then
+          val parts = h.split(':')
+          assertEquals(parts.length, 2, s"$element header '$h' must be name:Type")
+          assert(parts(0).nonEmpty, s"$element header '$h' has no name")
+          assert(
+            NeptuneLoadContract.OpenCypherScalarTypes.contains(parts(1)),
+            s"$element header '$h' uses type '${parts(1)}', not a scalar openCypher type"
+          )
+      }
+      assert(!NeptuneLoadContract.nodeHeaderLine(NeptuneLabel.Researcher).contains("[]"))
+    }
+    // The type enum itself has no array type, so no column can declare one.
+    assertEquals(
+      NeptuneType.values.map(_.csvName).toSet,
+      NeptuneLoadContract.OpenCypherScalarTypes
     )
-    assert(NeptuneLoadContract.validate(semi).exists(_.message.contains("no ';'")))
+    assert(NeptuneType.values.forall(t => !t.csvName.contains("[]")))
+    // nameKeys is a String column; a present value must be a valid name-key list string.
+    assertEquals(
+      NeptuneLoadContract.nodeColumns(NeptuneLabel.Researcher).find(_.name == "nameKeys"),
+      Some(NeptuneColumn("nameKeys", NeptuneType.STRING, required = false))
+    )
+    val researcher = ok(NeptuneLoadContract.researcherNode(canonicalResearcher))
+    Vector("a;;b", ";a", "a;", ";").foreach { bad =>
+      val row = researcher.copy(values = researcher.values.updated(2, Some(NeptuneValue.Str(bad))))
+      assert(
+        NeptuneLoadContract.validate(row).exists(_.message.contains("empty element")),
+        s"nameKeys '$bad' must be refused"
+      )
+    }
+    val two = researcher.copy(values =
+      researcher.values.updated(2, Some(NeptuneValue.Str("j carberry;josiah carberry")))
+    )
+    assertEquals(NeptuneLoadContract.validate(two), Vector.empty)
+    // A list-like value in any other String column is just a string (no list check there).
+    val w = ok(NeptuneLoadContract.workNode(work))
+    val semiTitle = w.copy(values = w.values.updated(0, Some(NeptuneValue.Str("a;;b"))))
+    assertEquals(NeptuneLoadContract.validate(semiTitle), Vector.empty)
+  }
+
+  test("name-key list string: encode/decode round trip and refusals") {
+    import NameKey.{decodeList, encodeList}
+    assertEquals(NameKey.ListDelimiter, ";")
+    assertEquals(NeptuneLoadContract.NameKeysDelimiter, ";")
+    val lists = Vector(
+      Vector("josiah carberry"),
+      Vector("j carberry", "josiah carberry"),
+      NameKey.keysOf(Vector("Wei Wang 0001", "Wéi Wang", "W. Wang", "名前 漢字", "Ｍａｒｉａ；Ｓｍｉｔｈ")),
+      NameKey.keysOf(Vector("a;b;c", "\"Quoted\" Name", "O'Brien, Pat"))
+    )
+    lists.foreach { ks =>
+      val encoded = encodeList(ks).fold(e => fail(e), identity)
+      assertEquals(decodeList(encoded), Right(ks), encoded)
+      assertEquals(encoded.count(_ == ';'), ks.size - 1, encoded)
+    }
+    assertEquals(
+      encodeList(Vector("j carberry", "josiah carberry")),
+      Right("j carberry;josiah carberry")
+    )
+    // Every name key, however hostile the source name, survives the round trip as one element.
+    val hostile = Vector("a;b", "x;;y;", ";", "Ｍａｒｉａ；Ｓｍｉｔｈ", "Tab\tName;\n")
+    val keys = NameKey.keysOf(hostile)
+    assert(keys.nonEmpty)
+    assertEquals(encodeList(keys).flatMap(decodeList), Right(keys))
+    // Refusals: empty list (written as absent), empty element, element holding the delimiter.
+    assert(encodeList(Vector.empty).isLeft)
+    assert(encodeList(Vector("a", "")).isLeft)
+    assert(encodeList(Vector("a;b")).isLeft)
+    assert(encodeList(null).isLeft)
+    Vector("", ";", "a;", ";a", "a;;b").foreach(t => assert(decodeList(t).isLeft, t))
+    assert(decodeList(null).isLeft)
+    // Exact-match semantics documented for lookups: the key "wei" is not in "wei wang".
+    assertEquals(decodeList("wei wang;x").map(_.contains("wei")), Right(false))
   }
 
   // ---- rows from core records ---------------------------------------------------------------------
@@ -302,11 +364,19 @@ class NeptuneLoadContractSuite extends munit.FunSuite:
     assertEquals(conflict(header.indexOf("mergeStatus:String")), "REJECTED_ID_CONFLICT")
     assertEquals(conflict(header.indexOf("identityStatus:String")), "ACCEPTED")
     assertEquals(conflict(header.indexOf("externalIds:String")), "[]")
-    assertEquals(conflict(header.indexOf("nameKeys:String[]")), "example author two")
+    assertEquals(conflict(header.indexOf("nameKeys:String")), "example author two")
+    // Several keys: one String field, keys joined by ';' in keysOf order.
+    val multi = canonicalResearcher.copy(dblpPersonNames = Vector("Josiah Carberry", "J. Carberry"))
+    val multiFields = ok(NeptuneLoadContract.fields(ok(NeptuneLoadContract.researcherNode(multi))))
+    assertEquals(multiFields(header.indexOf("nameKeys:String")), "j carberry;josiah carberry")
+    assertEquals(
+      NameKey.decodeList(multiFields(header.indexOf("nameKeys:String"))),
+      Right(NameKey.keysOf(multi.dblpPersonNames))
+    )
     // Names without any letter or digit give no nameKeys: the property is absent (empty field).
     val noKeys = unmergedResearcher.copy(dblpPersonNames = Vector("---"))
     val noKeyFields = ok(NeptuneLoadContract.fields(ok(NeptuneLoadContract.researcherNode(noKeys))))
-    assertEquals(noKeyFields(header.indexOf("nameKeys:String[]")), "")
+    assertEquals(noKeyFields(header.indexOf("nameKeys:String")), "")
   }
 
   test("Researcher node requires a researcher ID and a graph run ID") {
@@ -462,11 +532,9 @@ class NeptuneLoadContractSuite extends munit.FunSuite:
     val researcher = ok(NeptuneLoadContract.researcherNode(canonicalResearcher))
     assert(
       errs(
-        researcher.copy(values =
-          researcher.values.updated(2, Some(NeptuneValue.StrArray(Vector.empty)))
-        )
+        researcher.copy(values = researcher.values.updated(2, Some(NeptuneValue.Str(";"))))
       )
-        .exists(_.contains("empty array"))
+        .exists(_.contains("empty element"))
     )
     val rel = ok(NeptuneLoadContract.hasMetrics(metrics))
     assert(

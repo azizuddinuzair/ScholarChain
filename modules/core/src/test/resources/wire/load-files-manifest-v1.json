@@ -2,7 +2,7 @@
   "schemaVersion": "load-files-manifest-v1",
   "graphRunId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
   "contractVersions": {
-    "neptune-load": "neptune-load-v1",
+    "neptune-load": "neptune-load-v2",
     "dynamodb-items": "dynamodb-items-v1",
     "s3-layout": "s3-layout-v1",
     "s3-vectors-metadata": "s3-vectors-metadata-v1",

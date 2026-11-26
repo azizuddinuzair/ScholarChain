@@ -494,11 +494,11 @@ object GraphRunId:
         )
       )
 
-/** ResearcherMetrics node IDs (neptune-load-v1): `sc:researcher-metrics:<hash>`, `hash =
-  * StableHash.hash("scholarchain:researcher-metrics", Seq(researcherId, windowId))`. One node per
-  * researcher and window. The researcher ID must be a well-formed researcher ID and the window ID a
-  * window ID; no run ID or clock is an input, so reloading the same metrics row gives the same
-  * node.
+/** ResearcherMetrics node IDs (neptune-load-v1, unchanged in v2):`sc:researcher-metrics:<hash>`,
+  * `hash = StableHash.hash("scholarchain:researcher-metrics", Seq(researcherId, windowId))`. One
+  * node per researcher and window. The researcher ID must be a well-formed researcher ID and the
+  * window ID a window ID; no run ID or clock is an input, so reloading the same metrics row gives
+  * the same node.
   */
 object ResearcherMetricsNodeId:
   def of(researcherId: String, windowId: String): Either[ValidationError, String] =
@@ -512,13 +512,14 @@ object ResearcherMetricsNodeId:
           StableHash.hash("scholarchain:researcher-metrics", Seq(researcherId, windowId))
       )
 
-/** Neptune relationship IDs (neptune-load-v1) for relationship types whose source rows carry no
-  * stable ID of their own (every type except COAUTHORED_WITH, whose ID is the coauthor edge ID):
-  * `sc:neptune-rel:<hash>`, `hash = StableHash.hash("scholarchain:neptune-relationship",
-  * Seq(relationshipType, startId, endId, n) ++ discriminator)`, where `n` is 0 or 1 (whether a
-  * discriminator is given). Direction matters (start then end). The discriminator separates
-  * relationships between the same two nodes, for example the mention ID of an AUTHORED relationship
-  * (one per author mention). Self-relationships and blank IDs are rejected.
+/** Neptune relationship IDs (neptune-load-v1, unchanged in v2) for relationship types whose source
+  * rows carry no stable ID of their own (every type except COAUTHORED_WITH, whose ID is the
+  * coauthor edge ID): `sc:neptune-rel:<hash>`, `hash =
+  * StableHash.hash("scholarchain:neptune-relationship", Seq(relationshipType, startId, endId, n) ++
+  * discriminator)`, where `n` is 0 or 1 (whether a discriminator is given). Direction matters
+  * (start then end). The discriminator separates relationships between the same two nodes, for
+  * example the mention ID of an AUTHORED relationship (one per author mention). Self-relationships
+  * and blank IDs are rejected.
   */
 object NeptuneRelationshipId:
   private val TypeForm = "[A-Z][A-Z_]*".r

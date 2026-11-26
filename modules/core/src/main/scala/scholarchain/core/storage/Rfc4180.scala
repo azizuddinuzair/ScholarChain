@@ -1,6 +1,6 @@
 package scholarchain.core.storage
 
-/** RFC 4180 CSV records, as used by the Neptune bulk-load files (neptune-load-v1).
+/** RFC 4180 CSV records, as used by the Neptune bulk-load files (neptune-load-v1 and v2).
   *
   * Writing ([[formatRecord]]): fields are joined by `,`. A field is enclosed in double quotes when
   * it contains `,`, `"`, CR, or LF, or begins or ends with a space or tab; inside a quoted field
@@ -14,7 +14,7 @@ package scholarchain.core.storage
   * unterminated quoted field are errors.
   */
 object Rfc4180:
-  /** Record terminator of every file written under neptune-load-v1. */
+  /** Record terminator of every file written under neptune-load-v1 and v2. */
   val RecordTerminator: String = "\n"
 
   def needsQuotes(field: String): Boolean =

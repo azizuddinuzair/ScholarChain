@@ -5,18 +5,16 @@ import scholarchain.core.model.*
 import scholarchain.core.validation.ValidationError
 import scholarchain.core.validation.ValidationError.*
 
-/** Neptune openCypher bulk-load property types (the `name:Type` header suffix). */
+/** Neptune openCypher bulk-load property types (the `name:Type` header suffix). Scalar types only:
+  * the openCypher loader rejects array types (`Type[]`), so neptune-load-v2 has none (typing rule,
+  * [[NeptuneLoadContract]]).
+  */
 enum NeptuneType(val csvName: String):
   case STRING extends NeptuneType("String")
   case INT extends NeptuneType("Int")
   case LONG extends NeptuneType("Long")
   case DOUBLE extends NeptuneType("Double")
   case BOOL extends NeptuneType("Bool")
-
-  /** Multi-valued string, elements joined by `;` in one field. Used only for `Researcher.nameKeys`
-    * (typing rule, [[NeptuneLoadContract]]).
-    */
-  case STRING_ARRAY extends NeptuneType("String[]")
 
 /** One property column of a node or relationship file. `required` columns are never empty. */
 final case class NeptuneColumn(name: String, tpe: NeptuneType, required: Boolean):
@@ -29,13 +27,12 @@ enum NeptuneValue:
   case LongV(value: Long)
   case DoubleV(value: Double)
   case BoolV(value: Boolean)
-  case StrArray(values: Vector[String])
 
-/** Node labels of neptune-load-v1 (the `:LABEL` value and the node directory name). */
+/** Node labels of neptune-load-v2 (the `:LABEL` value and the node directory name). */
 enum NeptuneLabel:
   case Researcher, Work, Venue, Topic, Institution, ResearcherMetrics
 
-/** Relationship types of neptune-load-v1 (the `:TYPE` value and the edge directory name), with the
+/** Relationship types of neptune-load-v2 (the `:TYPE` value and the edge directory name), with the
   * labels of their start and end nodes.
   */
 enum NeptuneRelType(val start: NeptuneLabel, val end: NeptuneLabel):
@@ -62,7 +59,12 @@ final case class NeptuneRelRow(
     values: Vector[Option[NeptuneValue]]
 )
 
-/** The Neptune bulk-load contract (neptune-load-v1): openCypher CSV node and relationship files.
+/** The Neptune bulk-load contract (neptune-load-v2): openCypher CSV node and relationship files.
+  *
+  * Version history: neptune-load-v1 typed `Researcher.nameKeys` as `String[]`, which the Neptune
+  * openCypher loader rejects ("Array is not supported in opencypher"; Phase 14 window repair 05).
+  * neptune-load-v2 types it as `String` holding the name-key list string
+  * ([[scholarchain.core.ids.NameKey.encodeList]]); nothing else changed.
   *
   * File format: RFC 4180 ([[Rfc4180]]), UTF-8, LF record terminators, a header line in every part
   * file. Node files hold one label each, relationship files one type each; node and relationship
@@ -75,8 +77,11 @@ final case class NeptuneRelRow(
   * and Long in decimal; Double finite, as `java.math.BigDecimal.valueOf(d).toPlainString` (no
   * exponent); Bool as `true` or `false`.
   *
-  * Typing rule: `String[]` is used only for `Researcher.nameKeys`, whose normalization
-  * ([[NameKey]]) guarantees no `;`. Every other list or map is a JSON-encoded `String` property
+  * Typing rule: every column type is a scalar openCypher type (`String`, `Int`, `Long`, `Double`,
+  * `Bool`); no header carries an array type (`[]`). `Researcher.nameKeys` is a `String` holding the
+  * keys joined by `;` ([[NameKey.encodeList]], decoded by [[NameKey.decodeList]]); name-key
+  * normalization guarantees no `;` inside a key, and a present value must decode to a non-empty
+  * list with no empty element. Every other list or map is a JSON-encoded `String` property
   * (canonical uPickle JSON, UTF-8, no whitespace).
   *
   * Identifiers (every `:ID`, `:START_ID`, and `:END_ID` is a stable core ID):
@@ -97,7 +102,12 @@ final case class NeptuneRelRow(
   */
 object NeptuneLoadContract:
   val Version: String = StorageContractVersions.NeptuneLoad
-  val ArrayDelimiter: String = ";"
+
+  /** Delimiter inside the `Researcher.nameKeys` string ([[NameKey.ListDelimiter]]). */
+  val NameKeysDelimiter: String = NameKey.ListDelimiter
+
+  /** The only property types a neptune-load-v2 header may use. */
+  val OpenCypherScalarTypes: Set[String] = Set("String", "Int", "Long", "Double", "Bool")
   val IdHeader: String = ":ID"
   val LabelHeader: String = ":LABEL"
   val StartIdHeader: String = ":START_ID"
@@ -115,7 +125,7 @@ object NeptuneLoadContract:
       Vector(
         req("displayName", STRING),
         req("dblpPersonNames", STRING),
-        opt("nameKeys", STRING_ARRAY),
+        opt("nameKeys", STRING),
         req("externalIds", STRING),
         req("mergeStatus", STRING),
         req("identityStatus", STRING),
@@ -197,21 +207,23 @@ object NeptuneLoadContract:
   // ---- value encoding and row validation -------------------------------------------------------
 
   private def typeOf(v: NeptuneValue): NeptuneType = v match
-    case NeptuneValue.Str(_)      => STRING
-    case NeptuneValue.IntV(_)     => INT
-    case NeptuneValue.LongV(_)    => LONG
-    case NeptuneValue.DoubleV(_)  => DOUBLE
-    case NeptuneValue.BoolV(_)    => BOOL
-    case NeptuneValue.StrArray(_) => STRING_ARRAY
+    case NeptuneValue.Str(_)     => STRING
+    case NeptuneValue.IntV(_)    => INT
+    case NeptuneValue.LongV(_)   => LONG
+    case NeptuneValue.DoubleV(_) => DOUBLE
+    case NeptuneValue.BoolV(_)   => BOOL
 
   /** Field text of one value, before RFC 4180 quoting. */
   def encodeValue(v: NeptuneValue): String = v match
-    case NeptuneValue.Str(s)       => s
-    case NeptuneValue.IntV(i)      => i.toString
-    case NeptuneValue.LongV(l)     => l.toString
-    case NeptuneValue.DoubleV(d)   => java.math.BigDecimal.valueOf(d).toPlainString
-    case NeptuneValue.BoolV(b)     => b.toString
-    case NeptuneValue.StrArray(xs) => xs.mkString(ArrayDelimiter)
+    case NeptuneValue.Str(s)     => s
+    case NeptuneValue.IntV(i)    => i.toString
+    case NeptuneValue.LongV(l)   => l.toString
+    case NeptuneValue.DoubleV(d) => java.math.BigDecimal.valueOf(d).toPlainString
+    case NeptuneValue.BoolV(b)   => b.toString
+
+  /** Columns whose present `String` value must be a name-key list string. */
+  private def isNameKeyList(what: String, col: NeptuneColumn): Boolean =
+    what == NeptuneLabel.Researcher.toString && col.name == "nameKeys"
 
   private def checkValues(
       what: String,
@@ -235,11 +247,8 @@ object NeptuneLoadContract:
                   Vector(InvalidField(f, "a present string must not be blank (write None)"))
                 case NeptuneValue.DoubleV(d) if d.isNaN || d.isInfinite =>
                   Vector(InvalidField(f, "must be finite"))
-                case NeptuneValue.StrArray(xs) if xs.isEmpty =>
-                  Vector(InvalidField(f, "an empty array is written as None"))
-                case NeptuneValue.StrArray(xs)
-                    if xs.exists(x => x == null || x.isEmpty || x.contains(ArrayDelimiter)) =>
-                  Vector(InvalidField(f, "array elements must be non-empty and contain no ';'"))
+                case NeptuneValue.Str(s) if isNameKeyList(what, col) =>
+                  NameKey.decodeList(s).left.map(e => InvalidField(f, e)).left.toSeq.toVector
                 case _ => Vector.empty
       }
 
@@ -313,7 +322,7 @@ object NeptuneLoadContract:
       Vector(
         s(r.displayName),
         s(jsonStrings(r.dblpPersonNames)),
-        Option.when(keys.nonEmpty)(NeptuneValue.StrArray(keys)),
+        NameKey.encodeList(keys).toOption.map(NeptuneValue.Str(_)),
         s(upickle.default.write(r.externalIds)),
         s(r.mergeStatus.toString),
         s(r.identityStatus.toString),

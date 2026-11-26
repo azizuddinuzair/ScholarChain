@@ -4,7 +4,10 @@ package scholarchain.core.storage
   * `modules/core/src/test`; changing a header, column, type, key, attribute, key layout, or
   * metadata field needs a new version here and updated contract tests.
   *
-  *   - `neptune-load-v1`: Neptune openCypher bulk-load CSV ([[NeptuneLoadContract]]).
+  *   - `neptune-load-v2`: Neptune openCypher bulk-load CSV ([[NeptuneLoadContract]]). v1 typed
+  *     `Researcher.nameKeys` as `String[]`, which the openCypher loader rejects; v2 stores it as a
+  *     `;`-delimited `String` (Phase 14 window repair 05). v1 load files and manifests are no
+  *     longer accepted ([[LoadFilesManifest.validate]] requires the current version).
   *   - `dynamodb-items-v1`: DynamoDB tables, keys, and items ([[DynamoContract]]).
   *   - `s3-layout-v1`: ordinary S3 key layout ([[S3Layout]]) and the local load-file layout
   *     ([[LoadFilesLayout]]).
@@ -15,7 +18,7 @@ package scholarchain.core.storage
   *     `dynamodb-query-audit-v1` ([[QueryAuditContract]]), both outside [[all]].
   */
 object StorageContractVersions:
-  val NeptuneLoad: String = "neptune-load-v1"
+  val NeptuneLoad: String = "neptune-load-v2"
   val DynamoDbItems: String = "dynamodb-items-v1"
   val S3Layout: String = "s3-layout-v1"
   val S3VectorsMetadata: String = "s3-vectors-metadata-v1"
@@ -23,8 +26,8 @@ object StorageContractVersions:
 
   /** Phase 9: vector metadata with a text object key instead of an S3 URI
     * ([[VectorMetadataV2Contract]]). Deliberately not in [[all]]: `all` is the contract set
-    * recorded in Phase 7 load-file manifests, which stays unchanged so the accepted load files
-    * still validate. v1 stays readable.
+    * recorded in load-file manifests, and vector metadata is not part of the load files. v1 stays
+    * readable. (Its only change since Phase 7 is `neptune-load-v2`, window repair 05.)
     */
   val S3VectorsMetadataV2: String = "s3-vectors-metadata-v2"
 

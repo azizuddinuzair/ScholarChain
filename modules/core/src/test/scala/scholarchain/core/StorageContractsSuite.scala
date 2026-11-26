@@ -484,6 +484,24 @@ class StorageContractsSuite extends munit.FunSuite:
     assert(
       errs(loadFilesManifest.copy(contractVersions = Map.empty)).exists(_.contains("neptune-load"))
     )
+    // Window repair 05: manifests of neptune-load-v1 files (nameKeys:String[]) are refused.
+    assertEquals(StorageContractVersions.NeptuneLoad, "neptune-load-v2")
+    assert(
+      errs(
+        loadFilesManifest.copy(contractVersions =
+          StorageContractVersions.all.updated("neptune-load", "neptune-load-v1")
+        )
+      ).exists(_.contains("contractVersions.neptune-load")),
+      "a neptune-load-v1 manifest must be refused"
+    )
+    assert(
+      Wire
+        .decode[LoadFilesManifest](
+          fixture("load-files-manifest-v1.json")
+            .replace("\"neptune-load-v2\"", "\"neptune-load-v1\"")
+        )
+        .isLeft
+    )
     assert(
       errs(loadFilesManifest.copy(files = Vector(f0.copy(element = "Person"))))
         .exists(_.contains("element"))

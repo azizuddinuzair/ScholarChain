@@ -4,7 +4,7 @@ import java.text.Normalizer
 import java.util.Locale
 
 /** Name keys (name-key-v1): the normalized lookup key of a person name, used for the Neptune
-  * `Researcher.nameKeys` property (neptune-load-v1) and for name lookup (Neptune template T2).
+  * `Researcher.nameKeys` property (neptune-load-v2) and for name lookup (Neptune template T2).
   *
   * `normalize(name)` applies these steps, in this order:
   *   1. Unicode NFKD (compatibility decomposition: full-width letters become ASCII, ligatures
@@ -24,13 +24,48 @@ import java.util.Locale
   *      removed once, so `Wei Wang 0001` and `Wei Wang` share the key `wei wang`.
   *
   * The result contains only letters, decimal digits, and single inner spaces; in particular it
-  * never contains `;` (the Neptune `String[]` delimiter) or a double quote. A name with no letter
-  * or digit gives the empty string. The function is pure and deterministic, and it is not
-  * entity-resolution matching policy: it only builds lookup keys, and every candidate it finds is
-  * returned with its merge and identity status.
+  * never contains `;` ([[ListDelimiter]]) or a double quote. A name with no letter or digit gives
+  * the empty string. The function is pure and deterministic, and it is not entity-resolution
+  * matching policy: it only builds lookup keys, and every candidate it finds is returned with its
+  * merge and identity status.
+  *
+  * Name-key list (neptune-load-v2, `Researcher.nameKeys`): the openCypher bulk loader rejects
+  * array-typed columns, so a researcher's name keys are stored as one `String`: the keys joined by
+  * [[ListDelimiter]] (`;`), in the order given (the [[keysOf]] order: distinct, sorted), with no
+  * leading, trailing, or doubled delimiter and no whitespace around it. Example: the keys
+  * `josiah carberry` and `j carberry` are stored as `j carberry;josiah carberry`. [[encodeList]]
+  * and [[decodeList]] are the pure encode/decode pair; `decodeList(encodeList(ks)) == Right(ks)`
+  * for every list `encodeList` accepts. A name key can never contain `;` (step 6 above), so the
+  * delimiter is unambiguous. An exact key `k` is in a stored list `s` exactly when `s == k`, or `s`
+  * starts with `k + ";"`, or ends with `";" + k`, or contains `";" + k + ";"`.
   */
 object NameKey:
   val Version: String = "name-key-v1"
+
+  /** Delimiter of the name-key list string (never part of a name key). */
+  val ListDelimiter: String = ";"
+
+  /** Joins `keys` into one name-key list string. Left when the list is empty (an empty list is
+    * written as an absent property), or an element is null, empty, or contains [[ListDelimiter]].
+    */
+  def encodeList(keys: Seq[String]): Either[String, String] =
+    if keys == null || keys.isEmpty then Left("an empty name-key list is written as absent")
+    else if keys.exists(k => k == null || k.isEmpty || k.contains(ListDelimiter)) then
+      Left(s"name-key list elements must be non-empty and contain no '$ListDelimiter'")
+    else Right(keys.mkString(ListDelimiter))
+
+  /** Splits a name-key list string written by [[encodeList]]. Left when the text is null or empty,
+    * or any element is empty (a leading, trailing, or doubled delimiter).
+    */
+  def decodeList(text: String): Either[String, Vector[String]] =
+    if text == null || text.isEmpty then Left("a name-key list string must not be empty")
+    else
+      val parts = text.split(java.util.regex.Pattern.quote(ListDelimiter), -1).toVector
+      if parts.exists(_.isEmpty) then
+        Left(
+          s"name-key list '$text' has an empty element (leading, trailing, or doubled '$ListDelimiter')"
+        )
+      else Right(parts)
 
   private val Folds: Map[Int, String] = Map(
     'ø'.toInt -> "o",
