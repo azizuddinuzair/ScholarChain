@@ -306,6 +306,11 @@ Terraform defines no cluster. `scripts/run-bounded-pipeline.sh` creates transien
 the `emr` output, with auto-termination after the last step and an idle-timeout auto-termination
 policy (`emr_idle_timeout_seconds`).
 
+Cluster tags are the `default_tags` output (which includes `ManagedBy`) plus the script's own
+tags; its provenance tag is `LaunchedBy=scripts/run-bounded-pipeline.sh`, never a second
+`ManagedBy`, because EMR rejects RunJobFlow when two tags share a key (window repair 03, R3). The
+script refuses to call the CLI if any key repeats, and `--dry-run` prints the final tag list.
+
 Two EMR releases (amendment 8, `docs/agents.md` decision 22; Phase 14 pre-flight ruling R1):
 
 - The Hadoop half runs on `hadoop_release_label` with `Applications=Hadoop`. Its one step runs the
@@ -476,8 +481,13 @@ Notes:
 - `cleanup.sh` empties the evidence bucket as well, but only after it verifies the local copy
   that `archive-evidence.sh` downloaded (repair 01 ruling R3). The graded evidence is the
   committed `evidence/<stamp>/` manifests and the demo video; the local copy keeps the bulk files.
-- `load-graph.sh` uses the Phase 7 loader options (openCypher, mode NEW, fail on error, MEDIUM
-  parallelism, queued requests, user-provided relationship IDs). The graph-loader task (0.25 vCPU)
+- `load-graph.sh` uses the Phase 7 loader options (openCypher, fail on error, queued requests,
+  user-provided relationship IDs). Window repair 03 (R5) made mode and parallelism flags that apply
+  to both the node and edge jobs: `--parallelism LOW|MEDIUM|HIGH` (default LOW, the safe value for
+  the db.t4g.medium instance; MEDIUM ended the window's first node load with
+  `OUT_OF_MEMORY_ERROR`) and `--mode NEW|RESUME` (default NEW; RESUME retries only the failed or
+  unloaded files of the previous load from the same source, as Neptune recommends after such an
+  error). `--dry-run` prints the final `start-loader-job` commands. The graph-loader task (0.25 vCPU)
   plus every service at maximum during a rolling deploy is 3.75 vCPU of the 4 vCPU quota (variable
   validation); the script also checks the services' current tasks before it starts the task.
 - `scripts/emr-smoke-run.sh` (Phase 4, dry-run only) is superseded by `run-bounded-pipeline.sh`
