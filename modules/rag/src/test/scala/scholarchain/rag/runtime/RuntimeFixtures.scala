@@ -18,6 +18,7 @@ import scholarchain.core.storage.{
   Rfc4180,
   S3Layout,
   S3Location,
+  StorageContractVersions,
   VectorDocumentType,
   VectorMetadataV2
 }
@@ -29,8 +30,8 @@ import scholarchain.storage.objectstore.{ObjectProvenance, ObjectStore, TextStor
 import scholarchain.storage.vector.{InMemoryVectorStore, VectorRecordV2}
 
 /** A hand-checkable graph, loaded through the storage Neptune fake (InMemoryGraphStore) from
-  * neptune-load-v1 CSV text, so every read goes through the same template validation as the live
-  * adapter.
+  * current neptune-load contract (`StorageContractVersions.NeptuneLoad`) CSV text, so every read
+  * goes through the same template validation as the live adapter.
   *
   * Researchers (all-years window):
   *   - Ada Lovelace: C_r 2, W_r 4, P_r 10, participation 0.5, community k1, institution I1, maximum
@@ -229,7 +230,7 @@ object GraphFixture:
   /** A freshly loaded Neptune fake. */
   def graph(): InMemoryGraphStore =
     val (objects, _) = ObjectStore.inMemory(RetryPolicy(1, 0L, 0L, JitterMode.NONE))
-    val prov = ObjectProvenance(Run, "neptune-load-v1", "fixture")
+    val prov = ObjectProvenance(Run, StorageContractVersions.NeptuneLoad, "fixture")
     def put(dir: String, files: Map[String, String]): Unit =
       files.foreach((name, text) =>
         objects.put(

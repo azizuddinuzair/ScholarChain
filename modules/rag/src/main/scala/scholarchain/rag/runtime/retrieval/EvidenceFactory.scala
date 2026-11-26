@@ -14,18 +14,19 @@ import scholarchain.rag.semantic.TextSafety
 import scholarchain.storage.graph.{GraphNode, TemplateId}
 
 /** Canonical strings of stored graph values: integers in decimal, doubles in plain notation with no
-  * rounding ([[TextSafety.num]]), booleans as `true`/`false`, string arrays joined by `;` (the
-  * neptune-load-v1 array delimiter), and strings as stored. Free-text strings (names, titles) are
-  * additionally passed through [[TextSafety.clean]] by the callers that copy them.
+  * rounding ([[TextSafety.num]]), booleans as `true`/`false`, and strings as stored. Since
+  * neptune-load-v2 there are no array values: `Researcher.nameKeys` is one string holding the keys
+  * joined by `;` (core `NameKey.encodeList`), so it renders exactly as stored, the same text the v1
+  * array rendering produced. Free-text strings (names, titles) are additionally passed through
+  * [[TextSafety.clean]] by the callers that copy them.
   */
 object ValueText:
   def of(v: NeptuneValue): String = v match
-    case NeptuneValue.Str(s)       => s
-    case NeptuneValue.IntV(i)      => i.toString
-    case NeptuneValue.LongV(l)     => l.toString
-    case NeptuneValue.DoubleV(d)   => TextSafety.num(d)
-    case NeptuneValue.BoolV(b)     => b.toString
-    case NeptuneValue.StrArray(xs) => xs.mkString(";")
+    case NeptuneValue.Str(s)     => s
+    case NeptuneValue.IntV(i)    => i.toString
+    case NeptuneValue.LongV(l)   => l.toString
+    case NeptuneValue.DoubleV(d) => TextSafety.num(d)
+    case NeptuneValue.BoolV(b)   => b.toString
 
   /** Every property of a node as canonical strings, without values longer than the evidence field
     * bound (those are named in `<name>Omitted` = `too-long` instead, so their absence is visible).
