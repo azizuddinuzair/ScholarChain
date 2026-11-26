@@ -5,7 +5,6 @@ import java.util.concurrent.atomic.AtomicReference
 import scholarchain.core.config.ServiceName
 import scholarchain.services.app.*
 import scholarchain.services.compose.*
-import scholarchain.services.http.Readiness
 
 /** job-worker: consumes the job queue (`switches.queue`), runs each job through the Phase 9
   * QueryWorkflow, records job transitions and answers in the job and answer stores, and handles the
@@ -25,8 +24,9 @@ object JobWorkerMain:
     val config = b.config
     val stores = ServiceMain.stores(b)
     val queue = ServiceMain.queue(b)
+    val ports = StartupPorts.live(config)
     val audit = ServiceRuntime
-      .audit(config, b.label, writes = true)
+      .audit(config, b.label, writes = true, ports)
       .fold(ServiceMain.die(service, _), identity)
     val breakers = ServiceRuntime.breakers(config)
     val loaded = AtomicReference[Loaded[(WorkflowEngine, GraphView)]](Loaded.Loading)
@@ -37,15 +37,15 @@ object JobWorkerMain:
     val worker = JobWorker(config, engine, stores, queue, b.downstream, b.metrics, b.log)
     val timeout = config.api.timeouts.storeMs
     val readiness = () =>
-      val l = loaded.get
-      val checks = Vector(
-        "graph" -> ServiceRuntime.loadedStatus(l),
-        "vectors" -> (if opts.semantic then ServiceRuntime.loadedStatus(l) else "not-used"),
-        "stores" -> ServiceRuntime.check(b.storePool, timeout)(stores.ping()),
-        "queue" -> ServiceRuntime.check(b.storePool, timeout)(queue.ping()),
-        "audit" -> ServiceRuntime.check(b.storePool, timeout)(audit.reader.ping())
+      ServiceRuntime.workflowReadiness(
+        loaded.get,
+        opts.semantic,
+        b.storePool,
+        timeout,
+        stores,
+        queue,
+        audit.reader
       )
-      Readiness(checks.forall((_, v) => v == "ok" || v == "not-used"), checks)
     val extra = () =>
       val llm = loaded.get match
         case Loaded.Ready((e, _)) => e.llm
@@ -72,7 +72,8 @@ object JobWorkerMain:
         b.vectorPool,
         b.metrics,
         b.log,
-        b.traceId
+        b.traceId,
+        ports
       )
     }
     ServiceMain.block(

@@ -12,6 +12,7 @@ import scala.util.control.NonFatal
 
 import scholarchain.core.api.{ApiErrorCode, ApiProblem}
 import scholarchain.core.config.*
+import scholarchain.core.embedding.Embedder
 import scholarchain.core.ids.StableHash
 import scholarchain.rag.runtime.llm.{GuardedLlm, LlmGuardSettings, LlmProviders, LlmSpendLedger}
 import scholarchain.rag.runtime.retrieval.{
@@ -33,7 +34,7 @@ import scholarchain.storage.graph.{
   NeptuneGraphStore
 }
 import scholarchain.storage.keyvalue.{KeyValueTables, LocalAuditStore, QueryAuditStore}
-import scholarchain.storage.objectstore.TextStore
+import scholarchain.storage.objectstore.{ObjectStore, S3ObjectBackend, TextStore}
 import scholarchain.storage.service.{JobQueue, JobQueues, LocalQueueMode, ServiceStores}
 import scholarchain.storage.vector.{InProcessVectorStore, S3VectorsBackend, VectorStore}
 
@@ -79,6 +80,38 @@ enum Loaded[+A]:
   case Failed(reason: String)
   case Ready(value: A)
 
+/** The live dependencies a service opens at start-up, each built from configuration only: the S3
+  * object store (the vector-subset manifest and snapshot, and the semantic texts, all in the RAG
+  * bucket, for `vectorSubset.serving.source = s3`), the read-only Neptune graph port, the DynamoDB
+  * tables (`switches.stores = aws`), and the query embedder. In AWS mode a service needs no local
+  * graph folder and no local vector directory. Tests inject fakes.
+  */
+final case class StartupPorts(
+    s3Objects: () => Either[String, ObjectStore],
+    neptune: () => Either[String, GraphStore],
+    keyValueTables: () => Either[String, KeyValueTables],
+    embedder: Map[String, String] => Either[String, Embedder]
+)
+
+object StartupPorts:
+  private def errors(es: Vector[ConfigError]): String = es.map(_.message).mkString("; ")
+
+  /** The live ports. The S3 object store is built at most once per process (no network call when
+    * built) and shared by the graph-run lookup, the vector store, and the text store.
+    */
+  def live(config: ScholarChainConfig): StartupPorts =
+    lazy val s3 = S3ObjectBackend.store(config.storage, config.emulator).left.map(errors)
+    StartupPorts(
+      () => s3,
+      () =>
+        NeptuneGraphStore
+          .create(config.storage, GraphAccess.READ, config.emulator)
+          .left
+          .map(errors),
+      () => KeyValueTables.live(config.storage, config.emulator).left.map(errors),
+      env => SemanticContextAgent.voyageEmbedder(config, env)
+    )
+
 /** The composition root: it builds every port from configuration (`switches.graphBackend`,
   * `switches.vectorBackend`, `switches.llmProvider`, `switches.stores`, `switches.queue`; local
   * backends by default) and wires the application services. No business logic lives here.
@@ -100,11 +133,17 @@ object ServiceRuntime:
 
   /** The graph port `switches.graphBackend` selects, with the graph run of the vector subset. The
     * local backend loads the graph into this JVM (its heap must be bounded within
-    * `localGraph.maxHeap`).
+    * `localGraph.maxHeap`). The graph run comes from the vector-subset manifest
+    * (`vectorSubset.serving`: the local directory, or for the s3 source the manifest key in the RAG
+    * bucket through `ports.s3Objects`), never from a command-line flag. The Neptune backend reads
+    * no local folder.
     */
-  def loadGraph(config: ScholarChainConfig): Either[String, (GraphStore, String)] =
+  def loadGraph(
+      config: ScholarChainConfig,
+      ports: StartupPorts
+  ): Either[String, (GraphStore, String)] =
     for
-      runId <- LocalGraphMain.graphRunFromSubset(config)
+      runId <- LocalGraphMain.graphRunFromSubset(config, ports.s3Objects)
       g <- config.switches.graphBackend match
         case GraphBackend.LOCAL =>
           HeapBound
@@ -116,17 +155,20 @@ object ServiceRuntime:
               LocalGraphStore
                 .load(Paths.get(config.load.outputRoot), runId, config.storage.neptune, None)
             )
-        case GraphBackend.NEPTUNE =>
-          NeptuneGraphStore
-            .create(config.storage, GraphAccess.READ, config.emulator)
-            .left
-            .map(errors)
+        case GraphBackend.NEPTUNE => ports.neptune()
     yield (g, runId)
 
-  /** The vector port `switches.vectorBackend` selects, with a timeout on every read. */
-  def vectors(config: ScholarChainConfig, pool: ExecutorService): Either[String, VectorStore] =
+  /** The vector port `switches.vectorBackend` selects, with a timeout on every read. The in-process
+    * store reads the vector subset from the local directory or, for the s3 source, from the RAG
+    * bucket through `ports.s3Objects`.
+    */
+  def vectors(
+      config: ScholarChainConfig,
+      pool: ExecutorService,
+      ports: StartupPorts
+  ): Either[String, VectorStore] =
     val v: Either[String, VectorStore] = config.switches.vectorBackend match
-      case VectorBackend.INPROCESS => InProcessVectorStore.openLive(config)
+      case VectorBackend.INPROCESS => InProcessVectorStore.open(config, ports.s3Objects)
       case VectorBackend.S3VECTORS =>
         S3VectorsBackend.store(config.storage, config.emulator).left.map(errors)
     v.map(TimedVectorStore(_, pool, config.api.timeouts.vectorMs))
@@ -136,12 +178,13 @@ object ServiceRuntime:
       config: ScholarChainConfig,
       env: Map[String, String],
       service: ServiceName,
-      vectorPool: ExecutorService
+      vectorPool: ExecutorService,
+      ports: StartupPorts
   ): Either[String, (EvidenceFactory => SemanticContextAgent, String)] =
     for
-      vs <- vectors(config, vectorPool)
-      texts <- TextStore.openLive(config)
-      embedder <- SemanticContextAgent.voyageEmbedder(config, env)
+      vs <- vectors(config, vectorPool, ports)
+      texts <- TextStore.open(config, ports.s3Objects)
+      embedder <- ports.embedder(env)
       ledgerPath = Paths
         .get(config.runtimeOutput.root)
         .resolve("query-embedding")
@@ -234,14 +277,13 @@ object ServiceRuntime:
   def audit(
       config: ScholarChainConfig,
       label: String,
-      writes: Boolean
+      writes: Boolean,
+      ports: StartupPorts
   ): Either[String, AuditAccess] =
     config.switches.stores match
       case StoreBackend.AWS =>
-        KeyValueTables
-          .live(config.storage, config.emulator)
-          .left
-          .map(errors)
+        ports
+          .keyValueTables()
           .map(t =>
             AuditAccess(Option.when(writes)(t.queryAudit), StoreAuditReader(t.queryAudit), () => ())
           )
@@ -280,14 +322,15 @@ object ServiceRuntime:
       vectorPool: ExecutorService,
       metrics: ServiceMetrics,
       log: JsonLog,
-      traceId: String
+      traceId: String,
+      ports: StartupPorts
   ): Either[String, (WorkflowEngine, GraphView)] =
     for
-      loadedGraph <- loadGraph(config)
+      loadedGraph <- loadGraph(config, ports)
       (g, runId) = loadedGraph
       guarded = GuardedGraphStore(g, b.graph, graphPool, config.retrieval.graphTimeoutMs)
       sem <-
-        if opts.semantic then semantic(config, env, service, vectorPool).map(Some(_))
+        if opts.semantic then semantic(config, env, service, vectorPool, ports).map(Some(_))
         else Right(None)
       llmOpt = llm(config, env, label, opts, b.llm) match
         case Left(reason) =>
@@ -347,6 +390,51 @@ object ServiceRuntime:
     case Loaded.Loading   => "loading"
     case Loaded.Failed(_) => "failed"
     case Loaded.Ready(_)  => "ok"
+
+  private def readiness(checks: Vector[(String, String)]): Readiness =
+    Readiness(checks.forall((_, v) => v == "ok" || v == "not-used"), checks)
+
+  /** Readiness of query-api and job-worker: the background load (graph and workflow; vectors when
+    * semantic retrieval is on), and a timed ping of the stores, the queue, and the audit store.
+    * Ready only when every check is `ok` or `not-used`.
+    */
+  def workflowReadiness(
+      loaded: Loaded[?],
+      semantic: Boolean,
+      pool: ExecutorService,
+      timeoutMs: Long,
+      stores: ServiceStores,
+      queue: JobQueue,
+      audit: AuditReader
+  ): Readiness =
+    readiness(
+      Vector(
+        "graph" -> loadedStatus(loaded),
+        "vectors" -> (if semantic then loadedStatus(loaded) else "not-used"),
+        "stores" -> check(pool, timeoutMs)(stores.ping()),
+        "queue" -> check(pool, timeoutMs)(queue.ping()),
+        "audit" -> check(pool, timeoutMs)(audit.ping())
+      )
+    )
+
+  /** evidence-graph-api readiness: the background graph load and a timed audit-store ping; it uses
+    * no vectors, stores, or queue.
+    */
+  def evidenceGraphApiReadiness(
+      loaded: Loaded[?],
+      pool: ExecutorService,
+      timeoutMs: Long,
+      audit: AuditReader
+  ): Readiness =
+    readiness(
+      Vector(
+        "graph" -> loadedStatus(loaded),
+        "vectors" -> "not-used",
+        "stores" -> "not-used",
+        "queue" -> "not-used",
+        "audit" -> check(pool, timeoutMs)(audit.ping())
+      )
+    )
 
   def notReady(l: Loaded[?]): ApiProblem = l match
     case Loaded.Failed(_) =>
@@ -453,19 +541,25 @@ object ServiceMain:
   def loadInto[A](ref: AtomicReference[Loaded[A]], b: Base, what: String)(
       load: => Either[String, A]
   ): Unit =
+    loadInto(ref, b.log, b.traceId, what)(load)
+
+  /** [[loadInto]] with the log and trace ID given directly. */
+  def loadInto[A](ref: AtomicReference[Loaded[A]], log: JsonLog, traceId: String, what: String)(
+      load: => Either[String, A]
+  ): Unit =
     val t0 = System.nanoTime()
     attemptLoad(load) match
       case Right(a) =>
         ref.set(Loaded.Ready(a))
-        b.log.info(
-          b.traceId,
+        log.info(
+          traceId,
           "loaded",
           "component" -> what,
           "latencyMs" -> ((System.nanoTime() - t0) / 1000000L).toDouble
         )
       case Left(f) =>
         ref.set(Loaded.Failed(f.reason))
-        b.log.error(b.traceId, "load-failed", "component" -> what, "reason" -> f.reason)
+        log.error(traceId, "load-failed", "component" -> what, "reason" -> f.reason)
         if f.fatal then sys.exit(1)
 
   def runtimeRoot(config: ScholarChainConfig): Path = Paths.get(config.runtimeOutput.root)

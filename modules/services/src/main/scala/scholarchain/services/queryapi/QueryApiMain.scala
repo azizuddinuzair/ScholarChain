@@ -5,7 +5,7 @@ import java.util.concurrent.atomic.AtomicReference
 import scholarchain.core.config.ServiceName
 import scholarchain.services.app.*
 import scholarchain.services.compose.*
-import scholarchain.services.http.{Pools, Readiness}
+import scholarchain.services.http.Pools
 
 /** query-api: `POST /v1/query`, `GET /v1/jobs/{jobId}`, `GET /v1/jobs/{jobId}/result`,
   * `GET /v1/explain/{queryId}`, `GET /v1/queries/{queryId}/evidence`, and the operations endpoints,
@@ -29,8 +29,9 @@ object QueryApiMain:
     val config = b.config
     val stores = ServiceMain.stores(b)
     val queue = ServiceMain.queue(b)
+    val ports = StartupPorts.live(config)
     val audit = ServiceRuntime
-      .audit(config, b.label, writes = true)
+      .audit(config, b.label, writes = true, ports)
       .fold(ServiceMain.die(service, _), identity)
     val breakers = ServiceRuntime.breakers(config)
     val loaded = AtomicReference[Loaded[(WorkflowEngine, GraphView)]](Loaded.Loading)
@@ -56,15 +57,15 @@ object QueryApiMain:
     )
     val timeout = config.api.timeouts.storeMs
     val readiness = () =>
-      val l = loaded.get
-      val checks = Vector(
-        "graph" -> ServiceRuntime.loadedStatus(l),
-        "vectors" -> (if opts.semantic then ServiceRuntime.loadedStatus(l) else "not-used"),
-        "stores" -> ServiceRuntime.check(b.storePool, timeout)(stores.ping()),
-        "queue" -> ServiceRuntime.check(b.storePool, timeout)(queue.ping()),
-        "audit" -> ServiceRuntime.check(b.storePool, timeout)(audit.reader.ping())
+      ServiceRuntime.workflowReadiness(
+        loaded.get,
+        opts.semantic,
+        b.storePool,
+        timeout,
+        stores,
+        queue,
+        audit.reader
       )
-      Readiness(checks.forall((_, v) => v == "ok" || v == "not-used"), checks)
     val extra = () =>
       val llm = loaded.get match
         case Loaded.Ready((e, _)) => e.llm
@@ -90,7 +91,8 @@ object QueryApiMain:
         b.vectorPool,
         b.metrics,
         b.log,
-        b.traceId
+        b.traceId,
+        ports
       )
     }
     ServiceMain.block(
