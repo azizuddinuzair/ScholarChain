@@ -475,8 +475,14 @@ sbt "sparkAnalytics/runMain scholarchain.spark.GraphPipelineMain --stages load-f
 - **Output**, under `scholarchain.load.outputRoot` (default `target/load`) at `run=<hex>/` (core
   `LoadFilesLayout`):
   - `neptune/nodes/<Label>/part-NNNNN.csv` and `neptune/edges/<TYPE>/part-NNNNN.csv`: core
-    `neptune-load-v1`, built only with the core row builders. RFC 4180, UTF-8, LF, a header in every part
-    file, rows sorted by `:ID`.
+    `neptune-load-v2` (Phase 14 window repair 05; v1 files are refused by the core manifest check), built
+    only with the core row builders. RFC 4180, UTF-8, LF, a header in every part file, rows sorted by
+    `:ID`. Headers come from `NeptuneLoadContract` and use only openCypher scalar types
+    (`NeptuneLoadContract.OpenCypherScalarTypes`: String, Int, Long, Double, Bool); there is no array type,
+    because the Neptune openCypher bulk loader rejects array headers. `Researcher.nameKeys` is one
+    `nameKeys:String` value holding the name keys joined by `;` (core `NameKey.encodeList`, decoded with
+    `NameKey.decodeList`); name-key-v1 normalization guarantees no key contains `;`. No keys gives an
+    empty field (absent property).
   - `dynamodb/EntityLinkCache.jsonl`: `dynamodb-items-v1`, non-UNMERGED mentions only
     (`EntityLinkCacheItem.include`), sorted by mentionId and then researcherId.
   - `load-files-manifest.json`, written last: every file with rows, bytes, and SHA-256, the source graph run
@@ -513,7 +519,8 @@ sbt "sparkAnalytics/runMain scholarchain.spark.GraphPipelineMain --stages load-f
 - **Tests.** `LoadFilesSuite` covers the H3 replacement, CLI parsing, layout and manifest (rows, bytes,
   SHA-256, no stray files), and an RFC 4180 parse-back of every line. It also covers counts against the
   source tables, endpoints, ID equality with Spark output, and COAUTHORED_WITH values against the edges. It
-  also covers nameKeys, EntityLinkCache selection, the overwrite and inside-run refusals, source tampering,
+  also covers the openCypher header rule on every written node and edge header (no `[]`, scalar types
+  only), the nameKeys round trip through `NameKey.decodeList` and `NameKey.encodeList`, EntityLinkCache selection, the overwrite and inside-run refusals, source tampering,
   hostile titles, a contract failure, and a dangling PUBLISHED_IN.
 
 ## Phase 8 stage `fact-files` (`FactFilesJob`)

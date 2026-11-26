@@ -79,7 +79,7 @@ class LoadFilesSuite extends SparkSuite:
         Some(NeptuneValue.Str("e, \"f\" é")),
         None,
         Some(NeptuneValue.LongV(3L)),
-        Some(NeptuneValue.StrArray(Vector("x", "y\rz")))
+        Some(NeptuneValue.Str("x;y\rz"))
       )
     )
     assertEquals(n, 3)
@@ -91,9 +91,38 @@ class LoadFilesSuite extends SparkSuite:
         Some(NeptuneValue.Str("e, \"f\" é")),
         None,
         Some(NeptuneValue.LongV(3L)),
-        Some(NeptuneValue.StrArray(Vector("x", "y z")))
+        Some(NeptuneValue.Str("x;y z"))
       )
     )
+  }
+
+  test("R1/R2: every header the job writes is openCypher-scalar: no array type, no '[]'") {
+    val written = filesUnder(outRun.resolve("neptune")).filter(_.toString.endsWith(".csv"))
+    val expectedFiles = NeptuneLabel.values.size + NeptuneRelType.values.size
+    assert(written.size >= expectedFiles, s"${written.size} part files")
+    val system = Set(":ID", ":LABEL", ":START_ID", ":END_ID", ":TYPE")
+    written.foreach { f =>
+      val headerLine = read(f).takeWhile(_ != '\n')
+      assert(!headerLine.contains("[]"), s"$f header has an array type: $headerLine")
+      val header =
+        Rfc4180.parse(headerLine + "\n").fold(e => fail(s"$f: $e"), identity).head
+      header.filterNot(system).foreach { h =>
+        val tpe = h.substring(h.lastIndexOf(':') + 1)
+        assert(h.lastIndexOf(':') > 0, s"$f: column '$h' has no type")
+        assert(
+          NeptuneLoadContract.OpenCypherScalarTypes.contains(tpe),
+          s"$f: column '$h' has type '$tpe', not one of the openCypher scalar types"
+        )
+      }
+    }
+    // The Researcher header carries nameKeys as a single String column.
+    val researcherHeaders = csvFiles(outRun, LoadFilesLayout.nodeDir(NeptuneLabel.Researcher))
+      .map(_._2.head)
+    assert(researcherHeaders.nonEmpty)
+    researcherHeaders.foreach { h =>
+      assert(h.contains("nameKeys:String"), h.toString)
+      assert(!h.exists(_.startsWith("nameKeys:String[")), h.toString)
+    }
   }
 
   test("command line: load-files runs alone, needs --graph-run-dir, and no code version") {
@@ -283,22 +312,53 @@ class LoadFilesSuite extends SparkSuite:
     )
   }
 
-  test("Researcher: nameKeys hold no ';', identity status and merge status are always present") {
+  test(
+    "Researcher: nameKeys is one ';'-joined String that decodes back to the keys; statuses present"
+  ) {
     val rs = nodes(outRun, NeptuneLabel.Researcher)
     rs.foreach { r =>
-      val keys = r("nameKeys:String[]")
+      val keys = r("nameKeys:String")
       assert(keys.nonEmpty, r(":ID"))
       val names = upickle.default.read[Vector[String]](r("dblpPersonNames:String"))
-      assertEquals(keys.split(";", -1).toVector, NameKey.keysOf(names), r(":ID"))
+      val expectedKeys = NameKey.keysOf(names)
+      // R5 round trip: the written value decodes to the keys, and the keys re-encode to it.
+      assertEquals(NameKey.decodeList(keys), Right(expectedKeys), r(":ID"))
+      assertEquals(NameKey.encodeList(expectedKeys), Right(keys), r(":ID"))
       assert(r("mergeStatus:String").nonEmpty && r("identityStatus:String").nonEmpty, r(":ID"))
       assertEquals(r("graphRunId:String"), FixtureRun.result.graphRunId)
     }
     // "Dan Dee" and "Dan Dee 0001" merged into one researcher with the single key "dan dee".
     val d = rs.find(_(":ID") == GraphFixture.researcherIdOf("Dan Dee")).get
-    assertEquals(d("nameKeys:String[]"), "dan dee")
+    assertEquals(d("nameKeys:String"), "dan dee")
     assertEquals(d("mergeStatus:String"), "MERGED")
     assert(rs.exists(_("mergeStatus:String") == "UNMERGED"))
     assert(rs.exists(_("mergeStatus:String").startsWith("REJECTED_")))
+  }
+
+  test("R5: a multi-key Researcher row is written as one ';'-joined String that round-trips") {
+    // The fixture's researchers each have one name key, so take one and give it several names.
+    val base = FixtureRun
+      .table("nodes/type=researcher")
+      .map(RecordRows.researcher)
+      .minBy(_.researcherId)
+    val names = Vector("Josiah Carberry", "J. Carberry", "Jöns, \"Jo\" Ångström")
+    val expectedKeys = NameKey.keysOf(names)
+    assert(expectedKeys.size == 3, expectedKeys.toString)
+    val row = NeptuneLoadContract
+      .researcherNode(base.copy(dblpPersonNames = names))
+      .fold(e => fail(s"researcherNode: $e"), identity)
+    val enc = LoadFilesJob.encodeNode(row)
+    assert(enc.error == null, enc.error)
+    val header = NeptuneLoadContract.nodeHeader(NeptuneLabel.Researcher)
+    val fields = Rfc4180.parse(enc.line + "\n").fold(e => fail(e.toString), identity).head
+    val r = header.zip(fields).toMap
+    val written = r("nameKeys:String")
+    assertEquals(written, expectedKeys.mkString(NeptuneLoadContract.NameKeysDelimiter))
+    assertEquals(written.count(_ == ';'), 2)
+    assertEquals(NameKey.decodeList(written), Right(expectedKeys))
+    assertEquals(NameKey.encodeList(expectedKeys), Right(written))
+    // No researcher name produces a key holding the delimiter, so the encoding is unambiguous.
+    assert(expectedKeys.forall(k => !k.contains(NeptuneLoadContract.NameKeysDelimiter)))
   }
 
   test("EntityLinkCache holds exactly the non-UNMERGED mentions, sorted, as valid DynamoDB items") {

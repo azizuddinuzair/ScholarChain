@@ -78,10 +78,13 @@ final case class SourceRun(
   * before a row is read. A run with a failed invariant is refused.
   *
   * Output, under `<load output root>/run=<graph run hex>/` ([[LoadFilesLayout]]): `neptune/nodes/
-  * <Label>/part-NNNNN.csv`, `neptune/edges/<TYPE>/part-NNNNN.csv` (neptune-load-v1: RFC 4180,
-  * UTF-8, LF, a header in every part file, rows sorted by `:ID`), `dynamodb/EntityLinkCache.jsonl`
-  * (dynamodb-items-v1, sorted by mentionId then researcherId), and `load-files-manifest.json`
-  * (load-files-manifest-v1), written last.
+  * <Label>/part-NNNNN.csv`, `neptune/edges/<TYPE>/part-NNNNN.csv` (the core contract version
+  * `StorageContractVersions.NeptuneLoad`, neptune-load-v2: RFC 4180, UTF-8, LF, a header in every
+  * part file, rows sorted by `:ID`; openCypher header types are scalar only, no array type, and
+  * `Researcher.nameKeys` is one `nameKeys:String` value holding the keys joined by `;`, built by
+  * `NeptuneLoadContract.researcherNode` with `NameKey.encodeList`),
+  * `dynamodb/EntityLinkCache.jsonl` (dynamodb-items-v1, sorted by mentionId then researcherId), and
+  * `load-files-manifest.json` (load-files-manifest-v1), written last.
   *
   * String properties (ruling H3): every CR and every LF in a Neptune CSV string property value is
   * replaced by one space before the line is written, so every CSV record is one physical line.
@@ -161,9 +164,6 @@ object LoadFilesJob:
       case Some(NeptuneValue.Str(s)) if hasLineBreak(s) =>
         changed += 1
         Some(NeptuneValue.Str(noBreaks(s)))
-      case Some(NeptuneValue.StrArray(xs)) if xs.exists(hasLineBreak) =>
-        changed += 1
-        Some(NeptuneValue.StrArray(xs.map(x => if hasLineBreak(x) then noBreaks(x) else x)))
       case other => other
     }
     (out, changed)
