@@ -23,8 +23,9 @@
 #      and the manifest beside it; the uploaded object count is checked
 #   05 run the task (aws ecs run-task, not retried): its command override runs
 #      `aws neptunedata start-loader-job` for the nodes, then for the relationships with the node job
-#      as a dependency (Phase 7 loader options: format opencypher, mode NEW, fail on error, parallelism
-#      MEDIUM, queued requests, user-provided relationship IDs), and polls
+#      as a dependency (Phase 7 loader options: format opencypher, mode --mode (default NEW), fail on
+#      error, parallelism --parallelism (default LOW), queued requests, user-provided relationship
+#      IDs; both jobs get the same mode and parallelism), and polls
 #      `aws neptunedata get-loader-job-status` every --poll-seconds until both jobs end or the
 #      --timeout-minutes deadline passes
 #   06 bounded wait for the task to stop (deadline + 15 minutes); on timeout the script stops the
@@ -36,7 +37,9 @@
 #      (masked), exit code, start and end times (UTC)
 #
 # Usage: scripts/load-graph.sh [--run-dir DIR] [--env NAME] [--region REGION]
-#                              [--timeout-minutes N] [--poll-seconds N] [--dry-run] [--help]
+#                              [--timeout-minutes N] [--poll-seconds N]
+#                              [--parallelism LOW|MEDIUM|HIGH] [--mode NEW|RESUME]
+#                              [--dry-run] [--help]
 #   --run-dir DIR        Phase 7 load-file run directory target/load/run=<hex> (default: the only
 #                        run directory under target/load; several are refused without this flag)
 #   --env NAME           environment (default course)
@@ -44,6 +47,15 @@
 #   --timeout-minutes N  loader deadline inside the task (default 120 = the configured Neptune load
 #                        timeout of 7200000 ms; 10..120)
 #   --poll-seconds N     loader status poll interval (default 10 = the configured poll; 5..60)
+#   --parallelism P      Neptune loader parallelism for both jobs: LOW, MEDIUM or HIGH (default LOW,
+#                        the safe value for the course's small db.t4g.medium instance: MEDIUM ended
+#                        the window's first node load with OUT_OF_MEMORY_ERROR). OVERSUBSCRIBE is
+#                        not offered.
+#   --mode M             Neptune loader mode for both jobs: NEW (default) starts a fresh load;
+#                        RESUME finds the previous load from the same S3 source and retries only
+#                        its failed or unloaded files (Neptune's documented recovery after an
+#                        error such as OUT_OF_MEMORY_ERROR); Neptune stops a RESUME load when no
+#                        previous load from that source exists. Fail-on-error stays on in both.
 #   --dry-run            verify the local files, print every command and the task script; exit 0
 #                        without calling AWS or Terraform
 #
@@ -67,6 +79,8 @@ ENV_NAME="course"
 REGION_FLAG=""
 TIMEOUT_MIN=120
 POLL_S=10
+PARALLELISM=LOW
+LOAD_MODE=NEW
 DRY=0
 while (($# > 0)); do
   case $1 in
@@ -98,6 +112,16 @@ while (($# > 0)); do
     --poll-seconds)
       [[ $# -ge 2 && $2 =~ ^[0-9]{1,2}$ ]] && (($2 >= 5 && $2 <= 60)) || sc_die 2 "--poll-seconds must be 5..60"
       POLL_S=$2
+      shift
+      ;;
+    --parallelism)
+      [[ $# -ge 2 && $2 =~ ^(LOW|MEDIUM|HIGH)$ ]] || sc_die 2 "--parallelism must be LOW, MEDIUM or HIGH"
+      PARALLELISM=$2
+      shift
+      ;;
+    --mode)
+      [[ $# -ge 2 && $2 =~ ^(NEW|RESUME)$ ]] || sc_die 2 "--mode must be NEW or RESUME"
+      LOAD_MODE=$2
       shift
       ;;
     *)
@@ -212,6 +236,7 @@ EDGES_SOURCE="${S3_BASE}/neptune/edges/"
 ENDPOINT_URL="https://${NEPTUNE_HOST}:${NEPTUNE_PORT}"
 sc_log "account: $(sc_account_masked)"
 sc_log "load sources: ${NODES_SOURCE} then ${EDGES_SOURCE}; Neptune ${ENDPOINT_URL}"
+sc_log "loader mode ${LOAD_MODE}, parallelism ${PARALLELISM} (both jobs), fail on error"
 sc_log "task: $(sc_mask_value "$TASK_DEF") in cluster ${CLUSTER} (${LOADER_CPU} CPU units); log group ${LOG_GROUP}"
 
 # ---- 03 ---------------------------------------------------------------------------------------
@@ -259,17 +284,13 @@ read -r -d '' TASK_SCRIPT <<'SH' || true
 set -u
 cli="aws --cli-connect-timeout 10 --cli-read-timeout 60 neptunedata"
 start_job() {
-  if [ -n "$2" ]; then
-    $cli start-loader-job --endpoint-url "$SC_ENDPOINT_URL" --source "$1" --format opencypher \
-      --s3-bucket-region "$SC_S3_REGION" --iam-role-arn "$SC_LOADER_ROLE_ARN" --mode NEW --fail-on-error \
-      --parallelism MEDIUM --queue-request --user-provided-edge-ids --dependencies "$2" \
-      --query payload.loadId --output text
-  else
-    $cli start-loader-job --endpoint-url "$SC_ENDPOINT_URL" --source "$1" --format opencypher \
-      --s3-bucket-region "$SC_S3_REGION" --iam-role-arn "$SC_LOADER_ROLE_ARN" --mode NEW --fail-on-error \
-      --parallelism MEDIUM --queue-request --user-provided-edge-ids \
-      --query payload.loadId --output text
-  fi
+  set -- "$1" "$2" --endpoint-url "$SC_ENDPOINT_URL" --source "$1" --format opencypher \
+    --s3-bucket-region "$SC_S3_REGION" --iam-role-arn "$SC_LOADER_ROLE_ARN" --mode "$SC_LOAD_MODE" \
+    --fail-on-error --parallelism "$SC_PARALLELISM" --queue-request --user-provided-edge-ids
+  d=$2; shift 2
+  if [ -n "$d" ]; then set -- "$@" --dependencies "$d"; fi
+  echo "SC_LOAD command: $cli start-loader-job $* --query payload.loadId --output text" >&2
+  $cli start-loader-job "$@" --query payload.loadId --output text
 }
 wait_job() {
   while :; do
@@ -311,12 +332,14 @@ SH
 DEADLINE_S=$((TIMEOUT_MIN * 60))
 OVERRIDES="$(jq -cn --arg c "$CONTAINER" --arg script "$TASK_SCRIPT" \
   --arg ep "$ENDPOINT_URL" --arg ns "$NODES_SOURCE" --arg es "$EDGES_SOURCE" --arg role "$LOADER_ROLE" \
-  --arg rg "$SC_AWS_REGION" --arg dl "$DEADLINE_S" --arg ps "$POLL_S" '
+  --arg rg "$SC_AWS_REGION" --arg dl "$DEADLINE_S" --arg ps "$POLL_S" \
+  --arg md "$LOAD_MODE" --arg pa "$PARALLELISM" '
   {containerOverrides: [{name: $c, command: [$script], environment: [
     {name: "SC_ENDPOINT_URL", value: $ep}, {name: "SC_NODES_SOURCE", value: $ns},
     {name: "SC_EDGES_SOURCE", value: $es}, {name: "SC_LOADER_ROLE_ARN", value: $role},
     {name: "SC_S3_REGION", value: $rg}, {name: "SC_DEADLINE_SECONDS", value: $dl},
-    {name: "SC_POLL_SECONDS", value: $ps}]}]}')"
+    {name: "SC_POLL_SECONDS", value: $ps}, {name: "SC_LOAD_MODE", value: $md},
+    {name: "SC_PARALLELISM", value: $pa}]}]}')"
 ((${#OVERRIDES} < 8000)) || sc_die 4 "internal error: the task overrides are ${#OVERRIDES} characters (ECS limit 8192)"
 NETCFG="awsvpcConfiguration={subnets=[${SUBNETS}],securityGroups=[${SG}],assignPublicIp=ENABLED}"
 RUN_TASK=(timeout 120 aws --region "$SC_AWS_REGION" --cli-connect-timeout 10 --cli-read-timeout 60
@@ -324,6 +347,17 @@ RUN_TASK=(timeout 120 aws --region "$SC_AWS_REGION" --cli-connect-timeout 10 --c
   --platform-version "$PLATFORM" --count 1 --started-by scholarchain-load-graph
   --network-configuration "$NETCFG" --propagate-tags TASK_DEFINITION --overrides "$OVERRIDES" --output json)
 if ((SC_DRY_RUN)); then
+  sc_log "DRY-RUN: final loader commands inside the task (mode ${LOAD_MODE}, parallelism ${PARALLELISM}, both jobs):"
+  for _src in "$NODES_SOURCE" "$EDGES_SOURCE"; do
+    _cmd=(aws --cli-connect-timeout 10 --cli-read-timeout 60 neptunedata start-loader-job
+      --endpoint-url "$ENDPOINT_URL" --source "$_src" --format opencypher
+      --s3-bucket-region "$SC_AWS_REGION" --iam-role-arn "$LOADER_ROLE" --mode "$LOAD_MODE"
+      --fail-on-error --parallelism "$PARALLELISM" --queue-request --user-provided-edge-ids)
+    [[ $_src == "$EDGES_SOURCE" ]] && _cmd+=(--dependencies "<nodes load ID>")
+    _cmd+=(--query payload.loadId --output text)
+    printf '[%s] DRY-RUN:   %s\n' "$SC_NAME" "$(sc_quote "${_cmd[@]}")" | sc_mask
+  done
+  unset _src _cmd
   sc_log "DRY-RUN: the task's script (command override, run by /bin/sh -c in the container):"
   printf '%s\n' "$TASK_SCRIPT" | sed 's/^/    /'
   run_masked "${RUN_TASK[@]}"
@@ -416,7 +450,7 @@ EDGES_STATUS="$(field edges status || true)"
   printf 'graph_run_id=%s\nrun_dir=%s\nmanifest_sha256=%s\nneptune_files=%s\n' "$GRAPH_RUN_ID" "$RUN_DIR" "$MANIFEST_SHA" "${#NFILES[@]}"
   printf 'expected_node_rows=%s\nexpected_relationship_rows=%s\n' "$NODE_ROWS" "$EDGE_ROWS"
   printf 'nodes_source=%s\nedges_source=%s\n' "$NODES_SOURCE" "$EDGES_SOURCE"
-  printf 'loader_options=format opencypher, mode NEW, failOnError, parallelism MEDIUM, queueRequest, userProvidedEdgeIds\n'
+  printf 'loader_options=format opencypher, mode %s, failOnError, parallelism %s, queueRequest, userProvidedEdgeIds\n' "$LOAD_MODE" "$PARALLELISM"
   for el in nodes edges; do
     printf '%s_load_id=%s\n%s_status=%s\n%s_total_records=%s\n%s_duplicates=%s\n%s_parsing_errors=%s\n%s_datatype_errors=%s\n%s_insert_errors=%s\n%s_seconds=%s\n' \
       "$el" "$(field "$el" load_id || true)" "$el" "$(field "$el" status || true)" \

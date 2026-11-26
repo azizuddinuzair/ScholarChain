@@ -287,10 +287,31 @@ TAG_ARGS=()
 if [[ -n $SC_TF_OUT ]]; then
   mapfile -t TAG_ARGS < <(jq -r '.default_tags.value | to_entries[] | "\(.key)=\(.value)"' <<<"$SC_TF_OUT")
 else
-  TAG_ARGS=("Course=<tag>" "Project=<tag>" "Environment=<tag>" "Owner=<tag>" "CostCenter=<tag>" "ExpirationDate=<tag>")
+  # Dry run without outputs: the same keys as the default_tags output (locals.tf), ManagedBy included.
+  TAG_ARGS=("Course=<tag>" "Project=<tag>" "Environment=<tag>" "Owner=<tag>" "CostCenter=<tag>" "ExpirationDate=<tag>"
+    "ManagedBy=<tag>")
 fi
+# The script's own provenance tag is LaunchedBy, never ManagedBy: ManagedBy is one of the Terraform
+# default tags, and EMR rejects RunJobFlow when two tags share a key (window repair 03, R3).
 TAG_ARGS+=("Purpose=bounded-pipeline" "Works=${WORKS}" "SourceRevision=${GIT_SHA}" "RunLabel=${LABEL}"
-  "ManagedBy=scripts/run-bounded-pipeline.sh" "for-use-with-amazon-emr-managed-policies=true")
+  "LaunchedBy=scripts/run-bounded-pipeline.sh" "for-use-with-amazon-emr-managed-policies=true")
+# Duplicate-key check before any CLI call. "Half" is appended per half in run_half, so it is
+# checked here too. Tag keys are case-sensitive in EMR, so the comparison is exact.
+check_tag_keys() {
+  local -A seen=()
+  local t k dups=()
+  for t in "$@"; do
+    k="${t%%=*}"
+    [[ -n $k && $k != "$t" ]] || sc_die 4 "malformed tag (expected Key=Value): ${t}"
+    if [[ -n ${seen[$k]:-} ]]; then dups+=("$k"); fi
+    seen[$k]=1
+  done
+  ((${#dups[@]} == 0)) || sc_die 4 "duplicate EMR tag keys: ${dups[*]}; EMR rejects RunJobFlow with duplicate keys"
+}
+check_tag_keys "${TAG_ARGS[@]}" "Half=<half>"
+sc_log "EMR tags (${#TAG_ARGS[@]} plus Half=<half>; keys unique):"
+for _t in "${TAG_ARGS[@]}"; do sc_log "  tag ${_t}"; done
+unset _t
 
 S3="s3://${BUCKET}"
 ART="${S3}/artifacts/${GIT_SHA}"
