@@ -518,6 +518,16 @@ load-time sizing of window repair 04, see "Neptune instance class") and `--mode 
   error). `--dry-run` prints the final `start-loader-job` commands. The graph-loader task (0.25 vCPU)
   plus every service at maximum during a rolling deploy is 3.75 vCPU of the 4 vCPU quota (variable
   validation); the script also checks the services' current tasks before it starts the task.
+- Window repair 05: `load-graph.sh` accepts only a load-files manifest whose
+  `contractVersions.neptune-load` is exactly `neptune-load-v2`. That contract uses openCypher
+  scalar header types only, and `Researcher.nameKeys` is one `;`-joined String. The script refuses
+  `neptune-load-v1` runs, because their `nameKeys:String[]` header fails the openCypher loader with
+  "Array is not supported in opencypher". Every other check is unchanged. The regenerated run
+  lives under a fresh local root, so pass it with `--run-dir`, for example
+  `--run-dir target/load-v2/run=<hex>`. The S3 destination `<load prefix>run_id=<hex>/` depends
+  only on the graph run hex. A v2 run with the same graph run ID therefore uploads to the same
+  prefix as the earlier v1 upload and overwrites objects with the same key; the uploaded object
+  count check fails if any v1-only key remains.
 - `scripts/emr-smoke-run.sh` (Phase 4, dry-run only) is superseded by `run-bounded-pipeline.sh`
   and kept as a record.
 
@@ -537,7 +547,8 @@ load-time sizing of window repair 04, see "Neptune instance class") and `--mode 
    `scripts/plan.sh` and `scripts/deploy.sh` (see "Scripts and the window workflow").
 4. Upload the vector subset snapshot and the RAG texts to the RAG bucket.
 5. Run `scripts/load-graph.sh` (after the deploy, before the smoke test): it uploads the Phase 7
-   load files and runs the bulk load from inside the VPC through the graph-loader task. Before the
+   load files (neptune-load-v2; pass `--run-dir` when they are not the only run under
+   `target/load/`) and runs the bulk load from inside the VPC through the graph-loader task. Before the
    window, check that the `graph_loader_image` tag exists in the public ECR gallery.
 6. Confirm the SNS e-mail subscriptions, and check whether the account's EBS
    encryption-by-default setting is on in us-east-2 (EMR local disks).
