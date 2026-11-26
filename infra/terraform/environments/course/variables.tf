@@ -470,13 +470,13 @@ variable "neptune_engine_version" {
 }
 
 variable "neptune_preferred_instance_classes" {
-  description = "Instance classes in order of preference; the first one orderable for the pinned engine version in this Region is used (data.aws_neptune_orderable_db_instance). Only the smallest burstable classes are allowed."
+  description = "Instance classes in order of preference; the first one orderable for the pinned engine version in this Region is used (data.aws_neptune_orderable_db_instance). Allowed: the smallest burstable classes db.t4g.medium and db.t3.medium (default), and db.r6g.large as load-time sizing for the bounded course window only (Phase 14 window repair 04 R1: bulk loads hit OUT_OF_MEMORY_ERROR on db.t4g.medium; about $0.35/hour versus about $0.09; the instance class changes in place, and teardown follows the window)."
   type        = list(string)
   default     = ["db.t4g.medium", "db.t3.medium"]
 
   validation {
-    condition     = length(var.neptune_preferred_instance_classes) > 0 && alltrue([for c in var.neptune_preferred_instance_classes : contains(["db.t4g.medium", "db.t3.medium"], c)])
-    error_message = "neptune_preferred_instance_classes may contain only db.t4g.medium and db.t3.medium (bounded capacity)."
+    condition     = length(var.neptune_preferred_instance_classes) > 0 && alltrue([for c in var.neptune_preferred_instance_classes : contains(["db.t4g.medium", "db.t3.medium", "db.r6g.large"], c)])
+    error_message = "neptune_preferred_instance_classes may contain only db.t4g.medium, db.t3.medium, and db.r6g.large (bounded capacity; db.r6g.large is load-time sizing for the course window only)."
   }
 }
 

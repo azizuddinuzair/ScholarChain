@@ -75,6 +75,19 @@ window is a one-day environment (repair 01 ruling R2). `deletion_protection` and
 | ALB | deletion protection on | deletion protection off | none needed (no data) |
 | ACM certificate and its private key | destroyed with the environment | same | none; a new self-signed key and certificate are generated on the next apply. The private key exists only in the local state |
 
+Neptune instance class change (window repair 04, ruling R2). Switching
+`neptune_preferred_instance_classes` between `db.t4g.medium` and `db.r6g.large` changes
+`instance_class` on the one Neptune instance in place (the provider modifies it; no ForceNew).
+The cluster, its storage volume, the subnet group, both parameter groups, the loader role
+attachment, and the deletion settings above are unchanged, and graph data lives in the cluster
+volume, so it survives the change. Because the module sets `apply_immediately = true`, the
+instance restarts during the apply: Neptune is unavailable for several minutes (assumption,
+verify in the window), so the services' readiness checks fail and graph queries error until it is
+back. Change the class only when no bulk load job is running and before or after the load test,
+never during it. A plan that shows a destroy or replacement of the instance or cluster is refused
+at the gate. If the human reverts to `db.t4g.medium` after the load, it is the same in-place
+update in reverse.
+
 Stateless step 2 resources (ECS cluster, services, task definitions, target groups, listeners,
 scaling policies, dashboard, alarms, SNS topic, metric filters, EMR security configuration) hold no
 data and need no deletion setting. Superseded service revisions stay ACTIVE (`skip_destroy`) so
@@ -362,6 +375,20 @@ pricing page); the plan-time data source `aws_neptune_orderable_db_instance` pic
 that the pinned engine version (`1.4.5.0`, checked by `aws_neptune_engine_version`) offers in the
 Region, and fails the plan if neither is orderable.
 
+**Load-time sizing: `db.r6g.large` (Phase 14 window repair 04, ruling R1).** The window's bulk
+load failed with `OUT_OF_MEMORY_ERROR` on `neptune/nodes/ResearcherMetrics/part-00000.csv`
+(77 MB, 153,168 rows, 26 columns) on `db.t4g.medium` (4 GiB), at `--parallelism MEDIUM` and again
+at `LOW` with `--mode RESUME`, and AWS advises against bulk loads on burstable t classes. The
+variable validation therefore also allows `db.r6g.large` (2 vCPU, 16 GiB, memory-optimized,
+about $0.35/hour versus about $0.09 for `db.t4g.medium`; assumption, verify in the Neptune pricing
+page). It is load-time sizing for the bounded course window only; the default stays
+`["db.t4g.medium", "db.t3.medium"]`, and no other class is allowed. The human selects it in the
+gitignored `course.tfvars` with `neptune_preferred_instance_classes = ["db.r6g.large"]` and goes
+through `scripts/plan.sh` and `scripts/deploy.sh` as usual. The plan must show exactly one in-place
+update (`~`) of `module.neptune.aws_neptune_cluster_instance.this`, changing only
+`instance_class`, with 0 to destroy and 0 to replace; any other result is refused at the gate.
+Teardown by `scripts/cleanup.sh` follows the window as before.
+
 ## IAM summary
 
 | Role | Trusted by | Grants |
@@ -485,7 +512,8 @@ Notes:
   user-provided relationship IDs). Window repair 03 (R5) made mode and parallelism flags that apply
   to both the node and edge jobs: `--parallelism LOW|MEDIUM|HIGH` (default LOW, the safe value for
   the db.t4g.medium instance; MEDIUM ended the window's first node load with
-  `OUT_OF_MEMORY_ERROR`) and `--mode NEW|RESUME` (default NEW; RESUME retries only the failed or
+  `OUT_OF_MEMORY_ERROR`, and LOW with RESUME failed the same way, which led to the `db.r6g.large`
+load-time sizing of window repair 04, see "Neptune instance class") and `--mode NEW|RESUME` (default NEW; RESUME retries only the failed or
   unloaded files of the previous load from the same source, as Neptune recommends after such an
   error). `--dry-run` prints the final `start-loader-job` commands. The graph-loader task (0.25 vCPU)
   plus every service at maximum during a rolling deploy is 3.75 vCPU of the 4 vCPU quota (variable
@@ -531,6 +559,7 @@ AWS pricing pages).
 | Resource | Hourly (assumption) | 24-hour window |
 |---|---|---|
 | Neptune db.t4g.medium (db.t3.medium price as upper bound), 1 instance | <= $0.098 | $2.35 |
+| (load-time sizing, window repair 04) Neptune db.r6g.large instead of db.t4g.medium | about $0.35 (about +$0.26 over db.t4g.medium) | +$0.26 per hour on db.r6g.large; about +$6.24 if kept all 24 h |
 | Neptune storage, I/O, backup (about 1 GB) | | $0.05 |
 | Neptune audit log ingestion (about 0.1 GB at $0.50/GB) | | $0.05 |
 | Neptune bulk-load I/O (repair 01: about 2 million I/O requests at $0.20 per million; the I/O count of the 2.6 million-element load is unverified) | | $0.40 |
@@ -556,7 +585,18 @@ AWS pricing pages).
 | Worst case plus a second 4-hour multi-node EMR run | | about $13.41 (over $12; run the pipeline once. A single-node rerun is about $12.93, also over $12 in the worst case) |
 
 Repair 01 added the bulk-load I/O and graph-loader rows (+$0.44); earlier totals were $8.48,
-$11.47 and $12.97. The one-EMR-run-per-window rule is still a documented rule, not a check in
+$11.47 and $12.97.
+
+Window repair 04 (ruling R2): the totals above assume `db.t4g.medium` all window. Each hour on
+`db.r6g.large` adds about $0.26 (assumption, verify in the Neptune pricing page). Running it for
+the bulk load and the queries that follow, for example 6 hours, adds about $1.56 (expected total
+about $10.48, still under $12); keeping it for all 24 hours adds about $6.24 (expected about
+$15.16, over $12). In the worst cases above, even a few hours of `db.r6g.large` push the total
+further past $12. Teardown follows the window, so the larger class runs only until
+`scripts/cleanup.sh`; to stay near the expected total, the human either tears down soon after the
+load and the load test or switches back to `db.t4g.medium` (an in-place update and restart, see
+"Stateful resources"). That is a human decision tracked against the running window estimate
+(Phase 14 pre-flight R6), not a check in any script. The one-EMR-run-per-window rule is still a documented rule, not a check in
 `run-bounded-pipeline.sh` (review m3, carried).
 
 Anthropic and Voyage spend is not AWS cost. It is bounded per task process by `llm_task_caps`
