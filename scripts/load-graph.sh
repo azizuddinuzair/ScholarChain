@@ -10,9 +10,14 @@
 # loader role, which reads only the load-file prefix of the data bucket.
 #
 # Steps:
-#   01 preflight: tools; the run directory target/load/run=<hex> (Phase 7 layout); its
-#      load-files-manifest.json (load-files-manifest-v1, graphRunId sc:run:<hex>); every NEPTUNE
-#      file listed exists with the manifest's bytes and SHA-256; no unlisted file under neptune/
+#   01 preflight: tools; the run directory <root>/run=<hex> (Phase 7 layout; <root> is target/load
+#      or the directory given with --run-dir); its load-files-manifest.json (load-files-manifest-v1,
+#      graphRunId sc:run:<hex>, contractVersions.neptune-load exactly neptune-load-v2); every
+#      NEPTUNE file listed exists with the manifest's bytes and SHA-256; no unlisted file under
+#      neptune/. neptune-load-v1 runs are refused: their Researcher header declares
+#      nameKeys:String[], which the openCypher loader rejects ("Array is not supported in
+#      opencypher"); neptune-load-v2 (window repair 05) has openCypher scalar header types only
+#      and stores nameKeys as one ';'-joined String
 #   02 Terraform outputs (local state, no AWS call): Region, data bucket, load prefix, Neptune
 #      endpoint and port, loader role, ECS cluster, graph_loader task definition, subnets, security
 #      group, Fargate quota and task sizes
@@ -40,8 +45,10 @@
 #                              [--timeout-minutes N] [--poll-seconds N]
 #                              [--parallelism LOW|MEDIUM|HIGH] [--mode NEW|RESUME]
 #                              [--dry-run] [--help]
-#   --run-dir DIR        Phase 7 load-file run directory target/load/run=<hex> (default: the only
-#                        run directory under target/load; several are refused without this flag)
+#   --run-dir DIR        load-file run directory <root>/run=<hex> under any local root, for example
+#                        target/load-v2/run=<hex> for the window repair 05 regeneration (default:
+#                        the only run directory under target/load; several are refused without
+#                        this flag). The S3 destination depends only on <hex>, not on <root>.
 #   --env NAME           environment (default course)
 #   --region REGION      Region; default is the Terraform output `region`
 #   --timeout-minutes N  loader deadline inside the task (default 120 = the configured Neptune load
@@ -61,7 +68,8 @@
 #
 # Prerequisites: the AWS CLI v2, jq, sha256sum, Terraform (outputs), an environment applied by
 # scripts/deploy.sh, the bootstrap identity's credentials in this shell, the Phase 7 load files
-# under target/load/ (storage-engineer and spark-engineer outputs). Step markers:
+# (neptune-load-v2) under target/load/ or the --run-dir root (storage-engineer and spark-engineer
+# outputs). Step markers:
 # "[load-graph] STEP NN:". Exit codes: 0 both jobs LOAD_COMPLETED, 2 usage, 3 refused (Fargate
 # headroom, another loader running), 4 precondition, 5 timeout, 6 a load, the task, or an AWS call
 # failed.
@@ -171,7 +179,9 @@ MANIFEST="${RUN_DIR}/load-files-manifest.json"
 GRAPH_RUN_ID="$(jq -r '.graphRunId' "$MANIFEST")"
 [[ $GRAPH_RUN_ID == "sc:run:${RUN_HEX}" ]] || sc_die 4 "manifest graphRunId ${GRAPH_RUN_ID} does not match the directory ${RUN_BASE}"
 NEPTUNE_CONTRACT="$(jq -r '.contractVersions["neptune-load"] // empty' "$MANIFEST")"
-[[ $NEPTUNE_CONTRACT == "neptune-load-v1" ]] || sc_die 4 "manifest neptune-load contract is '${NEPTUNE_CONTRACT}', expected neptune-load-v1"
+# Exactly neptune-load-v2 (window repair 05): v1 files declare nameKeys:String[], which Neptune's
+# openCypher loader rejects with "Array is not supported in opencypher".
+[[ $NEPTUNE_CONTRACT == "neptune-load-v2" ]] || sc_die 4 "manifest neptune-load contract is '${NEPTUNE_CONTRACT}', expected neptune-load-v2 (neptune-load-v1 files declare array columns that the openCypher loader rejects; regenerate the load files)"
 MANIFEST_SHA="$(sc_sha256 "$MANIFEST")"
 sc_log "run: ${RUN_DIR} (graph run ${GRAPH_RUN_ID}); manifest sha256 ${MANIFEST_SHA}"
 
