@@ -571,3 +571,218 @@ MANUAL ACTION REQUIRED:
 BLOCKED-ON OWNER: none
 BLOCKED-ON EVIDENCE: none
 NEXT GATE: step B2, code-reviewer on the R5 diff only (scripts/run-bounded-pipeline.sh, about lines 384-391); then the orchestrator appends the A2 and B2 records under "# Window repair 02".
+
+# Window repair 03
+
+## Step A: infra-engineer (R1-R4, addendum R5)
+
+## Phase 14 window repair 03, step A (infra-engineer)
+
+Short version: I fixed R3 (EMR tags) and R5 (loader flags) in the scripts, and both dry runs pass. R1 cannot be fixed with Terraform wiring alone. It needs a code change in `modules/storage`, so this step returns **BLOCKED-ON storage-engineer**, with service-engineer named for the AWS-mode readiness test.
+
+### R1/R2: what start-up reads versus what the task gets
+
+**What the task already gets.** The ECS environment already carries every existing config key the S3 path needs (`infra/terraform/environments/course/locals.tf`):
+- `SCHOLARCHAIN_VECTOR_SUBSET_SOURCE=s3` and `SCHOLARCHAIN_VECTOR_SUBSET_S3_KEY=var.vector_subset_s3_key` (around lines 111-113)
+- `SCHOLARCHAIN_RAG_BUCKET`
+- the Neptune endpoint and port
+- the DynamoDB tables
+- `SCHOLARCHAIN_RUNTIME_OUTPUT_ROOT=/tmp/...`
+
+None is missing, so option (a) has nothing left to add.
+
+**Where it breaks.** Both APIs run `ServiceRuntime.loadGraph` (`modules/services/src/main/scala/scholarchain/services/compose/ServiceRuntime.scala:105-124`):
+- query-api calls it through `engine` (line 286).
+- evidence-graph-api calls it at `EvidenceGraphApiMain.scala:52`.
+- Its first step is `LocalGraphMain.graphRunFromSubset(config)` (`modules/storage/src/main/scala/scholarchain/storage/graph/LocalGraphMain.scala:97-109`). That function reads only `vectorSubset.serving.localDir` and ignores `serving.source`. This produces the exact logged error, "no --graph-run-id and no vectorSubset.serving.localDir (SCHOLARCHAIN_VECTOR_SUBSET_DIR)", before the Neptune branch or the vector store is ever reached.
+
+**Why no wiring fixes it.**
+- `config/scholarchain.conf` has no key for a graph run ID. The only sources are the subset manifest or a CLI flag.
+- Setting `SCHOLARCHAIN_VECTOR_SUBSET_DIR` would not help, because the image contains no snapshot.
+- The S3 path already exists for vectors: `InProcessVectorStore.open` handles `SubsetSource.S3` (`modules/storage/src/main/scala/scholarchain/storage/vector/InProcessVectorStore.scala:139-161`) through `VectorSubsetSnapshot.readObjects` (`VectorSubsetSnapshot.scala:269`), and that path carries `graphRunId` (line 289).
+
+**Other start-up reads.** I found no other local read on the start-up path. The `Paths.get` calls in `ServiceRuntime` are the runtime-output root (`/tmp`, writable) and the local-graph branch. `TextStore.openLive` uses S3.
+
+**Smallest code fix (for the owners to confirm):**
+- **storage-engineer:** make `graphRunFromSubset` honour `vectorSubset.serving.source`. For S3, read `graphRunId` from the manifest at `s3ManifestKey` in the RAG bucket through the `ObjectStore`, the way `InProcessVectorStore.open` does. Add an injectable object-store parameter so tests can use a fake, and keep the same error text for the LOCAL source.
+- **service-engineer:** a test that an AWS-mode composition (graph backend neptune, stores aws, subset source s3, fakes only, no local folders) loads and makes `/readyz` report ready. Plus any wiring, if storage changes the signature.
+- No IAM change is needed. The query-api and evidence-graph-api task roles already read the RAG bucket, since the in-process vector store reads the subset from there. evidence-graph-api now reads only the manifest object, which falls under the same bucket grant. The reviewer should check that this grant covers the manifest key for evidence-graph-api.
+
+### R3: EMR tags (`scripts/run-bounded-pipeline.sh`)
+- The script's provenance tag is now `LaunchedBy=scripts/run-bounded-pipeline.sh`. `ManagedBy` comes only from the Terraform `default_tags` output.
+- New `check_tag_keys` runs before any CLI call, including `Half=<half>`. It stops with exit 4 on a duplicate or malformed key.
+- The final tag list is logged as `tag K=V` lines, in dry runs and real runs alike.
+- The dry-run placeholder tags now include `ManagedBy=<tag>`, so the dry run mirrors the real output keys.
+- Test of the check function, run from bash on sample inputs:
+  - a duplicate `ManagedBy` gives "FAIL(4): duplicate EMR tag keys: ManagedBy" (exit 4)
+  - unique keys give exit 0
+  - a malformed `bad` gives exit 4
+- `scripts/emr-smoke-run.sh` (superseded, dry-run only) has its own tag list with no Terraform default tags and no duplicate. I did not change it.
+
+### R5: Neptune loader (`scripts/load-graph.sh`)
+- New `--parallelism LOW|MEDIUM|HIGH`, default LOW, documented in `--help` as the safe value for db.t4g.medium.
+- New `--mode NEW|RESUME`, default NEW. RESUME retries only the failed or unloaded files of the previous load from the same source.
+- Invalid values exit 2.
+- Both values are passed to the task as `SC_LOAD_MODE` and `SC_PARALLELISM`. Both the node and edge jobs use them, and `--fail-on-error` stays on.
+- `start_job` now builds a single argument list and logs it to the task log as an `SC_LOAD command:` line. I checked it under `dash` with a stub CLI: both commands come out correct, and the edge job gets `--dependencies`.
+- `--dry-run` prints the two final `start-loader-job` command lines.
+- The load record logs `mode` and `parallelism`.
+- The instance class is unchanged.
+- I updated the matching paragraph in `infra/terraform/README.md` and added an R3 paragraph to its EMR section.
+
+### Note
+A `grep -rn ManagedBy infra/terraform` that I ran also matched lines in `infra/terraform/environments/course/terraform.tfstate`; the grep was not limited to `.tf` files. It printed only tag key and value lines, nothing secret. I did not open the state file, and I excluded it from every later command. The human may want to log this.
+
+```text
+STATUS: BLOCKED-ON
+OWNER: infra-engineer
+WORK ORDER: Phase 14 window repair 03, step A (docs/agent-runs/phase-14/repair-03.md, R1-R4 and addendum R5), under docs/agent-runs/phase-12/prompt.md command forms and report rules
+FILES CREATED: none
+FILES MODIFIED: scripts/run-bounded-pipeline.sh; scripts/load-graph.sh; infra/terraform/README.md
+COMMANDS RUN: git status; grep/sed/find reads of modules/services, modules/storage, modules/rag, config/, infra/, scripts/; bash -n scripts/load-graph.sh scripts/run-bounded-pipeline.sh (both OK); command -v shellcheck (not installed); AWS_PROFILE=dryrun-noop bash scripts/run-bounded-pipeline.sh --works 10000 --hadoop-only --dry-run (exit 0); a bash -c test of check_tag_keys (duplicate, unique, malformed); AWS_PROFILE=dryrun-noop bash scripts/load-graph.sh --dry-run (exit 0); the same with --mode RESUME --parallelism MEDIUM (exit 0); --mode FOO and --parallelism OVERSUBSCRIBE (exit 2 each); a dash stub test of start_job; cd infra/terraform && terraform fmt -check -recursive modules (exit 0); cd environments/course && terraform fmt -check on the 7 tracked .tf files (exit 0); terraform validate -no-color (Success); checkov -d infra/terraform --framework terraform --skip-download --compact --quiet -o cli > target/terraform/checkov-repair03.txt (exit 1 because of the accepted findings); git diff --stat. NOT RUN: terraform plan (no .tf change; the human runs scripts/plan.sh if wanted), tflint, trivy, any aws CLI call, sbt (no sbt-built file changed).
+TEST RESULTS: none from sbt (no sbt-built file changed). Script behaviour checks: tag-key check exits 4 on a duplicate or malformed key and 0 on unique keys; loader flags reject invalid values with exit 2; start_job under dash emits the expected commands for NEW/RESUME and LOW.
+VALIDATION RESULTS: terraform fmt -check passes (modules and the course .tf files). terraform validate: Success. checkov 3.4.7: "Passed checks: 426, Failed checks: 37, Skipped checks: 0", the same IDs and counts as the accepted table, so nothing new. bash -n OK on both scripts. shellcheck: NOT INSTALLED. Pipeline dry run, exit 0: STEP 02 logs "EMR tags (13 plus Half=<half>; keys unique)", with ManagedBy=<tag> once and LaunchedBy=scripts/run-bounded-pipeline.sh, and the STEP 06 create-cluster line ends "--tags ... ManagedBy=<tag> ... LaunchedBy=scripts/run-bounded-pipeline.sh for-use-with-amazon-emr-managed-policies=true Half=hadoop". Load dry run, exit 0: "loader mode NEW, parallelism LOW (both jobs), fail on error", then two final start-loader-job lines with "--mode NEW --fail-on-error --parallelism LOW", the edges line adding "--dependencies <nodes load ID>". With RESUME/MEDIUM the overrides carry SC_LOAD_MODE RESUME. Outputs: target/terraform/checkov-repair03.txt; dry-run logs in the session scratchpad (pipeline-dry.txt, load-dry.txt, load-dry2.txt).
+ASSUMPTIONS: The subset manifest in S3 carries graphRunId, the same value the local manifest carries (VectorSubsetSnapshot.readObjects reads it). Neptune RESUME mode resumes the previous load from the same source and stops if there is none (Neptune loader documentation). An edge RESUME after LOAD_FAILED_BECAUSE_DEPENDENCY_NOT_SATISFIED retries all edge files. The existing RAG-bucket read grant on the API task roles covers the manifest key (to be confirmed by review).
+RISKS: (1) Both APIs stay 503 until the storage fix (and service test) lands and new images are pushed and deployed. (2) LOW parallelism may still run out of memory on db.t4g.medium for the large ResearcherMetrics file; then a larger instance class needs a human ruling, which R5 rules out for now. (3) In RESUME mode the edge job depends on the new node load ID; if Neptune returns no new ID for a resumed nodes job, start_job fails loudly (exit 6, "SC_LOAD failed step=start"). (4) shellcheck was not run (not installed). (5) The incidental grep match in the state file, noted above.
+MANUAL ACTION REQUIRED: Replay the dry runs: AWS_PROFILE=dryrun-noop bash scripts/run-bounded-pipeline.sh --works 10000 --hadoop-only --dry-run and AWS_PROFILE=dryrun-noop bash scripts/load-graph.sh --dry-run [--mode RESUME]. In the window, retry the graph load with: bash scripts/load-graph.sh --mode RESUME (parallelism LOW by default), or a fresh --mode NEW if the human prefers. No Terraform plan or apply is needed for this step.
+BLOCKED-ON OWNER: storage-engineer (modules/storage: graphRunFromSubset must support vectorSubset.serving.source = s3); then service-engineer (modules/services: AWS-mode composition readiness test with fakes, and any call-site change)
+BLOCKED-ON EVIDENCE: modules/storage/src/main/scala/scholarchain/storage/graph/LocalGraphMain.scala:97-109 reads only serving.localDir; modules/services/src/main/scala/scholarchain/services/compose/ServiceRuntime.scala:105-107 calls it first for both backends; InProcessVectorStore.scala:139-161 and VectorSubsetSnapshot.scala:269-289 already read the S3 manifest including graphRunId; config/scholarchain.conf:672-680 (serving.source, localDir, s3ManifestKey) with no graph-run-ID key; locals.tf sets SOURCE=s3 and S3_KEY with no local directory; window log event load-failed component workflow with the exact localDir message.
+NEXT GATE: Step B, storage-engineer and then service-engineer with tests; step C, bash scripts/check.sh by the last implementing agent; step D, code-reviewer on R1-R5.
+```
+
+## Step B: storage-engineer (R1 storage part)
+
+## Phase 14 window repair 03, step B (storage-engineer)
+
+I fixed the storage part of R1. With `vectorSubset.serving.source = s3`, `LocalGraphMain.graphRunFromSubset` now reads `graphRunId` from the vector-subset manifest in the RAG bucket, so it no longer needs a local folder. The one-argument call that services (`ServiceRuntime.loadGraph`, line 107) and rag (`QueryMain`, line 355) already use picks this up with no change at those call sites. The storage tests, the storage format check and the downstream rag and services Test compiles all pass. I did not run `sbt check` or `bash scripts/check.sh`: that is step C, which belongs to the last implementing agent (service-engineer runs after me).
+
+### What changed
+- **File:** `/home/rezas/ScholarChain/modules/storage/src/main/scala/scholarchain/storage/graph/LocalGraphMain.scala`
+- **One argument:** `graphRunFromSubset(config: ScholarChainConfig): Either[String, String]` keeps its signature. It now passes the live S3 object store as a lazy supplier (`S3ObjectBackend.store(config.storage, config.emulator)`), the same way `InProcessVectorStore.openLive` does.
+- **New overload:** `graphRunFromSubset(config: ScholarChainConfig, s3Objects: () => Either[String, ObjectStore]): Either[String, String]`. Tests pass a fake store through it.
+- **LOCAL source:** works as before and reads `localDir/vector-subset-manifest.json`. It returns the same error text when `localDir` is missing, and it never calls the store supplier.
+- **S3 source:**
+  - It requires `s3ManifestKey`. If the key is missing, it is refused with an error that names `SCHOLARCHAIN_VECTOR_SUBSET_S3_KEY`.
+  - It checks the key with `VectorSubsetSnapshot.prefixOf`: the key must end in `/vector-subset-manifest.json` and follow the s3-layout-v1 rules.
+  - It reads that one object, `S3Location(BucketRole.RAG, key)`, through the `ObjectStore`, which also checks the object's recorded SHA-256.
+  - It decodes the `VectorSubsetManifest` and returns its `graphRunId`.
+  - A missing object, a bad key, a store failure or a bad manifest each return `Left`.
+- **Unchanged:** the `main` entry point and the `--graph-run-id` flag work as before. No graph run ID is taken from the command line in the services path.
+- **Rulings:** this is read-only, with no writes and no cloud resource changes. There is no new library, no config key change and no IAM change. The read is one `GetObject` of the manifest key in the RAG bucket that the vector store already reads. The reviewer should still confirm that the evidence-graph-api task role's RAG-bucket read covers that key, as step A asked.
+
+### Tests
+New file: `/home/rezas/ScholarChain/modules/storage/src/test/scala/scholarchain/storage/GraphRunFromSubsetSuite.scala` (5 tests, fakes only, no AWS). Config is built with `ConfigLoader` from the real env-var names.
+1. **S3 source, no local dir:** the graph run equals the uploaded manifest's `graphRunId`. This would fail on the old code, which ignored the source and failed with the localDir error.
+2. **S3 source without `S3_KEY`:** refused with an error naming the variable, and the store supplier is never called.
+3. **S3 failures:** a missing manifest, a key that does not end in the manifest file name, and a store failure are all refused.
+4. **Bad manifest:** a manifest object that does not decode is refused, with the key in the error.
+5. **LOCAL source:** a configured dir returns the run ID, a missing dir gives the exact old error text, and the store is never called.
+
+The AWS-mode `/readyz` composition test (graph backend neptune, stores aws, subset source s3, fakes only) belongs to service-engineer under `modules/services`.
+
+```text
+STATUS: COMPLETE
+OWNER: storage-engineer
+WORK ORDER: Phase 14 window repair 03, step B (docs/agent-runs/phase-14/repair-03.md R1, R2(b), R4), routed from step A BLOCKED-ON storage-engineer; command forms and report rules of docs/agent-runs/phase-12/prompt.md
+FILES CREATED: modules/storage/src/test/scala/scholarchain/storage/GraphRunFromSubsetSuite.scala
+FILES MODIFIED: modules/storage/src/main/scala/scholarchain/storage/graph/LocalGraphMain.scala
+COMMANDS RUN: grep/sed/find/ls reads of modules/storage, modules/core, modules/services, config/; free -h (3.3 GiB available, 8 GiB swap free); timeout 900 sbt -batch "storage/testOnly scholarchain.storage.GraphRunFromSubsetSuite scholarchain.storage.InProcessVectorStoreSuite" > target/storage-repair03-a.log (exit 0); timeout 1500 sbt -batch "storage/scalafmtCheckAll" "storage/test" "rag/Test/compile" "services/Test/compile" > target/storage-repair03-b.log (exit 0); git status --short modules/; git diff --stat modules/. NOT RUN: sbt check and bash scripts/check.sh (step C, by the last implementing agent, service-engineer); any aws CLI call.
+TEST RESULTS: After the last edit: testOnly gave "Passed: Total 17, Failed 0, Errors 0, Passed 17"; GraphRunFromSubsetSuite "0 failed, 0 ignored, 5 total". storage/test gave "Passed: Total 275, Failed 0, Errors 0, Passed 275, Ignored 1" and "[success]". storage/scalafmtCheckAll: [success]. rag/Test/compile and services/Test/compile: [success] (call sites unchanged and compile).
+VALIDATION RESULTS: Format check passes for storage. Downstream modules compile. Full sbt check not run in this step (step C).
+ASSUMPTIONS: The S3 subset manifest in the RAG bucket is the same vector-subset-manifest.json that the in-process vector store reads, so the graph run and the vector snapshot always agree. The default serving source stays "local" (config/scholarchain.conf), so local runs keep their behaviour. The task roles' existing RAG-bucket read grant covers the manifest key for both APIs (step A's claim; for code-reviewer to confirm).
+RISKS: (1) The APIs stay 503 until service-engineer's step and step C pass and new images are built, pushed and deployed. (2) In AWS mode, evidence-graph-api now also builds an S3 client at start-up, and its graph load fails if its task role cannot GetObject the manifest key. (3) /readyz readiness for other dependencies (DynamoDB, SQS, audit, Neptune reachability) is not covered by this change.
+MANUAL ACTION REQUIRED: none for this step. After step C and review: rebuild and push images through scripts/package.sh --push, then deploy.
+BLOCKED-ON OWNER: none (next routed owner per step A: service-engineer, for the AWS-mode composition readiness test in modules/services; no call-site change is needed because the one-argument signature is kept)
+BLOCKED-ON EVIDENCE: none
+NEXT GATE: Step B continued, service-engineer (AWS-mode readiness test with fakes); step C, bash scripts/check.sh by the last implementing agent; step D, code-reviewer on R1-R5.
+```
+
+## Steps B and C: service-engineer (R1 services part; check.sh)
+
+## Phase 14 window repair 03, step B (service-engineer) and step C
+
+The services part of R1 is fixed and tested. In AWS mode (graph backend neptune, stores aws, vector backend inprocess, vector-subset source s3), the three services now build what they need at start-up from configuration, S3, Neptune and DynamoDB. No local graph folder or local vector directory is needed. A new suite of 5 tests (fakes only) shows evidence-graph-api and query-api reaching `/readyz` 200 in AWS mode, and staying at 503 with `failed` when a dependency is missing.
+
+Step C: `sbt check` passed inside `bash scripts/check.sh`. But check.sh itself printed **RESULT: FAIL**, for one reason only: `terraform fmt -check` flags `infra/terraform/environments/course/course.tfvars`. That is the human's gitignored tfvars file. Repair 02 step A found the same thing; it is outside my territory and I did not touch it. Every other check.sh step passed, except shellcheck, which is not installed.
+
+### What changed (modules/services only)
+- **Start-up dependencies are now injected.** `ServiceRuntime.scala` has a new `StartupPorts` record. It holds the four things a service opens at start-up: the S3 object store, the read-only Neptune graph port, the DynamoDB tables, and the query embedder.
+  - `StartupPorts.live(config)` builds the real ones from configuration alone.
+  - The S3 store is built at most once per process. The graph-run lookup, the in-process vector store and the text store share it.
+- **The start-up functions take those dependencies:**
+  - `loadGraph(config, ports)` gets the graph run from storage's new `LocalGraphMain.graphRunFromSubset(config, ports.s3Objects)`. For the s3 source that means the manifest in the RAG bucket, not a command-line flag. With the Neptune backend it then opens Neptune and reads no local folder.
+  - `vectors` uses `InProcessVectorStore.open(config, ports.s3Objects)`.
+  - `semantic` uses `TextStore.open(config, ports.s3Objects)` and `ports.embedder`.
+  - `engine` and `audit` take the same `ports`.
+- **Readiness logic moved into shared functions.** The three mains used to compute `/readyz` inline. That logic is now `ServiceRuntime.workflowReadiness` (query-api and job-worker) and `ServiceRuntime.evidenceGraphApiReadiness`. The checks and status words are unchanged, so the tests exercise exactly the code the mains run.
+- **Log plumbing.** `ServiceMain.loadInto` gained an overload that takes the log and trace ID directly. The existing version delegates to it, and the log events are unchanged.
+- **The mains** (`QueryApiMain`, `EvidenceGraphApiMain`, `JobWorkerMain`) each build one `StartupPorts.live(config)` and pass it to `audit` and to the graph or engine load.
+- **No behaviour change in local mode.** The default source is still local, and the local branches behave as before.
+- **Rulings:**
+  - No new library, no config key change, no stateful change.
+  - No IAM change: evidence-graph-api's task role already has `s3:GetObject` on `rag/*` (`infra/terraform/modules/iam/ecs.tf:270-271`), which covers the manifest key it now reads.
+  - Every bucket variable the S3 client needs is already in `common_env` (`locals.tf:92-95`, plus the subset source and key at 112-113) for both API services.
+
+### Route table, status mapping, timeouts, authentication
+All unchanged by this repair:
+- `/readyz` returns 200 when every check is `ok` or `not-used`, and 503 otherwise.
+- `/healthz` and `/readyz` are unauthenticated. Every other route needs a bearer token.
+- Each store readiness check runs with `api.timeouts.storeMs` on the store pool. Graph calls are bounded by `retrieval.graphTimeoutMs` behind the graph breaker, and vector reads by `api.timeouts.vectorMs`.
+
+### Tests
+New file `modules/services/src/test/scala/scholarchain/services/AwsModeStartupSuite.scala`, 5 tests. The config is built with `ConfigLoader` from the real environment variable names. The fakes are in-memory S3 holding a real one-vector snapshot with its manifest, an in-memory Neptune loaded with the fixture graph, in-memory DynamoDB, and a fake embedder.
+1. **evidence-graph-api, AWS mode, no local folder:** the graph loads with run ID = the manifest's `graphRunId`. S3, Neptune and DynamoDB are each opened once. `/readyz` is 200 with graph `ok` and audit `ok`, and an authenticated `GET /v1/graph/nodes/{id}` returns 200. On the old code this fails: the load stopped on the localDir error, the exact message from the window log.
+2. **An absent S3 manifest:** the load is `Failed` ("absent"), Neptune is never opened, `/readyz` is 503 with graph `failed`, and a `load-failed` event is logged.
+3. **A Neptune that cannot be opened:** the load is `Failed` with that reason, and `/readyz` is 503.
+4. **query-api, AWS mode, semantic retrieval on:** `/readyz` is 503 with vectors `loading` before the load. After it, the full `engine` (graph from Neptune, vector subset and texts from S3, audit writer on DynamoDB) is `Ready` with the right graph run ID. `/readyz` is then 200 with graph, vectors, stores, queue and audit all `ok`.
+5. **query-api, S3 store cannot be opened:** the load is `Failed` with that reason, Neptune is never opened, and readiness reports `failed`.
+
+### Step C: tail of `bash scripts/check.sh` (log `target/check-repair03.log`)
+```text
+[check] FAIL: terraform fmt -check (exit 3); last 25 lines of target/check/20261126T012648Z/07-terraform-fmt.log:
+[check]   | infra/terraform/environments/course/course.tfvars
+[check] PASS: terraform validate
+[check]   | Success! The configuration is valid.
+[check] SKIPPED: shellcheck (NOT INSTALLED)
+[check] STEP 11: summary
+agent-file validation        PASS
+settings JSON parse          PASS
+bash -n                      PASS
+hook tests                   PASS
+scalafmt check               PASS
+sbt check                    PASS
+terraform fmt -check         FAIL (exit 3, log target/check/20261126T012648Z/07-terraform-fmt.log)
+terraform validate           PASS
+shellcheck                   SKIPPED (NOT INSTALLED)
+[check] RESULT: FAIL
+```
+Tail of the sbt check log (`target/check/20261126T012648Z/06-sbt-check.log`):
+```text
+[info] Passed: Total 138, Failed 0, Errors 0, Passed 138
+[info] Passed: Total 171, Failed 0, Errors 0, Passed 171, Ignored 1
+[info] Passed: Total 510, Failed 0, Errors 0, Passed 510
+[info] Passed: Total 62, Failed 0, Errors 0, Passed 62
+[info] Passed: Total 183, Failed 0, Errors 0, Passed 183
+[info] verifyHadoopClasspath: OK (no AWS SDK, hadoop-aws, or LLM client libraries)
+[info] verifySparkClasspath: OK (no AWS SDK, hadoop-aws, or LLM client libraries)
+[info] verifyPlatformPin: OK (27 classpaths; ...)
+[info] markTestRun: updated /home/rezas/ScholarChain/.claude/.last-test-run
+[success] Total time: 843 s (0:14:03.0), completed Nov 25, 2026, 7:41:43 PM
+```
+
+```text
+STATUS: COMPLETE
+OWNER: service-engineer
+WORK ORDER: Phase 14 window repair 03, step B (services part of R1, R2(b), R4; routed from step A BLOCKED-ON, after storage-engineer) and step C (one bash scripts/check.sh by the last implementing agent); command forms and report rules of docs/agent-runs/phase-12/prompt.md
+FILES CREATED: modules/services/src/test/scala/scholarchain/services/AwsModeStartupSuite.scala
+FILES MODIFIED: modules/services/src/main/scala/scholarchain/services/compose/ServiceRuntime.scala; modules/services/src/main/scala/scholarchain/services/evidencegraph/EvidenceGraphApiMain.scala; modules/services/src/main/scala/scholarchain/services/queryapi/QueryApiMain.scala; modules/services/src/main/scala/scholarchain/services/worker/JobWorkerMain.scala
+COMMANDS RUN: git status; grep/sed/find/ls/cat reads of modules/services, modules/storage, modules/rag, modules/core, config/, build.sbt, infra/terraform (read-only: locals.tf env vars, iam/ecs.tf grants); free -h; mkdir -p target; timeout 1200 sbt -batch "services/testOnly scholarchain.services.AwsModeStartupSuite" > target/services-repair03-a.log (first run exit 1: 3 tests failed because an empty snapshot is invalid, "indexes: must list at least one index"; fixed the test fixture to hold one vector; second run exit 0, "Passed: Total 5"); nohup bash scripts/check.sh > target/check-repair03.log 2>&1 & (PID 66911) with bounded waits timeout 160 tail --pid and free -h (my first waits targeted a short-lived wrapper PID 66907 by mistake, so they returned early; corrected to 66911); ps/pgrep to check the process; git diff --stat modules/services. NOT RUN: any aws CLI call, docker, terraform (other than what check.sh runs).
+TEST RESULTS: After the last edit, inside check.sh step "sbt check": PASS, "[success] Total time: 843 s". services: "Passed: Total 62, Failed 0, Errors 0, Passed 62" (AwsModeStartupSuite 5, QueryApiSuite 20, ResilienceSuite 13, EvidenceGraphApiSuite 12, WorkerSuite 7, TracePropagationSuite 5). storage: "Passed: Total 275, ... Ignored 1" (GraphRunFromSubsetSuite 5 total, 0 failed). Other project totals in the same run: 275, 101, 138, 171 (1 ignored), 510, 183, all 0 failed. markTestRun updated .claude/.last-test-run.
+VALIDATION RESULTS: check.sh RESULT: FAIL, only because terraform fmt -check flags infra/terraform/environments/course/course.tfvars (the human's gitignored file; outside my territory; the same finding as repair 02 step A). Every other check.sh step passed: agent-file validation, settings JSON parse, bash -n, hook tests, scalafmt check, sbt check, terraform validate ("Success! The configuration is valid."). shellcheck: SKIPPED (NOT INSTALLED). Build outputs: target/check-repair03.log, target/check/20261126T012648Z/*.log, target/services-repair03-a.log.
+ASSUMPTIONS: The S3 vector-subset manifest at SCHOLARCHAIN_VECTOR_SUBSET_S3_KEY carries the Phase 7 load's graphRunId, and that is the run whose node IDs are in Neptune (R1: the graph run comes from configuration, through the manifest key, not a flag). The ECS task environment already sets every variable the AWS path needs (locals.tf:92-95, 111-113), as step A reported. With no LLM key the live workflow stays disabled (dryRun only), as before.
+RISKS: (1) Both APIs stay 503 in the window until new images are built from this tree, pushed, and deployed. (2) query-api readiness also depends on the Voyage key: the live embedder factory (voyageEmbedder, with its paid-run check) is unchanged. If the key parameter or the paid-run setting is missing in the task, the workflow load fails with that reason and /readyz reports failed. The fake embedder in the tests does not cover this. (3) /readyz does not ping Neptune. graph `ok` means the graph port was built and the run ID was read; an unreachable Neptune shows up on the first graph call, through the graph timeout and breaker, not in readiness. This behaviour predates this repair. (4) check.sh RESULT is FAIL because of the human's local course.tfvars formatting.
+MANUAL ACTION REQUIRED: Optionally run `terraform fmt` on your local infra/terraform/environments/course/course.tfvars so check.sh reports PASS. After step D approves: scripts/package.sh --push for the new images, scripts/plan.sh and deploy.sh, then confirm that /readyz returns 200 on both APIs and that the service log groups show `loaded` (component graph or workflow) instead of `load-failed`.
+BLOCKED-ON OWNER: none
+BLOCKED-ON EVIDENCE: none
+NEXT GATE: Step D, code-reviewer (read-only, one round) on R1-R5, covering the storage and services changes, the infra scripts and README, and the check.sh tail above.
+```
