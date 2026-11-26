@@ -1,13 +1,28 @@
 package scholarchain.storage.graph
 
 import java.lang.management.ManagementFactory
+import java.nio.charset.StandardCharsets
 import java.nio.file.{Files, Path, Paths}
 
 import scala.jdk.CollectionConverters.*
 
-import scholarchain.core.config.{ConfigLoader, HeapSize, LocalGraphConfig, ScholarChainConfig}
-import scholarchain.core.storage.{S3Layout, VectorSubsetManifest}
+import scholarchain.core.config.{
+  ConfigLoader,
+  HeapSize,
+  LocalGraphConfig,
+  ScholarChainConfig,
+  SubsetSource
+}
+import scholarchain.core.storage.{
+  BucketRole,
+  S3Layout,
+  S3Location,
+  VectorSubsetContract,
+  VectorSubsetManifest
+}
 import scholarchain.core.wire.Wire
+import scholarchain.storage.objectstore.{ObjectStore, S3ObjectBackend}
+import scholarchain.storage.vector.VectorSubsetSnapshot
 
 /** One timed template call of the latency probe. */
 final case class TemplateProbe(
@@ -83,7 +98,7 @@ object HeapBound:
   *
   * Arguments:
   *   - `--graph-run-id <id>`: default, the graph run of the configured vector subset snapshot
-  *     (`vectorSubset.serving.localDir`).
+  *     (`vectorSubset.serving`: `localDir` for the local source, `s3ManifestKey` for s3).
   *   - `--expect-manifest-sha256 <hex>`: refuse unless the load-files manifest has this SHA-256.
   */
 object LocalGraphMain:
@@ -94,19 +109,56 @@ object LocalGraphMain:
     System.err.println(s"LocalGraphMain: $msg")
     sys.exit(2)
 
+  /** The graph run of the configured vector subset snapshot, read from its manifest
+    * (`vectorSubset.serving.source`): LOCAL reads `localDir`; S3 reads `s3ManifestKey` from the RAG
+    * bucket through the live S3 object store (bucket from `storage.ragBucket`). Reads only.
+    */
   def graphRunFromSubset(config: ScholarChainConfig): Either[String, String] =
-    config.vectorSubset.serving.localDir
-      .toRight(
-        "no --graph-run-id and no vectorSubset.serving.localDir (SCHOLARCHAIN_VECTOR_SUBSET_DIR)"
-      )
-      .flatMap { dir =>
-        val p = Paths.get(dir).resolve("vector-subset-manifest.json")
-        Wire
-          .decode[VectorSubsetManifest](Files.readString(p))
+    graphRunFromSubset(
+      config,
+      () =>
+        S3ObjectBackend
+          .store(config.storage, config.emulator)
           .left
-          .map(es => s"$p: ${es.map(_.message).mkString("; ")}")
-          .map(_.graphRunId)
-      }
+          .map(_.map(_.message).mkString("; "))
+    )
+
+  /** [[graphRunFromSubset]] with the object store of the S3 source injected (tests pass a fake).
+    * `s3Objects` is called only for the S3 source; the LOCAL source never touches it.
+    */
+  def graphRunFromSubset(
+      config: ScholarChainConfig,
+      s3Objects: () => Either[String, ObjectStore]
+  ): Either[String, String] =
+    val serving = config.vectorSubset.serving
+    def decode(where: String, text: String): Either[String, String] =
+      Wire
+        .decode[VectorSubsetManifest](text)
+        .left
+        .map(es => s"$where: ${es.map(_.message).mkString("; ")}")
+        .map(_.graphRunId)
+    serving.source match
+      case SubsetSource.LOCAL =>
+        serving.localDir
+          .toRight(
+            "no --graph-run-id and no vectorSubset.serving.localDir (SCHOLARCHAIN_VECTOR_SUBSET_DIR)"
+          )
+          .flatMap { dir =>
+            val p = Paths.get(dir).resolve(VectorSubsetContract.ManifestFileName)
+            decode(p.toString, Files.readString(p))
+          }
+      case SubsetSource.S3 =>
+        for
+          key <- serving.s3ManifestKey.toRight(
+            "no --graph-run-id and no vectorSubset.serving.s3ManifestKey " +
+              "(SCHOLARCHAIN_VECTOR_SUBSET_S3_KEY) for vectorSubset.serving.source = s3"
+          )
+          _ <- VectorSubsetSnapshot.prefixOf(key)
+          objects <- s3Objects()
+          found <- objects.get(S3Location(BucketRole.RAG, key))
+          obj <- found.toRight(s"$key is absent from the RAG bucket")
+          runId <- decode(key, new String(obj.byteArray, StandardCharsets.UTF_8))
+        yield runId
 
   def main(args: Array[String]): Unit =
     val config = ConfigLoader.loadOrThrow(sys.env, Paths.get("").toAbsolutePath)
