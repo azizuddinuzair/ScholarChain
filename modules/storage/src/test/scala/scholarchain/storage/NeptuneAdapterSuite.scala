@@ -29,12 +29,11 @@ final class FixtureNeptuneClient(fake: InMemoryGraphStore) extends NeptuneDataCl
       throw TransientStorageException("throttled")
 
   private def json(v: NeptuneValue): ujson.Value = v match
-    case NeptuneValue.Str(s)       => ujson.Str(s)
-    case NeptuneValue.IntV(i)      => ujson.Num(i)
-    case NeptuneValue.LongV(l)     => ujson.Num(l.toDouble)
-    case NeptuneValue.DoubleV(d)   => ujson.Num(d)
-    case NeptuneValue.BoolV(b)     => ujson.Bool(b)
-    case NeptuneValue.StrArray(xs) => ujson.Arr.from(xs.map(ujson.Str(_)))
+    case NeptuneValue.Str(s)     => ujson.Str(s)
+    case NeptuneValue.IntV(i)    => ujson.Num(i)
+    case NeptuneValue.LongV(l)   => ujson.Num(l.toDouble)
+    case NeptuneValue.DoubleV(d) => ujson.Num(d)
+    case NeptuneValue.BoolV(b)   => ujson.Bool(b)
 
   private def props(m: Map[String, NeptuneValue]) =
     ujson.Obj.from(m.toVector.map((k, v) => k -> json(v)))
@@ -274,7 +273,16 @@ class NeptuneAdapterSuite extends munit.FunSuite:
       assert(!text.contains(hostile) && !text.contains("dan dee") && !text.contains(id("C1")), text)
     }
     assertEquals(client.cypherCalls.head._2, ujson.Obj("workId" -> hostile))
-    assertEquals(client.cypherCalls(1)._2, ujson.Obj("nameKey" -> "dan dee", "limit" -> 10))
+    assertEquals(
+      client.cypherCalls(1)._2,
+      ujson.Obj(
+        "nameKey" -> "dan dee",
+        "nameKeyPrefix" -> "dan dee;",
+        "nameKeySuffix" -> ";dan dee",
+        "nameKeyInfix" -> ";dan dee;",
+        "limit" -> 10
+      )
+    )
     // No template text mutates the graph or interpolates anything.
     GraphTemplates.allCypherTexts.foreach { t =>
       assert(!"(?i)\\b(CREATE|MERGE|DELETE|SET|REMOVE|CALL|LOAD)\\b".r.findFirstIn(t).isDefined, t)

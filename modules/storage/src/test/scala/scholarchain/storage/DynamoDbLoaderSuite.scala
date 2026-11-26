@@ -92,7 +92,8 @@ class DynamoDbLoaderSuite extends munit.FunSuite:
       assertEquals(elcArtifact.rowCount, Some(40L))
       val csvArtifact =
         t.artifactRegistry.get(ItemKey("LOAD_FILE", CsvPath)).fold(e => fail(e.mkString), _.get)
-      assertEquals(csvArtifact.schemaVersion, "neptune-load-v1")
+      assertEquals(csvArtifact.schemaVersion, StorageContractVersions.NeptuneLoad)
+      assertEquals(csvArtifact.schemaVersion, "neptune-load-v2")
       val manifestArtifact = t.artifactRegistry
         .get(ItemKey("LOAD_FILES_MANIFEST", s"run=$GraphHex/load-files-manifest.json"))
         .fold(e => fail(e.mkString), _.get)

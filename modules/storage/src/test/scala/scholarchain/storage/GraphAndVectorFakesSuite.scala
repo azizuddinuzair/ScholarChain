@@ -16,7 +16,8 @@ class GraphAndVectorFakesSuite extends munit.FunSuite:
 
   // ---- GraphStore ---------------------------------------------------------------------------------
 
-  private val prov = ObjectProvenance(GraphRunId, "neptune-load-v1", "spark:load-files")
+  private val prov =
+    ObjectProvenance(GraphRunId, StorageContractVersions.NeptuneLoad, "spark:load-files")
 
   private def nodeCsv(label: NeptuneLabel, rows: Vector[(String, String)]): String =
     val header = NeptuneLoadContract.nodeHeader(label)

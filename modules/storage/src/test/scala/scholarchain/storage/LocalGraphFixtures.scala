@@ -129,16 +129,25 @@ object LocalGraphFixtures:
     ("Z1", "Z2", 1L)
   )
 
-  def diamond(graphRunId: String): Vector[(String, String)] =
+  /** `nameKeys` replaces the stored `nameKeys` String of the named diamond labels (used by the
+    * name-key list tests; every other researcher keeps the key of its name).
+    */
+  def diamond(
+      graphRunId: String,
+      nameKeys: Map[String, String] = Map.empty
+  ): Vector[(String, String)] =
     val researchers = DiamondLabels.map { lab =>
       val name = s"Dia $lab"
+      val storedKeys = nameKeys
+        .get(lab)
+        .orElse(NameKey.encodeList(NameKey.keysOf(Vector(name))).toOption)
       nodeLine(
         NeptuneLabel.Researcher,
         did(lab),
         Map(
           "displayName" -> s(name),
           "dblpPersonNames" -> s(NeptuneLoadContract.jsonStrings(Vector(name))),
-          "nameKeys" -> Some(NeptuneValue.StrArray(NameKey.keysOf(Vector(name)))),
+          "nameKeys" -> storedKeys.flatMap(s),
           "externalIds" -> s("[]"),
           "mergeStatus" -> s("UNMERGED"),
           "identityStatus" -> s("ACCEPTED"),
@@ -227,7 +236,8 @@ object LocalGraphFixtures:
   ): InMemoryGraphStore =
     val (objects, _) = ObjectStore.inMemory(Fixtures.storage.retry)
     val hex = Fixtures.GraphHex
-    val prov = ObjectProvenance(Fixtures.GraphRunId, "neptune-load-v1", "spark:load-files")
+    val prov =
+      ObjectProvenance(Fixtures.GraphRunId, StorageContractVersions.NeptuneLoad, "spark:load-files")
     files.foreach { (path, text) =>
       val key = S3Layout.loadFileKey(s"run=$hex/$path").toOption.get
       objects.put(key, text.getBytes(StandardCharsets.UTF_8), prov) match

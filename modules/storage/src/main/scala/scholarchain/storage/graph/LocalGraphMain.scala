@@ -264,7 +264,7 @@ object LocalGraphProbe:
       )
     )
     val t2 = top.take(5).map { r =>
-      val key = r.researcher.strings("nameKeys").headOption.getOrElse("")
+      val key = r.researcher.nameKeys.headOption.getOrElse("")
       probe("T2_RESEARCHERS_BY_NAME_KEY", s"$key limit=$limit")(g.researchersByNameKey(key, limit))(
         _.size,
         n => s"candidates=${n.size}"

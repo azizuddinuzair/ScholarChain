@@ -116,9 +116,11 @@ final case class PreflightReport(
   *     (load-files-manifest-v1), the graph run directory's `graph-run-manifest.json` names the same
   *     run (H4), every listed file exists, and no unlisted file is present;
   *   - every file's row count, size, and SHA-256 equal its manifest entry;
-  *   - every CSV file has exactly the neptune-load-v1 header of its label or type, one record per
-  *     physical line with LF terminators (no CR, H3), the label or type of its directory, required
-  *     fields present, and values of the column types;
+  *   - every CSV file has exactly the neptune-load-v2 header of its label or type (openCypher
+  *     scalar types only, no array type), every Researcher `nameKeys` value is a valid `;`-joined
+  *     name-key list (core `NameKey.decodeList`), one record per physical line with LF terminators
+  *     (no CR, H3), the label or type of its directory, required fields present, and values of the
+  *     column types;
   *   - every node ID is unique per label (and across labels), every relationship ID unique, and
   *     every relationship's start and end ID is a node of the type's start and end label;
   *   - every Researcher has `mergeStatus` and `identityStatus` with valid values and the run's
@@ -340,6 +342,11 @@ object Preflight:
             if is.isEmpty then v.add("researcherWithoutIdentityStatus", id)
             else if !MatchOutcome.values.exists(_.toString == is) then
               v.add("invalidIdentityStatus", s"$id: $is")
+            val nk = byName("nameKeys")
+            if nk.nonEmpty then
+              scholarchain.core.ids.NameKey.decodeList(nk) match
+                case Left(err) => v.add("invalidNameKeys", s"$id: $err")
+                case Right(_)  => ()
             val mk = if ms.isEmpty then "(missing)" else ms
             val ik = if is.isEmpty then "(missing)" else is
             byMerge(mk) = byMerge.getOrElse(mk, 0L) + 1

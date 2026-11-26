@@ -6,7 +6,7 @@ Every port has an in-memory fake and a live adapter (AWS SDK for Java 2.x), and 
 port code. Adapters never create, delete, or reconfigure cloud resources; that is Terraform's job.
 They never delete stored data.
 
-Contracts come from `core` (`scholarchain.core.storage`): `neptune-load-v1`, `dynamodb-items-v1`,
+Contracts come from `core` (`scholarchain.core.storage`): `neptune-load-v2`, `dynamodb-items-v1`,
 `s3-layout-v1`, `s3-vectors-metadata-v1`, `load-files-manifest-v1`. Settings come from
 `config/scholarchain.conf` (config-v5, `scholarchain.storage`), which reads environment variables.
 
@@ -57,10 +57,11 @@ Every key is a string. No table has a secondary index.
 EntityLinkCache holds only mentions whose researcher is not UNMERGED (28,765 rows in the accepted
 run).
 
-### Neptune (`neptune-load-v1`, openCypher bulk-load CSV)
+### Neptune (`neptune-load-v2`, openCypher bulk-load CSV)
 
+- Header types are openCypher scalars only: `String`, `Int`, `Long`, `Double`, `Bool` (core `NeptuneLoadContract.OpenCypherScalarTypes`). No header carries an array type (`[]`): the openCypher loader rejects them ("Array is not supported in opencypher", window repair 05). neptune-load-v1 typed `nameKeys` as `String[]`; v1 files and manifests are refused by the local backend and by `scripts/load-graph.sh`.
 - Nodes:
-  - `Researcher`: `displayName`, `dblpPersonNames` (JSON), `nameKeys` (`String[]`), `externalIds` (JSON), `mergeStatus`, `identityStatus`, `identityConfidence`, `graphRunId`.
+  - `Researcher`: `displayName`, `dblpPersonNames` (JSON), `nameKeys` (`String`: the name keys joined by `;`, core `NameKey.encodeList` / `decodeList`; a name key never contains `;`), `externalIds` (JSON), `mergeStatus`, `identityStatus`, `identityConfidence`, `graphRunId`.
   - `Work`: `title`, `year`, `venueId`, `doi`, `dblpKey`.
   - `Venue`, `Topic`, `Institution`.
   - `ResearcherMetrics`: every `researcher-metrics-v3` field. Its ID is `ResearcherMetricsNodeId.of(researcherId, windowId)`.
@@ -68,7 +69,8 @@ run).
   - `AUTHORED`.
   - `COAUTHORED_WITH`: researcherA to researcherB, one per window. Its ID is the coauthor `edgeId`. Properties: `windowId`, `jointPublicationCount`, first and last collaboration year, `representativeWorkIds` (JSON), `supportRowCount`.
   - `HAS_METRICS`, `PUBLISHED_IN`, `HAS_TOPIC`, `AFFILIATED_WITH`.
-- `String[]` is used only for `nameKeys`; every other list or map is a JSON string.
+- `nameKeys` is the only `;`-joined list; every other list or map is a JSON string. On the read side `GraphNode.properties("nameKeys")` stays the stored `NeptuneValue.Str`, and `GraphNode.nameKeys` decodes it.
+- T2 (researchers by name key) matches one whole element of `nameKeys` exactly, with parameters only: `r.nameKeys = $nameKey OR r.nameKeys STARTS WITH $nameKeyPrefix OR r.nameKeys ENDS WITH $nameKeySuffix OR r.nameKeys CONTAINS $nameKeyInfix`, where the adapter builds `k;`, `;k`, and `;k;` from the validated key (`NameKeyList.patterns`). A key that is only a prefix, suffix, or substring of a stored key never matches. The Neptune fake evaluates the same four clauses on the same parameters; the local backend answers from its decoded name-key index.
 - Lightweight cuts: no AuthorMention nodes; no RESOLVES_TO, DERIVED_FROM, or SUPPORTED_BY relationships.
 
 ### S3 Vectors (`s3-vectors-metadata-v1`)
@@ -166,7 +168,8 @@ Unverified until the AWS window:
 
 - Neptune openCypher:
   - `LIMIT $limit` as a parameter.
-  - `$k IN r.nameKeys` on a `String[]` property.
+  - `STARTS WITH`, `ENDS WITH`, and `CONTAINS` with string parameters (T2 on the `;`-joined `nameKeys` String).
+  - That the bulk loader accepts every neptune-load-v2 header type (`String`, `Int`, `Long`, `Double`, `Bool`); only the `String[]` rejection was observed (window repair 05).
   - Empty CSV fields as absent properties.
   - Gremlin access to openCypher-loaded data.
   - The untyped GraphSON 3 serializer for `neptunedata` ExecuteGremlinQuery.
@@ -348,8 +351,8 @@ The selection hash covers the selection settings plus the SHA-256 of the known-a
 - Implements the same `GraphStore` port and templates (T1 to T9) as the Neptune adapter. It validates every request with the same `GraphTemplates`, so parameters, depth, result-count limits, ordering, and the T5 tie-break are the same. It is read-only: loads and load jobs are refused.
 - It is loaded from the Phase 7 load files (`<load.outputRoot>/run=<hex>/`, listed in `load-files-manifest.json`), the CSVs Neptune bulk-loads, so IDs match.
 - **Refusals.** The load is refused when any of these checks fails:
-  - every file's size, SHA-256, row count, and neptune-load-v1 header match the manifest;
-  - every value fits its column type;
+  - the manifest carries the current neptune-load contract (`neptune-load-v2`), and every file's size, SHA-256, row count, and neptune-load-v2 header match the manifest;
+  - every value fits its column type, and every Researcher `nameKeys` value is a valid `;`-joined name-key list;
   - every relationship endpoint exists with its contract label;
   - node IDs are distinct across labels, and relationship IDs are distinct (checked by a 64-bit hash, where a repeat refuses);
   - the distinct node and relationship counts equal the manifest totals, per element and overall.
@@ -375,7 +378,7 @@ The selection hash covers the selection settings plus the SHA-256 of the known-a
 
 ### `graph.NameIndex`
 
-- T2 semantics over every researcher, through any `GraphStore`: the core `NameKey.normalize` (name-key-v1) and an exact `nameKeys` match. There is no fuzzy match and no vector search.
+- T2 semantics over every researcher, through any `GraphStore`: the core `NameKey.normalize` (name-key-v1) and an exact match on one element of the `;`-joined `nameKeys` String. There is no fuzzy match and no vector search.
 - A query that ends in a DBLP homonym number (`Wei Wang 0003`) keeps only researchers whose DBLP person names carry that number. It never falls back to the other homonyms.
 - It returns every candidate in ID order with the resolution-result-v1 candidate fields:
   - merge and identity status;

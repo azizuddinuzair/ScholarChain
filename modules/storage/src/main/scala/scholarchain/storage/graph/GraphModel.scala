@@ -1,14 +1,13 @@
 package scholarchain.storage.graph
 
-import scala.util.Try
-
 import scholarchain.core.model.PathStatus
 import scholarchain.core.storage.{NeptuneLabel, NeptuneLoadContract, NeptuneRelType, NeptuneType}
 import scholarchain.core.storage.NeptuneValue
 
 /** One node returned by a read template: its `:ID`, label, and the properties that are set (an
-  * absent property is not in the map, as in Neptune). Values are typed by the neptune-load-v1
-  * column types, so the fake and the live adapter return equal values for equal data.
+  * absent property is not in the map, as in Neptune). Values are typed by the current neptune-load
+  * contract column types (`StorageContractVersions.NeptuneLoad`), so the fake and the live adapter
+  * return equal values for equal data.
   */
 final case class GraphNode(id: String, label: String, properties: Map[String, NeptuneValue]):
   def str(name: String): Option[String] = properties.get(name).collect { case NeptuneValue.Str(s) =>
@@ -25,9 +24,40 @@ final case class GraphNode(id: String, label: String, properties: Map[String, Ne
   }
 
   def strings(name: String): Vector[String] = properties.get(name) match
-    case Some(NeptuneValue.StrArray(xs)) => xs
-    case Some(NeptuneValue.Str(s))       => Vector(s)
-    case _                               => Vector.empty
+    case Some(NeptuneValue.Str(s)) => Vector(s)
+    case _                         => Vector.empty
+
+  /** The name keys of a Researcher, decoded from the stored `nameKeys` String (neptune-load-v2: one
+    * `;`-joined String, core `NameKey.decodeList`). The property itself stays the stored
+    * `NeptuneValue.Str`. Empty when absent or not a valid name-key list.
+    */
+  def nameKeys: Vector[String] = str("nameKeys").flatMap(NameKeyList.decode).getOrElse(Vector.empty)
+
+/** Name-key list semantics of neptune-load-v2 on the read side. The encoding itself is core's
+  * (`NameKey.encodeList` / `NameKey.decodeList`); this object only delegates to it and states the
+  * exact delimited match that template T2 evaluates in Neptune.
+  */
+object NameKeyList:
+  import scholarchain.core.ids.NameKey
+
+  def decode(stored: String): Option[Vector[String]] = NameKey.decodeList(stored).toOption
+
+  /** The three pattern parameters of T2 for key `k`: `k;` (prefix), `;k` (suffix), `;k;` (infix).
+    */
+  def patterns(key: String): (String, String, String) =
+    val d = NameKey.ListDelimiter
+    (key + d, d + key, d + key + d)
+
+  /** Exact delimited match, the same rule as the T2 text: `s == k`, or `s` starts with `k;`, or
+    * ends with `;k`, or contains `;k;`. A key that is only a prefix, suffix, or substring of a
+    * stored key does not match.
+    */
+  def containsExact(stored: String, key: String): Boolean =
+    if stored == null || key == null || key.isEmpty then false
+    else
+      val (prefix, suffix, infix) = patterns(key)
+      stored == key || stored.startsWith(prefix) || stored.endsWith(suffix) ||
+      stored.contains(infix)
 
 /** One relationship returned by a read template. */
 final case class GraphRel(
@@ -124,7 +154,7 @@ object RankMetric:
     case _                                 => None
 
 /** Typed property values from CSV text (the fake's load path) and from JSON (Neptune responses),
-  * both normalized by the neptune-load-v1 column types.
+  * both normalized by the current neptune-load contract column types (scalar types only).
   */
 object GraphValues:
   private val typeByName: Map[String, NeptuneType] =
@@ -153,11 +183,11 @@ object GraphValues:
             case "true"  => Some(NeptuneValue.BoolV(true))
             case "false" => Some(NeptuneValue.BoolV(false))
             case _       => None
-        case NeptuneType.STRING_ARRAY =>
-          Some(NeptuneValue.StrArray(text.split(NeptuneLoadContract.ArrayDelimiter, -1).toVector))
       v.map(Some(_)).toRight(s"'$text' is not a valid ${tpe.csvName}")
 
-  /** Column type of a node property under neptune-load-v1, when the label and name are known. */
+  /** Column type of a node property under the current neptune-load contract, when the label and
+    * name are known.
+    */
   def nodeColumnType(label: String, name: String): Option[NeptuneType] =
     NeptuneLabel.values
       .find(_.toString == label)
@@ -174,7 +204,8 @@ object GraphValues:
     Option.when(!n.isNaN && !n.isInfinite && n == math.rint(n) && math.abs(n) < 9.0e15)(n.toLong)
 
   /** One JSON property value. `expected` is the contract column type; when unknown the type is
-    * inferred (string, whole number as Long, other number as Double, boolean, string array).
+    * inferred (string, whole number as Long, other number as Double, boolean). Arrays are refused
+    * (neptune-load-v2 has scalar types only).
     */
   def fromJson(
       expected: Option[NeptuneType],
@@ -190,16 +221,11 @@ object GraphValues:
           case (Some(NeptuneType.LONG), ujson.Num(n))   => whole(n).map(NeptuneValue.LongV(_))
           case (Some(NeptuneType.DOUBLE), ujson.Num(n)) => Some(NeptuneValue.DoubleV(n))
           case (Some(NeptuneType.BOOL), ujson.Bool(b))  => Some(NeptuneValue.BoolV(b))
-          case (Some(NeptuneType.STRING_ARRAY), ujson.Arr(xs)) =>
-            Try(xs.map(_.str).toVector).toOption.map(NeptuneValue.StrArray(_))
-          case (Some(NeptuneType.STRING_ARRAY), ujson.Str(s)) =>
-            Some(NeptuneValue.StrArray(Vector(s)))
-          case (None, ujson.Str(s))  => Some(NeptuneValue.Str(s))
-          case (None, ujson.Bool(b)) => Some(NeptuneValue.BoolV(b))
-          case (None, ujson.Num(n))  =>
+          case (None, ujson.Str(s))                     => Some(NeptuneValue.Str(s))
+          case (None, ujson.Bool(b))                    => Some(NeptuneValue.BoolV(b))
+          case (None, ujson.Num(n))                     =>
             Some(whole(n).map(NeptuneValue.LongV(_)).getOrElse(NeptuneValue.DoubleV(n)))
-          case (None, ujson.Arr(xs)) =>
-            Try(xs.map(_.str).toVector).toOption.map(NeptuneValue.StrArray(_))
+          // neptune-load-v2 has no array type: an array value is refused, never coerced.
           case _ => None
         out
           .map(Some(_))

@@ -35,8 +35,9 @@ final case class NameLookup(
   *
   * Rules:
   *   - The query name is normalized with the core `NameKey.normalize` (name-key-v1), which also
-  *     drops a trailing DBLP homonym number, and matched exactly against `nameKeys` (T2). No fuzzy
-  *     match and no vector search.
+  *     drops a trailing DBLP homonym number, and matched exactly against one element of the
+  *     `;`-joined `nameKeys` String (T2, exact delimited match). No fuzzy match and no vector
+  *     search.
   *   - DBLP homonym numbers are honoured: when the query ends with a four-digit number (`Wei Wang
   *     0003`), only researchers whose DBLP person names include a name with that same number and
   *     the same name key are candidates (match basis HOMONYM_SUFFIX); when none does, there is no

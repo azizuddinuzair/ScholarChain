@@ -69,7 +69,18 @@ final class GraphTemplates(settings: NeptuneSettings):
     for
       k <- normalizedNameKey(nameKey)
       l <- limitOk(limit, maxResultLimit)
-    yield cypher(TemplateId.T2_RESEARCHERS_BY_NAME_KEY, "nameKey" -> k, "limit" -> l)
+    yield
+      // Exact delimited match on the stored ';'-joined String (neptune-load-v2): the three
+      // patterns are built here from the validated key and passed as parameters, never text.
+      val (prefix, suffix, infix) = NameKeyList.patterns(k)
+      cypher(
+        TemplateId.T2_RESEARCHERS_BY_NAME_KEY,
+        "nameKey" -> k,
+        "nameKeyPrefix" -> prefix,
+        "nameKeySuffix" -> suffix,
+        "nameKeyInfix" -> infix,
+        "limit" -> l
+      )
 
   def metricsByResearcherAndWindow(
       researcherId: String,
@@ -250,7 +261,9 @@ object GraphTemplates:
     TemplateId.T1_RESEARCHER_BY_ID ->
       s"MATCH (r:Researcher) WHERE id(r) = $$researcherId $ResearcherReturn LIMIT 1",
     TemplateId.T2_RESEARCHERS_BY_NAME_KEY ->
-      (s"MATCH (r:Researcher) WHERE $$nameKey IN r.nameKeys $ResearcherReturn " +
+      ("MATCH (r:Researcher) WHERE (r.nameKeys = $nameKey OR " +
+        "r.nameKeys STARTS WITH $nameKeyPrefix OR r.nameKeys ENDS WITH $nameKeySuffix OR " +
+        s"r.nameKeys CONTAINS $$nameKeyInfix) $ResearcherReturn " +
         "ORDER BY nodeId ASC LIMIT $limit"),
     TemplateId.T3_METRICS_BY_RESEARCHER_AND_WINDOW ->
       ("MATCH (m:ResearcherMetrics) WHERE id(m) = $metricsNodeId " +

@@ -11,7 +11,7 @@ import scholarchain.storage.graph.*
 import scholarchain.storage.objectstore.*
 
 /** The Phase 6 fixture graph (modules/spark GraphFixture), rebuilt with the core stable-ID
-  * functions and written as neptune-load-v1 CSV, so the graph templates are tested on the same
+  * functions and written as neptune-load-v2 CSV, so the graph templates are tested on the same
   * researchers, works, windows, and hand-checked values (PathsSuite, CommunitySuite,
   * IdentitySuite):
   * {{{
@@ -171,7 +171,7 @@ object PhaseSixGraph:
   private def lineOf(row: NeptuneRelRow): String =
     NeptuneLoadContract.line(row).fold(es => throw IllegalStateException(es.mkString), identity)
 
-  /** neptune-load-v1 files of the fixture: relative path under `run=<hex>/` -> CSV text. */
+  /** neptune-load-v2 files of the fixture: relative path under `run=<hex>/` -> CSV text. */
   def files(graphRunId: String): Vector[(String, String)] =
     val researcherLines =
       researchers.toVector.sortBy(_._2._1).map { case (_, (rid, names, ms, is)) =>
@@ -182,7 +182,7 @@ object PhaseSixGraph:
             Map(
               "displayName" -> s(names.head),
               "dblpPersonNames" -> s(NeptuneLoadContract.jsonStrings(names)),
-              "nameKeys" -> Some(NeptuneValue.StrArray(NameKey.keysOf(names))),
+              "nameKeys" -> NameKey.encodeList(NameKey.keysOf(names)).toOption.flatMap(s),
               "externalIds" -> s("[]"),
               "mergeStatus" -> s(ms),
               "identityStatus" -> s(is),
@@ -307,7 +307,7 @@ object PhaseSixGraph:
   /** Writes the fixture files into an object store under the run's load-file keys. */
   def upload(objects: ObjectStore, graphRunId: String): Unit =
     val hex = graphRunId.stripPrefix("sc:run:")
-    val prov = ObjectProvenance(graphRunId, "neptune-load-v1", "spark:load-files")
+    val prov = ObjectProvenance(graphRunId, StorageContractVersions.NeptuneLoad, "spark:load-files")
     files(graphRunId).foreach { (path, text) =>
       val key = S3Layout.loadFileKey(s"run=$hex/$path").toOption.get
       objects.put(key, text.getBytes(StandardCharsets.UTF_8), prov) match

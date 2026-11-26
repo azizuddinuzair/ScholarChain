@@ -11,6 +11,7 @@ import scala.util.control.NonFatal
 import scala.util.hashing.MurmurHash3
 
 import scholarchain.core.config.NeptuneSettings
+import scholarchain.core.ids.NameKey
 import scholarchain.core.model.{LoadTarget, PathStatus}
 import scholarchain.core.storage.{
   LoadFilesManifest,
@@ -20,7 +21,8 @@ import scholarchain.core.storage.{
   NeptuneType,
   NeptuneValue,
   Rfc4180,
-  S3Layout
+  S3Layout,
+  StorageContractVersions
 }
 import scholarchain.core.wire.Wire
 import scholarchain.storage.Digests
@@ -69,7 +71,7 @@ final case class LocalGraphLoadReport(
     "loadMillis" -> loadMillis.toDouble
   )
 
-/** Read-only graph backend held in memory, loaded from the Phase 7 neptune-load-v1 files (the same
+/** Read-only graph backend held in memory, loaded from the Phase 7 neptune-load-v2 files (the same
   * CSV files Neptune bulk-loads, so every ID matches) and answering the same template set (T1 to
   * T9) with the same validation ([[GraphTemplates]]), limits, ordering, and T5 tie-break as
   * [[InMemoryGraphStore]] (the Neptune fake) and [[NeptuneGraphStore]].
@@ -84,9 +86,11 @@ final case class LocalGraphLoadReport(
   * counted but not kept (no template reads them).
   *
   * A load is refused (Left) when a file's size or SHA-256 differs from the load-files manifest, a
-  * file's row count differs, a header differs from neptune-load-v1, a value fails its column type,
-  * a relationship endpoint is missing or has the wrong label, an ID repeats, or the distinct node
-  * and relationship counts differ from the manifest totals. The store never writes anything.
+  * file's row count differs, a header differs from neptune-load-v2, a value fails its column type,
+  * a Researcher `nameKeys` String is not a valid `;`-joined name-key list (core
+  * `NameKey.decodeList`), a relationship endpoint is missing or has the wrong label, an ID repeats,
+  * or the distinct node and relationship counts differ from the manifest totals. The store never
+  * writes anything.
   *
   * Timeouts: T5 checks the configured query timeout while it searches and returns Left when it is
   * exceeded; every other template is a bounded lookup.
@@ -455,7 +459,7 @@ object LocalGraphStore:
   private def columnsOf(headers: Vector[String]): Columns =
     headers.map(h => GraphValues.parseHeader(h).fold(e => throw IllegalStateException(e), identity))
 
-  /** Property columns of every label and relationship type (neptune-load-v1), parsed once. */
+  /** Property columns of every label and relationship type (neptune-load-v2), parsed once. */
   private val NodeColumns: Map[NeptuneLabel, Columns] =
     NeptuneLabel.values.map(l => l -> columnsOf(NeptuneLoadContract.nodeHeader(l).drop(2))).toMap
   private val RelColumns: Map[NeptuneRelType, Columns] =
@@ -576,7 +580,7 @@ object LocalGraphStore:
       .map(_.map(_.message).mkString("; "))
       .map(hex => loadOutputRoot.resolve(s"run=$hex"))
 
-  /** Loads the neptune-load-v1 files of `graphRunId` from `<loadOutputRoot>/run=<hex>/` as listed
+  /** Loads the neptune-load-v2 files of `graphRunId` from `<loadOutputRoot>/run=<hex>/` as listed
     * by its load-files-manifest.json (verified against `expectedManifestSha256` when given).
     * Refused (Left) on any check failure listed in the class documentation.
     */
@@ -861,7 +865,9 @@ object LocalGraphStore:
         if !reader.next() then fail(s"$path: no header")
         val header = parseRecord(reader.text).fold(e => fail(s"$path header: $e"), identity)
         if header != expectedHeader then
-          fail(s"$path: header ${header.mkString(",")} differs from neptune-load-v1")
+          fail(
+            s"$path: header ${header.mkString(",")} differs from ${StorageContractVersions.NeptuneLoad}"
+          )
         while reader.next() do
           rows += 1
           parseRecord(reader.text) match
@@ -896,10 +902,15 @@ object LocalGraphStore:
             b.ids += fields(0)
             label match
               case NeptuneLabel.Researcher =>
+                // neptune-load-v2: one ';'-joined String, decoded by core NameKey.decodeList.
                 researcherNameKeys += (props.get("nameKeys") match
-                  case Some(NeptuneValue.StrArray(xs)) => xs
-                  case Some(NeptuneValue.Str(x))       => Vector(x)
-                  case _                               => Vector.empty)
+                  case Some(NeptuneValue.Str(x)) =>
+                    NameKey.decodeList(x) match
+                      case Right(keys) => keys
+                      case Left(e)     =>
+                        errors.add(s"${fields(0)}: nameKeys: $e")
+                        Vector.empty
+                  case _ => Vector.empty)
                 props.get("graphRunId").collect { case NeptuneValue.Str(x) =>
                   researcherRunIds += x
                 }

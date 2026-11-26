@@ -109,13 +109,13 @@ class NeptuneBulkLoaderSuite extends munit.FunSuite:
       objects.put(
         S3Layout.loadFileKey(s"run=$GraphHex/$path").toOption.get,
         text.getBytes(StandardCharsets.UTF_8),
-        ObjectProvenance(GraphRunId, "neptune-load-v1", "spark:load-files")
+        ObjectProvenance(GraphRunId, StorageContractVersions.NeptuneLoad, "spark:load-files")
       )
     }
     objects.put(
       S3Layout.loadFileKey(s"run=$GraphHex/neptune/nodes/Work/part-00000.csv").toOption.get,
       "not,a,neptune,header\n".getBytes(StandardCharsets.UTF_8),
-      ObjectProvenance(GraphRunId, "neptune-load-v1", "spark:load-files")
+      ObjectProvenance(GraphRunId, StorageContractVersions.NeptuneLoad, "spark:load-files")
     )
     val g = InMemoryGraphStore(objects, storage.neptune)
     val clock = SimClock()

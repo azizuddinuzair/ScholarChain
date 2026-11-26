@@ -39,7 +39,7 @@ final case class BulkLoadStatus(
 
 /** Port: the property graph (Neptune).
   *
-  * Bulk load: a load job reads neptune-load-v1 CSV files (node files with `:ID,:LABEL`,
+  * Bulk load: a load job reads neptune-load-v2 CSV files (node files with `:ID,:LABEL`,
   * relationship files with `:ID,:START_ID,:END_ID,:TYPE`); a relationship whose start or end node
   * is absent is an error; a job with any error FAILS (fail on error); a job whose dependency failed
   * fails.
@@ -47,8 +47,10 @@ final case class BulkLoadStatus(
   * Reads: only the allowlisted templates T1 to T8 ([[GraphTemplates]]), each validated there, with
   * a result limit and the configured timeout. Semantics shared by every implementation:
   *   - T1, T3, T8: one node by stable ID, or None.
-  *   - T2: Researchers whose `nameKeys` contain the normalized key, every candidate (with
-  *     `mergeStatus` and `identityStatus`), ordered by researcher ID.
+  *   - T2: Researchers whose `nameKeys` (one `;`-joined String, neptune-load-v2) contain the
+  *     normalized key as a whole element (exact delimited match, [[NameKeyList.containsExact]]; a
+  *     key that is only a prefix, suffix, or substring of a stored key never matches), every
+  *     candidate (with `mergeStatus` and `identityStatus`), ordered by researcher ID.
   *   - T4: coauthors over the window's COAUTHORED_WITH relationships (either direction), ordered by
   *     `jointPublicationCount` descending, then coauthor ID ascending.
   *   - T5: a shortest coauthorship path within the window of at most `maxDepth` hops. Among
@@ -307,10 +309,18 @@ final class InMemoryGraphStore(
   def researchersByNameKey(nameKey: String, limit: Int): Either[String, Vector[GraphNode]] =
     synchronized {
       templates.researchersByNameKey(nameKey, limit).map { q =>
+        // The same four clauses as the T2 text, on the same parameters (exact delimited match on
+        // the stored ';'-joined String).
         val key = q.param("nameKey").str
+        val (prefix, suffix, infix) =
+          (q.param("nameKeyPrefix").str, q.param("nameKeySuffix").str, q.param("nameKeyInfix").str)
         nodes.values.iterator
           .filter(n =>
-            n.label == NeptuneLabel.Researcher.toString && n.strings("nameKeys").contains(key)
+            n.label == NeptuneLabel.Researcher.toString && n
+              .str("nameKeys")
+              .exists(s =>
+                s == key || s.startsWith(prefix) || s.endsWith(suffix) || s.contains(infix)
+              )
           )
           .toVector
           .sortBy(_.id)
