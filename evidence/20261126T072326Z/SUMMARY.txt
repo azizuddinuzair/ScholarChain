@@ -1,0 +1,18 @@
+created_utc=2026-11-26T07:24:47Z
+commit=5fe51146a5a519e93d3a120b6b83f037ce05ac9a
+environment=course
+region=us-east-2
+latest_plan_sha256=ecfa59b59178894558aa35155c7f8d35064176d1897d4b3555cb63c466f26555
+latest_plan_counts=add 0, change 3, destroy 0
+latest_deploy=target/release/deploy-20261126T053930Z
+image_digests=query-api@sha256:c8897007ed2b60de6f306cec9910f16013a50d0f0e1249f186de56baa626e47a evidence-graph-api@sha256:87b64c317b7c0b687267f3790b2d90ffe909969558f9404f8aae530ad5c9b401 job-worker@sha256:8f3fd0ab81148444efbd1e386c2aa3dbdd72dd479e55f0a9285eaff710434dbd 
+pipeline_run_ids=run=2b6bdece4b0c0e51dcbd22e168eb91c77f1366708a4f516a057c7e10dc708123  run=5756dd4fb1dbe068f1e0f5bc10eb4a7671bca8700512649be41c0a1417af17aa  run=1d8ad6b1ae08c3b686a076e261bbc040fd34704ab1171043af88447245d18382   
+pipeline_cluster_ids=hadoop_cluster_id=j-04634933FHBK7DKDXV5V spark_cluster_id=j-00020131Z8F25R7ABGTI hadoop_cluster_id=j-01048373L6QY5AJE9EHO spark_cluster_id=j-04858711AJ9J88PC2SFA 
+smoke_results=9 of 11 PASS
+experiment_runs=2
+files=440
+s3_prefix=s3://scholarchain-course-evidence-uzair-1124/evidence/20261126T072326Z
+local_copy_dir=~/scholarchain-evidence/20261126T072326Z
+local_copy_source=s3
+local_copy_files_verified=440
+local_copy_verified_utc=2026-11-26T07:24:47Z
