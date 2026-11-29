@@ -46,7 +46,10 @@ import scholarchain.rag.runtime.retrieval.{
   EvidenceFactory,
   RetrievalCoordinator,
   RetrievalResult,
-  SecondaryOrdering
+  SecondaryOrdering,
+  StageFailure,
+  StageFailureEvent,
+  StageFailurePolicy
 }
 import scholarchain.storage.keyvalue.{QueryAuditStore, QueryAuditWrite}
 
@@ -63,6 +66,9 @@ import scholarchain.storage.keyvalue.{QueryAuditStore, QueryAuditWrite}
   * @param synthesisInput
   *   the exact input the synthesis stage received (bundle, orderings, notes), when synthesis ran;
   *   used to count the input tokens a live synthesis call would send ([[PromptTokenCounter]]).
+  * @param stageFailure
+  *   the typed stage failure when a stage failed (stage name, error class, retryable, template;
+  *   never a store message), so a caller can log or map it (Phase 14 retrieval repair).
   */
 final case class WorkflowResult(
     response: AnswerResponse,
@@ -73,7 +79,8 @@ final case class WorkflowResult(
     audit: QueryAuditRecord,
     auditWrite: QueryAuditWrite,
     issues: Vector[String],
-    synthesisInput: Option[SynthesisInput] = None
+    synthesisInput: Option[SynthesisInput] = None,
+    stageFailure: Option[StageFailure] = None
 )
 
 /** QueryWorkflow: the runtime entry point (used by the Phase 10 services and by [[QueryMain]]).
@@ -90,7 +97,13 @@ final case class WorkflowResult(
   *     without the filter would misstate the question;
   *   - a plan name that is AMBIGUOUS (AMBIGUOUS_NAME, every candidate listed) or NOT_FOUND
   *     (NAME_NOT_FOUND); evidence of the other researchers is still answered;
-  *   - empty evidence (EMPTY_EVIDENCE), also when a retrieval stage failed (no evidence is used);
+  *   - empty evidence (EMPTY_EVIDENCE): only when every scheduled stage succeeded and found
+  *     nothing;
+  *   - a failed stage (resolver, a graph or semantic retrieval stage, or the evidence builder):
+  *     RETRIEVAL_STAGE_UNAVAILABLE when its typed error is retryable (timeout, throttling,
+  *     unavailable), RETRIEVAL_STAGE_FAILED otherwise; the note names the stage and error class,
+  *     the failure is logged through `stageFailures.log` with the trace ID, and no evidence is used
+  *     (Phase 14 retrieval repair);
   *   - synthesis output still invalid after the retry (INVALID_LLM_OUTPUT), cut off at its output
   *     token limit also after the retry (SYNTHESIS_TRUNCATED, repair 05), a cap (LLM_CAP_REACHED),
   *     or a provider error (LLM_PROVIDER_ERROR, not retried): no claim is shown. Every failed
@@ -131,7 +144,8 @@ final class QueryWorkflow(
     llmLedger: Option[LlmSpendLedger],
     embeddingModelVersion: Option[String],
     now: () => Instant = () => Instant.now(),
-    clockMs: () => Long = () => System.nanoTime() / 1000000L
+    clockMs: () => Long = () => System.nanoTime() / 1000000L,
+    stageFailures: StageFailurePolicy = StageFailurePolicy.default
 ):
   import QueryWorkflow.*
 
@@ -522,6 +536,12 @@ final class QueryWorkflow(
         yield WorkflowResult(r, po, None, None, Vector.empty, a._1, a._2, po.issues)
       case Some(plan) => planned(request, po, plan, lat, traceId)
 
+  /** A failed stage (Phase 14 retrieval repair): logged once with the trace ID, query ID, stage
+    * name, and error class; the answer abstains with RETRIEVAL_STAGE_UNAVAILABLE (retryable) or
+    * RETRIEVAL_STAGE_FAILED, never EMPTY_EVIDENCE, and its first note names the stage and the error
+    * class. The audit records every stage latency up to and including the failed stage. No store
+    * message reaches the answer, the issue, or the log.
+    */
   private def stageFailure(
       request: StructuredRequest,
       po: PlannerOutcome,
@@ -529,11 +549,12 @@ final class QueryWorkflow(
       rs: Option[ResolutionStage],
       lat: mutable.LinkedHashMap[String, Long],
       traceId: Option[String],
-      issue: String
+      failure: StageFailure
   ): Either[String, WorkflowResult] =
+    failure.stageLatencyMs.foreach((k, v) => lat(k) = lat.getOrElse(k, 0L) + v)
+    stageFailures.log(StageFailureEvent(traceId, plan.queryId, failure))
     val used = Used(po, synthesisRan = false, semanticRan = false, traceId)
-    val reasons = po.abstentionReasons ++ rs.toVector.flatMap(nameReasons) :+
-      AbstentionReason.EMPTY_EVIDENCE
+    val reasons = po.abstentionReasons ++ rs.toVector.flatMap(nameReasons) :+ failure.reason
     for
       r <- respond(
         plan.queryId,
@@ -541,14 +562,23 @@ final class QueryWorkflow(
         Vector.empty,
         reasons,
         rs.toVector.flatMap(_.ambiguous),
-        plannerNotes(po) ++ rs.toVector.flatMap(resolutionNotes) :+
-          "a retrieval stage failed, so no evidence was used and the query is not answered",
+        failure.note +: (plannerNotes(po) ++ rs.toVector.flatMap(resolutionNotes)),
         Vector.empty,
         None,
         used
       )
       a <- plannedAudit(request, plan, rs, None, r, used, lat, 0L)
-    yield WorkflowResult(r, po, rs, None, Vector.empty, a._1, a._2, po.issues :+ issue)
+    yield WorkflowResult(
+      r,
+      po,
+      rs,
+      None,
+      Vector.empty,
+      a._1,
+      a._2,
+      po.issues :+ failure.issue,
+      stageFailure = Some(failure.copy(stageLatencyMs = Map.empty))
+    )
 
   private def planned(
       request: StructuredRequest,
@@ -559,11 +589,12 @@ final class QueryWorkflow(
   ): Either[String, WorkflowResult] =
     timed(lat, "resolver")(resolver.resolveAll(plan)) match
       case Left(e) =>
-        stageFailure(request, po, plan, None, lat, traceId, s"resolution failed: $e")
+        val f = StageFailure.fromStore(StageFailure.Resolver, e, stageFailures.classifyGraph)
+        stageFailure(request, po, plan, None, lat, traceId, f)
       case Right(rs) =>
         retrieval.run(plan, rs, request.question) match
-          case Left(e) =>
-            stageFailure(request, po, plan, Some(rs), lat, traceId, s"retrieval failed: $e")
+          case Left(f) =>
+            stageFailure(request, po, plan, Some(rs), lat, traceId, f)
           case Right(rr) =>
             rr.stageLatencyMs.foreach((k, v) => lat(k) = lat.getOrElse(k, 0L) + v)
             builder.build(
@@ -574,7 +605,7 @@ final class QueryWorkflow(
               rr.semanticEvidence,
               rr.queryEmbeddingInputType
             ) match
-              case Left(e) =>
+              case Left(_) =>
                 stageFailure(
                   request,
                   po,
@@ -582,7 +613,7 @@ final class QueryWorkflow(
                   Some(rs),
                   lat,
                   traceId,
-                  s"evidence bundle failed: $e"
+                  StageFailure.internal(StageFailure.EvidenceBuilder)
                 )
               case Right(bb) =>
                 lat("EvidenceBuilderAgent") = bb.latencyMs

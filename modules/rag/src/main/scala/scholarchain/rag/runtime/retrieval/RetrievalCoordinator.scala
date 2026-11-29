@@ -11,6 +11,7 @@ import scholarchain.core.runtime.{
 }
 import scholarchain.core.storage.VectorDocumentType
 import scholarchain.rag.runtime.resolve.ResolutionStage
+import scholarchain.storage.graph.{GraphError, GraphErrorClass}
 
 /** Everything the retrieval stages produced for one plan, with latency per stage (ms).
   *
@@ -60,6 +61,12 @@ final case class RetrievalResult(
   * Secondary orderings ([[SecondaryOrdering]]) are deterministic sorts in code over the
   * RANK_RESEARCHERS rows; no model orders researchers.
   *
+  * Stage failures (Phase 14 retrieval repair): a failed stage stops retrieval and `run` returns a
+  * typed [[StageFailure]] naming the stage, the error class (from `classifyGraph` for graph stages,
+  * `classifySemantic` for the semantic stage), whether it is retryable, and the latency of every
+  * stage that ran, including the failed one. A failure is never turned into empty evidence, and the
+  * store's message is never kept.
+  *
   * @param profileCoauthorLimit
   *   coauthors listed by RESEARCHER_PROFILE when the plan gives no `k` (the resolution candidate
   *   bound, `ResolutionResult.MaxTopCoauthors`).
@@ -71,23 +78,55 @@ final class RetrievalCoordinator(
     semantic: Option[SemanticContextAgent],
     allYearsWindowId: String,
     profileCoauthorLimit: Int,
-    clockMs: () => Long = () => System.nanoTime() / 1000000L
+    clockMs: () => Long = () => System.nanoTime() / 1000000L,
+    classifyGraph: String => GraphErrorClass = GraphError.classify,
+    classifySemantic: String => GraphErrorClass = StageFailure.classifySemantic
 ):
-  private def timed(
-      stage: String,
-      acc: scala.collection.mutable.LinkedHashMap[String, Long]
-  )(f: => Either[String, StageOutput]): Either[String, StageOutput] =
-    val t0 = clockMs()
-    val r = f
-    acc(stage) = acc.getOrElse(stage, 0L) + (clockMs() - t0)
-    r
-
   def run(
       plan: QueryPlan,
       resolution: ResolutionStage,
       question: Option[String]
+  ): Either[StageFailure, RetrievalResult] =
+    val t = Tracker()
+    t.typed(collect(plan, resolution, question, t))
+
+  /** Latency per stage and the typed failure of each stage Left of one run. Failures are keyed by
+    * the Left message, so the Left that ends `run` is mapped to the stage that produced it; a Left
+    * that no stage produced is a coordinator failure.
+    */
+  private final class Tracker:
+    val lat: scala.collection.mutable.LinkedHashMap[String, Long] =
+      scala.collection.mutable.LinkedHashMap.empty
+    private val failures = scala.collection.mutable.LinkedHashMap.empty[String, StageFailure]
+
+    def timed[A](stage: String, classify: String => GraphErrorClass)(
+        f: => Either[String, A]
+    ): Either[String, A] =
+      val t0 = clockMs()
+      val r = f
+      lat(stage) = lat.getOrElse(stage, 0L) + math.max(0L, clockMs() - t0)
+      r.left.foreach(e =>
+        if !failures.contains(e) then failures(e) = StageFailure.fromStore(stage, e, classify)
+      )
+      r
+
+    def typed[A](r: Either[String, A]): Either[StageFailure, A] =
+      r.left.map(e =>
+        failures
+          .getOrElse(e, StageFailure.internal(StageFailure.Coordinator))
+          .copy(stageLatencyMs = lat.toMap)
+      )
+
+  private def collect(
+      plan: QueryPlan,
+      resolution: ResolutionStage,
+      question: Option[String],
+      tracker: Tracker
   ): Either[String, RetrievalResult] =
-    val lat = scala.collection.mutable.LinkedHashMap.empty[String, Long]
+    val lat = tracker.lat
+    def timed(stage: String, classify: String => GraphErrorClass)(
+        f: => Either[String, StageOutput]
+    ): Either[String, StageOutput] = tracker.timed(stage, classify)(f)
     val ids = resolution.resolvedIds
     val unresolved = resolution.all.filter(_.status != ResolutionStatus.RESOLVED)
     val w = plan.windowId
@@ -100,9 +139,9 @@ final class RetrievalCoordinator(
         Vector.empty,
         0
       )
-    def m(f: => Either[String, StageOutput]) = timed("CollaborationMetricsAgent", lat)(f)
-    def p(f: => Either[String, StageOutput]) = timed("PathFinderAgent", lat)(f)
-    def c(f: => Either[String, StageOutput]) = timed("CommunityAnalystAgent", lat)(f)
+    def m(f: => Either[String, StageOutput]) = timed(StageFailure.Metrics, classifyGraph)(f)
+    def p(f: => Either[String, StageOutput]) = timed(StageFailure.Paths, classifyGraph)(f)
+    def c(f: => Either[String, StageOutput]) = timed(StageFailure.Communities, classifyGraph)(f)
     val named = plan.researcherCount > 0
     val allResolved = unresolved.isEmpty
 
@@ -387,9 +426,7 @@ final class RetrievalCoordinator(
               Option.when(topic)(plan.k.getOrElse(k)),
               w
             )
-            val t0 = clockMs()
-            s.retrieve(req).flatMap { st =>
-              lat("SemanticContextAgent") = clockMs() - t0
+            tracker.timed(StageFailure.Semantic, classifySemantic)(s.retrieve(req)).flatMap { st =>
               // Topic candidates: metrics come from the graph, never from vector scores.
               val topicMetrics =
                 if !topic then Right(StageOutput.empty)

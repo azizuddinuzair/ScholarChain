@@ -139,7 +139,11 @@ class WorkflowTraceSuite extends munit.FunSuite:
       .fold(e => fail(e), identity)
     val res = wf.answer(profile, ctx(Y)).fold(e => fail(e), identity)
     assert(res.issues.exists(_.contains("failed")), res.issues)
-    assert(res.response.abstentionReasons.contains(AbstentionReason.EMPTY_EVIDENCE))
+    // Phase 14 retrieval repair: a failed resolver read is a typed stage failure, not
+    // EMPTY_EVIDENCE (an untyped test message classifies as STORE_FAILURE: not retryable).
+    assertEquals(res.response.abstentionReasons, Vector(AbstentionReason.RETRIEVAL_STAGE_FAILED))
+    assert(res.issues.exists(_.contains("stage=ResearcherResolverAgent")), res.issues)
+    assert(!res.issues.exists(_.contains("graph unavailable (test)")), res.issues)
     assertTraced(audit, res, Y)
     assertEquals(storedAuditLines(audit).size, 1)
   }

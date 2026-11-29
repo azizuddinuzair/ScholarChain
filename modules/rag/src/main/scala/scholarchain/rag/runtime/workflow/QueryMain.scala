@@ -41,6 +41,11 @@ object QueryWorkflowBuilder:
     * @param llm
     *   the guarded LLM for planning and synthesis; None is the dry run: structured plans only and
     *   the deterministic draft instead of synthesis.
+    * @param stageFailures
+    *   how stage failures are classified and logged (Phase 14 retrieval repair): by default
+    *   rendered graph errors are typed by `GraphError.classify` and each failed stage is one JSON
+    *   line on standard error; a caller that wraps the graph store in its own guard passes a
+    *   classifier that also knows the wrapper's messages.
     */
   def build(
       config: ScholarChainConfig,
@@ -51,7 +56,8 @@ object QueryWorkflowBuilder:
       auditStore: QueryAuditStore,
       embeddingModelVersion: Option[String],
       now: () => Instant = () => Instant.now(),
-      clockMs: () => Long = () => System.nanoTime() / 1000000L
+      clockMs: () => Long = () => System.nanoTime() / 1000000L,
+      stageFailures: StageFailurePolicy = StageFailurePolicy.default
   ): Either[String, QueryWorkflow] =
     val r = config.retrieval
     val allYears = config.spark.allYearsWindowId
@@ -78,7 +84,9 @@ object QueryWorkflowBuilder:
       semantic.map(_(factory)),
       allYears,
       ResolutionResult.MaxTopCoauthors,
-      clockMs
+      clockMs,
+      stageFailures.classifyGraph,
+      stageFailures.classifySemantic
     )
     val builder = EvidenceBuilderAgent(
       r.contextTokenBudget,
@@ -111,7 +119,8 @@ object QueryWorkflowBuilder:
       llm.map(_.ledger),
       embeddingModelVersion,
       now,
-      clockMs
+      clockMs,
+      stageFailures
     )
 
 /** Summary of one QueryMain run. */
