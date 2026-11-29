@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "answer-response-v2",
+  "queryId": "qry-test-9",
+  "windowId": "y2021-2025",
+  "answerText": "",
+  "verifiedClaims": [],
+  "labelledClaims": [],
+  "removedClaims": [],
+  "abstained": true,
+  "abstentionReasons": [
+    "RETRIEVAL_STAGE_FAILED"
+  ],
+  "ambiguousNames": [],
+  "uncertaintyNotes": [
+    "the path retrieval stage failed with BAD_QUERY (not retryable); no evidence was gathered, so no claim is shown"
+  ],
+  "availableWindowIds": [],
+  "evidenceBundleId": null,
+  "graphRunId": "sc:run:f78720f646636bb16d2c0aec8e0b5d90f94e4effc54623dd5d6a99d4db995b5c",
+  "promptVersions": {
+    "planner": "planner-v1"
+  },
+  "modelVersions": {
+    "llm": "claude-haiku-5-5",
+    "embedding": "voyage-4/1024/float"
+  }
+}

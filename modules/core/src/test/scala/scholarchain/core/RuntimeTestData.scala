@@ -613,6 +613,33 @@ object RuntimeTestData:
     uncertaintyNotes = Vector("no drafted claim passed verification, so no claim is shown")
   )
 
+  /** A retrieval stage timed out: RETRIEVAL_STAGE_UNAVAILABLE (retryable, answer-response-v2). No
+    * evidence bundle was assembled and the synthesis stage was not reached.
+    */
+  val retrievalStageUnavailableAbstention: AnswerResponse = response.copy(
+    answerText = "",
+    verifiedClaims = Vector.empty,
+    labelledClaims = Vector.empty,
+    removedClaims = Vector.empty,
+    abstained = true,
+    abstentionReasons = Vector(AbstentionReason.RETRIEVAL_STAGE_UNAVAILABLE),
+    uncertaintyNotes = Vector(
+      "the metrics retrieval stage failed with TIMEOUT (retryable); no evidence was gathered, so " +
+        "no claim is shown"
+    ),
+    evidenceBundleId = None,
+    promptVersions = Map("planner" -> "planner-v1")
+  )
+
+  /** A retrieval stage's query was rejected: RETRIEVAL_STAGE_FAILED (not retryable). */
+  val retrievalStageFailedAbstention: AnswerResponse = retrievalStageUnavailableAbstention.copy(
+    abstentionReasons = Vector(AbstentionReason.RETRIEVAL_STAGE_FAILED),
+    uncertaintyNotes = Vector(
+      "the path retrieval stage failed with BAD_QUERY (not retryable); no evidence was gathered, " +
+        "so no claim is shown"
+    )
+  )
+
   val subset: VectorSubsetManifest = VectorSubsetManifest(
     SchemaVersions.VectorSubset,
     EmbeddingRunIdValue,

@@ -29,7 +29,8 @@
 #       resolution-result-v1, query-evidence-v1-*, query-evidence-bundle-v1, answer-draft-v1,
 #       answer-claim-v2, answer-response-v2, answer-response-v2-planner-abstention,
 #       answer-response-v2-provider-error, answer-response-v2-synthesis-truncated,
-#       answer-response-v2-no-verified-claims, query-audit-v4, query-audit-v4-unplanned,
+#       answer-response-v2-no-verified-claims, answer-response-v2-retrieval-stage-unavailable,
+#       answer-response-v2-retrieval-stage-failed, query-audit-v4, query-audit-v4-unplanned,
 #       query-audit-v4-provider-error, query-audit-v4-synthesis-truncated, query-audit-v2-requests
 #       (the request inputs of the request and question hashes; the request shape did not change
 #       since query-audit-v2, so the file keeps its name), llm-spend-ledger-v3,
@@ -1030,6 +1031,21 @@ def runtime_fixtures():
         abstained=True, abstentionReasons=["NO_VERIFIED_CLAIMS"],
         uncertaintyNotes=["no drafted claim passed verification, so no claim is shown"],
     )
+    # Phase 14 retrieval repair: a retrieval stage failed, so no evidence was gathered and
+    # synthesis was not reached (answer-response-v2 unchanged). UNAVAILABLE is retryable
+    # (timeout, throttling, unavailable); FAILED is not.
+    stage_unavailable_response = dict(
+        response, answerText="", verifiedClaims=[], labelledClaims=[], removedClaims=[],
+        abstained=True, abstentionReasons=["RETRIEVAL_STAGE_UNAVAILABLE"],
+        uncertaintyNotes=["the metrics retrieval stage failed with TIMEOUT (retryable); no "
+                          "evidence was gathered, so no claim is shown"],
+        evidenceBundleId=None, promptVersions={"planner": "planner-v1"},
+    )
+    stage_failed_response = dict(
+        stage_unavailable_response, abstentionReasons=["RETRIEVAL_STAGE_FAILED"],
+        uncertaintyNotes=["the path retrieval stage failed with BAD_QUERY (not retryable); no "
+                          "evidence was gathered, so no claim is shown"],
+    )
     subset = {
         "schemaVersion": "vector-subset-v1", "sourceEmbeddingRunId": EMBEDDING_RUN,
         "sourceEmbeddingManifestSha256": PARQUET_SHA, "graphRunId": GRAPH_RUN,
@@ -1065,6 +1081,8 @@ def runtime_fixtures():
         "answer-response-v2-provider-error.json": provider_error,
         "answer-response-v2-synthesis-truncated.json": truncated_response,
         "answer-response-v2-no-verified-claims.json": no_verified_response,
+        "answer-response-v2-retrieval-stage-unavailable.json": stage_unavailable_response,
+        "answer-response-v2-retrieval-stage-failed.json": stage_failed_response,
         "query-audit-v4.json": audit_v4_planned,
         "query-audit-v4-unplanned.json": unplanned_audit_v4,
         "query-audit-v4-provider-error.json": provider_error_audit_v4,

@@ -93,18 +93,42 @@ final case class AnswerClaim(
   *   - NO_VERIFIED_CLAIMS (Phase 9 repair 05): after verification no claim is shown (no verified
   *     and no labelled claim), so the answer abstains instead of returning empty text. An answer
   *     with this reason abstains and shows no claim.
+  *   - EMPTY_EVIDENCE: every scheduled retrieval stage succeeded, and together they found no
+  *     evidence. Never used for a failed stage (Phase 14 retrieval repair).
+  *   - RETRIEVAL_STAGE_FAILED (Phase 14 retrieval repair): a deterministic retrieval stage (a
+  *     graph, metric, path, community, or semantic read) failed with a typed error that a retry of
+  *     the same request will not fix (for example a rejected query, a response that does not match
+  *     the expected schema, or a client or configuration error). Not retryable.
+  *   - RETRIEVAL_STAGE_UNAVAILABLE (Phase 14 retrieval repair): a deterministic retrieval stage
+  *     failed with a transient typed error (a timeout, throttling, or the store being unavailable).
+  *     Retryable: the same request may succeed later.
+  *
+  * An answer with either retrieval-stage reason abstains, shows no claim, carries at least one
+  * uncertainty note (which names the failed stage and its error class, never a raw store message),
+  * and never also lists EMPTY_EVIDENCE.
   */
 enum AbstentionReason derives ReadWriter:
   case AMBIGUOUS_NAME, NAME_NOT_FOUND, EMPTY_EVIDENCE, WINDOW_NOT_MATERIALIZED,
     UNSUPPORTED_CONSTRAINT, INVALID_LLM_OUTPUT, PLAN_INVALID, LLM_CAP_REACHED, LLM_PROVIDER_ERROR,
-    SYNTHESIS_TRUNCATED, NO_VERIFIED_CLAIMS
+    SYNTHESIS_TRUNCATED, NO_VERIFIED_CLAIMS, RETRIEVAL_STAGE_FAILED, RETRIEVAL_STAGE_UNAVAILABLE
+
+object AbstentionReason:
+  /** The reasons that mean a retrieval stage failed (not that retrieval found nothing). */
+  val RetrievalStageFailures: Set[AbstentionReason] =
+    Set(RETRIEVAL_STAGE_FAILED, RETRIEVAL_STAGE_UNAVAILABLE)
+
+  /** The retrieval-stage reasons a client may retry: only RETRIEVAL_STAGE_UNAVAILABLE. */
+  val RetryableRetrievalStageFailures: Set[AbstentionReason] = Set(RETRIEVAL_STAGE_UNAVAILABLE)
 
 /** A complete answer (answer-response-v2). The answer text is built only from claim texts: it must
   * equal [[AnswerResponse.renderAnswer]] of the verified and labelled claims, so no free prose can
   * bypass verification. `abstentionReasons` may hold LLM_PROVIDER_ERROR since Phase 9 repair 04,
   * and SYNTHESIS_TRUNCATED and NO_VERIFIED_CLAIMS since Phase 9 repair 05 (added enum cases; the
   * version is unchanged, see SchemaVersions). A NO_VERIFIED_CLAIMS answer abstains and has no
-  * verified or labelled claim.
+  * verified or labelled claim. RETRIEVAL_STAGE_FAILED and RETRIEVAL_STAGE_UNAVAILABLE were added by
+  * the Phase 14 retrieval repair (added enum cases; the version is unchanged): an answer with
+  * either abstains, has no verified or labelled claim, has at least one uncertainty note, and does
+  * not also list EMPTY_EVIDENCE.
   *
   * @param windowId
   *   the window of every metric in the answer, when the plan had one that is materialized.
@@ -362,6 +386,22 @@ object AnswerResponse:
         r.abstained && r.verifiedClaims.isEmpty && r.labelledClaims.isEmpty,
         "abstentionReasons",
         "NO_VERIFIED_CLAIMS is an abstention that shows no verified or labelled claim"
+      )
+    if r.abstentionReasons.exists(AbstentionReason.RetrievalStageFailures.contains) then
+      c.require(
+        r.abstained && r.verifiedClaims.isEmpty && r.labelledClaims.isEmpty,
+        "abstentionReasons",
+        "a retrieval-stage failure is an abstention that shows no verified or labelled claim"
+      )
+      c.require(
+        !r.abstentionReasons.contains(AbstentionReason.EMPTY_EVIDENCE),
+        "abstentionReasons",
+        "a retrieval-stage failure is not EMPTY_EVIDENCE (retrieval did not succeed)"
+      )
+      c.require(
+        r.uncertaintyNotes.nonEmpty,
+        "uncertaintyNotes",
+        "a retrieval-stage failure carries a note naming the failed stage"
       )
     r.availableWindowIds.foreach(c.windowId("availableWindowIds", _))
     r.uncertaintyNotes.foreach(n =>

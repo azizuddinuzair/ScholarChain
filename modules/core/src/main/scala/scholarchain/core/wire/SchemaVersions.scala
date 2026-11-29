@@ -141,6 +141,18 @@ package scholarchain.core.wire
   *     codes IDEMPOTENCY_IN_PROGRESS and JOB_NOT_FINISHED non-retryable, which changes the value
   *     their `retryable` field must have, not a field or an enum case, and api-error-v1 is
   *     unratified; its frozen fixture is unchanged.
+  *   - Phase 14 retrieval repair (work order step 3 item 2: a stage failure gets its own typed
+  *     reason, retryable where appropriate): AbstentionReason gained RETRIEVAL_STAGE_FAILED (not
+  *     retryable) and RETRIEVAL_STAGE_UNAVAILABLE (retryable: timeout, throttling, unavailable).
+  *     AnswerResponse keeps `answer-response-v2`: an added enum case is not a field change, every
+  *     existing v2 payload (each frozen fixture) still decodes to the same value, and the writers
+  *     and readers of answers ship in one build. Unlike the repair 04 and repair 05 additions,
+  *     answer-response-v2 is already committed, so this keep is a domain-engineer decision that the
+  *     phase gate must ratify; a bump to `answer-response-v3` would also move every record that
+  *     embeds an answer. A frozen fixture per new value was added. QueryAuditRecord keeps
+  *     `query-audit-v4` and `query-audit-v5`: reasons are stored by name, both new reasons are
+  *     post-planning reasons (not in PlanningAbstentionReasons, so an unplanned audit refuses
+  *     them), and every existing audit still decodes.
   *
   * Old-version policy: reject, never migrate. Decoding a payload whose `schemaVersion` is not the
   * current version fails with `UnsupportedSchemaVersion` before the record is read. Every v1 data

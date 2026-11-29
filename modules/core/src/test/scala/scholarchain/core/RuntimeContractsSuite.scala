@@ -518,7 +518,7 @@ class RuntimeContractsSuite extends munit.FunSuite:
   test("SYNTHESIS_TRUNCATED and NO_VERIFIED_CLAIMS: added cases, answer-response-v2 unchanged") {
     // Phase 9 repair 05: two enum cases appended; every earlier answer-response-v2 payload decodes.
     assertEquals(
-      AbstentionReason.values.toVector.takeRight(3),
+      AbstentionReason.values.toVector.slice(8, 11),
       Vector(
         AbstentionReason.LLM_PROVIDER_ERROR,
         AbstentionReason.SYNTHESIS_TRUNCATED,
@@ -565,6 +565,114 @@ class RuntimeContractsSuite extends munit.FunSuite:
     )
     // Removed claims are allowed: they are not shown.
     valid(noVerifiedClaimsAbstention.copy(removedClaims = Vector.empty))
+  }
+
+  test("frozen wire example: AnswerResponse, retrieval stage unavailable (answer-response-v2)")(
+    frozen(
+      "answer-response-v2-retrieval-stage-unavailable.json",
+      retrievalStageUnavailableAbstention
+    )
+  )
+  test("frozen wire example: AnswerResponse, retrieval stage failed (answer-response-v2)")(
+    frozen("answer-response-v2-retrieval-stage-failed.json", retrievalStageFailedAbstention)
+  )
+
+  test("RETRIEVAL_STAGE_FAILED and RETRIEVAL_STAGE_UNAVAILABLE: added cases, v2 unchanged") {
+    // Phase 14 retrieval repair: two enum cases appended after NO_VERIFIED_CLAIMS, with their exact
+    // wire names; every earlier answer-response-v2 payload still decodes to the same value.
+    assertEquals(
+      AbstentionReason.values.toVector.map(_.toString),
+      Vector(
+        "AMBIGUOUS_NAME",
+        "NAME_NOT_FOUND",
+        "EMPTY_EVIDENCE",
+        "WINDOW_NOT_MATERIALIZED",
+        "UNSUPPORTED_CONSTRAINT",
+        "INVALID_LLM_OUTPUT",
+        "PLAN_INVALID",
+        "LLM_CAP_REACHED",
+        "LLM_PROVIDER_ERROR",
+        "SYNTHESIS_TRUNCATED",
+        "NO_VERIFIED_CLAIMS",
+        "RETRIEVAL_STAGE_FAILED",
+        "RETRIEVAL_STAGE_UNAVAILABLE"
+      )
+    )
+    assertEquals(SchemaVersions.AnswerResponse, "answer-response-v2")
+    Vector(
+      "answer-response-v2.json" -> response,
+      "answer-response-v2-planner-abstention.json" -> plannerAbstention,
+      "answer-response-v2-provider-error.json" -> providerErrorAbstention,
+      "answer-response-v2-synthesis-truncated.json" -> truncatedAbstention,
+      "answer-response-v2-no-verified-claims.json" -> noVerifiedClaimsAbstention
+    ).foreach((name, r) => assertEquals(Wire.decode[AnswerResponse](fixture(name)), Right(r)))
+    // Retryability is typed on the wire: only RETRIEVAL_STAGE_UNAVAILABLE is retryable.
+    assertEquals(
+      AbstentionReason.RetrievalStageFailures,
+      Set(AbstentionReason.RETRIEVAL_STAGE_FAILED, AbstentionReason.RETRIEVAL_STAGE_UNAVAILABLE)
+    )
+    assertEquals(
+      AbstentionReason.RetryableRetrievalStageFailures,
+      Set(AbstentionReason.RETRIEVAL_STAGE_UNAVAILABLE)
+    )
+    // EMPTY_EVIDENCE is not a stage failure.
+    assert(!AbstentionReason.RetrievalStageFailures.contains(AbstentionReason.EMPTY_EVIDENCE))
+    // Stage failures happen after planning: an unplanned audit cannot carry them.
+    AbstentionReason.RetrievalStageFailures.foreach { r =>
+      assert(!QueryAuditRecord.PlanningAbstentionReasons.contains(r))
+      rejects(unplannedAudit.copy(abstentionReasons = Vector(r)), "planning abstention reasons")
+    }
+    // A planned audit may carry them.
+    valid(
+      audit.copy(
+        abstained = true,
+        abstentionReasons = Vector(AbstentionReason.RETRIEVAL_STAGE_UNAVAILABLE)
+      )
+    )
+    // Misspelled or lower-case values do not decode.
+    decodeFails[AnswerResponse](
+      fixture("answer-response-v2-retrieval-stage-unavailable.json")
+        .replace("RETRIEVAL_STAGE_UNAVAILABLE", "RETRIEVAL_STAGE_TIMEOUT")
+    )
+    decodeFails[AnswerResponse](
+      fixture("answer-response-v2-retrieval-stage-failed.json")
+        .replace("RETRIEVAL_STAGE_FAILED", "retrieval_stage_failed")
+    )
+  }
+
+  test("answer validation: a retrieval-stage failure abstains, shows no claim, and has a note") {
+    Vector(retrievalStageUnavailableAbstention, retrievalStageFailedAbstention).foreach { a =>
+      valid(a)
+      // Not abstaining contradicts the reason.
+      rejects(a.copy(abstained = false), "a retrieval-stage failure is an abstention")
+      // So does a shown verified claim.
+      rejects(
+        a.copy(answerText = claimText, verifiedClaims = Vector(claim)),
+        "a retrieval-stage failure is an abstention"
+      )
+      // A stage failure is never also EMPTY_EVIDENCE (that means retrieval succeeded).
+      rejects(
+        a.copy(abstentionReasons = a.abstentionReasons :+ AbstentionReason.EMPTY_EVIDENCE),
+        "is not EMPTY_EVIDENCE"
+      )
+      // The answer names the failed stage in a note.
+      rejects(a.copy(uncertaintyNotes = Vector.empty), "naming the failed stage")
+    }
+    // Both kinds may appear together (two stages failed with different error classes).
+    valid(
+      retrievalStageFailedAbstention.copy(
+        abstentionReasons = Vector(
+          AbstentionReason.RETRIEVAL_STAGE_FAILED,
+          AbstentionReason.RETRIEVAL_STAGE_UNAVAILABLE
+        )
+      )
+    )
+    // EMPTY_EVIDENCE on its own, without a stage failure, stays valid.
+    valid(
+      retrievalStageFailedAbstention.copy(
+        abstentionReasons = Vector(AbstentionReason.EMPTY_EVIDENCE)
+      )
+    )
   }
   test("frozen wire example: VectorSubsetManifest (vector-subset-v1)")(
     frozen("vector-subset-v1.json", subset)
