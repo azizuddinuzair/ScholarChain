@@ -131,6 +131,12 @@ final class GraphTemplates(settings: NeptuneSettings):
     * with a path, so every returned path is a shortest path.
     */
   def pathAtDepth(request: PathRequest, depth: Int): Either[String, GremlinQuery] =
+    pathAtDepth(request, depth, settings.queryTimeoutMs)
+
+  /** [[pathAtDepth]] with the time left of the search's budget: `budgetMs` (in [1, the configured
+    * query timeout]) is both the Gremlin `evaluationTimeout` and the client timeout of this level.
+    */
+  def pathAtDepth(request: PathRequest, depth: Int, budgetMs: Long): Either[String, GremlinQuery] =
     for
       s <- gremlinResearcher("sourceId", request.sourceId)
       t <- gremlinResearcher("targetId", request.targetId)
@@ -140,12 +146,15 @@ final class GraphTemplates(settings: NeptuneSettings):
           Right(depth)
         else Left(s"depth must be in [1, ${request.maxDepth}]")
       c <- limitOk(request.candidateCap, maxResultLimit)
+      b <-
+        if budgetMs >= 1 && budgetMs <= settings.queryTimeoutMs then Right(budgetMs)
+        else Left(s"budgetMs must be in [1, ${settings.queryTimeoutMs}]")
     yield GremlinQuery(
       TemplateId.T5_SHORTEST_PATH,
-      s"g.with('evaluationTimeout', ${settings.queryTimeoutMs}L).V('$s').hasLabel('Researcher')" +
+      s"g.with('evaluationTimeout', ${b}L).V('$s').hasLabel('Researcher')" +
         s".repeat(bothE('COAUTHORED_WITH').has('windowId', '$w').otherV().hasLabel('Researcher')" +
         s".simplePath()).times($d).hasId('$t').path().by(T.id).limit($c)",
-      settings.queryTimeoutMs
+      b
     )
 
   /** Properties of the COAUTHORED_WITH relationships of one T5 path (internal to T5). */
@@ -278,9 +287,15 @@ object GraphTemplates:
       ("MATCH (a:Researcher)-[e:COAUTHORED_WITH]->(b:Researcher) WHERE id(e) IN $edgeIds " +
         "RETURN id(e) AS edgeId, id(a) AS startId, id(b) AS endId, properties(e) AS edgeProps " +
         "LIMIT $limit"),
+    // Phase 14 retrieval repair: the metrics nodes are selected, ordered, and limited FIRST (by
+    // `researcherId`, which equals the HAS_METRICS start node's ID under neptune-load-v2), and
+    // only the at most `limit` survivors are expanded to their Researcher and projected; the
+    // pre-repair text expanded and projected every metrics node of the window before sorting.
     TemplateId.T6_COMMUNITY_MEMBERS ->
-      ("MATCH (r:Researcher)-[:HAS_METRICS]->(m:ResearcherMetrics) " +
+      ("MATCH (m:ResearcherMetrics) " +
         "WHERE m.windowId = $windowId AND m.communityId = $communityId " +
+        "WITH m ORDER BY m.researcherId ASC LIMIT $limit " +
+        "MATCH (r:Researcher)-[:HAS_METRICS]->(m) " +
         "RETURN id(r) AS nodeId, properties(r) AS props, id(m) AS metricsId, " +
         "properties(m) AS metricsProps ORDER BY nodeId ASC LIMIT $limit"),
     TemplateId.T8_WORK_BY_ID ->
@@ -295,10 +310,17 @@ object GraphTemplates:
         "RETURN DISTINCT r.graphRunId AS graphRunId LIMIT $limit")
   )
 
-  /** T7 texts, one constant per allowlisted metric (ties: smaller researcher ID first). */
+  /** T7 texts, one constant per allowlisted metric (ties: smaller researcher ID first). Phase 14
+    * retrieval repair: the window's metrics nodes are ranked and limited first (top-k on one
+    * property; ties by `researcherId`, which equals the HAS_METRICS start node's ID under
+    * neptune-load-v2), then only the at most `limit` survivors are expanded to their Researcher and
+    * projected; the final ORDER BY restates the rank order after the expansion.
+    */
   val TopResearcherTexts: Map[RankMetric, String] = RankMetric.values.map { m =>
-    m -> ("MATCH (r:Researcher)-[:HAS_METRICS]->(m:ResearcherMetrics) " +
+    m -> ("MATCH (m:ResearcherMetrics) " +
       s"WHERE m.windowId = $$windowId AND m.${m.property} IS NOT NULL " +
+      s"WITH m ORDER BY m.${m.property} DESC, m.researcherId ASC LIMIT $$limit " +
+      "MATCH (r:Researcher)-[:HAS_METRICS]->(m) " +
       s"RETURN id(r) AS nodeId, properties(r) AS props, id(m) AS metricsId, " +
       s"properties(m) AS metricsProps, m.${m.property} AS value " +
       "ORDER BY value DESC, nodeId ASC LIMIT $limit")

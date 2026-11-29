@@ -275,7 +275,14 @@ final class LocalGraphStore private (
         i += 1
       frontier = next.result()
       java.util.Arrays.sort(frontier)
-    if timedOut then Left(s"T5 exceeded the query timeout of ${settings.queryTimeoutMs} ms")
+    if timedOut then
+      Left(
+        GraphError(
+          TemplateId.T5_SHORTEST_PATH.toString,
+          GraphErrorClass.TIMEOUT,
+          s"the search exceeded the query timeout of ${settings.queryTimeoutMs} ms"
+        ).render
+      )
     else if dist(t) < 0 then Right(None)
     else
       val path = mutable.ArrayBuffer(t)

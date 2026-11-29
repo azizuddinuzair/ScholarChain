@@ -86,112 +86,153 @@ final class NeptuneGraphStore(
     client: NeptuneDataClient,
     templates: GraphTemplates,
     retrier: Retrier,
-    loadTarget: Option[NeptuneGraphStore.LoadTarget]
+    loadTarget: Option[NeptuneGraphStore.LoadTarget],
+    nanoTime: () => Long = () => System.nanoTime()
 ) extends GraphStore
     with AutoCloseable:
+  import NeptuneGraphStore.R
 
   def close(): Unit = client.close()
 
-  private def attempt[A](what: String)(op: => A): Either[String, A] =
+  private def attempt[A](template: String)(op: => A): R[A] =
     try Right(retrier.run(op))
-    catch
-      case e: TransientStorageException => Left(s"$what failed after retries: ${e.getMessage}")
-      case NonFatal(e) => Left(s"$what failed: ${e.getClass.getSimpleName}: ${e.getMessage}")
+    catch case NonFatal(e) => Left(NeptuneErrors.toGraphError(template, e))
 
-  private def rows(q: CypherQuery): Either[String, Vector[ujson.Value]] =
-    attempt(q.template.toString)(client.openCypher(q.text, q.parametersJson, q.timeoutMs)).flatMap {
+  /** A template validation failure (before any query is sent). */
+  private def valid[A](template: TemplateId, v: Either[String, A]): R[A] =
+    v.left.map(GraphError.invalid(template.toString, _))
+
+  private def rows(q: CypherQuery): R[Vector[ujson.Value]] =
+    val t = q.template.toString
+    attempt(t)(client.openCypher(q.text, q.parametersJson, q.timeoutMs)).flatMap {
       case ujson.Arr(xs) => Right(xs.toVector)
       case ujson.Null    => Right(Vector.empty)
       case other         =>
-        Left(s"${q.template}: expected a JSON array of rows, found ${other.getClass.getSimpleName}")
+        Left(GraphError.badResponse(t, s"expected a JSON array of rows, found ${kind(other)}"))
     }
 
-  private def field(row: ujson.Value, name: String): Either[String, ujson.Value] =
-    row match
-      case ujson.Obj(m) => m.get(name).toRight(s"row has no column $name")
-      case _            => Left("row is not a JSON object")
+  /** The JSON kind of a value (never the value itself, which is store data). */
+  private def kind(v: ujson.Value): String = v match
+    case _: ujson.Obj  => "an object"
+    case _: ujson.Arr  => "an array"
+    case _: ujson.Str  => "a string"
+    case _: ujson.Num  => "a number"
+    case _: ujson.Bool => "a boolean"
+    case _             => "null"
 
-  private def str(row: ujson.Value, name: String): Either[String, String] =
-    field(row, name).flatMap {
-      case ujson.Str(s) => Right(s)
-      case other        => Left(s"column $name is not a string: $other")
-    }
+  /** Decoding of one row of template `t`: every failure is BAD_RESPONSE and names columns only. */
+  private final class Rows(t: TemplateId):
+    private def bad(why: String) = GraphError.badResponse(t.toString, why)
 
-  private def nodeFrom(
-      row: ujson.Value,
-      idCol: String,
-      propsCol: String,
-      label: NeptuneLabel
-  ): Either[String, GraphNode] =
-    for
-      id <- str(row, idCol)
-      p <- field(row, propsCol)
-      props <- GraphValues.nodeProperties(label.toString, p)
-    yield GraphNode(id, label.toString, props)
+    def field(row: ujson.Value, name: String): R[ujson.Value] =
+      row match
+        case ujson.Obj(m) => m.get(name).toRight(bad(s"row has no column $name"))
+        case other        => Left(bad(s"row is ${kind(other)}, not an object"))
 
-  private def relFrom(row: ujson.Value, relType: NeptuneRelType): Either[String, GraphRel] =
-    for
-      id <- str(row, "edgeId")
-      s <- str(row, "startId")
-      e <- str(row, "endId")
-      p <- field(row, "edgeProps")
-      props <- GraphValues.relProperties(relType.toString, p)
-    yield GraphRel(id, relType.toString, s, e, props)
+    def str(row: ujson.Value, name: String): R[String] =
+      field(row, name).flatMap {
+        case ujson.Str(s) => Right(s)
+        case other        => Left(bad(s"column $name is ${kind(other)}, not a string"))
+      }
 
-  private def all[X, A](xs: Vector[X])(f: X => Either[String, A]): Either[String, Vector[A]] =
-    xs.foldLeft[Either[String, Vector[A]]](Right(Vector.empty))((acc, x) =>
-      for a <- acc; v <- f(x) yield a :+ v
-    )
+    /** Property decoding errors from [[GraphValues]] quote the offending JSON value (store data):
+      * only the property name before the first ':' is kept.
+      */
+    private def props(where: String, e: String): GraphError =
+      val name = e.stripPrefix("property ").takeWhile(_ != ':')
+      bad(
+        if e.startsWith("property ") then s"$where property $name does not fit its contract type"
+        else s"$where is not a property object"
+      )
+
+    def node(row: ujson.Value, idCol: String, propsCol: String, label: NeptuneLabel): R[GraphNode] =
+      for
+        id <- str(row, idCol)
+        p <- field(row, propsCol)
+        ps <- GraphValues.nodeProperties(label.toString, p).left.map(props(propsCol, _))
+      yield GraphNode(id, label.toString, ps)
+
+    def rel(row: ujson.Value, relType: NeptuneRelType): R[GraphRel] =
+      for
+        id <- str(row, "edgeId")
+        s <- str(row, "startId")
+        e <- str(row, "endId")
+        p <- field(row, "edgeProps")
+        ps <- GraphValues.relProperties(relType.toString, p).left.map(props("edgeProps", _))
+      yield GraphRel(id, relType.toString, s, e, ps)
+
+  private def all[X, A](xs: Vector[X])(f: X => R[A]): R[Vector[A]] =
+    xs.foldLeft[R[Vector[A]]](Right(Vector.empty))((acc, x) => for a <- acc; v <- f(x) yield a :+ v)
 
   private def single(
+      t: TemplateId,
       q: Either[String, CypherQuery],
       label: NeptuneLabel
-  ): Either[String, Option[GraphNode]] =
+  ): R[Option[GraphNode]] =
+    val d = Rows(t)
     for
-      query <- q
+      query <- valid(t, q)
       rs <- rows(query)
-      nodes <- all(rs)(nodeFrom(_, "nodeId", "props", label))
-      _ <- if nodes.size <= 1 then Right(()) else Left(s"${query.template}: more than one row")
+      nodes <- all(rs)(d.node(_, "nodeId", "props", label))
+      _ <-
+        if nodes.size <= 1 then Right(())
+        else Left(GraphError.badResponse(t.toString, "more than one row for a single-node read"))
     yield nodes.headOption
 
-  def researcherGraphRunIds(limit: Int): Either[String, Set[String]] =
+  private def out[A](r: R[A]): Either[String, A] = r.left.map(_.render)
+
+  def researcherGraphRunIds(limit: Int): Either[String, Set[String]] = out {
+    val t = TemplateId.GUARD_RESEARCHER_GRAPH_RUN_IDS
     for
-      q <- templates.researcherGraphRunIds(limit)
+      q <- valid(t, templates.researcherGraphRunIds(limit))
       rs <- rows(q)
-      ids <- all(rs)(r => str(r, "graphRunId"))
+      ids <- all(rs)(r => Rows(t).str(r, "graphRunId"))
     yield ids.toSet
+  }
 
-  def researcherById(researcherId: String): Either[String, Option[GraphNode]] =
-    single(templates.researcherById(researcherId), NeptuneLabel.Researcher)
-
-  def researchersByNameKey(nameKey: String, limit: Int): Either[String, Vector[GraphNode]] =
-    for
-      q <- templates.researchersByNameKey(nameKey, limit)
-      rs <- rows(q)
-      nodes <- all(rs)(nodeFrom(_, "nodeId", "props", NeptuneLabel.Researcher))
-    yield nodes.take(limit)
-
-  def metrics(researcherId: String, windowId: String): Either[String, Option[GraphNode]] =
+  def researcherById(researcherId: String): Either[String, Option[GraphNode]] = out(
     single(
+      TemplateId.T1_RESEARCHER_BY_ID,
+      templates.researcherById(researcherId),
+      NeptuneLabel.Researcher
+    )
+  )
+
+  def researchersByNameKey(nameKey: String, limit: Int): Either[String, Vector[GraphNode]] = out {
+    val t = TemplateId.T2_RESEARCHERS_BY_NAME_KEY
+    for
+      q <- valid(t, templates.researchersByNameKey(nameKey, limit))
+      rs <- rows(q)
+      nodes <- all(rs)(Rows(t).node(_, "nodeId", "props", NeptuneLabel.Researcher))
+    yield nodes.take(limit)
+  }
+
+  def metrics(researcherId: String, windowId: String): Either[String, Option[GraphNode]] = out(
+    single(
+      TemplateId.T3_METRICS_BY_RESEARCHER_AND_WINDOW,
       templates.metricsByResearcherAndWindow(researcherId, windowId),
       NeptuneLabel.ResearcherMetrics
     )
+  )
 
   def coauthors(
       researcherId: String,
       windowId: String,
       limit: Int
-  ): Either[String, Vector[CoauthorHit]] =
+  ): Either[String, Vector[CoauthorHit]] = out {
+    val t = TemplateId.T4_COAUTHORS_IN_WINDOW
+    val d = Rows(t)
     for
-      q <- templates.coauthorsInWindow(researcherId, windowId, limit)
+      q <- valid(t, templates.coauthorsInWindow(researcherId, windowId, limit))
       rs <- rows(q)
       hits <- all(rs)(r =>
         for
-          c <- nodeFrom(r, "coauthorId", "coauthorProps", NeptuneLabel.Researcher)
-          e <- relFrom(r, NeptuneRelType.COAUTHORED_WITH)
+          c <- d.node(r, "coauthorId", "coauthorProps", NeptuneLabel.Researcher)
+          e <- d.rel(r, NeptuneRelType.COAUTHORED_WITH)
         yield CoauthorHit(c, e)
       )
     yield hits.take(limit)
+  }
 
   /** Strips GraphSON `{"@type", "@value"}` wrappers, so typed and untyped responses decode alike.
     */
@@ -208,14 +249,16 @@ final class NeptuneGraphStore(
       result: ujson.Value,
       req: PathRequest,
       depth: Int
-  ): Either[String, Vector[(Vector[String], Vector[String])]] =
+  ): R[Vector[(Vector[String], Vector[String])]] =
+    val T5 = TemplateId.T5_SHORTEST_PATH.toString
+    def bad(why: String) = GraphError.badResponse(T5, why)
     val data = detype(result) match
       case ujson.Obj(m) => m.getOrElse("data", ujson.Arr())
       case other        => other
     val items = data match
       case ujson.Arr(xs) => Right(xs.toVector)
       case ujson.Null    => Right(Vector.empty)
-      case other         => Left(s"T5: unexpected Gremlin data $other")
+      case other         => Left(bad(s"unexpected Gremlin data (${kind(other)})"))
     items.flatMap(xs =>
       all(xs) { p =>
         val objects = p match
@@ -227,25 +270,40 @@ final class NeptuneGraphStore(
             val ids = os.map(_.str).toVector
             val vertices = ids.indices.filter(_ % 2 == 0).map(ids).toVector
             val edges = ids.indices.filter(_ % 2 == 1).map(ids).toVector
-            if ids.size != 2 * depth + 1 then Left(s"T5: path of ${ids.size} items at depth $depth")
+            if ids.size != 2 * depth + 1 then
+              Left(bad(s"path of ${ids.size} items at depth $depth"))
             else if vertices.head != req.sourceId || vertices.last != req.targetId then
-              Left("T5: path does not run from source to target")
+              Left(bad("path does not run from source to target"))
             else if !vertices.forall(IdFormats.isResearcherId) then
-              Left("T5: a path vertex is not a researcher ID")
+              Left(bad("a path vertex is not a researcher ID"))
             else if !edges.forall(IdFormats.CoauthorEdgeIdForm.matches) then
-              Left("T5: a path edge is not a coauthor edge ID")
+              Left(bad("a path edge is not a coauthor edge ID"))
             else Right((vertices, edges))
-          case _ => Left(s"T5: a path result has no ID list: $p")
+          case _ => Left(bad("a path result has no ID list"))
       }
     )
 
+  /** T5. The whole search (every depth level plus the edge read) shares ONE budget of
+    * `storage.neptune.queryTimeoutMs`: each level's Gremlin `evaluationTimeout` and client timeout
+    * is the time left, and the search stops with TIMEOUT once the budget is spent instead of
+    * starting another level.
+    */
   def shortestPath(
       sourceId: String,
       targetId: String,
       windowId: String,
       maxDepth: Int
-  ): Either[String, CoauthorPath] =
-    templates.pathRequest(sourceId, targetId, windowId, maxDepth).flatMap { req =>
+  ): Either[String, CoauthorPath] = out {
+    val T5 = TemplateId.T5_SHORTEST_PATH
+    valid(T5, templates.pathRequest(sourceId, targetId, windowId, maxDepth)).flatMap { req =>
+      val budgetMs = templates.timeoutMs
+      val start = nanoTime()
+      def remainingMs: Long = budgetMs - (nanoTime() - start) / 1_000_000L
+      def spent(depth: Int) = GraphError(
+        T5.toString,
+        GraphErrorClass.TIMEOUT,
+        s"the search exceeded the query timeout budget of $budgetMs ms before depth $depth"
+      )
       def notConnected = CoauthorPath(
         req.sourceId,
         req.targetId,
@@ -257,12 +315,14 @@ final class NeptuneGraphStore(
         0,
         tieBreakExhaustive = true
       )
-      def level(depth: Int): Either[String, CoauthorPath] =
+      def level(depth: Int): R[CoauthorPath] =
+        val left = remainingMs
         if depth > req.maxDepth then Right(notConnected)
+        else if left <= 0 then Left(spent(depth))
         else
           val found = for
-            q <- templates.pathAtDepth(req, depth)
-            result <- attempt("T5")(client.gremlin(q.text, q.timeoutMs))
+            q <- valid(T5, templates.pathAtDepth(req, depth, left))
+            result <- attempt(T5.toString)(client.gremlin(q.text, q.timeoutMs))
             paths <- decodePaths(result, req, depth)
           yield paths
           found.flatMap { paths =>
@@ -271,18 +331,38 @@ final class NeptuneGraphStore(
               val byVertices = paths.toMap
               val chosen = GraphStore.tieBreak(paths.map(_._1).distinct)
               val edgeIds = byVertices(chosen)
+              val E = TemplateId.T5_PATH_EDGES
+              val d = Rows(E)
               for
-                q <- templates.pathEdges(edgeIds)
-                rs <- rows(q)
-                rels <- all(rs)(relFrom(_, NeptuneRelType.COAUTHORED_WITH))
+                q0 <- valid(E, templates.pathEdges(edgeIds))
+                edgeBudget = remainingMs
+                _ <- if edgeBudget > 0 then Right(()) else Left(spent(depth))
+                rs <- rows(q0.copy(timeoutMs = math.min(q0.timeoutMs, edgeBudget)))
+                rels <- all(rs)(d.rel(_, NeptuneRelType.COAUTHORED_WITH))
                 byId = rels.map(r => r.id -> r).toMap
-                ordered <- all(edgeIds)(id => byId.get(id).toRight(s"T5: edge $id not found"))
+                ordered <- all(edgeIds)(id =>
+                  byId
+                    .get(id)
+                    .toRight(
+                      GraphError(
+                        E.toString,
+                        GraphErrorClass.EMPTY_RESULT,
+                        "an edge of the returned path was not found"
+                      )
+                    )
+                )
                 _ <- ordered.zip(chosen.zip(chosen.tail)).find { (r, ab) =>
                   Set(r.startId, r.endId) != Set(ab._1, ab._2) ||
                   !r.str("windowId").contains(req.windowId)
                 } match
-                  case Some((r, _)) => Left(s"T5: edge ${r.id} does not join its path neighbours")
-                  case None         => Right(())
+                  case Some(_) =>
+                    Left(
+                      GraphError.badResponse(
+                        E.toString,
+                        "an edge does not join its path neighbours"
+                      )
+                    )
+                  case None => Right(())
               yield CoauthorPath(
                 req.sourceId,
                 req.targetId,
@@ -297,59 +377,64 @@ final class NeptuneGraphStore(
           }
       level(1)
     }
+  }
 
-  private def withMetrics(r: ujson.Value): Either[String, ResearcherWithMetrics] =
+  private def withMetrics(d: Rows)(r: ujson.Value): R[ResearcherWithMetrics] =
     for
-      researcher <- nodeFrom(r, "nodeId", "props", NeptuneLabel.Researcher)
-      m <- nodeFrom(r, "metricsId", "metricsProps", NeptuneLabel.ResearcherMetrics)
+      researcher <- d.node(r, "nodeId", "props", NeptuneLabel.Researcher)
+      m <- d.node(r, "metricsId", "metricsProps", NeptuneLabel.ResearcherMetrics)
     yield ResearcherWithMetrics(researcher, m)
 
   def communityMembers(
       communityId: String,
       windowId: String,
       limit: Int
-  ): Either[String, Vector[ResearcherWithMetrics]] =
+  ): Either[String, Vector[ResearcherWithMetrics]] = out {
+    val t = TemplateId.T6_COMMUNITY_MEMBERS
     for
-      q <- templates.communityMembers(communityId, windowId, limit)
+      q <- valid(t, templates.communityMembers(communityId, windowId, limit))
       rs <- rows(q)
-      out <- all(rs)(withMetrics)
-    yield out.take(limit)
+      members <- all(rs)(withMetrics(Rows(t)))
+    yield members.take(limit)
+  }
 
   def topResearchers(
       metric: RankMetric,
       windowId: String,
       limit: Int
-  ): Either[String, Vector[RankedResearcher]] =
+  ): Either[String, Vector[RankedResearcher]] = out {
+    val t = TemplateId.T7_TOP_RESEARCHERS
     for
-      q <- templates.topResearchers(metric, windowId, limit)
+      q <- valid(t, templates.topResearchers(metric, windowId, limit))
       rs <- rows(q)
-      out <- all(rs)(withMetrics)
-      ranked <- out.zipWithIndex.foldLeft[Either[String, Vector[RankedResearcher]]](
-        Right(Vector.empty)
-      ) { case (acc, (rm, i)) =>
-        for
-          a <- acc
-          v <- rm.metrics.properties
-            .get(metric.property)
-            .toRight(s"T7: row ${i + 1} has no ${metric.property}")
-        yield a :+ RankedResearcher(i + 1, v, rm.researcher, rm.metrics)
+      rms <- all(rs)(withMetrics(Rows(t)))
+      ranked <- all(rms.zipWithIndex) { (rm, i) =>
+        rm.metrics.properties
+          .get(metric.property)
+          .toRight(GraphError.badResponse(t.toString, s"row ${i + 1} has no ${metric.property}"))
+          .map(v => RankedResearcher(i + 1, v, rm.researcher, rm.metrics))
       }
     yield ranked.take(limit)
+  }
 
-  def workById(workId: String): Either[String, Option[GraphNode]] =
-    single(templates.workById(workId), NeptuneLabel.Work)
+  def workById(workId: String): Either[String, Option[GraphNode]] = out(
+    single(TemplateId.T8_WORK_BY_ID, templates.workById(workId), NeptuneLabel.Work)
+  )
 
-  def institutions(researcherId: String, limit: Int): Either[String, Vector[InstitutionHit]] =
+  def institutions(researcherId: String, limit: Int): Either[String, Vector[InstitutionHit]] = out {
+    val t = TemplateId.T9_INSTITUTIONS_OF_RESEARCHER
+    val d = Rows(t)
     for
-      q <- templates.institutionsOfResearcher(researcherId, limit)
+      q <- valid(t, templates.institutionsOfResearcher(researcherId, limit))
       rs <- rows(q)
       hits <- all(rs)(r =>
         for
-          i <- nodeFrom(r, "institutionId", "institutionProps", NeptuneLabel.Institution)
-          e <- relFrom(r, NeptuneRelType.AFFILIATED_WITH)
+          i <- d.node(r, "institutionId", "institutionProps", NeptuneLabel.Institution)
+          e <- d.rel(r, NeptuneRelType.AFFILIATED_WITH)
         yield InstitutionHit(i, e)
       )
     yield hits.take(limit)
+  }
 
   // ---- bulk load -------------------------------------------------------------------------------
 
@@ -373,16 +458,19 @@ final class NeptuneGraphStore(
                 )
               )
             )
-          catch case NonFatal(e) => Left(s"start loader job failed: ${e.getMessage}")
+          catch case NonFatal(e) => Left(NeptuneErrors.toGraphError("StartLoaderJob", e).render)
 
   def bulkLoadStatus(loadId: String): Either[String, BulkLoadStatus] =
     if loadId == null || !GraphTemplates.GremlinSafe.matches(loadId) then Left("invalid load ID")
     else
-      attempt("GetLoaderJobStatus")(client.loaderJobStatus(loadId)).flatMap(
+      out(attempt("GetLoaderJobStatus")(client.loaderJobStatus(loadId))).flatMap(
         NeptuneGraphStore.decodeStatus(loadId, _)
       )
 
 object NeptuneGraphStore:
+  /** Internal result type: typed errors, rendered into the port's `Left` at the boundary. */
+  type R[A] = Either[GraphError, A]
+
   /** Where load jobs read from (graph bucket) and the role and Region they use. */
   final case class LoadTarget(graphBucket: String, loaderRoleArn: String, region: String)
 
@@ -488,16 +576,7 @@ object NeptuneGraphStore:
 final class SdkNeptuneDataClient private (client: NeptunedataClient, apiCallTimeoutMs: Long)
     extends NeptuneDataClient:
 
-  private def classify[A](what: String)(op: => A): A =
-    try op
-    catch
-      case e: SdkServiceException
-          if e.statusCode == 429 || e.statusCode == 503 || e.isThrottlingException =>
-        throw TransientStorageException(s"Neptune $what: transient ${e.statusCode}", e)
-      case e: SdkClientException
-          if e.retryable() && !e.isInstanceOf[ApiCallTimeoutException] &&
-            !e.isInstanceOf[ApiCallAttemptTimeoutException] =>
-        throw TransientStorageException(s"Neptune $what: client failure", e)
+  private def classify[A](what: String)(op: => A): A = SdkNeptuneDataClient.classified(what)(op)
 
   private def timeout(ms: Long): Duration = Duration.ofMillis(ms)
 
@@ -567,6 +646,37 @@ final class SdkNeptuneDataClient private (client: NeptunedataClient, apiCallTime
   def close(): Unit = client.close()
 
 object SdkNeptuneDataClient:
+
+  /** Runs one SDK call; every SDK failure leaves as a typed [[GraphQueryException]] (message:
+    * operation, class, and error code only). Throttling (HTTP 429 or a throttling code), HTTP 503,
+    * and retryable client failures other than timeouts (including connection failures, an I/O error
+    * under the client exception) are wrapped in a [[TransientStorageException]], so the adapter's
+    * configured retry repeats them; timeouts are never retried (the budget is spent). Used by every
+    * call of the live client; contract tests apply it to recorded SDK failures.
+    */
+  def classified[A](what: String)(op: => A): A =
+    try op
+    catch
+      case e: SdkServiceException =>
+        val (cls, code) = NeptuneErrors.classify(e)
+        val typed = GraphQueryException(cls, what, code, e)
+        if e.statusCode == 429 || e.statusCode == 503 || e.isThrottlingException ||
+          cls == GraphErrorClass.THROTTLED
+        then throw TransientStorageException(typed.getMessage, typed)
+        else throw typed
+      case e: SdkClientException =>
+        val (cls, code) = NeptuneErrors.classify(e)
+        val typed = GraphQueryException(cls, what, code, e)
+        val io = Iterator
+          .iterate[Throwable](e.getCause)(_.getCause)
+          .takeWhile(_ != null)
+          .take(10)
+          .exists(_.isInstanceOf[java.io.IOException])
+        if (e.retryable() || io) && !e.isInstanceOf[ApiCallTimeoutException] &&
+          !e.isInstanceOf[ApiCallAttemptTimeoutException]
+        then throw TransientStorageException(typed.getMessage, typed)
+        else throw typed
+
   /** GraphSON 3 without embedded types (decoded by the adapter; typed wrappers are also stripped).
     */
   val GremlinSerializer: String = "application/vnd.gremlin-v3.0+json;types=false"

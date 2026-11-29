@@ -66,6 +66,13 @@ final case class BulkLoadStatus(
   * Implementations: [[NeptuneGraphStore]] (live), [[InMemoryGraphStore]] (the Neptune fake), and
   * [[LocalGraphStore]] (compact, read-only, loaded from the same load files).
   *
+  * Errors (Phase 14 retrieval repair): an empty result is `Right(None)` or `Right(Vector.empty)`,
+  * never an error. The live adapter's read failures are typed [[GraphError]]s rendered into the
+  * `Left` ([[GraphError.render]]; recover the class with [[GraphError.parse]] or
+  * [[GraphError.classify]]): TIMEOUT, THROTTLED, UNAVAILABLE, BAD_QUERY, INVALID_REQUEST,
+  * ACCESS_DENIED, BAD_RESPONSE, EMPTY_RESULT, STORE_FAILURE. A rendered error never contains a raw
+  * store message or row value. [[GraphQueryProbe]] runs every read once for diagnosis.
+  *
   * Vector similarity never answers these questions: exact counts, paths, components, communities,
   * and bridge metrics come from here.
   */
