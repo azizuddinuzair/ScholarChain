@@ -155,7 +155,7 @@ while (($# > 0)); do
       shift
       ;;
     --max-wait-minutes)
-      [[ $# -ge 2 && $2 =~ ^[0-9]{2,3}$ ]] && (($2 >= 10 && $2 <= 360)) || sc_die 2 "--max-wait-minutes must be 10..360"
+      if ! { [[ $# -ge 2 && $2 =~ ^[0-9]{2,3}$ ]] && (($2 >= 10 && $2 <= 360)); }; then sc_die 2 "--max-wait-minutes must be 10..360"; fi
       MAX_WAIT_MIN=$2
       shift
       ;;

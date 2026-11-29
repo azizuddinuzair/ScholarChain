@@ -49,6 +49,8 @@ set -Eeuo pipefail
 
 # shellcheck source=scripts/lib/common.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
+# shellcheck source=scripts/lib/evidence-metrics.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/evidence-metrics.sh"
 sc_init "archive-evidence"
 
 usage() { sc_usage "${BASH_SOURCE[0]}"; }
@@ -78,7 +80,9 @@ while (($# > 0)); do
       shift
       ;;
     --metrics-hours)
-      [[ $# -ge 2 && $2 =~ ^[0-9]{1,2}$ ]] && (($2 >= 1 && $2 <= 72)) || sc_die 2 "--metrics-hours must be 1..72"
+      if ! [[ $# -ge 2 && $2 =~ ^[0-9]{1,2}$ ]] || ! (($2 >= 1 && $2 <= 72)); then
+        sc_die 2 "--metrics-hours must be 1..72"
+      fi
       HOURS=$2
       shift
       ;;
@@ -113,6 +117,7 @@ fi
 LOCAL_DIR="${LOCAL_ROOT}/${STAMP}"
 # Recorded with ~ for the home folder, so the committed SUMMARY.txt carries no user name.
 LOCAL_DIR_REC=$LOCAL_DIR
+# shellcheck disable=SC2088 # a literal "~/" is the point: the record must not expand the home folder
 if [[ $LOCAL_DIR == "$HOME"/* ]]; then LOCAL_DIR_REC="~/${LOCAL_DIR#"$HOME"/}"; fi
 
 sc_step "preflight"
@@ -173,22 +178,9 @@ if ((METRICS)); then
   DLQ="$(sc_tf_get '.jobs_dead_letter_queue_name.value' '<dead-letter queue>')"
   DASH="$(sc_tf_get '.dashboard_name.value' '<dashboard>')"
   PREFIX="$(sc_tf_get '.name_prefix.value' '<name prefix>')"
-  QUERIES="$(jq -n --arg c "$CLUSTER" --arg q "$QUEUE" --arg d "$DLQ" --arg p "$PREFIX" '
-    def svc_metrics($s; $i):
-      [{Id: ("cpu" + $i), Label: ($s + " CPUUtilization"), MetricStat: {Metric: {Namespace: "AWS/ECS", MetricName: "CPUUtilization",
-         Dimensions: [{Name: "ClusterName", Value: $c}, {Name: "ServiceName", Value: $s}]}, Period: 60, Stat: "Average"}},
-       {Id: ("mem" + $i), Label: ($s + " MemoryUtilization"), MetricStat: {Metric: {Namespace: "AWS/ECS", MetricName: "MemoryUtilization",
-         Dimensions: [{Name: "ClusterName", Value: $c}, {Name: "ServiceName", Value: $s}]}, Period: 60, Stat: "Average"}},
-       {Id: ("run" + $i), Label: ($s + " RunningTaskCount"), MetricStat: {Metric: {Namespace: "ECS/ContainerInsights", MetricName: "RunningTaskCount",
-         Dimensions: [{Name: "ClusterName", Value: $c}, {Name: "ServiceName", Value: $s}]}, Period: 60, Stat: "Average"}}];
-    svc_metrics("query-api"; "qa") + svc_metrics("evidence-graph-api"; "eg") + svc_metrics("job-worker"; "jw") +
-    [{Id: "sqsdepth", Label: "jobs queue visible", MetricStat: {Metric: {Namespace: "AWS/SQS", MetricName: "ApproximateNumberOfMessagesVisible",
-       Dimensions: [{Name: "QueueName", Value: $q}]}, Period: 60, Stat: "Maximum"}},
-     {Id: "dlqdepth", Label: "dead-letter queue visible", MetricStat: {Metric: {Namespace: "AWS/SQS", MetricName: "ApproximateNumberOfMessagesVisible",
-       Dimensions: [{Name: "QueueName", Value: $d}]}, Period: 60, Stat: "Maximum"}},
-     {Id: "albreq", Label: "ALB RequestCount", Expression: ("SEARCH('{AWS/ApplicationELB,LoadBalancer} MetricName=\"RequestCount\" " + $p + "', 'Sum', 60)")},
-     {Id: "alb5xx", Label: "ALB target 5XX", Expression: ("SEARCH('{AWS/ApplicationELB,LoadBalancer} MetricName=\"HTTPCode_Target_5XX_Count\" " + $p + "', 'Sum', 60)")},
-     {Id: "albp95", Label: "ALB TargetResponseTime p95", Expression: ("SEARCH('{AWS/ApplicationELB,LoadBalancer} MetricName=\"TargetResponseTime\" " + $p + "', 'p95', 60)")}]')"
+  # Built in scripts/lib/evidence-metrics.sh (Phase 14 repair: the inline program expanded jq's $p
+  # in bash, "p: unbound variable" under set -u).
+  QUERIES="$(sc_metric_queries "$CLUSTER" "$QUEUE" "$DLQ" "$PREFIX")" || sc_die 4 "cannot build the CloudWatch metric queries"
   END_T="$(sc_utc)"
   START_T="$(date -u -d "-${HOURS} hours" +%Y-%m-%dT%H:%M:%SZ)"
   if ((SC_DRY_RUN)); then
@@ -282,8 +274,9 @@ else
     printf 'latest_plan_counts=%s\n' "$([[ -f $latest_plan ]] && printf 'add %s, change %s, destroy %s' "$(sc_record_get add "$latest_plan")" "$(sc_record_get change "$latest_plan")" "$(sc_record_get destroy "$latest_plan")" || echo none)"
     printf 'latest_deploy=%s\n' "$([[ -f $latest_deploy_ptr ]] && head -n 1 "$latest_deploy_ptr" || echo none)"
     printf 'image_digests=%s\n' "$(if [[ -f target/release/${GIT_SHA}/images.tsv ]]; then awk -F '\t' 'NR > 1 { printf "%s@%s ", $1, $5 }' "target/release/${GIT_SHA}/images.tsv"; else echo "none for ${GIT_SHA}"; fi)"
-    printf 'pipeline_run_ids=%s\n' "$(find target/pipeline -name run-record.txt -type f 2>/dev/null | xargs -r grep -h -E '^((hadoop|spark)_)?run_ids=' | cut -d= -f2- | tr '\n' ' ')"
-    printf 'pipeline_cluster_ids=%s\n' "$(find target/pipeline -name run-record.txt -type f 2>/dev/null | xargs -r grep -h -E '^((hadoop|spark)_)?cluster_id=' | tr '\n' ' ')"
+    printf 'pipeline_run_ids=%s\n' "$(find target/pipeline -name run-record.txt -type f -exec grep -h -E '^((hadoop|spark)_)?run_ids=' {} + 2>/dev/null | cut -d= -f2- | tr '\n' ' ')"
+    printf 'pipeline_cluster_ids=%s\n' "$(find target/pipeline -name run-record.txt -type f -exec grep -h -E '^((hadoop|spark)_)?cluster_id=' {} + 2>/dev/null | tr '\n' ' ')"
+    # shellcheck disable=SC2016 # the single-quoted text is an awk program run through xargs; $8 is awk's field, not a shell variable
     printf 'smoke_results=%s\n' "$(find target/smoke -name results.tsv -type f 2>/dev/null | sort | tail -n 1 | xargs -r awk -F '\t' 'NR > 1 { n++; if ($8 == "PASS") p++ } END { printf "%d of %d PASS", p, n }')"
     printf 'experiment_runs=%s\n' "$(find target/experiments -name run-record.txt -type f 2>/dev/null | wc -l)"
     printf 'files=%s\ns3_prefix=%s\n' "$(($(wc -l <"${EVID}/MANIFEST.tsv") - 1))" "$S3_PREFIX"

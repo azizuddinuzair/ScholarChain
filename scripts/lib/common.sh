@@ -37,7 +37,9 @@ SC_TF_OUT=""
 SC_REFUSALS=0
 
 readonly SC_RX_REGION='^[a-z]{2}(-[a-z]+)+-[0-9]$'
+# shellcheck disable=SC2034 # used by the sourcing scripts (package.sh), not by this library
 readonly SC_RX_SHA40='^[0-9a-f]{40}$'
+# shellcheck disable=SC2034 # used by the sourcing scripts (deploy.sh, cleanup.sh), not by this library
 readonly SC_RX_SHA256='^[0-9a-f]{64}$'
 readonly SC_RX_ENV_NAME='^[a-z][a-z0-9-]{1,15}$'
 
@@ -85,6 +87,7 @@ sc_init() {
 # Limit (review m2): a call through an external program such as `timeout aws ...` or
 # `sc_retry ... timeout aws` runs the real binary and is not caught; every dry-run path must go through
 # sc_run, sc_run_quiet, sc_aws or sc_aws_capture, or check SC_DRY_RUN itself.
+# shellcheck disable=SC2329 # the inner functions shadow aws, docker, curl, sbt and terraform; the calling script invokes them
 sc_enable_dry_run() {
   SC_DRY_RUN=1
   aws() { sc_die 70 "internal error: dry run tried to call aws"; }

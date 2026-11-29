@@ -93,7 +93,7 @@ jq -e . "$MANIFEST_REAL" >/dev/null || sc_die 2 "the manifest is not valid JSON"
 EXP_ID="$(jq -r '.id // empty' "$MANIFEST_REAL")"
 [[ $EXP_ID =~ ^[a-z0-9][a-z0-9-]{0,63}$ ]] || sc_die 2 "id must be lower-case letters, digits and hyphens"
 MAX_MIN="$(jq -r '.limits.maxMinutes // empty' "$MANIFEST_REAL")"
-[[ $MAX_MIN =~ ^[0-9]{1,3}$ ]] && ((MAX_MIN >= 1 && MAX_MIN <= 240)) || sc_die 2 "limits.maxMinutes must be 1..240"
+if ! { [[ $MAX_MIN =~ ^[0-9]{1,3}$ ]] && ((MAX_MIN >= 1 && MAX_MIN <= 240)); }; then sc_die 2 "limits.maxMinutes must be 1..240"; fi
 mapfile -t CMD < <(jq -r '.command[]? | strings' "$MANIFEST_REAL")
 ((${#CMD[@]} > 0)) || sc_die 2 "command must be a non-empty array of strings"
 [[ $(jq -r '.command | length' "$MANIFEST_REAL") == "${#CMD[@]}" ]] || sc_die 2 "command must contain only strings"

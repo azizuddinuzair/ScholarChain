@@ -113,12 +113,12 @@ while (($# > 0)); do
       shift
       ;;
     --timeout-minutes)
-      [[ $# -ge 2 && $2 =~ ^[0-9]{1,3}$ ]] && (($2 >= 10 && $2 <= 120)) || sc_die 2 "--timeout-minutes must be 10..120"
+      if ! { [[ $# -ge 2 && $2 =~ ^[0-9]{1,3}$ ]] && (($2 >= 10 && $2 <= 120)); }; then sc_die 2 "--timeout-minutes must be 10..120"; fi
       TIMEOUT_MIN=$2
       shift
       ;;
     --poll-seconds)
-      [[ $# -ge 2 && $2 =~ ^[0-9]{1,2}$ ]] && (($2 >= 5 && $2 <= 60)) || sc_die 2 "--poll-seconds must be 5..60"
+      if ! { [[ $# -ge 2 && $2 =~ ^[0-9]{1,2}$ ]] && (($2 >= 5 && $2 <= 60)); }; then sc_die 2 "--poll-seconds must be 5..60"; fi
       POLL_S=$2
       shift
       ;;

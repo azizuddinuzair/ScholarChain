@@ -7,13 +7,19 @@
 #   02 JSON parse of the settings   .claude/settings.json and .mcp.json
 #   03 shell syntax                 bash -n on .claude/hooks/*.sh, scripts/*.sh, scripts/lib/*.sh
 #   04 hook test suite              bash .claude/hooks/test-hooks.sh
+#   04s script test suite           bash scripts/tests/test-scripts.sh (offline; stubs for the AWS
+#                                   CLI and Terraform; dry runs of smoke-test.sh and cleanup.sh)
 #   05 scalafmt check               sbt -batch scalafmtCheckAll scalafmtSbtCheck
 #   06 sbt check                    sbt -batch check (the definition of done; refreshes the test
 #                                   marker through markTestRun only when the tests pass)
 #   07 terraform fmt -check         over infra/terraform
 #   08 terraform validate           per environment, after `terraform init -backend=false`
-#   09 shellcheck                   on the same scripts as 03, only if shellcheck is installed
-# Exits non-zero if any check fails. Makes no AWS call: `terraform init -backend=false` and
+#   09 shellcheck                   on scripts/**/*.sh, only if shellcheck is installed (blocking)
+#   09a shellcheck (advisory)       on .claude/hooks/*.sh, only if shellcheck is installed; prints
+#                                   every finding and the count, never fails the run (the hooks are
+#                                   constitutional files: fix by ratified amendment, factory-engineer;
+#                                   human ruling of 2026-11-29, Phase 14 retrieval repair R3)
+# Exits non-zero if any blocking check fails. Makes no AWS call: `terraform init -backend=false` and
 # `terraform validate` read no state and call no cloud API.
 #
 # Guards on sbt: the memory guard (available memory plus free swap >= 1 GiB, else the sbt checks
@@ -110,6 +116,7 @@ skip() {
   record "$1" "SKIPPED ($2)"
 }
 
+# shellcheck disable=SC2329 # invoked indirectly by name: check "..." LOG json_parse FILES
 json_parse() {
   local f
   for f in "$@"; do
@@ -122,6 +129,7 @@ json_parse() {
   done
 }
 
+# shellcheck disable=SC2329 # invoked indirectly by name: check "..." LOG syntax_all FILES
 syntax_all() {
   local f rc=0
   for f in "$@"; do
@@ -133,7 +141,35 @@ syntax_all() {
   return "$rc"
 }
 
+# Usage: shellcheck_advisory LOGFILE FILES... -- run shellcheck on FILES with its output in LOGFILE, print
+# every finding and the count, and record ADVISORY. It never sets FAILED.
+shellcheck_advisory() {
+  local log=$1 rc n
+  shift
+  if ((SC_DRY_RUN)); then
+    sc_run shellcheck -x -f gcc "$@"
+    record "shellcheck hooks (advisory)" "DRY-RUN"
+    return 0
+  fi
+  sc_log "RUN (advisory): $(sc_quote shellcheck -x -f gcc "$@") > ${log}"
+  # The `|| rc=$?` list keeps the ERR trap (set -E, sc_init) from printing a spurious "FAIL:" marker.
+  rc=0
+  shellcheck -x -f gcc "$@" >"$log" 2>&1 || rc=$?
+  n=$(grep -cE ':[0-9]+:[0-9]+: (error|warning|note|info|style): ' "$log" || true)
+  sed "s/^/[${SC_NAME}]   | /" "$log"
+  sc_log "shellcheck .claude/hooks: ${n} finding(s) (shellcheck exit ${rc})"
+  if ((rc == 0 && n == 0)); then
+    sc_log "PASS: shellcheck hooks (advisory)"
+    record "shellcheck hooks (advisory)" "PASS"
+  else
+    sc_log "ADVISORY: constitutional files, fix by ratified amendment (factory-engineer)"
+    record "shellcheck hooks (advisory)" "ADVISORY (${n} findings, exit ${rc}, log ${log}; not a failure)"
+  fi
+}
+
 mapfile -t SHELL_FILES < <(find .claude/hooks scripts -type f -name '*.sh' | sort)
+mapfile -t SCRIPT_SHELL_FILES < <(find scripts -type f -name '*.sh' | sort)
+mapfile -t HOOK_SHELL_FILES < <(find .claude/hooks -type f -name '*.sh' | sort)
 
 sc_step "prepare (log directory ${LOG_DIR})"
 sc_run mkdir -p "$LOG_DIR"
@@ -152,6 +188,9 @@ check "bash -n" "$LOG_DIR/03-bash-n.log" syntax_all "${SHELL_FILES[@]}"
 
 sc_step "hook test suite"
 check "hook tests" "$LOG_DIR/04-test-hooks.log" bash .claude/hooks/test-hooks.sh
+
+sc_step "script test suite"
+check "script tests" "$LOG_DIR/04s-test-scripts.log" bash scripts/tests/test-scripts.sh
 
 sc_step "scalafmt check"
 if ((SKIP_SBT)); then
@@ -190,6 +229,7 @@ sc_step "terraform validate (init -backend=false)"
 if ((SKIP_TF)); then
   skip "terraform validate" "--skip-terraform"
 else
+  # shellcheck disable=SC2329 # invoked indirectly by name: check "terraform validate" LOG tf_validate
   tf_validate() {
     local d
     for d in "$TF_ROOT"/environments/*/; do
@@ -212,9 +252,11 @@ fi
 
 sc_step "shellcheck (if installed)"
 if command -v shellcheck >/dev/null 2>&1; then
-  check "shellcheck" "$LOG_DIR/09-shellcheck.log" shellcheck -x "${SHELL_FILES[@]}"
+  check "shellcheck scripts" "$LOG_DIR/09-shellcheck.log" shellcheck -x "${SCRIPT_SHELL_FILES[@]}"
+  shellcheck_advisory "$LOG_DIR/09a-shellcheck-hooks-advisory.log" "${HOOK_SHELL_FILES[@]}"
 else
-  skip "shellcheck" "NOT INSTALLED"
+  skip "shellcheck scripts" "NOT INSTALLED"
+  skip "shellcheck hooks (advisory)" "NOT INSTALLED"
 fi
 
 sc_step "summary"

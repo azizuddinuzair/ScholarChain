@@ -77,7 +77,11 @@ umask 077
 readonly SCRIPT_NAME="emr-smoke-run"
 STEP_NO=0
 
-trap 'rc=$?; printf "[%s] FAIL: unexpected error at line %s (exit %s)\n" "$SCRIPT_NAME" "$LINENO" "$rc" >&2' ERR
+# on_err RC LINE -- the exit status and line are passed in from the trap (same pattern as
+# sc_on_err in scripts/lib/common.sh), so no variable is assigned inside the trap string.
+# shellcheck disable=SC2329 # invoked from the ERR trap string on the next line, which shellcheck does not follow
+on_err() { printf "[%s] FAIL: unexpected error at line %s (exit %s)\n" "$SCRIPT_NAME" "$2" "$1" >&2; }
+trap 'on_err $? $LINENO' ERR
 
 log() { printf '[%s] %s\n' "$SCRIPT_NAME" "$*"; }
 step() {
@@ -96,6 +100,7 @@ begin_cmd() { printf -- '----- BEGIN DRY-RUN COMMAND (%s) -----\n' "$1"; }
 end_cmd() { printf -- '----- END DRY-RUN COMMAND -----\n'; }
 
 # Hard guard: this script never calls the AWS CLI in Phase 4.
+# shellcheck disable=SC2329 # guard shadow: it exists only to intercept any accidental `aws` call, so it is never invoked
 aws() { die "refusing to invoke the AWS CLI: Phase 4 permits dry-run only (no AWS call of any kind)"; }
 
 usage() {

@@ -34,16 +34,29 @@
 #      Then:
 #        a. empties every project bucket (the evidence bucket included: its local copy is
 #           verified), all object versions and delete markers included (list-object-versions,
-#           delete-objects in batches of at most 1000, bounded loop);
+#           delete-objects in batches of at most 1000, bounded loop). A bucket that no longer
+#           exists (NoSuchBucket) counts as empty, not as a failure (Phase 14 repair: window 1's
+#           retry stopped on the buckets that the first destroy attempt had already removed);
 #        b. terraform plan -destroy to target/cleanup/<env>-<stamp>/destroy-N.tfplan (full output
-#           shown and kept) and terraform apply of exactly that destroy plan; if the apply fails
-#           (for example a log object arrived in a bucket meanwhile), it empties the buckets again
-#           and plans and applies the destroy once more;
-#        c. deregisters the leftover ACTIVE task definition revisions of the project families and
-#           deletes every INACTIVE revision of them;
-#        d. deletes the SSM parameters named by ssm_parameter_names (by name; never read);
-#        e. writes the after inventory with the line "S3 copy removed at cleanup; local copy
-#           verified" and its times, its SHA-256, and prints what remains.
+#           shown and kept), then empties the logs bucket again immediately before the apply (ALB
+#           access logs and VPC flow logs keep arriving until the load balancer and the VPC are
+#           gone; window 1 failed on BucketNotEmpty for it), then terraform apply of exactly that
+#           destroy plan. At most 3 attempts; before each retry every bucket is emptied again
+#           (buckets already destroyed are skipped). If every attempt fails, it prints the
+#           remaining state addresses and the manual commands, and exits 6;
+#        c. deregisters the leftover ACTIVE task definition revisions of the project's task
+#           definition families (the exact family names read from the state before the destroy;
+#           fallback: families named <prefix>-*), lists them again and exits 6 if any revision is
+#           still ACTIVE; then deletes every INACTIVE revision of the same families;
+#        d. reports each ECR repository (names read from the state before the destroy) as
+#           destroyed (RepositoryNotFoundException) or STILL EXISTS (read-only describe call);
+#        e. deletes the SSM parameters named by ssm_parameter_names (by name; never read);
+#        f. writes the after inventory with the line "S3 copy removed at cleanup; local copy
+#           verified" and its times, the ECR result line, its SHA-256, and prints what remains.
+#      Missing Terraform outputs (for example after a destroy that stopped part way, which removes
+#      the root outputs first): the script prints the addresses `terraform state list` still shows
+#      (also written to target/cleanup/<env>-<stamp>.remaining-state.txt) and the manual commands,
+#      and exits 4 without changing anything.
 #      Stateful deletion settings come from the applied variables: the course tfvars sets
 #      cleanup_mode = true from the first apply (no deletion protection, no final Neptune
 #      snapshot, ECR force delete). Persistent-environment defaults stay protective, and with them
@@ -65,6 +78,8 @@ set -Eeuo pipefail
 
 # shellcheck source=scripts/lib/common.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
+# shellcheck source=scripts/lib/cleanup-lib.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/cleanup-lib.sh"
 sc_init "cleanup"
 
 usage() { sc_usage "${BASH_SOURCE[0]}"; }
@@ -134,11 +149,24 @@ TF_DIR="$(sc_tf_dir "$ENV_NAME")"
 STAMP="$(sc_stamp)"
 OUT="target/cleanup"
 WORK="${OUT}/${ENV_NAME}-${STAMP}"
+# Bounded destroy retries: each retry first empties the buckets again (log delivery can race).
+DESTROY_ATTEMPTS=3
 
 sc_step "preflight (mode ${MODE})"
 sc_require_cmd terraform aws jq sha256sum
 if ! sc_tf_load_outputs "$TF_DIR" && ! ((SC_DRY_RUN)); then
-  sc_die 4 "no Terraform outputs for ${ENV_NAME}: nothing is applied, or the local state is missing"
+  # Phase 14 repair: guidance instead of a bare failure (window 1: the outputs were gone after the
+  # first destroy attempt failed, while resources remained).
+  mkdir -p "$OUT"
+  cl_remaining_guidance "Terraform outputs are missing for ${ENV_NAME} (a destroy that stopped part way removes the root outputs first)." \
+    "$TF_DIR" "$ENV_NAME" "$REGION_FLAG" "${VAR_FILE:-${TF_DIR#"${SC_REPO_ROOT}"/}/${ENV_NAME}.tfvars}" \
+    "${WORK}.remaining-state.txt"
+  sc_die 4 "no Terraform outputs for ${ENV_NAME}: see the remaining state addresses and the manual commands above; nothing was changed"
+fi
+if ((SC_DRY_RUN)); then
+  sc_log "DRY-RUN: a live run without Terraform outputs runs only: timeout 120 terraform -chdir=${TF_DIR#"${SC_REPO_ROOT}"/} state list (read-only),"
+  sc_log "DRY-RUN:   writes ${WORK}.remaining-state.txt, prints the remaining addresses and these manual commands, and exits 4:"
+  cl_manual_commands "${TF_DIR#"${SC_REPO_ROOT}"/}" "${REGION_FLAG:-<region>}" "<name prefix>" "${VAR_FILE:-${TF_DIR#"${SC_REPO_ROOT}"/}/${ENV_NAME}.tfvars}"
 fi
 sc_resolve_region "$REGION_FLAG"
 sc_log "account: $(sc_account_masked)"
@@ -152,6 +180,7 @@ else
   BUCKETS=("<data bucket>" "<rag bucket>" "<evidence bucket>" "<logs bucket>")
 fi
 EVIDENCE_BUCKET="$(sc_tf_get '.bucket_names.value.evidence' '<evidence bucket>')"
+LOGS_BUCKET="$(sc_tf_get '.bucket_names.value.logs' '<logs bucket>')"
 NEPTUNE_ID="$(sc_tf_get '.neptune_cluster_identifier.value' '<neptune cluster identifier>')"
 TABLES=()
 SSM_NAMES=()
@@ -294,40 +323,16 @@ if [[ -n $TAGS_FILE ]]; then
 fi
 sc_run mkdir -p "$WORK"
 
-# empty_bucket BUCKET -- deletes every object version and delete marker, 1000 at a time.
-empty_bucket() {
-  local b=$1 i page n
-  if ((SC_DRY_RUN)); then
-    sc_log "DRY-RUN: loop (at most 1000 rounds): aws --region ${SC_AWS_REGION} s3api list-object-versions --bucket ${b} --max-items 1000 --output json"
-    sc_log "DRY-RUN:   then aws --region ${SC_AWS_REGION} s3api delete-objects --bucket ${b} --delete file://${WORK}/delete-${b}.json (Versions and DeleteMarkers, Quiet)"
-    return 0
-  fi
-  for ((i = 1; i <= 1000; i++)); do
-    page="$(sc_retry 3 5 aws_q s3api list-object-versions --bucket "$b" --max-items 1000 --output json)" || return 6
-    n="$(jq '[(.Versions // [])[], (.DeleteMarkers // [])[]] | length' <<<"$page")"
-    if ((n == 0)); then
-      sc_log "bucket ${b}: empty"
-      return 0
-    fi
-    jq '{Objects: [(.Versions // [])[], (.DeleteMarkers // [])[] | {Key, VersionId}], Quiet: true}' <<<"$page" >"${WORK}/delete-${b}.json"
-    # Deleting a version that is already gone succeeds, so a retry is idempotent.
-    sc_retry 3 5 aws_q s3api delete-objects --bucket "$b" --delete "file://${WORK}/delete-${b}.json" --output json >/dev/null || return 6
-    sc_log "bucket ${b}: deleted ${n} versions or markers (round ${i})"
-  done
-  sc_err "bucket ${b}: not empty after 1000 rounds"
-  return 5
-}
-
+# empty_all -- empties every project bucket (scripts/lib/cleanup-lib.sh: a bucket that no longer
+# exists counts as empty); any other failure stops the run.
 empty_all() {
-  local b rc
-  for b in "${BUCKETS[@]}"; do
-    rc=0
-    empty_bucket "$b" || rc=$?
-    ((rc == 0)) || sc_die "$rc" "could not empty bucket ${b}"
-  done
+  local rc=0
+  cl_empty_buckets "${BUCKETS[@]}" || rc=$?
+  ((rc == 0)) || sc_die "$rc" "could not empty the project buckets (see above)"
 }
 
-# destroy_once N -- plan -destroy (shown), then apply exactly that plan; returns the apply status.
+# destroy_once N -- plan -destroy (shown), empty the logs bucket immediately before the apply, then
+# apply exactly that plan; returns the apply status.
 destroy_once() {
   local n=$1 plan="${WORK}/destroy-${1}.tfplan" rc
   local planc=(timeout 1800 terraform -chdir="$TF_DIR" plan -destroy -input=false -no-color -lock-timeout=60s
@@ -335,6 +340,8 @@ destroy_once() {
   local applyc=(timeout 3600 terraform -chdir="$TF_DIR" apply -input=false -no-color -lock-timeout=60s "${SC_REPO_ROOT}/${plan}")
   if ((SC_DRY_RUN)); then
     sc_run "${planc[@]}"
+    sc_log "DRY-RUN: empty the logs bucket ${LOGS_BUCKET} again, immediately before the apply:"
+    cl_empty_bucket "$LOGS_BUCKET"
     sc_run "${applyc[@]}"
     return 0
   fi
@@ -345,6 +352,11 @@ destroy_once() {
   set -e
   ((rc == 0)) || sc_die 6 "terraform plan -destroy failed (exit ${rc})"
   sc_log "destroy plan ${plan} sha256 $(sc_sha256 "$plan")"
+  # ALB access logs and VPC flow logs keep arriving until the load balancer and the VPC are gone
+  # (window 1: BucketNotEmpty on the logs bucket), so the logs bucket is emptied once more here.
+  rc=0
+  cl_empty_bucket "$LOGS_BUCKET" || rc=$?
+  ((rc == 0)) || sc_die "$rc" "could not empty the logs bucket ${LOGS_BUCKET} before the apply"
   sc_log "RUN: $(sc_quote "${applyc[@]}") | tee ${WORK}/destroy-apply-${n}.log"
   set +e
   "${applyc[@]}" 2>&1 | tee "${WORK}/destroy-apply-${n}.log"
@@ -354,8 +366,11 @@ destroy_once() {
 }
 
 # ---- destroy safety (ruling R2): checked before anything is deleted -----------------------------
+FAMILIES=()
+ECR_NAMES=()
 sc_step "destroy safety: applied cleanup_mode and deletion protection (read-only)"
 if ((SC_DRY_RUN)); then
+  sc_log "DRY-RUN: the same state pass also records the exact aws_ecs_task_definition families and aws_ecr_repository names (each must start with ${PREFIX}- or ${PREFIX}/, else refuse)"
   sc_log "DRY-RUN: refuse unless terraform output cleanup_mode is true and stateful_safety is {deletion_protection: false, neptune_skip_final_snapshot: true, ecr_force_delete: true}"
   sc_log "DRY-RUN: terraform -chdir=${TF_DIR#"${SC_REPO_ROOT}"/} show -json | jq (in memory): refuse unless every aws_neptune_cluster has deletion_protection false and skip_final_snapshot true, every aws_dynamodb_table deletion_protection_enabled false, every aws_lb enable_deletion_protection false, every aws_ecr_repository force_delete true"
   sc_aws_capture 60 neptune describe-db-clusters --db-cluster-identifier "$NEPTUNE_ID" --query 'DBClusters[0].DeletionProtection' --output text >/dev/null
@@ -372,21 +387,35 @@ else
   ss="$(jq -c '.stateful_safety.value // null' <<<"$SC_TF_OUT")"
   [[ $(jq -r 'if . == null then "missing" elif .deletion_protection == false and .neptune_skip_final_snapshot == true and .ecr_force_delete == true then "ok" else "bad" end' <<<"$ss") == ok ]] ||
     unsafe+=("terraform output stateful_safety is ${ss}")
-  # One pass over the state (in memory, never written): BAD lines for protective settings, and the
-  # ALB ARN for the live attribute check.
+  # One pass over the state (in memory, never written): BAD lines for protective settings, the
+  # ALB ARN for the live attribute check, and (Phase 14 repair) the exact task definition family
+  # and ECR repository names, used after the destroy, when the state no longer has them.
   state_lines="$(timeout 300 terraform -chdir="$TF_DIR" show -json -no-color | jq -r '
     .values.root_module | recurse(.child_modules[]?) | .resources[]? | select(.mode == "managed") |
     if .type == "aws_neptune_cluster" and (.values.deletion_protection != false or .values.skip_final_snapshot != true) then "BAD " + .address + " (deletion_protection or skip_final_snapshot)"
     elif .type == "aws_dynamodb_table" and .values.deletion_protection_enabled != false then "BAD " + .address + " (deletion_protection_enabled)"
     elif .type == "aws_lb" then (if .values.enable_deletion_protection != false then "BAD " + .address + " (enable_deletion_protection)" else "ALB " + .values.arn end)
-    elif .type == "aws_ecr_repository" and .values.force_delete != true then "BAD " + .address + " (force_delete)"
+    elif .type == "aws_ecr_repository" then ((if .values.force_delete != true then "BAD " + .address + " (force_delete)" else empty end), "ECR " + .values.name)
+    elif .type == "aws_ecs_task_definition" then "FAM " + .values.family
     else empty end')" || {
     state_lines=""
     unsafe+=("terraform show -json failed")
   }
   while IFS= read -r l; do
-    if [[ $l == "BAD "* ]]; then unsafe+=("state: ${l#BAD }"); fi
+    case $l in
+      "BAD "*) unsafe+=("state: ${l#BAD }") ;;
+      "FAM "*) FAMILIES+=("${l#FAM }") ;;
+      "ECR "*) ECR_NAMES+=("${l#ECR }") ;;
+    esac
   done <<<"$state_lines"
+  # Only names of this environment: a family or repository outside the prefix is never touched.
+  for l in "${FAMILIES[@]}"; do
+    [[ $l == "${PREFIX}-"* ]] || unsafe+=("state: task definition family ${l} does not start with ${PREFIX}-")
+  done
+  for l in "${ECR_NAMES[@]}"; do
+    [[ $l == "${PREFIX}/"* ]] || unsafe+=("state: ECR repository ${l} does not start with ${PREFIX}/")
+  done
+  sc_log "state: ${#FAMILIES[@]} task definition families (${FAMILIES[*]:-none}); ${#ECR_NAMES[@]} ECR repositories (${ECR_NAMES[*]:-none})"
   np="$(sc_retry 3 5 aws_q neptune describe-db-clusters --db-cluster-identifier "$NEPTUNE_ID" \
     --query 'DBClusters[0].DeletionProtection' --output text)" || np="unreadable"
   [[ ${np,,} == false ]] || unsafe+=("Neptune cluster ${NEPTUNE_ID}: DeletionProtection ${np}")
@@ -433,6 +462,7 @@ else
       ldir="$(realpath -m "$EVID_ROOT")/${stamp}"
     else
       ldir="$(sc_record_get local_copy_dir "${sdir}/SUMMARY.txt" 2>/dev/null || true)"
+      # shellcheck disable=SC2088 # matches the literal "~/" that archive-evidence.sh records in SUMMARY.txt
       if [[ $ldir == "~/"* ]]; then ldir="${HOME}/${ldir#"~/"}"; fi
     fi
     if [[ -z $ldir || ! -d $ldir ]]; then
@@ -457,7 +487,8 @@ else
   uncovered="$(comm -23 "$keys_file" <(sort -u "$covered") || true)"
   if [[ -n $uncovered ]]; then
     sc_err "objects in the evidence bucket that no committed manifest covers (not verified locally):"
-    sed 's/^/  /' <<<"$uncovered" | head -n 20 >&2 || true
+    mapfile -t uncovered_lines < <(head -n 20 <<<"$uncovered")
+    printf '  %s\n' "${uncovered_lines[@]}" >&2
     ebad=$((ebad + 1))
   fi
   ((ebad == 0)) || sc_refuse 3 "the evidence S3 copy cannot be removed (${ebad} problem(s) above); nothing was deleted"
@@ -468,41 +499,56 @@ EVID_VERIFIED_UTC="$(sc_utc)"
 sc_step "empty the project buckets (all versions and delete markers; the evidence bucket's local copy is verified)"
 empty_all
 
-sc_step "terraform destroy through a shown destroy plan"
+sc_step "terraform destroy through a shown destroy plan (at most ${DESTROY_ATTEMPTS} attempts)"
+attempt=1
 rc=0
-destroy_once 1 || rc=$?
-if ((rc != 0)); then
-  sc_warn "destroy attempt 1 failed (exit ${rc}); emptying the buckets again and retrying once"
+destroy_once "$attempt" || rc=$?
+while ((rc != 0 && attempt < DESTROY_ATTEMPTS)); do
+  sc_warn "destroy attempt ${attempt} failed (exit ${rc}); emptying the buckets again (destroyed ones are skipped) and retrying"
   empty_all
+  attempt=$((attempt + 1))
   rc=0
-  destroy_once 2 || rc=$?
-  ((rc == 0)) || sc_die 6 "terraform destroy failed twice; see ${WORK}/destroy-apply-2.log (deletion protection on? set cleanup_mode = true and deploy first)"
+  destroy_once "$attempt" || rc=$?
+done
+if ((rc != 0)); then
+  CL_M_SSM=("${SSM_NAMES[@]}")
+  cl_remaining_guidance "terraform destroy failed ${attempt} times; last apply log: ${WORK}/destroy-apply-${attempt}.log (deletion protection on? set cleanup_mode = true and deploy first)" \
+    "$TF_DIR" "$ENV_NAME" "$SC_AWS_REGION" "$VAR_FILE" "${WORK}.remaining-state.txt" "$PREFIX"
+  sc_die 6 "terraform destroy failed ${attempt} times; see the remaining state addresses and the manual commands above"
 fi
 
-sc_step "deregister leftover ACTIVE task definition revisions"
+# Families and repositories read from the state before the destroy. Without any family in the state
+# the fallback is every family named <prefix>-* (the project's naming rule).
+if ((${#FAMILIES[@]} == 0)) && ! ((SC_DRY_RUN)); then
+  sc_warn "the state named no task definition family; falling back to the families named ${PREFIX}-*"
+fi
+PROBLEMS=()
+
+sc_step "deregister leftover ACTIVE task definition revisions (then verify none remains ACTIVE)"
 if ((SC_DRY_RUN)); then
-  sc_aws_capture 120 ecs list-task-definitions --family-prefix "${PREFIX}-" --status ACTIVE --output json >/dev/null
+  sc_aws_capture 120 ecs list-task-definitions --family-prefix "<each family from the state>" --status ACTIVE --output json >/dev/null
+  sc_log "DRY-RUN: keep only revisions whose family equals the state's family exactly (fallback: families named ${PREFIX}-*)"
   sc_log "DRY-RUN: aws --region ${SC_AWS_REGION} ecs deregister-task-definition --task-definition <family:revision> (each)"
+  sc_log "DRY-RUN: list again; any revision still ACTIVE is printed and the run ends with exit 6 after the after inventory"
 else
-  mapfile -t TDS < <(sc_retry 3 5 aws_q ecs list-task-definitions --family-prefix "${PREFIX}-" --status ACTIVE --output json |
-    jq -r '.taskDefinitionArns[]? | split("/") | last')
-  for td in "${TDS[@]}"; do
-    [[ -n $td ]] || continue
-    sc_retry 3 5 aws_q ecs deregister-task-definition --task-definition "$td" --query 'taskDefinition.status' --output text >/dev/null ||
-      sc_warn "could not deregister ${td}"
-    sc_log "deregistered ${td}"
-  done
+  rc=0
+  cl_deregister_active "$PREFIX" "${FAMILIES[@]}" || rc=$?
+  ((rc == 0)) || PROBLEMS+=("ACTIVE task definition revisions remain (see above)")
 fi
 
 # Ruling R3: no AWS resource survives cleanup. INACTIVE revisions (the services' leftovers above
 # and the graph-loader revisions Terraform deregistered) are deleted, at most 10 per call.
 sc_step "delete INACTIVE task definition revisions of the project families"
 if ((SC_DRY_RUN)); then
-  sc_aws_capture 120 ecs list-task-definitions --family-prefix "${PREFIX}-" --status INACTIVE --output json >/dev/null
+  sc_aws_capture 120 ecs list-task-definitions --family-prefix "<each family from the state>" --status INACTIVE --output json >/dev/null
   sc_log "DRY-RUN: aws --region ${SC_AWS_REGION} ecs delete-task-definitions --task-definitions <family:revision> ... (at most 10 per call)"
 else
-  mapfile -t ITDS < <(sc_retry 3 5 aws_q ecs list-task-definitions --family-prefix "${PREFIX}-" --status INACTIVE --output json |
-    jq -r '.taskDefinitionArns[]? | split("/") | last')
+  ITDS=()
+  itds_out="$(cl_family_revisions INACTIVE "$PREFIX" "${FAMILIES[@]}")" || {
+    itds_out=""
+    PROBLEMS+=("could not list INACTIVE task definition revisions")
+  }
+  [[ -z $itds_out ]] || mapfile -t ITDS <<<"$itds_out"
   for ((i = 0; i < ${#ITDS[@]}; i += 10)); do
     batch=("${ITDS[@]:i:10}")
     if sc_retry 3 5 aws_q ecs delete-task-definitions --task-definitions "${batch[@]}" --output json >/dev/null; then
@@ -511,6 +557,26 @@ else
       sc_warn "could not delete ${batch[*]}"
     fi
   done
+fi
+
+# Window 1 left the reader unsure whether the ECR repositories went with the destroy (they did:
+# force_delete is on in cleanup mode). Each repository named in the state is now checked.
+sc_step "ECR repositories: destroyed or remaining (read-only)"
+ECR_LINE="none in the state"
+if ((SC_DRY_RUN)); then
+  sc_aws_capture 60 ecr describe-repositories --repository-names "<each ECR repository from the state>" \
+    --query 'repositories[0].repositoryName' --output text >/dev/null
+  sc_log "DRY-RUN: RepositoryNotFoundException = destroyed; found = STILL EXISTS (exit 6 after the after inventory); other error = UNKNOWN"
+elif ((${#ECR_NAMES[@]} > 0)); then
+  cl_ecr_status "${ECR_NAMES[@]}"
+  ECR_LINE="${CL_ECR_DESTROYED} of ${#ECR_NAMES[@]} destroyed, ${CL_ECR_REMAINING} still exist, ${CL_ECR_UNKNOWN} unknown"
+  sc_log "ECR repositories: ${ECR_LINE}"
+  if ((CL_ECR_REMAINING > 0)); then
+    PROBLEMS+=("ECR repositories still exist: ${CL_ECR_REMAINING_NAMES[*]} (manual: aws --region ${SC_AWS_REGION} ecr delete-repository --repository-name <name> --force)")
+  fi
+  ((CL_ECR_UNKNOWN == 0)) || PROBLEMS+=("${CL_ECR_UNKNOWN} ECR repositories could not be checked")
+else
+  sc_warn "the state named no ECR repository; nothing to check"
 fi
 
 # The SecureString parameters the human created for the window (names from the Terraform output;
@@ -538,6 +604,7 @@ fi
 inventory "${WORK}.after.txt"
 printf '# evidence: S3 copy removed at cleanup; local copy verified (removed_utc=%s verified_utc=%s files=%s manifests=%s)\n' \
   "$(sc_utc)" "$EVID_VERIFIED_UTC" "$EVID_FILES" "$EVID_MANIFESTS" >>"${WORK}.after.txt"
+printf '# ecr repositories: %s\n' "$ECR_LINE" >>"${WORK}.after.txt"
 AFTER_SHA="$(sc_sha256 "${WORK}.after.txt")"
 sc_log "before: ${WORK}.before.txt (${CONFIRM})"
 sc_log "after:  ${WORK}.after.txt (${AFTER_SHA})"
@@ -546,5 +613,9 @@ REMAIN="$(grep -cv '^#' "${WORK}.after.txt" || true)"
 if ((REMAIN > 0)); then
   sc_warn "${REMAIN} entries remain (tagged resources can take minutes to leave the tagging index); review ${WORK}.after.txt"
 fi
-sc_log "RESULT: CLEANED. Local state and target/ records are kept. Evidence: S3 copy removed at cleanup; local copy verified (${EVID_FILES} files from ${EVID_MANIFESTS} manifests) at ${EVID_VERIFIED_UTC}; the committed evidence/ manifests are the record."
+if ((${#PROBLEMS[@]} > 0)); then
+  for p in "${PROBLEMS[@]}"; do sc_err "remaining: ${p}"; done
+  sc_die 6 "the destroy succeeded, but ${#PROBLEMS[@]} leftover problem(s) remain (above); after inventory: ${WORK}.after.txt"
+fi
+sc_log "RESULT: CLEANED. ECR repositories: ${ECR_LINE}. Local state and target/ records are kept. Evidence: S3 copy removed at cleanup; local copy verified (${EVID_FILES} files from ${EVID_MANIFESTS} manifests) at ${EVID_VERIFIED_UTC}; the committed evidence/ manifests are the record."
 exit 0
