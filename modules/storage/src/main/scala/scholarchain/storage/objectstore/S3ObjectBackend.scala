@@ -1,5 +1,7 @@
 package scholarchain.storage.objectstore
 
+import java.io.{IOException, UncheckedIOException}
+
 import scala.jdk.CollectionConverters.*
 
 import software.amazon.awssdk.core.exception.{
@@ -19,7 +21,14 @@ import software.amazon.awssdk.services.s3.model.{
   S3Exception
 }
 
-import scholarchain.core.config.{AwsService, ConfigError, EmulatorConfig, LiveStore, StorageConfig}
+import scholarchain.core.config.{
+  AwsService,
+  ConfigError,
+  EmulatorConfig,
+  LiveStore,
+  RetryPolicy,
+  StorageConfig
+}
 import scholarchain.core.storage.{BucketRole, S3Location}
 import scholarchain.storage.{Retrier, TransientStorageException}
 import scholarchain.storage.aws.AwsClients
@@ -34,7 +43,11 @@ final class S3ObjectBackend private (client: S3Client, buckets: Map[BucketRole, 
     extends ObjectBackend
     with AutoCloseable:
 
-  private def bucket(role: BucketRole): String = buckets(role)
+  private def bucket(role: BucketRole): String =
+    buckets.getOrElse(
+      role,
+      throw IllegalArgumentException(s"no bucket is configured for role $role in this backend")
+    )
 
   private def classify[A](what: String)(op: => A): A =
     try op
@@ -45,7 +58,7 @@ final class S3ObjectBackend private (client: S3Client, buckets: Map[BucketRole, 
         throw TransientStorageException(s"S3 $what: transient ${e.statusCode}", e)
       case e @ (_: ApiCallTimeoutException | _: ApiCallAttemptTimeoutException) =>
         throw TransientStorageException(s"S3 $what: timeout", e)
-      case e: SdkClientException if e.retryable() =>
+      case e: SdkClientException if S3ObjectBackend.transientClientFailure(e) =>
         throw TransientStorageException(s"S3 $what: client failure", e)
 
   private def notFound(e: S3Exception): Boolean = e.statusCode == 404
@@ -122,6 +135,47 @@ final class S3ObjectBackend private (client: S3Client, buckets: Map[BucketRole, 
   def close(): Unit = client.close()
 
 object S3ObjectBackend:
+
+  /** Whether a client-side SDK failure is transient: the SDK marks it retryable, or an I/O failure
+    * caused it (a closed or reset socket, a broken pipe, a read timeout). `SdkClientException`
+    * itself never reports `retryable()`, so without the cause check a lost connection on a large
+    * put was permanent. Every S3 call of this backend is idempotent (reads and a create-only
+    * conditional put: a put that reached S3 before the connection broke is retried as a failed
+    * precondition and then compared by SHA-256), so retrying these is safe.
+    */
+  def transientClientFailure(e: SdkClientException): Boolean =
+    e.retryable() ||
+      Iterator
+        .iterate[Throwable](e.getCause)(_.getCause)
+        .takeWhile(_ != null)
+        .take(16)
+        .exists {
+          case _: IOException | _: UncheckedIOException => true
+          case _                                        => false
+        }
+
+  /** A live object store over the RAG bucket only (the subset uploader's target): the bucket and
+    * Region are given (from the uploader's arguments), SDK retries are off, the API call timeout
+    * and retry policy come from configuration, and the emulator profile is honored as in
+    * [[client]]. Any other bucket role is refused by the backend. Builds the client only (no
+    * network call); credentials come from the default provider chain, none is read or held here.
+    */
+  def ragStore(
+      bucket: String,
+      region: String,
+      apiCallTimeoutMs: Long,
+      retry: RetryPolicy,
+      emulator: EmulatorConfig
+  ): Either[Vector[ConfigError], (ObjectStore, AutoCloseable)] =
+    AwsClients
+      .build(S3Client.builder(), AwsService.S3, region, apiCallTimeoutMs, emulator) { b =>
+        if emulator.active then b.forcePathStyle(true)
+        b.build()
+      }
+      .map { c =>
+        val backend = S3ObjectBackend(c, Map(BucketRole.RAG -> bucket))
+        (HashCheckedObjectStore(backend, Retrier.system(retry)), backend)
+      }
 
   /** The S3 client of the live backend (no network call): Region, SDK retries off, the API call
     * timeout, and, under the emulator profile, the S3 endpoint override with path-style access and

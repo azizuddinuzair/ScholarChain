@@ -2,6 +2,7 @@ package scholarchain.storage.vector
 
 import java.nio.file.{Files, Path}
 import java.time.Instant
+import java.util.concurrent.{Callable, Executors, ThreadFactory}
 
 import scala.util.control.NonFatal
 
@@ -39,6 +40,25 @@ final case class SubsetUploadReport(
 ):
   def failureCount: Long = snapshotFiles.failureCount + texts.failureCount + ledger.failureCount
 
+/** What an upload would put, from local files only (no target, no network): the snapshot files in
+  * put order (index files, then the manifest) with their keys and sizes, and every distinct text
+  * with its key and size after the local checks of [[SubsetUploader.upload]] (present, decodes,
+  * hash equals the vector's `textHash`). `textProblems` counts texts that fail those checks; the
+  * upload would reject them.
+  */
+final case class SubsetUploadPlan(
+    runId: String,
+    manifestKey: String,
+    manifestSha256: String,
+    embeddingModelVersion: String,
+    graphRunId: String,
+    snapshotFiles: Vector[(String, Long)],
+    texts: Vector[(String, Long)],
+    textProblems: WriteReport
+):
+  def snapshotBytes: Long = snapshotFiles.map(_._2).sum
+  def textBytes: Long = texts.map(_._2).sum
+
 /** The subset uploader (the Phase 8b path under the in-process baseline; it runs in the AWS window,
   * not in Phase 9). It puts the snapshot files and the text objects of the subset's vectors into
   * the RAG bucket of `target` (the bucket comes from the store's configuration):
@@ -54,11 +74,89 @@ final case class SubsetUploadReport(
   *   - The counts and bytes go to RunLedger under the subset run ID `sc:run:<manifest SHA-256>`:
   *     `step#001` (the upload, with its counts and bytes) and `load#s3`.
   *
-  * The snapshot is loaded with every check of [[VectorSubsetSnapshot.read]] first. Nothing is
-  * deleted. Only idempotent operations are retried (by the object store).
+  * The snapshot is loaded with every check of [[VectorSubsetSnapshot.read]] first (and, when
+  * `expectedManifestSha256` is given, its manifest SHA-256 must equal it) before any write. Nothing
+  * is deleted. Only idempotent operations are retried (by the object store). Snapshot files are put
+  * one at a time; texts are put by at most `textParallelism` workers (1 or 2), so at most
+  * [[MaxParallelPuts]] puts are in flight. The report is the same for any parallelism (results are
+  * folded in key order).
   */
 object SubsetUploader:
   val Source: String = "vector-subset"
+
+  /** The largest number of concurrent puts (texts only; snapshot files are sequential). */
+  val MaxParallelPuts: Int = 2
+
+  private val Sha256Hex = "[0-9a-f]{64}".r
+
+  /** Loads the snapshot with every check, then checks the expected manifest SHA-256. */
+  private def loadChecked(
+      snapshotDir: Path,
+      expect: SnapshotExpectations,
+      manifestKey: String,
+      expectedManifestSha256: Option[String]
+  ): Either[String, (String, VectorSubsetSnapshot)] =
+    for
+      _ <- expectedManifestSha256 match
+        case Some(s) if s == null || !Sha256Hex.matches(s) =>
+          Left("the expected manifest SHA-256 must be 64 lower-case hex characters")
+        case _ => Right(())
+      prefix <- VectorSubsetSnapshot.prefixOf(manifestKey)
+      snap <- VectorSubsetSnapshot.readLocal(snapshotDir, expect)
+      _ <- expectedManifestSha256 match
+        case Some(s) if s != snap.manifestSha256 =>
+          Left(
+            s"manifest SHA-256 mismatch: the local snapshot's manifest is ${snap.manifestSha256}, " +
+              s"expected $s; refused"
+          )
+        case _ => Right(())
+    yield (prefix, snap)
+
+  /** Distinct (textKey, textHash) pairs of the snapshot, in key order. */
+  private def textRefsOf(snap: VectorSubsetSnapshot): Vector[(String, String)] =
+    snap.indexes.values.toVector
+      .flatMap(_.metadata)
+      .map(md => md.textKey -> md.textHash)
+      .distinct
+      .sortBy(_._1)
+
+  /** The dry-run plan: every check the upload makes on local inputs, and no target at all. */
+  def plan(
+      snapshotDir: Path,
+      expect: SnapshotExpectations,
+      manifestKey: String,
+      textSource: ObjectStore,
+      expectedManifestSha256: Option[String] = None
+  ): Either[String, SubsetUploadPlan] =
+    loadChecked(snapshotDir, expect, manifestKey, expectedManifestSha256).flatMap {
+      (prefix, snap) =>
+        val m = snap.manifest
+        val root = snapshotDir.toAbsolutePath.normalize
+        val rels = m.indexes.flatMap(ix => Vector(ix.vectorsFile.path, ix.metadataFile.path))
+        try
+          val files = rels.map(rel => (prefix + rel, Files.size(root.resolve(rel)))) :+
+            (manifestKey, Files.size(root.resolve(VectorSubsetContract.ManifestFileName)))
+          val (texts, problems) =
+            textRefsOf(snap).foldLeft((Vector.empty[(String, Long)], WriteReport.empty)) {
+              case ((ok, rep), (key, hash)) =>
+                localText(S3Location(BucketRole.RAG, key), hash, textSource) match
+                  case Left(o)           => (ok, rep.record(o, key))
+                  case Right((bytes, _)) => (ok :+ (key -> bytes.length.toLong), rep)
+            }
+          Right(
+            SubsetUploadPlan(
+              "sc:run:" + snap.manifestSha256,
+              manifestKey,
+              snap.manifestSha256,
+              m.embeddingModelVersion,
+              m.graphRunId,
+              files,
+              texts,
+              problems
+            )
+          )
+        catch case NonFatal(e) => Left(s"snapshot file size: ${e.getMessage}")
+    }
 
   def upload(
       snapshotDir: Path,
@@ -67,12 +165,19 @@ object SubsetUploader:
       target: ObjectStore,
       textSource: ObjectStore,
       runLedger: KeyValueTable[RunLedgerItem],
-      now: () => Instant = () => Instant.now()
+      now: () => Instant = () => Instant.now(),
+      expectedManifestSha256: Option[String] = None,
+      textParallelism: Int = 1
   ): Either[String, SubsetUploadReport] =
     for
-      prefix <- VectorSubsetSnapshot.prefixOf(manifestKey)
-      snap <- VectorSubsetSnapshot.readLocal(snapshotDir, expect)
+      _ <- Either.cond(
+        textParallelism >= 1 && textParallelism <= MaxParallelPuts,
+        (),
+        s"textParallelism must be in [1, $MaxParallelPuts]"
+      )
+      loaded <- loadChecked(snapshotDir, expect, manifestKey, expectedManifestSha256)
     yield
+      val (prefix, snap) = loaded
       val m = snap.manifest
       val runId = "sc:run:" + snap.manifestSha256
       val prov = ObjectProvenance(
@@ -120,15 +225,15 @@ object SubsetUploader:
           )
 
       // ---- texts ----
-      val textRefs = snap.indexes.values.toVector
-        .flatMap(_.metadata)
-        .map(md => md.textKey -> md.textHash)
-        .distinct
-        .sortBy(_._1)
+      val textRefs = textRefsOf(snap)
+      val textResults = mapBounded(textRefs, textParallelism) { (key, hash) =>
+        try putText(key, hash, target, textSource)
+        catch case NonFatal(e) => (WriteOutcome.Failed(s"$key: ${e.getMessage}"), 0L, false)
+      }
       val (textRep, textWritten, textTotal) =
-        textRefs.foldLeft((WriteReport.empty, 0L, 0L)) { case ((rep, w, t), (key, hash)) =>
-          val (o, n, wrote) = putText(key, hash, target, textSource)
-          (rep.record(o, key), if wrote then w + n else w, t + n)
+        textRefs.zip(textResults).foldLeft((WriteReport.empty, 0L, 0L)) {
+          case ((rep, w, t), ((key, _), (o, n, wrote))) =>
+            (rep.record(o, key), if wrote then w + n else w, t + n)
         }
 
       // ---- RunLedger ----
@@ -209,35 +314,58 @@ object SubsetUploader:
       case (Right(Some(local)), Right(Some(stored))) if stored.sha256 == local.sha256 =>
         (WriteOutcome.Unchanged, local.size, false)
       case (Right(Some(_)), Right(_)) =>
-        source.get(loc) match
-          case Left(e)     => (WriteOutcome.Failed(s"local read: $e"), 0L, false)
-          case Right(None) => (WriteOutcome.Rejected(Vector("the local text vanished")), 0L, false)
-          case Right(Some(o)) =>
-            val bytes = o.byteArray
-            SemanticTextObject.decode(bytes) match
-              case Left(e) => (WriteOutcome.Rejected(Vector(e)), bytes.length.toLong, false)
-              case Right(t) if TextHash.of(t) != textHash =>
+        localText(loc, textHash, source) match
+          case Left(o)              => (o, 0L, false)
+          case Right((bytes, prov)) =>
+            val n = bytes.length.toLong
+            target.put(loc, bytes, prov) match
+              case PutResult.Written(_)   => (WriteOutcome.Written, n, true)
+              case PutResult.Unchanged(_) => (WriteOutcome.Unchanged, n, false)
+              case PutResult.Conflict(e)  =>
                 (
-                  WriteOutcome.Rejected(Vector("the text's SHA-256 differs from the vector's")),
-                  bytes.length.toLong,
+                  WriteOutcome.Conflict(
+                    s"a different object is stored (sha256 ${e.getOrElse("unknown")})"
+                  ),
+                  n,
                   false
                 )
-              case Right(_) =>
-                target.put(loc, bytes, o.provenance) match
-                  case PutResult.Written(_)   => (WriteOutcome.Written, bytes.length.toLong, true)
-                  case PutResult.Unchanged(_) =>
-                    (WriteOutcome.Unchanged, bytes.length.toLong, false)
-                  case PutResult.Conflict(e) =>
-                    (
-                      WriteOutcome.Conflict(
-                        s"a different object is stored (sha256 ${e.getOrElse("unknown")})"
-                      ),
-                      bytes.length.toLong,
-                      false
-                    )
-                  case PutResult.Rejected(rs) =>
-                    (WriteOutcome.Rejected(rs), bytes.length.toLong, false)
-                  case PutResult.Failed(e) => (WriteOutcome.Failed(e), bytes.length.toLong, false)
+              case PutResult.Rejected(rs) => (WriteOutcome.Rejected(rs), n, false)
+              case PutResult.Failed(e)    => (WriteOutcome.Failed(e), n, false)
+
+  /** Reads one local text (hash-verified by the store) and checks that it decodes to a text whose
+    * hash is the vector's; Left is the outcome that refuses it. Used by the upload and the plan.
+    */
+  private def localText(
+      loc: S3Location,
+      textHash: String,
+      source: ObjectStore
+  ): Either[WriteOutcome, (Array[Byte], ObjectProvenance)] =
+    source.get(loc) match
+      case Left(e)        => Left(WriteOutcome.Failed(s"local read: $e"))
+      case Right(None)    => Left(WriteOutcome.Rejected(Vector("the local text is missing")))
+      case Right(Some(o)) =>
+        val bytes = o.byteArray
+        SemanticTextObject.decode(bytes) match
+          case Left(e)                                => Left(WriteOutcome.Rejected(Vector(e)))
+          case Right(t) if TextHash.of(t) != textHash =>
+            Left(WriteOutcome.Rejected(Vector("the text's SHA-256 differs from the vector's")))
+          case Right(_) => Right((bytes, o.provenance))
+
+  /** `xs.map(f)` with at most `parallelism` calls of `f` running at once (daemon worker threads);
+    * the results keep the order of `xs`. `f` must not throw.
+    */
+  private def mapBounded[A, B](xs: Vector[A], parallelism: Int)(f: A => B): Vector[B] =
+    if parallelism <= 1 || xs.size <= 1 then xs.map(f)
+    else
+      val factory: ThreadFactory = r =>
+        val t = Thread(r, "subset-upload-put")
+        t.setDaemon(true)
+        t
+      val pool = Executors.newFixedThreadPool(parallelism, factory)
+      try
+        val futures = xs.map(x => pool.submit(new Callable[B] { def call(): B = f(x) }))
+        futures.map(_.get())
+      finally pool.shutdownNow()
 
 /** The Phase 8b S3 Vectors upload path with the v1-to-v2 conversion (requirement 2 of step 3a).
   *
