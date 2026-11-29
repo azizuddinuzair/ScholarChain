@@ -111,10 +111,20 @@ class FailureHandlingSuite extends munit.FunSuite:
       error(h.getGraph(ApiPaths.node(Ada)), ApiErrorCode.DOWNSTREAM_TIMEOUT)
       error(h.getGraph(ApiPaths.neighbors(Ada)), ApiErrorCode.DOWNSTREAM_TIMEOUT)
       // The query workflow cannot read the graph: by design (Phase 9) it fails closed with an
-      // abstaining answer and no evidence, never a made-up claim, and calls no LLM.
+      // abstaining answer and no evidence, never a made-up claim, and calls no LLM. Since the
+      // Phase 14 retrieval repair a stage failure has its own typed reason and is never
+      // EMPTY_EVIDENCE (retrieval did not succeed). Whether a guarded timeout is reported as
+      // FAILED or UNAVAILABLE depends on the services' classifier (Phase 14 step 4), so either
+      // retrieval-stage reason is accepted here, but exactly one and nothing else.
       val a = answer(h.postQuery(Bodies.path()))
       assert(a.answer.abstained, a.answer)
-      assertEquals(a.answer.abstentionReasons.map(_.toString), Vector("EMPTY_EVIDENCE"))
+      val reasons = a.answer.abstentionReasons.map(_.toString)
+      assertEquals(reasons.size, 1, a.answer)
+      assert(
+        Set("RETRIEVAL_STAGE_FAILED", "RETRIEVAL_STAGE_UNAVAILABLE").contains(reasons.head),
+        a.answer
+      )
+      assert(!reasons.contains("EMPTY_EVIDENCE"), a.answer)
       assertEquals(
         a.answer.verifiedClaims ++ a.answer.labelledClaims ++ a.answer.removedClaims,
         Vector.empty
@@ -306,9 +316,15 @@ class FailureHandlingSuite extends munit.FunSuite:
       val r = h.postQuery(Bodies.teamSemantic(dryRun = true))
       val a = answer(r)
       // By design the semantic stage fails closed (SemanticContextAgent.retrieve): the query
-      // abstains with no evidence rather than answer without the requested context.
+      // abstains with no evidence rather than answer without the requested context. A store
+      // failing past its retries is a retryable stage failure (Phase 14 retrieval repair), not
+      // EMPTY_EVIDENCE.
       assert(a.answer.abstained, a.answer)
-      assertEquals(a.answer.abstentionReasons.map(_.toString), Vector("EMPTY_EVIDENCE"))
+      assertEquals(
+        a.answer.abstentionReasons.map(_.toString),
+        Vector("RETRIEVAL_STAGE_UNAVAILABLE")
+      )
+      assert(a.answer.uncertaintyNotes.exists(_.contains("retrieval stage failed")), a.answer)
       assertEquals(a.answer.verifiedClaims ++ a.answer.labelledClaims, Vector.empty)
       assertEquals(a.answer.evidenceBundleId, None)
       // The store's own failure text is not exposed.
