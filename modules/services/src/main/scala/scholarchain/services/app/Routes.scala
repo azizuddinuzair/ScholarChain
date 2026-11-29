@@ -38,6 +38,13 @@ object Routes:
     )
   )
 
+  /** query-api operator routes (Phase 14 retrieval repair): the graph-query probe. Authenticated
+    * and rate-limited like every route except `/healthz` and `/readyz`.
+    */
+  def admin(p: GraphProbeService): Vector[Route] = Vector(
+    Route.get(GraphProbeService.Path)(ctx => p.probe(ctx.query, ctx.traceId))
+  )
+
   /** evidence-graph-api: evidence items, graph nodes, bounded neighbourhoods. */
   def evidenceGraphApi(s: EvidenceGraphService): Vector[Route] = Vector(
     Route.get(s"${ApiPaths.Version}/evidence/{evidenceId}")(ctx =>

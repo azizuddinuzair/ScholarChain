@@ -8,8 +8,9 @@ import scholarchain.services.compose.*
 import scholarchain.services.http.Pools
 
 /** query-api: `POST /v1/query`, `GET /v1/jobs/{jobId}`, `GET /v1/jobs/{jobId}/result`,
-  * `GET /v1/explain/{queryId}`, `GET /v1/queries/{queryId}/evidence`, and the operations endpoints,
-  * on `api.ports.queryApi`.
+  * `GET /v1/explain/{queryId}`, `GET /v1/queries/{queryId}/evidence`, the graph-query probe
+  * `GET /v1/query/graph-probe` (token required), and the operations endpoints, on
+  * `api.ports.queryApi`.
   *
   * Start from the repository root (relative `config/` and `target/` paths), with the heap bounded
   * within `localGraph.maxHeap` when the local graph backend is used (the real graph needs more than
@@ -75,7 +76,21 @@ object QueryApiMain:
         "breakers" -> ServiceRuntime.breakerMetrics(breakers),
         "queue" -> ServiceRuntime.queueMetrics(queue)
       )
-    val server = ServiceMain.server(b, Routes.queryApi(queries), readiness, extra)
+    val probe = GraphProbeService(
+      config,
+      () =>
+        loaded.get match
+          case Loaded.Ready((_, view)) => Right(view)
+          case other                   => Left(ServiceRuntime.notReady(other)),
+      b.metrics,
+      b.log
+    )
+    val server = ServiceMain.server(
+      b,
+      Routes.queryApi(queries) ++ Routes.admin(probe),
+      readiness,
+      extra
+    )
     val port = server.start(config.api.ports.queryApi)
     b.log.info(b.traceId, "started", "port" -> port.toDouble, "runLabel" -> b.label)
     ServiceMain.loadInto(loaded, b, "workflow") {

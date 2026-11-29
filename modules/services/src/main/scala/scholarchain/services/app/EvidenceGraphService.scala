@@ -13,8 +13,12 @@ import scholarchain.services.http.Response
 import scholarchain.services.resilience.GuardedGraphStore
 import scholarchain.storage.graph.{GraphNode, GraphRel, GraphStore}
 
-/** The graph a service reads (the guarded port) and the graph run it holds. */
-final case class GraphView(graph: GraphStore, graphRunId: String)
+/** The graph a service reads (the guarded port) and the graph run it holds.
+  *
+  * @param probe
+  *   the graph port of the graph-query probe (same timeout, its own breaker); None uses `graph`.
+  */
+final case class GraphView(graph: GraphStore, graphRunId: String, probe: Option[GraphStore] = None)
 
 /** Bounded neighbourhood exploration over the graph port's read templates only: T1/T8 to find the
   * node, T4 (`coauthors`) for COAUTHORED_WITH, and T9 (`institutions`) for AFFILIATED_WITH, each

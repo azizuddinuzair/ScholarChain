@@ -56,10 +56,13 @@ final class WorkflowEngine(
   /** Runs the workflow for `queryId` under the request's trace ID: the workflow writes `traceId` on
     * every audit record it creates (query-audit-v5), so the explain record and the audit trail show
     * the trace ID of the response header (Phase 10 Session B repair 02, ruling R1). Left only for
-    * infrastructure failures (the workflow's Left, for example an audit store failure: 502), a
-    * trace ID that is not a valid workflow trace ID (500; the HTTP layer and the job-message
-    * contract only produce valid ones), or an unexpected exception (500); every abstention is a
-    * Right answer with its reason codes.
+    * the workflow's Left (typed by [[WorkflowFailure.classify]]: a store that failed is 502
+    * DOWNSTREAM_FAILURE, retryable; a record the store refused, a conflicting or differing stored
+    * record, or an assembly failure is 500 INTERNAL; the cause category, never its text, is logged
+    * as `workflow-failed`), a trace ID that is not a valid workflow trace ID (500; the HTTP layer
+    * and the job-message contract only produce valid ones), or an unexpected exception (500). Every
+    * abstention is a Right answer with its reason codes; a failed retrieval stage is also counted
+    * (`workflow.stageFailures`) and named on the `workflow` log line.
     */
   def run(queryId: String, r: QueryRequest, traceId: String): Either[ApiProblem, AnswerResponse] =
     val wf = if r.dryRun then Some(workflows.dry) else workflows.live
@@ -79,31 +82,45 @@ final class WorkflowEngine(
         val t0 = System.nanoTime()
         try
           w.answer(WorkflowEngine.toStructured(queryId, r), context) match
-            case Left(_) =>
+            case Left(cause) =>
+              val f = WorkflowFailure.classify(cause)
               metrics.increment("workflow.failures")
-              log.warn(traceId, "workflow-failed", "queryId" -> queryId)
-              Left(
-                ApiProblem(
-                  ApiErrorCode.DOWNSTREAM_FAILURE,
-                  "the query workflow failed at a downstream store"
-                )
+              metrics.increment(s"workflow.failures.${f.category}")
+              log.warn(
+                traceId,
+                "workflow-failed",
+                "queryId" -> queryId,
+                "cause" -> f.category.toString,
+                "error" -> f.problem.code.toString,
+                "latencyMs" -> ((System.nanoTime() - t0) / 1000000L).toDouble
               )
+              Left(f.problem)
             case Right(result) =>
               val a = result.response
               metrics.recordAnswer(a)
+              result.stageFailure.foreach(_ => metrics.increment("workflow.stageFailures"))
+              val stage: Seq[(String, ujson.Value)] = result.stageFailure.toSeq.flatMap(s =>
+                Seq(
+                  "failedStage" -> ujson.Str(s.stage),
+                  "stageErrorClass" -> ujson.Str(s.errorClass),
+                  "stageRetryable" -> ujson.Bool(s.retryable)
+                )
+              )
               log.info(
                 traceId,
                 "workflow",
-                "queryId" -> queryId,
-                "dryRun" -> r.dryRun,
-                "abstained" -> a.abstained,
-                "abstentionReasons" -> ujson.Arr.from(
-                  a.abstentionReasons.map(x => ujson.Str(x.toString))
-                ),
-                "verifiedClaims" -> a.verifiedClaims.size.toDouble,
-                "labelledClaims" -> a.labelledClaims.size.toDouble,
-                "removedClaims" -> a.removedClaims.size.toDouble,
-                "latencyMs" -> ((System.nanoTime() - t0) / 1000000L).toDouble
+                (Seq[(String, ujson.Value)](
+                  "queryId" -> queryId,
+                  "dryRun" -> r.dryRun,
+                  "abstained" -> a.abstained,
+                  "abstentionReasons" -> ujson.Arr.from(
+                    a.abstentionReasons.map(x => ujson.Str(x.toString))
+                  ),
+                  "verifiedClaims" -> a.verifiedClaims.size.toDouble,
+                  "labelledClaims" -> a.labelledClaims.size.toDouble,
+                  "removedClaims" -> a.removedClaims.size.toDouble,
+                  "latencyMs" -> ((System.nanoTime() - t0) / 1000000L).toDouble
+                ) ++ stage)*
               )
               Right(a)
         catch
@@ -146,3 +163,90 @@ object WorkflowEngine:
         a.secondaryOrderings
       )
     )
+
+/** Why the Phase 9 workflow returned Left (Phase 14 retrieval repair). The workflow's Left is a
+  * free-text message that may hold store messages, so the service keeps only one of these
+  * categories: it is logged (`workflow-failed`, field `cause`), counted
+  * (`workflow.failures.<category>`), and decides the typed API error. The text itself is never
+  * logged or returned.
+  */
+enum WorkflowFailureCategory:
+  /** The run's trace context was refused before any stage ran. */
+  case CONTEXT_INVALID
+
+  /** The audit record failed its own contract before the write. */
+  case AUDIT_RECORD_INVALID
+
+  /** The store refused the audit or bundle item as invalid (a contract failure). */
+  case AUDIT_WRITE_REJECTED
+
+  /** A different audit or bundle item is already stored for the query (never overwritten). */
+  case AUDIT_WRITE_CONFLICT
+
+  /** The evidence bundle could not be stored (a store call failed), so the audit was not written.
+    */
+  case AUDIT_BUNDLE_WRITE_FAILED
+
+  /** The audit item write failed at the store. */
+  case AUDIT_WRITE_FAILED
+
+  /** The audit write was refused for another reason (audit and bundle disagree). */
+  case AUDIT_WRITE_REFUSED
+
+  /** The audit read-back failed at the store. */
+  case AUDIT_READBACK_FAILED
+
+  /** The audit read-back found no record right after the write. */
+  case AUDIT_READBACK_MISSING
+
+  /** The audit read back differs from the record written. */
+  case AUDIT_READBACK_MISMATCH
+
+  /** Any other workflow Left (for example answer assembly). */
+  case WORKFLOW_INTERNAL
+
+/** A classified workflow failure: its category and the typed API problem it maps to. */
+final case class WorkflowFailure(category: WorkflowFailureCategory, problem: ApiProblem)
+
+object WorkflowFailure:
+  import WorkflowFailureCategory.*
+
+  private val Downstream =
+    ApiProblem(ApiErrorCode.DOWNSTREAM_FAILURE, "the query workflow failed at a downstream store")
+
+  private val Internal =
+    ApiProblem(ApiErrorCode.INTERNAL, "the query workflow could not record or assemble its answer")
+
+  /** The problem of a category: a store call that failed is 502 DOWNSTREAM_FAILURE (retryable);
+    * every contract, conflict, or consistency failure is 500 INTERNAL (repeating the same request
+    * gives the same failure).
+    */
+  def problemOf(c: WorkflowFailureCategory): ApiProblem = c match
+    case AUDIT_BUNDLE_WRITE_FAILED | AUDIT_WRITE_FAILED | AUDIT_READBACK_FAILED |
+        AUDIT_READBACK_MISSING =>
+      Downstream
+    case CONTEXT_INVALID | AUDIT_RECORD_INVALID | AUDIT_WRITE_REJECTED | AUDIT_WRITE_CONFLICT |
+        AUDIT_WRITE_REFUSED | AUDIT_READBACK_MISMATCH | WORKFLOW_INTERNAL =>
+      Internal
+
+  /** The category of a workflow Left message, by the fixed prefixes `QueryWorkflow` writes (its
+    * audit stage and context check) and the outcome names of the storage write report.
+    */
+  def categoryOf(message: String): WorkflowFailureCategory =
+    val m = Option(message).getOrElse("")
+    if m.startsWith("workflow context is invalid") then CONTEXT_INVALID
+    else if m.startsWith("audit record is invalid") then AUDIT_RECORD_INVALID
+    else if m.startsWith("audit write is incomplete") then
+      if m.contains("Rejected(") then AUDIT_WRITE_REJECTED
+      else if m.contains("Conflict(") then AUDIT_WRITE_CONFLICT
+      else if m.contains("evidence bundle is not complete") then AUDIT_BUNDLE_WRITE_FAILED
+      else if m.contains("Failed(") then AUDIT_WRITE_FAILED
+      else AUDIT_WRITE_REFUSED
+    else if m.startsWith("audit read-back failed") then AUDIT_READBACK_FAILED
+    else if m.startsWith("audit read-back found nothing") then AUDIT_READBACK_MISSING
+    else if m.startsWith("audit read-back differs") then AUDIT_READBACK_MISMATCH
+    else WORKFLOW_INTERNAL
+
+  def classify(message: String): WorkflowFailure =
+    val c = categoryOf(message)
+    WorkflowFailure(c, problemOf(c))

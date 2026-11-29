@@ -18,7 +18,9 @@ import scholarchain.rag.runtime.llm.{GuardedLlm, LlmGuardSettings, LlmProviders,
 import scholarchain.rag.runtime.retrieval.{
   EvidenceFactory,
   QueryEmbeddingLedger,
-  SemanticContextAgent
+  SemanticContextAgent,
+  StageFailureEvent,
+  StageFailurePolicy
 }
 import scholarchain.rag.runtime.workflow.QueryWorkflowBuilder
 import scholarchain.services.app.*
@@ -245,15 +247,53 @@ object ServiceRuntime:
       )
     yield GuardedLlm.system(BreakerLlmClient(client, breaker), s, ledger)
 
-  /** The live (with LLM) and dry (no LLM) workflows over the same ports. */
+  /** Trace ID written on a stage-failure log line of a run without a request trace (never the case
+    * for a service request: every service workflow runs under the request's trace ID).
+    */
+  val UntracedStageFailure: String = "untraced"
+
+  /** How the services type and log a failed retrieval stage (Phase 14 retrieval repair): the graph
+    * classifier knows the guard's own messages ([[GuardedGraphStore.errorClass]]: template timeout
+    * TIMEOUT, open breaker and full pool UNAVAILABLE) and the vector classifier those of
+    * [[TimedVectorStore]], so a guarded timeout abstains with the retryable
+    * RETRIEVAL_STAGE_UNAVAILABLE. With `log`, each failure is one service JSON log line
+    * (`retrieval-stage-failed`) under the request's trace ID with the stage, error class, retryable
+    * flag, template ID, and abstention reason, never a store message; without it, the rag default
+    * (one JSON line on standard error).
+    */
+  def stageFailurePolicy(log: Option[JsonLog]): StageFailurePolicy =
+    StageFailurePolicy(
+      GuardedGraphStore.errorClass,
+      TimedVectorStore.errorClass,
+      log.fold(StageFailurePolicy.default.log)(l =>
+        (e: StageFailureEvent) =>
+          l.warn(
+            e.traceId.getOrElse(UntracedStageFailure),
+            "retrieval-stage-failed",
+            "queryId" -> e.queryId,
+            "stage" -> e.failure.stage,
+            "errorClass" -> e.failure.errorClass,
+            "retryable" -> e.failure.retryable,
+            "template" -> e.failure.template.fold[ujson.Value](ujson.Null)(ujson.Str(_)),
+            "abstentionReason" -> e.failure.reason.toString
+          )
+      )
+    )
+
+  /** The live (with LLM) and dry (no LLM) workflows over the same ports, with the services'
+    * stage-failure policy ([[stageFailurePolicy]]; `log` is the service log, None for the rag
+    * default log).
+    */
   def workflows(
       config: ScholarChainConfig,
       graph: GraphStore,
       graphRunId: String,
       semantic: Option[(EvidenceFactory => SemanticContextAgent, String)],
       llm: Option[GuardedLlm],
-      audit: QueryAuditStore
+      audit: QueryAuditStore,
+      log: Option[JsonLog] = None
   ): Either[String, WorkflowSet] =
+    val policy = stageFailurePolicy(log)
     def build(g: Option[GuardedLlm]) =
       QueryWorkflowBuilder.build(
         config,
@@ -262,7 +302,8 @@ object ServiceRuntime:
         semantic.map(_._1),
         g,
         audit,
-        semantic.map(_._2)
+        semantic.map(_._2),
+        stageFailures = policy
       )
     for
       dry <- build(None)
@@ -337,12 +378,28 @@ object ServiceRuntime:
           log.warn(traceId, "llm-disabled", "reason" -> reason)
           None
         case Right(l) => Some(l)
-      wfs <- workflows(config, guarded, runId, sem, llmOpt, auditWriter)
+      wfs <- workflows(config, guarded, runId, sem, llmOpt, auditWriter, Some(log))
     yield
       val budget = llmOpt.map(l =>
         LlmBudget(config.api.llmBudget, () => l.ledger.lines, () => l.stoppedReason)
       )
-      (WorkflowEngine(wfs, b.graph, b.llm, budget, metrics, log), GraphView(guarded, runId))
+      (
+        WorkflowEngine(wfs, b.graph, b.llm, budget, metrics, log),
+        GraphView(guarded, runId, Some(probeGraph(config, g, graphPool)))
+      )
+
+  /** The graph port of the graph-query probe (`GET /v1/query/graph-probe`): the same template
+    * timeout and bounded pool as the workflow's port, behind its own breaker, so a probe of a
+    * failing graph never opens the breaker that guards user queries, and an open user breaker never
+    * hides what the probe would find.
+    */
+  def probeGraph(config: ScholarChainConfig, raw: GraphStore, pool: ExecutorService): GraphStore =
+    GuardedGraphStore(
+      raw,
+      CircuitBreaker("graph-probe", config.api.circuitBreaker),
+      pool,
+      config.retrieval.graphTimeoutMs
+    )
 
   /** The LLM usage section of `/metrics` (counts and tokens; never prompts or keys). */
   def llmMetrics(llm: Option[GuardedLlm]): ujson.Value =

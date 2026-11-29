@@ -8,6 +8,7 @@ import scholarchain.core.config.{LlmBudgetConfig, LlmProvider}
 import scholarchain.core.runtime.{LlmOperation, LlmSpendLedgerLine}
 import scholarchain.core.storage.{VectorMetadata, VectorMetadataV2}
 import scholarchain.rag.runtime.llm.{LlmClient, LlmFailure, LlmRequest, LlmResponse}
+import scholarchain.rag.runtime.retrieval.StageFailure
 import scholarchain.storage.WriteReport
 import scholarchain.storage.graph.*
 import scholarchain.storage.vector.*
@@ -92,6 +93,16 @@ object GuardedGraphStore:
   val PoolFull: String = "graph call pool is full"
   val ReadOnly: String = "the services use the graph read-only"
 
+  /** The typed error class of a guarded graph port message (Phase 14 retrieval repair): the guard's
+    * own messages are a TIMEOUT (template timeout) or UNAVAILABLE (open breaker, full pool, both
+    * retryable); a rendered storage `GraphError` keeps its class; anything else, including a call
+    * that threw, is STORE_FAILURE. Only the class is kept, never the message.
+    */
+  def errorClass(e: String): GraphErrorClass =
+    if e == TimedOut then GraphErrorClass.TIMEOUT
+    else if e == CircuitOpen || e == PoolFull then GraphErrorClass.UNAVAILABLE
+    else GraphError.classify(e)
+
   /** The API problem of a graph port failure message. */
   def problem(e: String): ApiProblem =
     if e == CircuitOpen then ApiProblem(ApiErrorCode.CIRCUIT_OPEN, "the graph circuit is open")
@@ -108,8 +119,8 @@ final class TimedVectorStore(inner: VectorStore, pool: ExecutorService, timeoutM
   private def timed[A](op: => Either[String, A]): Either[String, A] =
     Timed.call(pool, timeoutMs)(op) match
       case Right(r)                   => r
-      case Left(CallFailure.TimedOut) => Left("vector query timed out")
-      case Left(CallFailure.Rejected) => Left("vector call pool is full")
+      case Left(CallFailure.TimedOut) => Left(TimedVectorStore.TimedOut)
+      case Left(CallFailure.Rejected) => Left(TimedVectorStore.PoolFull)
       case Left(CallFailure.Threw(c)) => Left(s"vector call failed ($c)")
 
   def putVectors(index: String, records: Vector[VectorRecord]): WriteReport =
@@ -140,6 +151,19 @@ final class TimedVectorStore(inner: VectorStore, pool: ExecutorService, timeoutM
       index: String,
       keys: Vector[String]
   ): Either[String, Map[String, VectorMetadataV2]] = timed(inner.getMetadataV2(index, keys))
+
+object TimedVectorStore:
+  val TimedOut: String = "vector query timed out"
+  val PoolFull: String = "vector call pool is full"
+
+  /** The typed error class of a semantic-stage message (Phase 14 retrieval repair): this wrapper's
+    * timeout is TIMEOUT and its full pool UNAVAILABLE; any other message is classified by the rag
+    * default ([[StageFailure.classifySemantic]]). Only the class is kept, never the message.
+    */
+  def errorClass(e: String): GraphErrorClass =
+    if e == TimedOut then GraphErrorClass.TIMEOUT
+    else if e == PoolFull then GraphErrorClass.UNAVAILABLE
+    else StageFailure.classifySemantic(e)
 
 /** The LLM transport behind the LLM circuit breaker. An open breaker refuses the request before it
   * is sent (a TRANSIENT failure with no usage, recorded on the spend ledger by the guard); a

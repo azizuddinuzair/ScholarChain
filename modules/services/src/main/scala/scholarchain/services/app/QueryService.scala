@@ -342,8 +342,16 @@ final class QueryService(
             .flatMap(_.toRight(ApiProblem(ApiErrorCode.INTERNAL, "the job's answer is missing")))
             .flatMap(Response.of(200, _))
         case JobState.FAILED =>
+          // Phase 14 retrieval repair: a finished, failed job is told apart from an unfinished one
+          // (409 JOB_NOT_FINISHED) by its code and names the job's own typed error code, so a
+          // poller stops instead of waiting out its budget; the job record has the full error
+          // with the trace ID of the run that failed.
+          val code = j.error.map(_.error.toString).getOrElse("an unrecorded error")
           Left(
-            ApiProblem(ApiErrorCode.INCOMPATIBLE_STATE, "the job failed; its record has the error")
+            ApiProblem(
+              ApiErrorCode.INCOMPATIBLE_STATE,
+              s"the job failed with $code; GET the job for its error and trace ID"
+            )
           )
         case JobState.QUEUED | JobState.RUNNING =>
           Left(ApiProblem(ApiErrorCode.JOB_NOT_FINISHED, "the job has not finished; retry later"))

@@ -264,30 +264,45 @@ object GraphFixture:
     require(st.state == BulkLoadState.COMPLETED, s"fixture load failed: ${st.errors}")
     g
 
-/** A graph port decorator that can slow down or fail every template call (tests only). */
+/** A graph port decorator that can slow down or fail every template call, or only the calls of the
+  * operations named in `slowOps` / `failOps` (port method names, for example `shortestPath`), with
+  * a store message that carries [[FaultyGraph.RawMarker]] (tests only).
+  */
 final class FaultyGraph(inner: GraphStore) extends GraphStore:
   @volatile var delayMs: Long = 0L
   @volatile var fail: Boolean = false
+  @volatile var slowOps: Set[String] = Set.empty
+  @volatile var failOps: Set[String] = Set.empty
   private val calls = java.util.concurrent.atomic.AtomicLong(0L)
 
   /** Read-template calls made so far. */
   def callCount: Long = calls.get
-  private def f[A](op: => Either[String, A]): Either[String, A] =
+  private def f[A](op: => Either[String, A]): Either[String, A] = g("any")(op)
+  private def g[A](name: String)(op: => Either[String, A]): Either[String, A] =
     calls.incrementAndGet()
-    if delayMs > 0 then Thread.sleep(delayMs)
-    if fail then Left("injected graph failure") else op
+    if delayMs > 0 && (slowOps.isEmpty || slowOps(name)) then Thread.sleep(delayMs)
+    if fail || failOps(name) then Left(s"injected graph failure ${FaultyGraph.RawMarker}")
+    else op
   def researcherGraphRunIds(limit: Int) = f(inner.researcherGraphRunIds(limit))
   def startBulkLoad(request: BulkLoadRequest) = Left("read-only")
   def bulkLoadStatus(loadId: String) = Left("read-only")
-  def researcherById(id: String) = f(inner.researcherById(id))
-  def researchersByNameKey(k: String, limit: Int) = f(inner.researchersByNameKey(k, limit))
-  def metrics(id: String, w: String) = f(inner.metrics(id, w))
-  def coauthors(id: String, w: String, limit: Int) = f(inner.coauthors(id, w, limit))
-  def shortestPath(s: String, t: String, w: String, d: Int) = f(inner.shortestPath(s, t, w, d))
-  def communityMembers(c: String, w: String, limit: Int) = f(inner.communityMembers(c, w, limit))
-  def topResearchers(m: RankMetric, w: String, limit: Int) = f(inner.topResearchers(m, w, limit))
-  def workById(id: String) = f(inner.workById(id))
-  def institutions(id: String, limit: Int) = f(inner.institutions(id, limit))
+  def researcherById(id: String) = g("researcherById")(inner.researcherById(id))
+  def researchersByNameKey(k: String, limit: Int) =
+    g("researchersByNameKey")(inner.researchersByNameKey(k, limit))
+  def metrics(id: String, w: String) = g("metrics")(inner.metrics(id, w))
+  def coauthors(id: String, w: String, limit: Int) = g("coauthors")(inner.coauthors(id, w, limit))
+  def shortestPath(s: String, t: String, w: String, d: Int) =
+    g("shortestPath")(inner.shortestPath(s, t, w, d))
+  def communityMembers(c: String, w: String, limit: Int) =
+    g("communityMembers")(inner.communityMembers(c, w, limit))
+  def topResearchers(m: RankMetric, w: String, limit: Int) =
+    g("topResearchers")(inner.topResearchers(m, w, limit))
+  def workById(id: String) = g("workById")(inner.workById(id))
+  def institutions(id: String, limit: Int) = g("institutions")(inner.institutions(id, limit))
+
+object FaultyGraph:
+  /** Text of every injected store message; it must never reach a response, log, or job record. */
+  val RawMarker: String = "RAW-STORE-TEXT-7f3a"
 
 /** An LLM client whose reply is computed from the request; records every request. No network. */
 final class FunctionLlmClient(
@@ -472,7 +487,10 @@ final class Harness(
     GuardedLlm(BreakerLlmClient(c, breakers.llm), s, ledger, () => Instant.now(), () => 0L, _ => ())
   }
   val workflows: WorkflowSet =
-    ServiceRuntime.workflows(config, graph, GraphFixture.Run, None, llm, audit).toOption.get
+    ServiceRuntime
+      .workflows(config, graph, GraphFixture.Run, None, llm, audit, Some(queryLog))
+      .toOption
+      .get
   val engine = WorkflowEngine(
     workflows,
     breakers.graph,
@@ -520,6 +538,19 @@ final class Harness(
     workerLog
   )
 
+  /** The graph-query probe over the probe port (own breaker, same timeout), as query-api wires it.
+    */
+  val probeGraph: GraphStore = ServiceRuntime.probeGraph(config, faulty, pool)
+  val probe = GraphProbeService(
+    config,
+    () =>
+      loaded.get match
+        case Loaded.Ready(_) => Right(GraphView(graph, GraphFixture.Run, Some(probeGraph)))
+        case other           => Left(ServiceRuntime.notReady(other)),
+    queryMetrics,
+    queryLog
+  )
+
   private val auth = BearerAuth.of(Token).toOption.get
 
   private def readiness(): Readiness =
@@ -534,7 +565,7 @@ final class Harness(
   val queryServer = ServiceServer(
     ServiceName.QUERY_API,
     config.api,
-    Routes.queryApi(queries),
+    Routes.queryApi(queries) ++ Routes.admin(probe),
     auth,
     RateLimiter(config.api.rateLimit),
     queryMetrics,
