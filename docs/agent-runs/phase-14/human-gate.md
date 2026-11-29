@@ -96,3 +96,45 @@ Phase 14 window 1: ACCEPTED WITH A CARRIED FAILURE. Accepted commit 5fe5114 (las
 manifests 208c68e (phase-15). The evidence-backed query is not yet demonstrated in AWS; it is the first goal of
 window 2 after the retrieval repair.
 Uzair Azizuddin, 2026-11-28.
+
+## Retrieval repair before window 2 (2026-11-28 19:40 to 2026-11-29 02:02 CST), human-written
+
+Work order: prompt-retrieval-repair.md; repair record: repair-retrieval-01.md. Reports recorded verbatim by the human
+from the orchestrator's scratchpad into agent-report-retrieval-repair.md and review-report-retrieval-repair.md,
+because protect-constitution.sh correctly blocked agent writes to those non-standard names (the work order named
+them wrongly; my error). Run unattended with acceptEdits and the allow list.
+
+Outcome: step 1 found that every window-1 query shape answers with evidence IDs when Neptune responds well, so the
+live failures were failed or slow calls whose error text was discarded at every layer; the exact live cause remains
+unproven and is measured in window 2 by the graph probe (likely timeouts on T7/T6/T2). Delivered: typed graph
+errors, rewritten top-N and community queries, local/Neptune parity suite, GraphQueryProbe at the authenticated
+GET /v1/query/graph-probe (moved from /v1/admin because the ALB does not route it), typed stage-failure reasons
+instead of a swallowed EMPTY_EVIDENCE, no bare 502s, async jobs complete, script fixes (cleanup NoSuchBucket, logs
+bucket emptied before each destroy, guidance when outputs are missing, task-definition deregistration;
+archive-evidence line 191), smoke probe and known-answer checks. Review REQUEST_CHANGES (M1 probe unroutable, M2
+shellcheck not run), repaired; re-review APPROVE. Final evidence: bash scripts/check.sh RESULT: PASS, full sbt check
+finished 2026-11-29 01:52 with 0 failures, after the last code edit. shellcheck clean on all 17 scripts.
+
+Ratified: answer-response-v2 kept (two additive abstention reasons, no field changes). Accepted: T5 shortest path
+stays on Gremlin; the window-2 probe tests it first. Ruling: shellcheck on .claude/hooks is advisory in check.sh
+(27 findings, constitutional files, fix only by ratified amendment); shellcheck on scripts/** blocks.
+
+Known limitations: m2 printed cleanup guidance takes its prefix from tags; m4 INVALID_REQUEST detail may hold user
+input (not output by any caller); m5 later analysis reads still run after one fails; m6 transient embedding
+failures classified non-retryable; m7 FailureHandlingSuite graph-timeout test accepts either reason; q1 golden
+ids.py not rerun; mR1 services test copies the ALB path patterns; mR3 advisory hook step reports advisory even if
+shellcheck crashes; 27 hook shellcheck findings.
+
+Tuning facts (R4): graph read timeouts 5000 ms, sync deadline 15000 ms (also the 202 threshold), graph pool 16
+threads, queue 64; ALB idle timeout default 60 s (not set in course.tfvars). The environment variables are not set in
+the task definitions, so changing them needs a Terraform change, not an image rebuild.
+
+Process deviations (all read-only, self-reported): off-list sed -n, awk, pgrep, `&` with `echo $!`, the forbidden
+`$(pgrep ...)` (step 4), terraform fmt/validate (step 5; neither reads state), `timeout 590 sbt` with `cd &&` (R1),
+`tail -f` waits (R3), check.sh run twice (the first printed a false FAIL line, fixed). The orchestrator passed
+labelled excerpts of earlier reports as background. One stop-hook warning after R1 (tests unverified until R3; R3
+then passed). The human removed target/retrieval-repair-inputs/target/full-plan-console.log (a Terraform plan log)
+after launch; none of the reports mention reading it.
+
+Decision: retrieval repair ACCEPTED. Accepted commit: see commit.txt (last phase-14 agent commit, infra-engineer).
+Uzair Azizuddin, 2026-11-29.
