@@ -138,3 +138,19 @@ after launch; none of the reports mention reading it.
 
 Decision: retrieval repair ACCEPTED. Accepted commit: see commit.txt (last phase-14 agent commit, infra-engineer).
 Uzair Azizuddin, 2026-11-29.
+
+## Pre-window-2 orders (2026-11-29 14:45 to 16:15 CST), human-written
+- prompt-timeout-prep.md (infra-engineer): retrieval_graph_timeout_ms, neptune_client_query_timeout_ms,
+  api_synchronous_deadline_ms and api_max_threads passed to all three services as environment variables, defaults
+  unchanged, with cross-checks between them. guard-dangerous.sh blocked the agent's checkov command (it named
+  terraform.tfstate in --skip-path); the human ran checkov with --framework terraform
+  (target/window2/checkov-timeout-prep.log): only the existing baseline findings (WAF, S3 access logs and events,
+  KMS on log groups, Fargate platform version, shared roles), none about environment variables. tflint not installed;
+  waived. Review: see review-report-timeout-prep.md. Window-2 values in the human-owned course.tfvars: 12000 /
+  12000 / 25000 / 16.
+- prompt-subset-upload-main.md (storage-engineer): SubsetUploadMain runs the real uploader (snapshot files and the
+  10,000 text objects under their textKeys), and the S3 adapter now retries dropped connections. Finding: window 1
+  uploaded only the snapshot with aws s3 sync, so the text objects were missing, the likely cause of the semantic
+  stage failures. Dry run: 11 snapshot files (47.3 MB), 10,000 texts (8.9 MB). Review APPROVE (two minors: the
+  networkCalls counter is not measured; a retried put can count as skipped).
+- Deviation: the subset order was sent before the timeout review ran (human); the review ran afterwards.
