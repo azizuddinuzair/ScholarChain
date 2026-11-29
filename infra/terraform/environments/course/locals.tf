@@ -75,7 +75,9 @@ locals {
   # Task environment (no secret values). Every name below is read by the services: config keys with
   # a ${?VAR} override in config/scholarchain.conf, the environment-only live targets listed there
   # (AWS_REGION, bucket names, Neptune endpoint, queue names), JAVA_TOOL_OPTIONS (read by the JVM),
-  # or the paid-call confirmation SCHOLARCHAIN_EMBEDDING_MODEL_ID (ConfigKeys.scala).
+  # or the paid-call confirmation SCHOLARCHAIN_EMBEDDING_MODEL_ID (ConfigKeys.scala). The compute
+  # module adds the four runtime_tuning names (graph timeouts, sync deadline, pool size) to every
+  # service; see main.tf and modules/compute/variables.tf.
   # ----------------------------------------------------------------------------------------------
 
   common_env = merge(

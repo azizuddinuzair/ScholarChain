@@ -138,6 +138,14 @@ module "compute" {
   alb_arn_suffix                    = module.ingress.alb_arn_suffix
   target_group_arn_suffixes         = module.ingress.target_group_arn_suffixes
 
+  # Phase 14 timeout prep: the module adds these to every service's environment.
+  runtime_tuning = {
+    graph_timeout_ms         = var.retrieval_graph_timeout_ms
+    neptune_query_timeout_ms = var.neptune_client_query_timeout_ms
+    synchronous_deadline_ms  = var.api_synchronous_deadline_ms
+    api_max_threads          = var.api_max_threads
+  }
+
   # Repair 01 ruling R4: one-off graph-loader task (no service; scripts/load-graph.sh runs it).
   graph_loader = {
     image              = var.graph_loader_image

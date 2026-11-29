@@ -111,6 +111,17 @@ llm_task_caps = { cap_dollars = 0.25, cap_calls = 50 }
 # the config default (60 per minute) and its LLM budget.
 evidence_graph_api_rate_limit_per_minute = 6000
 
+# Graph read timeouts, sync deadline and pool size for every service (Phase 14 timeout prep; README
+# "Service environment"). The values below are the defaults (= config/scholarchain.conf). Window-2
+# suggestion: retrieval_graph_timeout_ms = 12000, neptune_client_query_timeout_ms = 12000,
+# api_synchronous_deadline_ms = 25000 (below alb_idle_timeout_seconds x 1000; default 60 s).
+# graph timeout <= client timeout <= sync deadline, and client timeout <= the server-side
+# neptune_query_timeout_ms (default 20000), or the plan is refused.
+retrieval_graph_timeout_ms      = 5000
+neptune_client_query_timeout_ms = 5000
+api_synchronous_deadline_ms     = 15000
+api_max_threads                 = 16
+
 # Heap from the task size: 75 % of 2048 MiB = 1536 MiB.
 jvm_max_ram_percent      = 75
 readonly_root_filesystem = true

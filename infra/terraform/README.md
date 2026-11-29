@@ -271,6 +271,34 @@ This is the environment override of `api.rateLimit.requestsPerMinutePerToken` in
 gets no override and keeps the config default and its LLM budget. Changing the variable changes
 only the evidence-graph-api task definition, which gets a new revision.
 
+All three services also get four timeout and pool overrides (Phase 14 timeout prep, from the
+repair01-R4 report). The compute module adds them through its `runtime_tuning` input. All three get
+all four, because every service runs the config startup cross-checks.
+
+| Variable | Environment variable | Config key | Default (= config) | Window-2 suggestion | Validation |
+|---|---|---|---|---|---|
+| `retrieval_graph_timeout_ms` | `SCHOLARCHAIN_RETRIEVAL_GRAPH_TIMEOUT_MS` | `retrieval.graphTimeoutMs` | `5000` | `12000` | 1000..30000; at most `neptune_client_query_timeout_ms` and `api_synchronous_deadline_ms` |
+| `neptune_client_query_timeout_ms` | `SCHOLARCHAIN_NEPTUNE_QUERY_TIMEOUT_MS` | `storage.neptune.queryTimeoutMs` | `5000` | `12000` | 1000..30000; at most `api_synchronous_deadline_ms` and the server-side `neptune_query_timeout_ms` (default 20000) |
+| `api_synchronous_deadline_ms` | `SCHOLARCHAIN_SYNCHRONOUS_DEADLINE_MS` | `api.synchronousDeadlineMs` | `15000` | `25000` | 5000..50000; below `alb_idle_timeout_seconds` x 1000 |
+| `api_max_threads` | `SCHOLARCHAIN_API_MAX_THREADS` | `api.threadPool.maxThreads` | `16` | unchanged | 4..64 |
+
+- **Two graph timeouts.** `retrieval_graph_timeout_ms` is the outer wait per graph call.
+  `neptune_client_query_timeout_ms` is the Neptune client timeout per query. It is not the existing
+  `neptune_query_timeout_ms`, which sets the server-side DB parameter `neptune_query_timeout`. The T5 shortest-path search
+  runs all its depths inside one such budget. The services refuse to start if the outer value is
+  above the inner value or above the deadline, so the variable validations refuse that plan too.
+  To lengthen reads, raise both timeouts together (the window-2 suggestion uses 12000 for both).
+- **The deadline is the 202 threshold.** A synchronous query not finished by the deadline is
+  handed to a job and answered with 202. The deadline must stay below the ALB idle timeout
+  (`alb_idle_timeout_seconds`, default 60 s). A deadline at or above it could let the ALB close the
+  request before the handoff.
+- **`api_max_threads` is not graph-only.** It also sizes the store, vector, workflow and HTTP pools.
+  The queue length (`api.threadPool.maxQueuedRequests`, 64) is not exposed.
+- **First apply after this change.** Unchanged values keep today's behaviour. The container
+  environment still gains four entries, so the first plan after this change shows a new task
+  definition revision for each of the three services and a rolling service update. Changing any of
+  these values later does the same. No image rebuild is needed.
+
 Secrets are injected by ECS from SSM by ARN:
 
 - query-api and job-worker: Anthropic key, Voyage key, API token;

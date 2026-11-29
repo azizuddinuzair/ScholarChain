@@ -772,6 +772,73 @@ variable "evidence_graph_api_rate_limit_per_minute" {
   }
 }
 
+# Phase 14 timeout prep (repair01-R4 report): graph read timeouts, the synchronous query deadline and
+# the request pool size, as task environment overrides of config/scholarchain.conf. Every default
+# equals the config file value, so an unchanged course.tfvars keeps today's runtime behaviour. All
+# three services get all four values (the startup cross-checks run in every service). Window-2
+# suggestion: retrieval_graph_timeout_ms = 12000, neptune_client_query_timeout_ms = 12000,
+# api_synchronous_deadline_ms = 25000. (neptune_query_timeout_ms above is a different value: the
+# Neptune server-side DB parameter.)
+
+variable "retrieval_graph_timeout_ms" {
+  description = "Outer per-read graph limit, ms: SCHOLARCHAIN_RETRIEVAL_GRAPH_TIMEOUT_MS (retrieval.graphTimeoutMs, GuardedGraphStore wait per graph call). Config default 5000. Must not exceed neptune_client_query_timeout_ms or api_synchronous_deadline_ms (the services refuse to start otherwise)."
+  type        = number
+  default     = 5000
+
+  validation {
+    condition     = var.retrieval_graph_timeout_ms >= 1000 && var.retrieval_graph_timeout_ms <= 30000 && floor(var.retrieval_graph_timeout_ms) == var.retrieval_graph_timeout_ms
+    error_message = "retrieval_graph_timeout_ms must be a whole number in 1000..30000."
+  }
+
+  validation {
+    condition     = var.retrieval_graph_timeout_ms <= var.neptune_client_query_timeout_ms && var.retrieval_graph_timeout_ms <= var.api_synchronous_deadline_ms
+    error_message = "retrieval_graph_timeout_ms must not exceed neptune_client_query_timeout_ms or api_synchronous_deadline_ms (ConfigLoader startup cross-checks). Raise the inner timeout and the deadline together with it."
+  }
+}
+
+variable "neptune_client_query_timeout_ms" {
+  description = "Inner per-read graph limit, ms: SCHOLARCHAIN_NEPTUNE_QUERY_TIMEOUT_MS (storage.neptune.queryTimeoutMs, Neptune client timeout per openCypher or Gremlin call; the T5 shortest-path search runs all its depths inside one such budget). Config default 5000. Not the server-side DB parameter neptune_query_timeout_ms; kept at or below it and at or below api_synchronous_deadline_ms."
+  type        = number
+  default     = 5000
+
+  validation {
+    condition     = var.neptune_client_query_timeout_ms >= 1000 && var.neptune_client_query_timeout_ms <= 30000 && floor(var.neptune_client_query_timeout_ms) == var.neptune_client_query_timeout_ms
+    error_message = "neptune_client_query_timeout_ms must be a whole number in 1000..30000."
+  }
+
+  validation {
+    condition     = var.neptune_client_query_timeout_ms <= var.api_synchronous_deadline_ms && var.neptune_client_query_timeout_ms <= var.neptune_query_timeout_ms
+    error_message = "neptune_client_query_timeout_ms must not exceed api_synchronous_deadline_ms or the server-side neptune_query_timeout_ms (the server would end the query first)."
+  }
+}
+
+variable "api_synchronous_deadline_ms" {
+  description = "Synchronous POST /v1/query deadline, ms: SCHOLARCHAIN_SYNCHRONOUS_DEADLINE_MS (api.synchronousDeadlineMs). A query not finished by then is handed to a job and answered 202; there is no separate async threshold. Config default 15000. Must stay below the ALB idle timeout, or the load balancer may close sync requests before the 202 handoff."
+  type        = number
+  default     = 15000
+
+  validation {
+    condition     = var.api_synchronous_deadline_ms >= 5000 && var.api_synchronous_deadline_ms <= 50000 && floor(var.api_synchronous_deadline_ms) == var.api_synchronous_deadline_ms
+    error_message = "api_synchronous_deadline_ms must be a whole number in 5000..50000."
+  }
+
+  validation {
+    condition     = var.api_synchronous_deadline_ms < var.alb_idle_timeout_seconds * 1000
+    error_message = "api_synchronous_deadline_ms must be below alb_idle_timeout_seconds x 1000."
+  }
+}
+
+variable "api_max_threads" {
+  description = "Graph pool size: SCHOLARCHAIN_API_MAX_THREADS (api.threadPool.maxThreads). Config default 16. There is no graph-only key: the same value also sizes the store, vector, workflow and HTTP request pools in every service. The queue length (api.threadPool.maxQueuedRequests, 64) is not changed."
+  type        = number
+  default     = 16
+
+  validation {
+    condition     = var.api_max_threads >= 4 && var.api_max_threads <= 64 && floor(var.api_max_threads) == var.api_max_threads
+    error_message = "api_max_threads must be a whole number in 4..64."
+  }
+}
+
 variable "jvm_max_ram_percent" {
   description = "JVM heap as a percentage of the task memory (JAVA_TOOL_OPTIONS -XX:MaxRAMPercentage). 75 % of 2048 MiB = 1536 MiB, the heap the Phase 10 smoke needed."
   type        = number
@@ -830,7 +897,7 @@ variable "request_count_targets" {
 # ------------------------------------------------------------------------------------------------
 
 variable "alb_idle_timeout_seconds" {
-  description = "ALB idle timeout; above api.synchronousDeadlineMs (15 s)."
+  description = "ALB idle timeout; must stay above api_synchronous_deadline_ms (default 15 s; validated there)."
   type        = number
   default     = 60
 

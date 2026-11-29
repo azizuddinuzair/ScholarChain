@@ -67,6 +67,15 @@ resource "aws_cloudwatch_log_group" "service" {
 locals {
   has_lb = { for s in var.service_names : s => contains(keys(var.target_group_arns), s) }
 
+  # Phase 14 timeout prep: config overrides added to every service (see var.runtime_tuning).
+  runtime_tuning_env = {
+    SCHOLARCHAIN_RETRIEVAL_GRAPH_TIMEOUT_MS = tostring(var.runtime_tuning.graph_timeout_ms)
+    SCHOLARCHAIN_NEPTUNE_QUERY_TIMEOUT_MS   = tostring(var.runtime_tuning.neptune_query_timeout_ms)
+    SCHOLARCHAIN_SYNCHRONOUS_DEADLINE_MS    = tostring(var.runtime_tuning.synchronous_deadline_ms)
+    SCHOLARCHAIN_API_MAX_THREADS            = tostring(var.runtime_tuning.api_max_threads)
+  }
+  service_environment = { for s in var.service_names : s => merge(var.environment[s], local.runtime_tuning_env) }
+
   container_definitions = {
     for s in var.service_names : s => merge(
       {
@@ -84,7 +93,7 @@ locals {
           protocol      = "tcp"
         }] : []
 
-        environment = [for k in sort(keys(var.environment[s])) : { name = k, value = var.environment[s][k] }]
+        environment = [for k in sort(keys(local.service_environment[s])) : { name = k, value = local.service_environment[s][k] }]
         secrets     = [for k in sort(keys(var.secrets[s])) : { name = k, valueFrom = var.secrets[s][k] }]
 
         mountPoints = [{

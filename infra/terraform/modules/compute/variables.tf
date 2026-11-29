@@ -59,8 +59,59 @@ variable "target_group_arns" {
 }
 
 variable "environment" {
-  description = "Plain environment variables per service (no secret values)."
+  description = "Plain environment variables per service (no secret values). Must not set the runtime_tuning names; this module adds them to every service."
   type        = map(map(string))
+
+  validation {
+    condition = alltrue([for s, env in var.environment : length(setintersection(toset(keys(env)), toset([
+      "SCHOLARCHAIN_RETRIEVAL_GRAPH_TIMEOUT_MS",
+      "SCHOLARCHAIN_NEPTUNE_QUERY_TIMEOUT_MS",
+      "SCHOLARCHAIN_SYNCHRONOUS_DEADLINE_MS",
+      "SCHOLARCHAIN_API_MAX_THREADS",
+    ]))) == 0])
+    error_message = "environment must not set the runtime_tuning variable names; pass them through runtime_tuning."
+  }
+}
+
+variable "runtime_tuning" {
+  description = <<-EOT
+    Graph read timeouts, synchronous query deadline and request pool size, passed to every service
+    container as these environment overrides of config/scholarchain.conf (all three services load
+    the same config and run its startup cross-checks, so all three get all four values):
+      graph_timeout_ms         -> SCHOLARCHAIN_RETRIEVAL_GRAPH_TIMEOUT_MS (retrieval.graphTimeoutMs)
+      neptune_query_timeout_ms -> SCHOLARCHAIN_NEPTUNE_QUERY_TIMEOUT_MS   (storage.neptune.queryTimeoutMs)
+      synchronous_deadline_ms  -> SCHOLARCHAIN_SYNCHRONOUS_DEADLINE_MS    (api.synchronousDeadlineMs)
+      api_max_threads          -> SCHOLARCHAIN_API_MAX_THREADS            (api.threadPool.maxThreads)
+    The defaults equal the config file values. The environment validates the ranges and the ALB
+    idle timeout; this module re-checks the bounds and the startup cross-checks.
+  EOT
+  type = object({
+    graph_timeout_ms         = number
+    neptune_query_timeout_ms = number
+    synchronous_deadline_ms  = number
+    api_max_threads          = number
+  })
+  default = {
+    graph_timeout_ms         = 5000
+    neptune_query_timeout_ms = 5000
+    synchronous_deadline_ms  = 15000
+    api_max_threads          = 16
+  }
+
+  validation {
+    condition = alltrue([for v in values(var.runtime_tuning) : floor(v) == v]) && (
+      var.runtime_tuning.graph_timeout_ms >= 1000 && var.runtime_tuning.graph_timeout_ms <= 30000 &&
+      var.runtime_tuning.neptune_query_timeout_ms >= 1000 && var.runtime_tuning.neptune_query_timeout_ms <= 30000 &&
+      var.runtime_tuning.synchronous_deadline_ms >= 5000 && var.runtime_tuning.synchronous_deadline_ms <= 50000 &&
+      var.runtime_tuning.api_max_threads >= 4 && var.runtime_tuning.api_max_threads <= 64
+    )
+    error_message = "runtime_tuning needs whole numbers: graph_timeout_ms and neptune_query_timeout_ms in 1000..30000, synchronous_deadline_ms in 5000..50000, api_max_threads in 4..64."
+  }
+
+  validation {
+    condition     = var.runtime_tuning.graph_timeout_ms <= var.runtime_tuning.neptune_query_timeout_ms && var.runtime_tuning.graph_timeout_ms <= var.runtime_tuning.synchronous_deadline_ms
+    error_message = "runtime_tuning.graph_timeout_ms must not exceed neptune_query_timeout_ms or synchronous_deadline_ms (the services refuse to start otherwise, ConfigLoader cross-checks)."
+  }
 }
 
 variable "secrets" {
