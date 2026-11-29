@@ -89,7 +89,7 @@ AWS mode; LaunchedBy tag; load-graph parallelism and RESUME), repair-04 (db.r6g.
 - [check] add the host crash here if it happened during the window.
 
 ### Cost
-Estimated about $4-5 for the window [check: Billing console actual]. Nothing billable running after 02:40 CST.
+Billing console (2026-11-28): AWS $3 for November to date (charges can lag up to 24 h); Anthropic $0.32; Voyage $0 (free allowance). Project total about $3.32 of the $25 budget. Nothing billable running after 02:40 CST.
 
 ### Decision
 Phase 14 window 1: ACCEPTED WITH A CARRIED FAILURE. Accepted commit 5fe5114 (last phase-14 agent commit); evidence
