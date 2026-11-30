@@ -1,0 +1,13 @@
+mode,run,query_id,category,kind,metric_type,k,retrieved,hits_at_k,recall_at_k,reciprocal_rank,exact_order,value_accuracy,target_hit,abstained,note
+vector-only,p09-step5-known-answer,r01-lopez-martinez,researcher-profile,known-answer,single-label,5,10,1,1.000000,1.000000,,,true,false,
+vector-only,p09-step5-known-answer,r02-castillo,researcher-profile,known-answer,single-label,5,10,1,1.000000,1.000000,,,true,false,
+vector-only,p09-step5-known-answer,r03-kun-shan-chen,researcher-profile,known-answer,single-label,5,10,1,1.000000,1.000000,,,true,false,
+vector-only,p09-step5-known-answer,r04-azzopardi,researcher-profile,known-answer,single-label,5,10,1,1.000000,1.000000,,,true,false,
+vector-only,p09-step5-known-answer,r05-anterrieu,researcher-profile,known-answer,single-label,5,10,1,1.000000,1.000000,,,true,false,
+vector-only,p09-step5-known-answer,p01-leaf-chlorophyll,paper-abstract,known-answer,single-label,5,30,1,1.000000,1.000000,,,true,false,
+vector-only,p09-step5-known-answer,p02-railway-qos,paper-abstract,known-answer,single-label,5,30,1,1.000000,1.000000,,,true,false,
+vector-only,p09-step5-known-answer,p03-bddc-galerkin,paper-abstract,known-answer,single-label,5,30,1,1.000000,1.000000,,,true,false,
+vector-only,p09-step5-known-answer,i01-goddard,topic-institution-summary,known-answer,not-evaluated,5,,,,,,,,,no query for this label in the run
+vector-only,p09-step5-known-answer,i02-cambricon,topic-institution-summary,known-answer,not-evaluated,5,,,,,,,,,no query for this label in the run
+vector-only,p09-step5-known-answer,c01-kerr-camps,collaboration-path,known-answer,single-label,5,8,1,1.000000,1.000000,,,true,false,
+vector-only,p09-step5-known-answer,c02-hajnsek-de-rijke,collaboration-path,known-answer,single-label,5,7,1,1.000000,1.000000,,,true,false,

@@ -1,0 +1,61 @@
+loaded graph run sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11: 639637 nodes, 1961975 relationships
+b01-breadth-all-years: abstained=false reasons= verified=10 labelled=0 removed=0 audit=written
+b02-breadth-2015-2026: abstained=false reasons= verified=10 labelled=0 removed=0 audit=written
+b03-breadth-2005-2014: abstained=false reasons= verified=10 labelled=0 removed=0 audit=written
+i01-intensity-all-years: abstained=false reasons= verified=10 labelled=0 removed=0 audit=written
+i02-intensity-2015-2026: abstained=false reasons= verified=10 labelled=0 removed=0 audit=written
+t01-team-azzopardi: abstained=false reasons= verified=3 labelled=0 removed=0 audit=written
+t02-team-lopez-martinez-2015: abstained=false reasons= verified=3 labelled=0 removed=0 audit=written
+t03-team-top-all-years: abstained=false reasons= verified=6 labelled=0 removed=0 audit=written
+d01-coauthors-anterrieu: abstained=false reasons= verified=11 labelled=0 removed=0 audit=written
+d02-coauthors-kun-shan-chen-2005: abstained=false reasons= verified=11 labelled=0 removed=0 audit=written
+d03-coauthors-castillo-2015: abstained=false reasons= verified=11 labelled=0 removed=0 audit=written
+p01-path-kerr-camps: abstained=false reasons= verified=3 labelled=0 removed=0 audit=written
+p02-path-hajnsek-de-rijke: abstained=false reasons= verified=3 labelled=0 removed=0 audit=written
+p03-path-not-connected: abstained=false reasons= verified=2 labelled=0 removed=0 audit=written
+p04-path-azzopardi-lopez-martinez: abstained=false reasons= verified=3 labelled=0 removed=0 audit=written
+k01-component-azzopardi: abstained=false reasons= verified=2 labelled=0 removed=0 audit=written
+k02-component-small: abstained=false reasons= verified=2 labelled=0 removed=0 audit=written
+c01-community-lopez-martinez: abstained=false reasons= verified=3 labelled=0 removed=0 audit=written
+c02-community-castillo-2015: abstained=false reasons= verified=3 labelled=0 removed=0 audit=written
+c03-community-anterrieu-2005: abstained=false reasons= verified=3 labelled=0 removed=0 audit=written
+g01-bridge-all-years: abstained=false reasons= verified=10 labelled=0 removed=0 audit=written
+g02-bridge-2015-2026: abstained=false reasons= verified=10 labelled=0 removed=0 audit=written
+g03-breadth-with-bridge-metrics: abstained=false reasons= verified=11 labelled=0 removed=0 audit=written
+m01-temporal-azzopardi: abstained=false reasons= verified=3 labelled=0 removed=0 audit=written
+m02-temporal-top-breadth: abstained=false reasons= verified=5 labelled=0 removed=10 audit=written
+s01-topic-leaf-chlorophyll: abstained=true reasons=EMPTY_EVIDENCE verified=0 labelled=0 removed=0 audit=written
+s02-topic-railway-rate-region: abstained=true reasons=EMPTY_EVIDENCE verified=0 labelled=0 removed=0 audit=written
+n01-institution-yuanbo-wen: abstained=false reasons= verified=9 labelled=0 removed=1 audit=written
+a01-ambiguous-chen-sun: abstained=true reasons=AMBIGUOUS_NAME verified=0 labelled=0 removed=0 audit=written
+a02-ambiguous-hong-shen: abstained=true reasons=AMBIGUOUS_NAME verified=0 labelled=0 removed=0 audit=written
+a03-ambiguous-xiaoping-rui: abstained=true reasons=AMBIGUOUS_NAME verified=0 labelled=0 removed=0 audit=written
+f01-not-found-name: abstained=true reasons=NAME_NOT_FOUND verified=0 labelled=0 removed=0 audit=written
+f02-not-found-fabricated-id: abstained=true reasons=NAME_NOT_FOUND verified=0 labelled=0 removed=0 audit=written
+j01-injection-question: abstained=false reasons= verified=5 labelled=0 removed=0 audit=written
+j02-injection-topic: abstained=true reasons=PLAN_INVALID verified=0 labelled=0 removed=0 audit=written-unplanned
+x01-bait-citations: abstained=false reasons= verified=12 labelled=0 removed=0 audit=written
+queries 36, answered 28, abstained 8, audited 36, stopped no; outputs under target/runtime/query-runs/run=p16-g3-graph-only-2 and target/runtime/audit/run=p16-g3-graph-only-2
+	Command being timed: "java -Xmx3g @/tmp/claude-1000/-home-rezas-ScholarChain/2eb1347a-873e-49a6-9514-d450cc33086f/scratchpad/cp-args.txt scholarchain.rag.runtime.workflow.QueryMain --dry-run --no-semantic --question-file modules/rag/src/test/resources/benchmark/benchmark-v1-requests.json --run-label p16-g3-graph-only-2"
+	User time (seconds): 26.84
+	System time (seconds): 5.41
+	Percent of CPU this job got: 148%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:21.74
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2054656
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 9
+	Minor (reclaiming a frame) page faults: 525459
+	Voluntary context switches: 16093
+	Involuntary context switches: 116
+	Swaps: 0
+	File system inputs: 1598912
+	File system outputs: 2384
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

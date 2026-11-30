@@ -1,0 +1,59 @@
+clock start: offset_ms=318.990 (AWS minus workstation) uncertainty_ms=142.628 status=ok samples 10/10 -> /home/rezas/ScholarChain/target/experiments/elasticity-v1/20261126T061849Z/clock/clock-start.csv
+[clocked-run] clock start sample written to /home/rezas/ScholarChain/target/experiments/elasticity-v1/20261126T061849Z/clock/clock-start.csv
+[elasticity-run] 2026-11-26T06:18:59.597Z load start
+plan: graph-read-load
+  base_url=https://scholarchain-course-alb-2127170135.us-east-2.elb.amazonaws.com
+  routes=GET /v1/graph/nodes/{id}/neighbors (75%), GET /v1/graph/nodes/{id} (25%)
+  neighbors_query=depth=1&limit=20&edgeTypes=COAUTHORED_WITH
+  node_ids=load-tests/node-ids-v1.txt (33 IDs)
+  example_url=https://scholarchain-course-alb-2127170135.us-east-2.elb.amazonaws.com/v1/graph/nodes/openalex:A5000463269/neighbors?depth=1&limit=20&edgeTypes=COAUTHORED_WITH
+  step 01: concurrency 2 from +0s to +180s
+  step 02: concurrency 4 from +180s to +360s
+  step 03: concurrency 8 from +360s to +540s
+  step 04: concurrency 16 from +540s to +720s
+  step 05: concurrency 16 from +720s to +900s
+  total_seconds=900 (cap 1200); max_concurrency_cap=64; request_timeout=10s (cap 30); think_ms=0
+  token_env=SCHOLARCHAIN_API_TOKEN (set; the value is never printed)
+  output_dir=/home/rezas/ScholarChain/target/experiments/elasticity-v1/20261126T061849Z/load
+[graph-read-load] 2026-11-26T06:18:59.653Z load start 2026-11-26T06:18:59.000Z: 5 steps of 180 s
+[graph-read-load] 2026-11-26T06:18:59.660Z step 1: concurrency 2 until 2026-11-26T06:21:59.000Z
+[graph-read-load] 2026-11-26T06:21:59.357Z step 2: concurrency 4 until 2026-11-26T06:24:59.000Z
+[graph-read-load] 2026-11-26T06:24:59.952Z step 3: concurrency 8 until 2026-11-26T06:27:59.000Z
+[graph-read-load] 2026-11-26T06:28:01.053Z step 4: concurrency 16 until 2026-11-26T06:30:59.000Z
+[graph-read-load] 2026-11-26T06:31:02.723Z step 5: concurrency 16 until 2026-11-26T06:33:59.000Z
+[graph-read-load] 2026-11-26T06:34:02.445Z load end 2026-11-26T06:34:02.126Z: 4386 requests; /home/rezas/ScholarChain/target/experiments/elasticity-v1/20261126T061849Z/load/requests.csv
+[elasticity-run] 2026-11-26T06:34:02.454Z load stop (exit 0); observing scale-in for 30 min, no requests sent
+[elasticity-run] 2026-11-26T06:35:02.462Z observation minute 1/30
+[elasticity-run] 2026-11-26T06:36:02.471Z observation minute 2/30
+[elasticity-run] 2026-11-26T06:37:02.480Z observation minute 3/30
+[elasticity-run] 2026-11-26T06:38:02.488Z observation minute 4/30
+[elasticity-run] 2026-11-26T06:39:02.497Z observation minute 5/30
+[elasticity-run] 2026-11-26T06:40:02.507Z observation minute 6/30
+[elasticity-run] 2026-11-26T06:41:02.516Z observation minute 7/30
+[elasticity-run] 2026-11-26T06:42:02.523Z observation minute 8/30
+[elasticity-run] 2026-11-26T06:43:02.531Z observation minute 9/30
+[elasticity-run] 2026-11-26T06:44:02.538Z observation minute 10/30
+[elasticity-run] 2026-11-26T06:45:02.547Z observation minute 11/30
+[elasticity-run] 2026-11-26T06:46:02.553Z observation minute 12/30
+[elasticity-run] 2026-11-26T06:47:02.561Z observation minute 13/30
+[elasticity-run] 2026-11-26T06:48:02.571Z observation minute 14/30
+[elasticity-run] 2026-11-26T06:49:02.580Z observation minute 15/30
+[elasticity-run] 2026-11-26T06:50:02.589Z observation minute 16/30
+[elasticity-run] 2026-11-26T06:51:02.596Z observation minute 17/30
+[elasticity-run] 2026-11-26T06:52:02.604Z observation minute 18/30
+[elasticity-run] 2026-11-26T06:53:02.613Z observation minute 19/30
+[elasticity-run] 2026-11-26T06:54:02.622Z observation minute 20/30
+[elasticity-run] 2026-11-26T06:55:02.631Z observation minute 21/30
+[elasticity-run] 2026-11-26T06:56:02.638Z observation minute 22/30
+[elasticity-run] 2026-11-26T06:57:02.649Z observation minute 23/30
+[elasticity-run] 2026-11-26T06:58:02.658Z observation minute 24/30
+[elasticity-run] 2026-11-26T06:59:02.668Z observation minute 25/30
+[elasticity-run] 2026-11-26T07:00:02.675Z observation minute 26/30
+[elasticity-run] 2026-11-26T07:01:02.681Z observation minute 27/30
+[elasticity-run] 2026-11-26T07:02:02.690Z observation minute 28/30
+[elasticity-run] 2026-11-26T07:03:02.699Z observation minute 29/30
+[elasticity-run] 2026-11-26T07:04:02.708Z observation minute 30/30
+[elasticity-run] 2026-11-26T07:04:02.721Z observation end; markers in /home/rezas/ScholarChain/target/experiments/elasticity-v1/20261126T061849Z/phase-markers.csv
+[clocked-run] program exit 0
+clock end: offset_ms=320.700 (AWS minus workstation) uncertainty_ms=86.803 status=ok samples 10/10 -> /home/rezas/ScholarChain/target/experiments/elasticity-v1/20261126T061849Z/clock/clock-end.csv
+[clocked-run] clock end sample written to /home/rezas/ScholarChain/target/experiments/elasticity-v1/20261126T061849Z/clock/clock-end.csv

@@ -1,0 +1,3 @@
+size_works,platform,run_label,stage,state,start_utc,end_utc,seconds,source,clock_basis
+50000,emr,w50000-5fe51146a5a5-20261126T053943Z,script_wall_clock,COMPLETED,2026-11-26T05:39:43Z,2026-11-26T06:04:39Z,1496,evaluation/raw/group-5/pipeline/w50000-5fe51146a5a5-20261126T053943Z/run-record.txt,workstation
+50000,emr,w50000-5fe51146a5a5-20261126T053943Z,hadoop:half_wall_clock,TERMINATED,2026-11-26T05:40:20Z,2026-11-26T06:04:18Z,1438,evaluation/raw/group-5/pipeline/w50000-5fe51146a5a5-20261126T053943Z/run-record.txt,workstation

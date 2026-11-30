@@ -1,0 +1,3635 @@
+{
+  "audits": {
+    "count": 36,
+    "planned": 35,
+    "unplanned": 1
+  },
+  "checksShaMatches": true,
+  "copyMismatches": [],
+  "embeddingLedger": [
+    {
+      "attempt": 1,
+      "cumulativeEstimatedDollars": 0,
+      "cumulativeTokens": 10,
+      "documents": 1,
+      "embeddingRunId": "sc:run:8e5704ddb0db38e1311df9252a4ef3698d49f45bd3ace242591149045f2f7164",
+      "index": null,
+      "inputType": "QUERY",
+      "outcome": "SUCCEEDED",
+      "schemaVersion": "spend-ledger-v1",
+      "sequence": 1,
+      "time": "2026-11-21T04:59:38.894427545Z",
+      "tokens": 10
+    },
+    {
+      "attempt": 1,
+      "cumulativeEstimatedDollars": 0,
+      "cumulativeTokens": 18,
+      "documents": 1,
+      "embeddingRunId": "sc:run:8e5704ddb0db38e1311df9252a4ef3698d49f45bd3ace242591149045f2f7164",
+      "index": null,
+      "inputType": "QUERY",
+      "outcome": "SUCCEEDED",
+      "schemaVersion": "spend-ledger-v1",
+      "sequence": 2,
+      "time": "2026-11-21T04:59:41.677453868Z",
+      "tokens": 8
+    },
+    {
+      "attempt": 1,
+      "cumulativeEstimatedDollars": 0,
+      "cumulativeTokens": 22,
+      "documents": 1,
+      "embeddingRunId": "sc:run:8e5704ddb0db38e1311df9252a4ef3698d49f45bd3ace242591149045f2f7164",
+      "index": null,
+      "inputType": "QUERY",
+      "outcome": "SUCCEEDED",
+      "schemaVersion": "spend-ledger-v1",
+      "sequence": 3,
+      "time": "2026-11-21T05:00:47.673836513Z",
+      "tokens": 4
+    },
+    {
+      "attempt": 1,
+      "cumulativeEstimatedDollars": 0,
+      "cumulativeTokens": 23,
+      "documents": 1,
+      "embeddingRunId": "sc:run:8e5704ddb0db38e1311df9252a4ef3698d49f45bd3ace242591149045f2f7164",
+      "index": null,
+      "inputType": "QUERY",
+      "outcome": "SUCCEEDED",
+      "schemaVersion": "spend-ledger-v1",
+      "sequence": 4,
+      "time": "2026-11-21T05:00:48.899659573Z",
+      "tokens": 1
+    },
+    {
+      "attempt": 1,
+      "cumulativeEstimatedDollars": 0,
+      "cumulativeTokens": 26,
+      "documents": 1,
+      "embeddingRunId": "sc:run:8e5704ddb0db38e1311df9252a4ef3698d49f45bd3ace242591149045f2f7164",
+      "index": null,
+      "inputType": "QUERY",
+      "outcome": "SUCCEEDED",
+      "schemaVersion": "spend-ledger-v1",
+      "sequence": 5,
+      "time": "2026-11-21T05:00:49.179987189Z",
+      "tokens": 3
+    },
+    {
+      "attempt": 1,
+      "cumulativeEstimatedDollars": 0,
+      "cumulativeTokens": 31,
+      "documents": 1,
+      "embeddingRunId": "sc:run:8e5704ddb0db38e1311df9252a4ef3698d49f45bd3ace242591149045f2f7164",
+      "index": null,
+      "inputType": "QUERY",
+      "outcome": "SUCCEEDED",
+      "schemaVersion": "spend-ledger-v1",
+      "sequence": 6,
+      "time": "2026-11-21T05:00:49.462028128Z",
+      "tokens": 5
+    },
+    {
+      "attempt": 1,
+      "cumulativeEstimatedDollars": 0,
+      "cumulativeTokens": 35,
+      "documents": 1,
+      "embeddingRunId": "sc:run:8e5704ddb0db38e1311df9252a4ef3698d49f45bd3ace242591149045f2f7164",
+      "index": null,
+      "inputType": "QUERY",
+      "outcome": "SUCCEEDED",
+      "schemaVersion": "spend-ledger-v1",
+      "sequence": 7,
+      "time": "2026-11-21T05:00:49.740740589Z",
+      "tokens": 4
+    },
+    {
+      "attempt": 1,
+      "cumulativeEstimatedDollars": 0,
+      "cumulativeTokens": 46,
+      "documents": 1,
+      "embeddingRunId": "sc:run:8e5704ddb0db38e1311df9252a4ef3698d49f45bd3ace242591149045f2f7164",
+      "index": null,
+      "inputType": "QUERY",
+      "outcome": "SUCCEEDED",
+      "schemaVersion": "spend-ledger-v1",
+      "sequence": 8,
+      "time": "2026-11-21T05:00:50.130091798Z",
+      "tokens": 11
+    },
+    {
+      "attempt": 1,
+      "cumulativeEstimatedDollars": 0,
+      "cumulativeTokens": 58,
+      "documents": 1,
+      "embeddingRunId": "sc:run:8e5704ddb0db38e1311df9252a4ef3698d49f45bd3ace242591149045f2f7164",
+      "index": null,
+      "inputType": "QUERY",
+      "outcome": "SUCCEEDED",
+      "schemaVersion": "spend-ledger-v1",
+      "sequence": 9,
+      "time": "2026-11-21T05:00:50.429671191Z",
+      "tokens": 12
+    },
+    {
+      "attempt": 1,
+      "cumulativeEstimatedDollars": 0,
+      "cumulativeTokens": 70,
+      "documents": 1,
+      "embeddingRunId": "sc:run:8e5704ddb0db38e1311df9252a4ef3698d49f45bd3ace242591149045f2f7164",
+      "index": null,
+      "inputType": "QUERY",
+      "outcome": "SUCCEEDED",
+      "schemaVersion": "spend-ledger-v1",
+      "sequence": 10,
+      "time": "2026-11-21T05:00:50.711971826Z",
+      "tokens": 12
+    },
+    {
+      "attempt": 1,
+      "cumulativeEstimatedDollars": 0,
+      "cumulativeTokens": 80,
+      "documents": 1,
+      "embeddingRunId": "sc:run:8e5704ddb0db38e1311df9252a4ef3698d49f45bd3ace242591149045f2f7164",
+      "index": null,
+      "inputType": "QUERY",
+      "outcome": "SUCCEEDED",
+      "schemaVersion": "spend-ledger-v1",
+      "sequence": 11,
+      "time": "2026-11-21T05:00:51.170779621Z",
+      "tokens": 10
+    },
+    {
+      "attempt": 1,
+      "cumulativeEstimatedDollars": 0,
+      "cumulativeTokens": 93,
+      "documents": 1,
+      "embeddingRunId": "sc:run:8e5704ddb0db38e1311df9252a4ef3698d49f45bd3ace242591149045f2f7164",
+      "index": null,
+      "inputType": "QUERY",
+      "outcome": "SUCCEEDED",
+      "schemaVersion": "spend-ledger-v1",
+      "sequence": 12,
+      "time": "2026-11-21T05:00:51.448443645Z",
+      "tokens": 13
+    }
+  ],
+  "estimateStep7": {
+    "charsPer35FallbackBundles": 0,
+    "countedBundles": 30,
+    "dollarsExpected": 0.038361,
+    "dollarsWorstCase": 0.121842,
+    "inputTokensExpected": 233608,
+    "inputTokensWorstCase": 468416,
+    "largestPromptTokens": 21408,
+    "outputTokensAssumed": 30000,
+    "outputTokensWorstCase": 150000,
+    "plannerCalls": 0,
+    "synthesisCallsExpected": 30,
+    "synthesisCallsWorstCase": 60
+  },
+  "expectedCopyMatchesScript": true,
+  "graph": {
+    "csvMetricCheck": {
+      "communitySamplePrefix": {
+        "c01-community-lopez-martinez": {
+          "members": 20,
+          "sampleIsLargestPrefixWithinBound": true,
+          "sampleIsPrefix": true
+        },
+        "c02-community-castillo-2015": {
+          "members": 32,
+          "sampleIsLargestPrefixWithinBound": true,
+          "sampleIsPrefix": true
+        },
+        "c03-community-anterrieu-2005": {
+          "members": 20,
+          "sampleIsLargestPrefixWithinBound": true,
+          "sampleIsPrefix": true
+        }
+      },
+      "fieldsChecked": 1880,
+      "metricRecordsChecked": 136,
+      "mismatches": [],
+      "recordsWithoutCsvRow": []
+    },
+    "explained": [
+      "c01-community-lopez-martinez",
+      "c02-community-castillo-2015",
+      "c03-community-anterrieu-2005"
+    ],
+    "matched": 33,
+    "mismatched": [],
+    "questions": [
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:dd6de7a5d5b2a3fff5951a28926c8150e1f659253766f76a8c91f8222f80d09f",
+          "evidenceBundleId": "sc:evidence-bundle:72a218130395c8236cafb56b506c9dede46ddb42ede92f957a9022303d83705b",
+          "evidenceIds": 10,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "CollaborationMetricsAgent": 64,
+            "EvidenceBuilderAgent": 27,
+            "assembly": 13,
+            "planner": 21,
+            "resolver": 4,
+            "synthesis": 12,
+            "verification": 77
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 10
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 3548,
+          "graphItems": 10,
+          "itemCount": 10,
+          "semanticItems": 0
+        },
+        "category": "breadth",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 10
+        },
+        "details": [],
+        "id": "b01-breadth-all-years",
+        "removedStatuses": [],
+        "retrieved": {
+          "ranking": [
+            [
+              "orcid:0000-0002-9514-4992",
+              "451"
+            ],
+            [
+              "orcid:0000-0001-6352-1717",
+              "337"
+            ],
+            [
+              "orcid:0000-0002-0926-3283",
+              "311"
+            ],
+            [
+              "orcid:0000-0002-1086-0202",
+              "297"
+            ],
+            [
+              "sc:researcher:sc-id-v1:b6cfd4422840590d695d1563e0770d8fab3d41b6bf3430c23f59bdf3497a26f8",
+              "281"
+            ],
+            [
+              "orcid:0000-0002-1232-5377",
+              "271"
+            ],
+            [
+              "orcid:0000-0001-5345-3618",
+              "260"
+            ],
+            [
+              "sc:researcher:sc-id-v1:96cfbc5542ba894c7061208cd0617bec4edfaa7590b9da80a81b03eb6b0cd1ae",
+              "255"
+            ],
+            [
+              "orcid:0000-0002-6036-459X",
+              "253"
+            ],
+            [
+              "sc:researcher:sc-id-v1:90a4a9b71daf9b8252857c8d4869799a6e9d678e49299ba2d619a8bad003925f",
+              "251"
+            ]
+          ]
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:8246a424de3111aea10eda06a4dddb5cf4528f64b279d98bb53aa8d2658a768b",
+          "evidenceBundleId": "sc:evidence-bundle:fddad4db2b81067f7dda3acc23e3669600bc64d836053df8e4f9ff2b9bbd1ea4",
+          "evidenceIds": 10,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "CollaborationMetricsAgent": 34,
+            "EvidenceBuilderAgent": 4,
+            "assembly": 1,
+            "planner": 1,
+            "resolver": 0,
+            "synthesis": 0,
+            "verification": 10
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 10
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 3609,
+          "graphItems": 10,
+          "itemCount": 10,
+          "semanticItems": 0
+        },
+        "category": "breadth",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 10
+        },
+        "details": [],
+        "id": "b02-breadth-2015-2026",
+        "removedStatuses": [],
+        "retrieved": {
+          "ranking": [
+            [
+              "orcid:0000-0002-9514-4992",
+              "303"
+            ],
+            [
+              "orcid:0000-0002-1086-0202",
+              "251"
+            ],
+            [
+              "sc:researcher:sc-id-v1:b6cfd4422840590d695d1563e0770d8fab3d41b6bf3430c23f59bdf3497a26f8",
+              "242"
+            ],
+            [
+              "orcid:0000-0001-6352-1717",
+              "239"
+            ],
+            [
+              "orcid:0000-0002-7336-381X",
+              "224"
+            ],
+            [
+              "sc:researcher:sc-id-v1:96cfbc5542ba894c7061208cd0617bec4edfaa7590b9da80a81b03eb6b0cd1ae",
+              "208"
+            ],
+            [
+              "orcid:0000-0001-6406-4810",
+              "207"
+            ],
+            [
+              "sc:researcher:sc-id-v1:7d29b55274cff479e6baa25a6c768fc2b14f9cfec42796bfbffcf8559cf590ac",
+              "205"
+            ],
+            [
+              "sc:researcher:sc-id-v1:740308e4891514a3269f6c3623f954635c9602c1d66a3603ac00d1fd46538610",
+              "199"
+            ],
+            [
+              "orcid:0000-0003-4093-8119",
+              "198"
+            ]
+          ]
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:5b6094296c07f0b9ba943e1a863a81201005dc4f5cac4b993356e82713019fbc",
+          "evidenceBundleId": "sc:evidence-bundle:e7266cce0767fa4d067f79938edfff980d29b53ab7c5b147888c4ecd51f872f6",
+          "evidenceIds": 10,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "CollaborationMetricsAgent": 14,
+            "EvidenceBuilderAgent": 4,
+            "assembly": 0,
+            "planner": 1,
+            "resolver": 0,
+            "synthesis": 1,
+            "verification": 13
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 10
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 3580,
+          "graphItems": 10,
+          "itemCount": 10,
+          "semanticItems": 0
+        },
+        "category": "breadth",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 10
+        },
+        "details": [],
+        "id": "b03-breadth-2005-2014",
+        "removedStatuses": [],
+        "retrieved": {
+          "ranking": [
+            [
+              "sc:researcher:sc-id-v1:90a4a9b71daf9b8252857c8d4869799a6e9d678e49299ba2d619a8bad003925f",
+              "154"
+            ],
+            [
+              "orcid:0000-0002-0926-3283",
+              "153"
+            ],
+            [
+              "orcid:0000-0002-9514-4992",
+              "134"
+            ],
+            [
+              "orcid:0000-0001-6352-1717",
+              "122"
+            ],
+            [
+              "sc:researcher:sc-id-v1:a44800f12a4dd0699df05a12db0916fcf4a8912dca9985dec9d0e1528feef94e",
+              "118"
+            ],
+            [
+              "orcid:0000-0001-5345-3618",
+              "106"
+            ],
+            [
+              "orcid:0000-0003-1157-2920",
+              "106"
+            ],
+            [
+              "sc:researcher:sc-id-v1:3b9cda19b6c6223d251b9223383c215bbae542e208c9e2efbbd65ac767703728",
+              "101"
+            ],
+            [
+              "orcid:0000-0002-4548-0285",
+              "100"
+            ],
+            [
+              "orcid:0000-0002-9613-1659",
+              "100"
+            ]
+          ]
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:50583346bab040f8249fa9d85c2d949dce594566ec0101336d73fc5c8066bb7f",
+          "evidenceBundleId": "sc:evidence-bundle:b29cce6504da6c6de8d72981e155c654aad06799dd3ff5eab697c0cc76b444d5",
+          "evidenceIds": 10,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "CollaborationMetricsAgent": 6,
+            "EvidenceBuilderAgent": 1,
+            "assembly": 1,
+            "planner": 0,
+            "resolver": 0,
+            "synthesis": 0,
+            "verification": 4
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 10
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 3575,
+          "graphItems": 10,
+          "itemCount": 10,
+          "semanticItems": 0
+        },
+        "category": "intensity",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 10
+        },
+        "details": [],
+        "id": "i01-intensity-all-years",
+        "removedStatuses": [],
+        "retrieved": {
+          "ranking": [
+            [
+              "orcid:0000-0002-9514-4992",
+              "1614"
+            ],
+            [
+              "sc:researcher:sc-id-v1:740308e4891514a3269f6c3623f954635c9602c1d66a3603ac00d1fd46538610",
+              "1143"
+            ],
+            [
+              "orcid:0000-0001-6352-1717",
+              "1033"
+            ],
+            [
+              "sc:researcher:sc-id-v1:5500cbc5fe2de24cccd2d3e9c535aba41c0ab501221715a09dd1bb6cd01c9548",
+              "830"
+            ],
+            [
+              "sc:researcher:sc-id-v1:7d29b55274cff479e6baa25a6c768fc2b14f9cfec42796bfbffcf8559cf590ac",
+              "799"
+            ],
+            [
+              "sc:researcher:sc-id-v1:b6cfd4422840590d695d1563e0770d8fab3d41b6bf3430c23f59bdf3497a26f8",
+              "793"
+            ],
+            [
+              "orcid:0000-0002-0926-3283",
+              "763"
+            ],
+            [
+              "sc:researcher:sc-id-v1:90a4a9b71daf9b8252857c8d4869799a6e9d678e49299ba2d619a8bad003925f",
+              "750"
+            ],
+            [
+              "orcid:0000-0001-5345-3618",
+              "738"
+            ],
+            [
+              "orcid:0000-0002-7296-2749",
+              "711"
+            ]
+          ]
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:e19c2356c879111323194349ea10dfaf327a737f54a423f6d3a5eaca8d3038a9",
+          "evidenceBundleId": "sc:evidence-bundle:ede3642d18bae9a832a83b864e1eb9df86b46a45e020d3e0392d80b9024e6525",
+          "evidenceIds": 10,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "CollaborationMetricsAgent": 4,
+            "EvidenceBuilderAgent": 2,
+            "assembly": 1,
+            "planner": 1,
+            "resolver": 0,
+            "synthesis": 0,
+            "verification": 5
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 10
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 3642,
+          "graphItems": 10,
+          "itemCount": 10,
+          "semanticItems": 0
+        },
+        "category": "intensity",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 10
+        },
+        "details": [],
+        "id": "i02-intensity-2015-2026",
+        "removedStatuses": [],
+        "retrieved": {
+          "ranking": [
+            [
+              "sc:researcher:sc-id-v1:740308e4891514a3269f6c3623f954635c9602c1d66a3603ac00d1fd46538610",
+              "967"
+            ],
+            [
+              "orcid:0000-0002-9514-4992",
+              "796"
+            ],
+            [
+              "orcid:0000-0001-6352-1717",
+              "738"
+            ],
+            [
+              "sc:researcher:sc-id-v1:5500cbc5fe2de24cccd2d3e9c535aba41c0ab501221715a09dd1bb6cd01c9548",
+              "702"
+            ],
+            [
+              "sc:researcher:sc-id-v1:b6cfd4422840590d695d1563e0770d8fab3d41b6bf3430c23f59bdf3497a26f8",
+              "697"
+            ],
+            [
+              "sc:researcher:sc-id-v1:7d29b55274cff479e6baa25a6c768fc2b14f9cfec42796bfbffcf8559cf590ac",
+              "676"
+            ],
+            [
+              "orcid:0000-0002-7336-381X",
+              "586"
+            ],
+            [
+              "orcid:0000-0003-4093-8119",
+              "571"
+            ],
+            [
+              "sc:researcher:sc-id-v1:96cfbc5542ba894c7061208cd0617bec4edfaa7590b9da80a81b03eb6b0cd1ae",
+              "551"
+            ],
+            [
+              "sc:researcher:sc-id-v1:2746fd00cf3a034d2fc45a79d07a8192833d4830e70e2555dd0aedc7a6773f0a",
+              "522"
+            ]
+          ]
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:d2aa7f0c06aa3cb5be33ddfc3d2ad182bbe49a1d7554eec19a5782240a3e9347",
+          "evidenceBundleId": "sc:evidence-bundle:05168b000c347b22989966aeacf14ff9f1e8ecf6e781a58ba50a8cf98a5013f3",
+          "evidenceIds": 3,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "CollaborationMetricsAgent": 7,
+            "EvidenceBuilderAgent": 1,
+            "assembly": 0,
+            "planner": 2,
+            "resolver": 44,
+            "synthesis": 0,
+            "verification": 1
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 3
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 862,
+          "graphItems": 3,
+          "itemCount": 3,
+          "semanticItems": 0
+        },
+        "category": "team-size",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 3
+        },
+        "details": [],
+        "id": "t01-team-azzopardi",
+        "removedStatuses": [],
+        "retrieved": {
+          "fields": {
+            "maximumCoauthorsOnOnePaper": "8",
+            "maximumTeamWorkCount": "1",
+            "maximumTeamWorkIds": [
+              "doi:10.1145/3077136.3084374"
+            ]
+          }
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:e22e24ab3a39c1351e7a9390fc12dc20c393275505efa7e2d28e425fe9dbd3e1",
+          "evidenceBundleId": "sc:evidence-bundle:1dd53dc3208567d717de16ceaca6ce072134843e47570e94e7fc5f7af1105226",
+          "evidenceIds": 3,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "CollaborationMetricsAgent": 4,
+            "EvidenceBuilderAgent": 1,
+            "assembly": 0,
+            "planner": 0,
+            "resolver": 13,
+            "synthesis": 0,
+            "verification": 1
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 3
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 875,
+          "graphItems": 3,
+          "itemCount": 3,
+          "semanticItems": 0
+        },
+        "category": "team-size",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 3
+        },
+        "details": [],
+        "id": "t02-team-lopez-martinez-2015",
+        "removedStatuses": [],
+        "retrieved": {
+          "fields": {
+            "maximumCoauthorsOnOnePaper": "16",
+            "maximumTeamWorkCount": "1",
+            "maximumTeamWorkIds": [
+              "doi:10.1109/igarss.2015.7326079"
+            ]
+          }
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:40b25cf6a71ee6ef9a17ab104c89984e9db89568bd8367bd07b1f69d9c984213",
+          "evidenceBundleId": "sc:evidence-bundle:25c06cc8c3e22b142d9c83327d4a4e2e58c8a38aa4bd1b1563c70a3de8098c1f",
+          "evidenceIds": 6,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "CollaborationMetricsAgent": 7,
+            "EvidenceBuilderAgent": 0,
+            "assembly": 0,
+            "planner": 1,
+            "resolver": 0,
+            "synthesis": 0,
+            "verification": 2
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 6
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 1885,
+          "graphItems": 6,
+          "itemCount": 6,
+          "semanticItems": 0
+        },
+        "category": "team-size",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 6
+        },
+        "details": [],
+        "id": "t03-team-top-all-years",
+        "removedStatuses": [],
+        "retrieved": {
+          "ranking": [
+            [
+              "openalex:A5000463269",
+              "61"
+            ],
+            [
+              "openalex:A5001293187",
+              "61"
+            ],
+            [
+              "openalex:A5005985769",
+              "61"
+            ],
+            [
+              "openalex:A5009567037",
+              "61"
+            ],
+            [
+              "openalex:A5010349562",
+              "61"
+            ]
+          ]
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:2211eb6e5257ceabcd678c78876e9e32e7eaff23d60d12ec85de6bc1d4bf2bbc",
+          "evidenceBundleId": "sc:evidence-bundle:caa783bc044f467151fdedb270b2741982ef071648dd533bbed2ac5fc78f4049",
+          "evidenceIds": 11,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "EvidenceBuilderAgent": 1,
+            "PathFinderAgent": 3,
+            "assembly": 0,
+            "planner": 1,
+            "resolver": 9,
+            "synthesis": 0,
+            "verification": 4
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 11
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 3829,
+          "graphItems": 11,
+          "itemCount": 11,
+          "semanticItems": 0
+        },
+        "category": "direct-coauthors",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 11
+        },
+        "details": [],
+        "id": "d01-coauthors-anterrieu",
+        "removedStatuses": [],
+        "retrieved": {
+          "coauthors": [
+            [
+              "sc:researcher:sc-id-v1:167c0d9b1f9f94e856259940834dbeab1937291638ec51fec51cb37961e53398",
+              "21"
+            ],
+            [
+              "orcid:0000-0001-6352-1717",
+              "19"
+            ],
+            [
+              "sc:researcher:sc-id-v1:4d7d987096db98bd625bf8a7b62b3a9ab8b9a6082a1c383a6d80c14199dc39e5",
+              "16"
+            ],
+            [
+              "orcid:0000-0003-3796-149X",
+              "13"
+            ],
+            [
+              "sc:researcher:sc-id-v1:b56e7db3cfecc6d729b9964c32069e83771696074df95c5961258a40a79c1d7b",
+              "11"
+            ],
+            [
+              "sc:researcher:sc-id-v1:ab90ab305b27371f947f25bb3c78350ab156c421a65252d20c1726447bb8a070",
+              "10"
+            ],
+            [
+              "orcid:0000-0002-4570-5739",
+              "9"
+            ],
+            [
+              "sc:researcher:sc-id-v1:af714a8a9f16c08d64b3eefbe5528595cde7bdf953571c3a785cd6b49790153e",
+              "9"
+            ],
+            [
+              "sc:researcher:sc-id-v1:b45384788667fd6cd578afdd76bb6585a60a0efe9226799acfbed2fc96ce3c60",
+              "9"
+            ],
+            [
+              "sc:researcher:sc-id-v1:d15a5c35d40a65998d2731edcf9cfa6675cab2e3571efb13bc550290f8331ed8",
+              "8"
+            ]
+          ]
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:122c0e1be63dfc18faba5a1f760f09d01b6bb59ec396901ed78eec10f0d42d5b",
+          "evidenceBundleId": "sc:evidence-bundle:d68104187077e182b3f146b0f5ff9b204dd763a50445044633141d773f957597",
+          "evidenceIds": 11,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "EvidenceBuilderAgent": 1,
+            "PathFinderAgent": 8,
+            "assembly": 0,
+            "planner": 1,
+            "resolver": 10,
+            "synthesis": 0,
+            "verification": 2
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 11
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 4310,
+          "graphItems": 11,
+          "itemCount": 11,
+          "semanticItems": 0
+        },
+        "category": "direct-coauthors",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 11
+        },
+        "details": [],
+        "id": "d02-coauthors-kun-shan-chen-2005",
+        "removedStatuses": [],
+        "retrieved": {
+          "coauthors": [
+            [
+              "sc:researcher:sc-id-v1:90a4a9b71daf9b8252857c8d4869799a6e9d678e49299ba2d619a8bad003925f",
+              "12"
+            ],
+            [
+              "sc:researcher:sc-id-v1:430bee9c05d22865827ca1ac395832c3b95a8b1868e34e96649098b8492b5ea7",
+              "11"
+            ],
+            [
+              "sc:researcher:sc-id-v1:d5e01138c06ede657f8f4ab888f85f6a29065bdbbd1ce62e2593fbbb2824344b",
+              "10"
+            ],
+            [
+              "sc:researcher:sc-id-v1:28050c855a126dc0ef1a13befa9a4d996a28f569bd5d42415b0b9c5c942ee289",
+              "6"
+            ],
+            [
+              "sc:researcher:sc-id-v1:6c5ef500baae97cd52a430ed98dee2d5eb7a7f531692bdff83585a4389fb1b97",
+              "6"
+            ],
+            [
+              "sc:researcher:sc-id-v1:125945ee4dba6b1249646f7fcd89e7ca498974f2f512a95f2d1d43972209cac4",
+              "5"
+            ],
+            [
+              "sc:researcher:sc-id-v1:86779df1a736314e46cd3c245f9e8d16468f91f7f5224ff410aed9545cc09383",
+              "5"
+            ],
+            [
+              "sc:researcher:sc-id-v1:d3c17b406345cb474fa2fd23f3fe180d8dd8b3594e805cc21ecc5feb9b255192",
+              "5"
+            ],
+            [
+              "sc:researcher:sc-id-v1:02e48f07377896cb1edf8d08916f0c9d8fbd2abbea8f5b7a3cc0a24454e8b1b7",
+              "4"
+            ],
+            [
+              "sc:researcher:sc-id-v1:13cad838a23dbbbbbdba255c94973d32b8c634354cbc79958901a2beda9a9bbe",
+              "4"
+            ]
+          ]
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:bea29ecbcf02408b42e98c3188f5ad93502eb0c611cd1a81c4a4a0ad17a81f8c",
+          "evidenceBundleId": "sc:evidence-bundle:118be3554fd7c076f47365b748f8f308a16c06509c75fdcf7bbb57c95d00c8cf",
+          "evidenceIds": 11,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "EvidenceBuilderAgent": 1,
+            "PathFinderAgent": 5,
+            "assembly": 0,
+            "planner": 1,
+            "resolver": 7,
+            "synthesis": 0,
+            "verification": 3
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 11
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 3521,
+          "graphItems": 11,
+          "itemCount": 11,
+          "semanticItems": 0
+        },
+        "category": "direct-coauthors",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 11
+        },
+        "details": [],
+        "id": "d03-coauthors-castillo-2015",
+        "removedStatuses": [],
+        "retrieved": {
+          "coauthors": [
+            [
+              "orcid:0000-0002-0159-0407",
+              "26"
+            ],
+            [
+              "sc:researcher:sc-id-v1:10786369e621b11dcdf304bf362483f71309e63aa8babd1822c615db9424a99b",
+              "25"
+            ],
+            [
+              "orcid:0000-0001-5798-1426",
+              "21"
+            ],
+            [
+              "orcid:0000-0002-2593-1114",
+              "9"
+            ],
+            [
+              "orcid:0000-0002-5283-6438",
+              "8"
+            ],
+            [
+              "orcid:0000-0001-9720-6432",
+              "7"
+            ],
+            [
+              "orcid:0000-0002-6177-6094",
+              "7"
+            ],
+            [
+              "orcid:0000-0003-1188-1862",
+              "7"
+            ],
+            [
+              "orcid:0000-0003-2138-8350",
+              "5"
+            ],
+            [
+              "orcid:0000-0001-7853-0237",
+              "4"
+            ]
+          ]
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:1bae7869a20b40aade9849e62fe553235dcf76ce8d5bc820ac0782a33b9341ef",
+          "evidenceBundleId": "sc:evidence-bundle:87cf29758ac8870c10a954e687edcd2840c9932c335999775ab8d71502b63e21",
+          "evidenceIds": 3,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "EvidenceBuilderAgent": 0,
+            "PathFinderAgent": 17,
+            "assembly": 0,
+            "planner": 1,
+            "resolver": 8,
+            "synthesis": 1,
+            "verification": 2
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 3
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 878,
+          "graphItems": 3,
+          "itemCount": 3,
+          "semanticItems": 0
+        },
+        "category": "shortest-path",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 3
+        },
+        "details": [],
+        "id": "p01-path-kerr-camps",
+        "removedStatuses": [],
+        "retrieved": {
+          "paths": [
+            "orcid:0000-0001-6352-1717;orcid:0000-0002-9514-4992"
+          ]
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:508a01f357d23a5c29914d2e28a3e66b8bc17637251b44f0d4071bcd912f252f",
+          "evidenceBundleId": "sc:evidence-bundle:2f6566e27020647130322f48fd15e0a274e160656f36691021d11228b46a3ed1",
+          "evidenceIds": 3,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "EvidenceBuilderAgent": 1,
+            "PathFinderAgent": 14,
+            "assembly": 0,
+            "planner": 0,
+            "resolver": 13,
+            "synthesis": 0,
+            "verification": 1
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 3
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 1271,
+          "graphItems": 3,
+          "itemCount": 3,
+          "semanticItems": 0
+        },
+        "category": "shortest-path",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 3
+        },
+        "details": [],
+        "id": "p02-path-hajnsek-de-rijke",
+        "removedStatuses": [],
+        "retrieved": {
+          "paths": [
+            "orcid:0000-0002-0926-3283;sc:researcher:sc-id-v1:420febe321aaf667ffd630403b0806a4f3e7f03ba023e0ca98cd9a50961b7a2c;orcid:0000-0003-3726-7086;orcid:0000-0002-1086-0202"
+          ]
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:75c1761c78cbeb8b03cff7ebb1c99955ece1f77acf2cb326362b15a66456c5fc",
+          "evidenceBundleId": "sc:evidence-bundle:41aa6545dfad97a1611c9e3beee7d326477b1da1b2c484023707e6558b150635",
+          "evidenceIds": 2,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "EvidenceBuilderAgent": 1,
+            "PathFinderAgent": 6,
+            "assembly": 0,
+            "planner": 1,
+            "resolver": 9,
+            "synthesis": 0,
+            "verification": 1
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 2
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 513,
+          "graphItems": 2,
+          "itemCount": 2,
+          "semanticItems": 0
+        },
+        "category": "shortest-path",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 2
+        },
+        "details": [],
+        "id": "p03-path-not-connected",
+        "removedStatuses": [],
+        "retrieved": {
+          "noPathNote": true,
+          "paths": []
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:08779079c1664e9ddd08630f61d9e5887b3bf0a5affff5a3858e58cf6398a761",
+          "evidenceBundleId": "sc:evidence-bundle:825495921684519dc8372c619f3d7a829a0a5761fd35121f0a72a7395790b15d",
+          "evidenceIds": 3,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "EvidenceBuilderAgent": 1,
+            "PathFinderAgent": 5,
+            "assembly": 0,
+            "planner": 1,
+            "resolver": 4,
+            "synthesis": 0,
+            "verification": 1
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 3
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 1428,
+          "graphItems": 3,
+          "itemCount": 3,
+          "semanticItems": 0
+        },
+        "category": "shortest-path",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 3
+        },
+        "details": [],
+        "id": "p04-path-azzopardi-lopez-martinez",
+        "removedStatuses": [],
+        "retrieved": {
+          "paths": [
+            "orcid:0000-0002-6900-0557;orcid:0000-0002-1086-0202;orcid:0000-0003-3726-7086;orcid:0000-0002-9514-4992;orcid:0000-0002-1366-9446"
+          ]
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:9090c0510ec9b0fbbe0ca46c69f51136fcb9a6e5d1cd0146183491291e72dfc0",
+          "evidenceBundleId": "sc:evidence-bundle:f240429c213f63a81c27de31204c306333de5d5c55cfb1970a59748a45c5851e",
+          "evidenceIds": 2,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "CollaborationMetricsAgent": 1,
+            "EvidenceBuilderAgent": 0,
+            "assembly": 1,
+            "planner": 1,
+            "resolver": 1,
+            "synthesis": 1,
+            "verification": 0
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 2
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 665,
+          "graphItems": 2,
+          "itemCount": 2,
+          "semanticItems": 0
+        },
+        "category": "component",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 2
+        },
+        "details": [],
+        "id": "k01-component-azzopardi",
+        "removedStatuses": [],
+        "retrieved": {
+          "fields": {
+            "componentId": "sc:component:1a13ae6ba10b634cfdf8ca1c9f02c1bb3e8d4400bc4ec2e227169e84a1f4e37f",
+            "componentSize": "114603",
+            "inLargestComponent": "true"
+          }
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:bf669b5bf294b544609f659753861e39bec9b316cf34463b1a0e23b50e70a986",
+          "evidenceBundleId": "sc:evidence-bundle:17a25dede71811d6b6721cfb0d9d22c3cd7c9b747b4addf5c468cb4f8261f481",
+          "evidenceIds": 2,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "CollaborationMetricsAgent": 0,
+            "EvidenceBuilderAgent": 1,
+            "assembly": 0,
+            "planner": 1,
+            "resolver": 4,
+            "synthesis": 0,
+            "verification": 1
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 2
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 649,
+          "graphItems": 2,
+          "itemCount": 2,
+          "semanticItems": 0
+        },
+        "category": "component",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 2
+        },
+        "details": [],
+        "id": "k02-component-small",
+        "removedStatuses": [],
+        "retrieved": {
+          "fields": {
+            "componentId": "sc:component:9b902a7e1fce421d5bfc31234b42ca905af1531b515190f788e7205512b0b1cd",
+            "componentSize": "4",
+            "inLargestComponent": "false"
+          }
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:f8deee322c743df640e349dea4f0ecb15c90189e99d62980ff8c9f9f816d1458",
+          "evidenceBundleId": "sc:evidence-bundle:00f5d6d3bc2db0b9d017c82f62475babc8b0a43434428dafb975b417bcc9f0d9",
+          "evidenceIds": 3,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "CommunityAnalystAgent": 21,
+            "EvidenceBuilderAgent": 0,
+            "assembly": 1,
+            "planner": 0,
+            "resolver": 1,
+            "synthesis": 0,
+            "verification": 0
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 3
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 1211,
+          "graphItems": 3,
+          "itemCount": 3,
+          "semanticItems": 0
+        },
+        "category": "community",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 3
+        },
+        "details": [],
+        "id": "c01-community-lopez-martinez",
+        "removedStatuses": [],
+        "retrieved": {
+          "csvPrefixCheck": {
+            "members": 20,
+            "sampleIsLargestPrefixWithinBound": true,
+            "sampleIsPrefix": true
+          },
+          "explain": "member sample is the largest ID-ordered prefix that fits one evidence field (1024 characters); prefix verified against the CSV",
+          "memberSample": {
+            "count": 15,
+            "first3": [
+              "orcid:0000-0002-1366-9446",
+              "orcid:0000-0002-7654-9695",
+              "orcid:0000-0002-9601-0988"
+            ],
+            "sha256": "sha256:76b0ff0c47de494a713c3aa0b4ec620820f67f37c354020197682963cf0b89f2"
+          },
+          "memberSampleIds": [
+            "orcid:0000-0002-1366-9446",
+            "orcid:0000-0002-7654-9695",
+            "orcid:0000-0002-9601-0988",
+            "orcid:0000-0003-0197-5961",
+            "orcid:0000-0003-1011-643X",
+            "orcid:0009-0004-1342-8070",
+            "sc:researcher:sc-id-v1:036b38b1f36cd6f5227aab5b5b6e511bf8b0e2cb1172c5f33047f69c27c858fa",
+            "sc:researcher:sc-id-v1:1bdeff22a02909100c70f082067a9eda8be36261382d0f2d8c03135e82d94ee7",
+            "sc:researcher:sc-id-v1:297e0f607305ce99cb0683d4f0476971c29093db27dba942bd2320f05443babc",
+            "sc:researcher:sc-id-v1:3d0bfaedb7663b0d802d8b36d63b68b1b55ee68db91491c847f599bd1dc0db9c",
+            "sc:researcher:sc-id-v1:6d46fd1115301df912f2a8dc114bd281ab0b6e9fe0f1ecf78943e2a5280922f6",
+            "sc:researcher:sc-id-v1:858371edc03b3b92dda38c3b78471e5c36676c6deb1e1d8339f644e975b6a019",
+            "sc:researcher:sc-id-v1:8ed5a60a4ceac5098dcf72f02d8a1b5a1e65a9966fb12b0af4de87afe9423520",
+            "sc:researcher:sc-id-v1:969085f80a7ff66c5433003fdf17330fcf62b22a81dc9aabfdef1480c495c5de",
+            "sc:researcher:sc-id-v1:b68ccce39b50f8c99442e4352ab654be0656fed3b12aa8d18fbe1a49d5eda371"
+          ]
+        },
+        "status": "EXPLAINED"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:27678f25999ec9b1845f0890907f4ba8e6327aed32b26cdf2d70d78ed58fab18",
+          "evidenceBundleId": "sc:evidence-bundle:ec74773a41372324fbe76ad273ceebddf5392d54d378cff8619208daa8b4c656",
+          "evidenceIds": 3,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "CommunityAnalystAgent": 21,
+            "EvidenceBuilderAgent": 1,
+            "assembly": 0,
+            "planner": 0,
+            "resolver": 1,
+            "synthesis": 0,
+            "verification": 1
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 3
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 1219,
+          "graphItems": 3,
+          "itemCount": 3,
+          "semanticItems": 0
+        },
+        "category": "community",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 3
+        },
+        "details": [],
+        "id": "c02-community-castillo-2015",
+        "removedStatuses": [],
+        "retrieved": {
+          "csvPrefixCheck": {
+            "members": 32,
+            "sampleIsLargestPrefixWithinBound": true,
+            "sampleIsPrefix": true
+          },
+          "explain": "member sample is the largest ID-ordered prefix that fits one evidence field (1024 characters); prefix verified against the CSV",
+          "memberSample": {
+            "count": 21,
+            "first3": [
+              "orcid:0000-0001-6104-3061",
+              "orcid:0000-0001-7853-0237",
+              "orcid:0000-0001-9322-3438"
+            ],
+            "sha256": "sha256:481bcc5737899cdeaa016f58a3af29c6fd023eaee43185995c63e6ccd66c5bba"
+          },
+          "memberSampleIds": [
+            "orcid:0000-0001-6104-3061",
+            "orcid:0000-0001-7853-0237",
+            "orcid:0000-0001-9322-3438",
+            "orcid:0000-0001-9720-6432",
+            "orcid:0000-0002-0159-0407",
+            "orcid:0000-0002-4872-2999",
+            "orcid:0000-0002-5283-6438",
+            "orcid:0000-0002-6177-6094",
+            "orcid:0000-0002-7385-5689",
+            "orcid:0000-0002-7782-4126",
+            "orcid:0000-0003-0982-4092",
+            "orcid:0000-0003-2138-8350",
+            "orcid:0000-0003-2929-1238",
+            "orcid:0009-0001-4086-6138",
+            "sc:researcher:sc-id-v1:10786369e621b11dcdf304bf362483f71309e63aa8babd1822c615db9424a99b",
+            "sc:researcher:sc-id-v1:1aaa650201699f2a90dcfa84c9563602893cae3dbf5365c9096b6bc64824b66a",
+            "sc:researcher:sc-id-v1:1ef4eaf95af0008a3b58bfb7d1b58c941ebbc35988ad1f59e384f6b97f611f8b",
+            "sc:researcher:sc-id-v1:34010307e02d9e4bdd760c7ce85e9e56dfce3405c54b251abe5e1786bbd026b7",
+            "sc:researcher:sc-id-v1:3e194160db8a45ee770de9f1bfdedb8f3a6d9de89643bbbe4f1d115edce37bdc",
+            "sc:researcher:sc-id-v1:3eafff9773db1d8fac1186818b7fb3bf4a10eee10600ab0243b9ab92e768be24",
+            "sc:researcher:sc-id-v1:4e266847215394e798bbcc09e68d6670978e1526e21b6a122d20b2c1d329cc70"
+          ]
+        },
+        "status": "EXPLAINED"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:0d1dc48c79873b4bab259081caa8bce02b254768125c5959d1b8367cd7c5cdba",
+          "evidenceBundleId": "sc:evidence-bundle:51be8cf25236d5d828fc9127bf14bf63391ac335d797d72606d2294d2da3b1ec",
+          "evidenceIds": 3,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "CommunityAnalystAgent": 15,
+            "EvidenceBuilderAgent": 0,
+            "assembly": 0,
+            "planner": 0,
+            "resolver": 2,
+            "synthesis": 0,
+            "verification": 1
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 3
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 1226,
+          "graphItems": 3,
+          "itemCount": 3,
+          "semanticItems": 0
+        },
+        "category": "community",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 3
+        },
+        "details": [],
+        "id": "c03-community-anterrieu-2005",
+        "removedStatuses": [],
+        "retrieved": {
+          "csvPrefixCheck": {
+            "members": 20,
+            "sampleIsLargestPrefixWithinBound": true,
+            "sampleIsPrefix": true
+          },
+          "explain": "member sample is the largest ID-ordered prefix that fits one evidence field (1024 characters); prefix verified against the CSV",
+          "memberSample": {
+            "count": 17,
+            "first3": [
+              "orcid:0000-0001-6644-8789",
+              "orcid:0000-0002-7107-9671",
+              "orcid:0000-0002-8136-5209"
+            ],
+            "sha256": "sha256:89f37eae833f64e2ec266014ab3f3128cd990e50f69410b5fa151052a2ebbc02"
+          },
+          "memberSampleIds": [
+            "orcid:0000-0001-6644-8789",
+            "orcid:0000-0002-7107-9671",
+            "orcid:0000-0002-8136-5209",
+            "orcid:0000-0003-0943-7121",
+            "orcid:0000-0003-1985-6039",
+            "orcid:0000-0003-3796-149X",
+            "orcid:0009-0003-0336-6905",
+            "orcid:0009-0007-2233-9098",
+            "sc:researcher:sc-id-v1:167c0d9b1f9f94e856259940834dbeab1937291638ec51fec51cb37961e53398",
+            "sc:researcher:sc-id-v1:43a7c75300184935a7e10ce7df37be66d9486782c7ccb92b5a6a21aef81acea9",
+            "sc:researcher:sc-id-v1:4d7d987096db98bd625bf8a7b62b3a9ab8b9a6082a1c383a6d80c14199dc39e5",
+            "sc:researcher:sc-id-v1:54d0bf81c1de9d2e4e85d5487cb09c8ac41e43899ba2421b91b49e117a5bb2b0",
+            "sc:researcher:sc-id-v1:78d095fe3d68550d8f0d3e8d4d7cf8d09668af15fbd8e2bfab238a5d10b2bf86",
+            "sc:researcher:sc-id-v1:9182a7fd08a637dafa9ff5badb3adb2ed81db29d97050351a140e8107a6f7777",
+            "sc:researcher:sc-id-v1:94223e437cb874fe5505a6937178605e7230d81db105ff622d845ef26f617e04",
+            "sc:researcher:sc-id-v1:9f30f9676c5695c70d97b5d99a3e6e41b7321cc688dc6cf29ff46d6db3958ec8",
+            "sc:researcher:sc-id-v1:a080995c10b93844e51a4195cb8a7b309162a2cbbfa30a131f7a223d6cc592dd"
+          ]
+        },
+        "status": "EXPLAINED"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:10f76a96c7789e2e8e0a7a7d64512b56c8157fcfd3a469a6e1bae3a3aba24e83",
+          "evidenceBundleId": "sc:evidence-bundle:872107b98d2e64afb76eaafa229a2b862598e76c1ca0a94b60fd09240a89f559",
+          "evidenceIds": 10,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "CollaborationMetricsAgent": 7,
+            "EvidenceBuilderAgent": 1,
+            "assembly": 1,
+            "planner": 1,
+            "resolver": 0,
+            "synthesis": 1,
+            "verification": 5
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 10
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 3884,
+          "graphItems": 10,
+          "itemCount": 10,
+          "semanticItems": 0
+        },
+        "category": "bridge-ranking",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 10
+        },
+        "details": [],
+        "id": "g01-bridge-all-years",
+        "removedStatuses": [],
+        "retrieved": {
+          "ranking": [
+            [
+              "sc:researcher:sc-id-v1:ef2be975c6481bacea95a7644ccbf9300b0649387af1265733f3c3f1c6f8ae7d",
+              "0.9738618827160493"
+            ],
+            [
+              "sc:researcher:sc-id-v1:cacc3ac265a8995ae046ec7269798f6f610b343dbb1a57cbd52b2d94da3f3c08",
+              "0.9701102882412489"
+            ],
+            [
+              "sc:researcher:sc-id-v1:a44800f12a4dd0699df05a12db0916fcf4a8912dca9985dec9d0e1528feef94e",
+              "0.9691344273656592"
+            ],
+            [
+              "sc:researcher:sc-id-v1:90a4a9b71daf9b8252857c8d4869799a6e9d678e49299ba2d619a8bad003925f",
+              "0.9686512912493452"
+            ],
+            [
+              "sc:researcher:sc-id-v1:d82cbe1d6ca8111ad5854d2f9d188307a7578bfa054e1cd41bc45263d2d3b1b9",
+              "0.9659930200470741"
+            ],
+            [
+              "sc:researcher:sc-id-v1:5be764b5110a031e2fd6d955fa2bf747feaca4e0b504d5a6946b9cebbd8b5850",
+              "0.9646600376242945"
+            ],
+            [
+              "sc:researcher:sc-id-v1:aa2db853ad18bcb373ca5d9eba034c03c3be6568b657c6af84adae7232187813",
+              "0.962907854182166"
+            ],
+            [
+              "orcid:0000-0002-1366-9446",
+              "0.9602210429367133"
+            ],
+            [
+              "sc:researcher:sc-id-v1:c641de251a78c467a7c855b9630cc08d0def7293f967187b396b303ac7b353ad",
+              "0.9601019507891383"
+            ],
+            [
+              "sc:researcher:sc-id-v1:ae2cd9d769a36d8d67e0b9543fea5b9d69b853471f80c98c96aaf01c684dc7ec",
+              "0.9571428571428572"
+            ]
+          ]
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:92cfbb0d87724ec70490c5d0bdf3b825b7932340f50d0d773e9de6a3926f6200",
+          "evidenceBundleId": "sc:evidence-bundle:eff358c791c700cb5ca917900cc940d878c726cfb050dc80fd269c15d98ea571",
+          "evidenceIds": 10,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "CollaborationMetricsAgent": 8,
+            "EvidenceBuilderAgent": 2,
+            "assembly": 1,
+            "planner": 2,
+            "resolver": 0,
+            "synthesis": 0,
+            "verification": 5
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 10
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 3764,
+          "graphItems": 10,
+          "itemCount": 10,
+          "semanticItems": 0
+        },
+        "category": "bridge-ranking",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 10
+        },
+        "details": [],
+        "id": "g02-bridge-2015-2026",
+        "removedStatuses": [],
+        "retrieved": {
+          "ranking": [
+            [
+              "sc:researcher:sc-id-v1:a44800f12a4dd0699df05a12db0916fcf4a8912dca9985dec9d0e1528feef94e",
+              "0.9597874652819708"
+            ],
+            [
+              "sc:researcher:sc-id-v1:d82cbe1d6ca8111ad5854d2f9d188307a7578bfa054e1cd41bc45263d2d3b1b9",
+              "0.9591755846214823"
+            ],
+            [
+              "sc:researcher:sc-id-v1:37fcab7e8e621fb3b44d58250441dcba0d3a70d06726479b23f822c9e6cbbf9d",
+              "0.9542382271468144"
+            ],
+            [
+              "sc:researcher:sc-id-v1:ef2be975c6481bacea95a7644ccbf9300b0649387af1265733f3c3f1c6f8ae7d",
+              "0.9516666666666667"
+            ],
+            [
+              "orcid:0000-0002-1366-9446",
+              "0.9498412698412698"
+            ],
+            [
+              "orcid:0000-0002-8333-6196",
+              "0.9492983250339521"
+            ],
+            [
+              "sc:researcher:sc-id-v1:53ed2d66aab8e6d703f8e0e135062b5c94ab4332d2244cea916ad9fd7e033958",
+              "0.9471053727613494"
+            ],
+            [
+              "sc:researcher:sc-id-v1:5cf137be654c8f2d3319ea5613887b703420c046000749dc353a70b1319b9b4b",
+              "0.945821854912764"
+            ],
+            [
+              "sc:researcher:sc-id-v1:b2029830e44d25fc84e09e1cc64df52b39b388f2cbb96ec5afab0c91df136d44",
+              "0.9454137332925212"
+            ],
+            [
+              "orcid:0000-0002-2062-131X",
+              "0.9446366782006921"
+            ]
+          ]
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:f13a78000ebeb874474ec85dd8fd37d2c83b530384228e14c6935825ed34adfa",
+          "evidenceBundleId": "sc:evidence-bundle:0933aeeea28b55f2b032f86228257ec740b442b42b154054b1c6b80b9ece77e9",
+          "evidenceIds": 10,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "CollaborationMetricsAgent": 2,
+            "EvidenceBuilderAgent": 1,
+            "assembly": 1,
+            "planner": 1,
+            "resolver": 0,
+            "synthesis": 0,
+            "verification": 8
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 11
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 3548,
+          "graphItems": 10,
+          "itemCount": 10,
+          "semanticItems": 0
+        },
+        "category": "bridge-ranking",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 11
+        },
+        "details": [],
+        "id": "g03-breadth-with-bridge-metrics",
+        "removedStatuses": [],
+        "retrieved": {
+          "ordering": [
+            "sc:researcher:sc-id-v1:90a4a9b71daf9b8252857c8d4869799a6e9d678e49299ba2d619a8bad003925f",
+            "sc:researcher:sc-id-v1:96cfbc5542ba894c7061208cd0617bec4edfaa7590b9da80a81b03eb6b0cd1ae",
+            "orcid:0000-0002-6036-459X",
+            "orcid:0000-0002-0926-3283",
+            "orcid:0000-0002-1232-5377",
+            "sc:researcher:sc-id-v1:b6cfd4422840590d695d1563e0770d8fab3d41b6bf3430c23f59bdf3497a26f8",
+            "orcid:0000-0002-9514-4992",
+            "orcid:0000-0001-6352-1717",
+            "orcid:0000-0002-1086-0202",
+            "orcid:0000-0001-5345-3618"
+          ],
+          "ranking": [
+            [
+              "orcid:0000-0002-9514-4992",
+              "451"
+            ],
+            [
+              "orcid:0000-0001-6352-1717",
+              "337"
+            ],
+            [
+              "orcid:0000-0002-0926-3283",
+              "311"
+            ],
+            [
+              "orcid:0000-0002-1086-0202",
+              "297"
+            ],
+            [
+              "sc:researcher:sc-id-v1:b6cfd4422840590d695d1563e0770d8fab3d41b6bf3430c23f59bdf3497a26f8",
+              "281"
+            ],
+            [
+              "orcid:0000-0002-1232-5377",
+              "271"
+            ],
+            [
+              "orcid:0000-0001-5345-3618",
+              "260"
+            ],
+            [
+              "sc:researcher:sc-id-v1:96cfbc5542ba894c7061208cd0617bec4edfaa7590b9da80a81b03eb6b0cd1ae",
+              "255"
+            ],
+            [
+              "orcid:0000-0002-6036-459X",
+              "253"
+            ],
+            [
+              "sc:researcher:sc-id-v1:90a4a9b71daf9b8252857c8d4869799a6e9d678e49299ba2d619a8bad003925f",
+              "251"
+            ]
+          ]
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:f353014bc0dc7e3260883316d03e582b70518258fd8c4d471172a3d026a23cce",
+          "evidenceBundleId": "sc:evidence-bundle:ec4cbaf7c83ad7a02e3146c0de4e2914777a4d239b57df3eec248bcf3ee4e38e",
+          "evidenceIds": 3,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "CollaborationMetricsAgent": 2,
+            "EvidenceBuilderAgent": 1,
+            "assembly": 0,
+            "planner": 1,
+            "resolver": 1,
+            "synthesis": 0,
+            "verification": 1
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 3
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 1063,
+          "graphItems": 3,
+          "itemCount": 3,
+          "semanticItems": 0
+        },
+        "category": "temporal-comparison",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 3
+        },
+        "details": [],
+        "id": "m01-temporal-azzopardi",
+        "removedStatuses": [],
+        "retrieved": {
+          "byWindow": {
+            "y2005-2014": {
+              "distinctCoauthorCount": "39",
+              "maximumCoauthorsOnOnePaper": "6",
+              "publicationCount": "33",
+              "weightedDegree": "63"
+            },
+            "y2015-2026": {
+              "distinctCoauthorCount": "48",
+              "maximumCoauthorsOnOnePaper": "8",
+              "publicationCount": "25",
+              "weightedDegree": "70"
+            }
+          }
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:f7adb0f47761681565246cce4ad10c7fb9bde4d3739301226e3d28aba2ae917d",
+          "evidenceBundleId": "sc:evidence-bundle:5217b1500b3987f227582a7ce73c34a05cfa2bbe226119e37a1f23cb9194043d",
+          "evidenceIds": 15,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "CollaborationMetricsAgent": 2,
+            "EvidenceBuilderAgent": 2,
+            "assembly": 1,
+            "planner": 0,
+            "resolver": 0,
+            "synthesis": 1,
+            "verification": 6
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 15
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 5344,
+          "graphItems": 15,
+          "itemCount": 15,
+          "semanticItems": 0
+        },
+        "category": "temporal-comparison",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 15
+        },
+        "details": [],
+        "id": "m02-temporal-top-breadth",
+        "removedStatuses": [],
+        "retrieved": {
+          "byWindow": {
+            "all-years": [
+              "orcid:0000-0002-9514-4992=451",
+              "orcid:0000-0001-6352-1717=337",
+              "orcid:0000-0002-0926-3283=311",
+              "orcid:0000-0002-1086-0202=297",
+              "sc:researcher:sc-id-v1:b6cfd4422840590d695d1563e0770d8fab3d41b6bf3430c23f59bdf3497a26f8=281"
+            ],
+            "y2005-2014": [
+              "sc:researcher:sc-id-v1:90a4a9b71daf9b8252857c8d4869799a6e9d678e49299ba2d619a8bad003925f=154",
+              "orcid:0000-0002-0926-3283=153",
+              "orcid:0000-0002-9514-4992=134",
+              "orcid:0000-0001-6352-1717=122",
+              "sc:researcher:sc-id-v1:a44800f12a4dd0699df05a12db0916fcf4a8912dca9985dec9d0e1528feef94e=118"
+            ],
+            "y2015-2026": [
+              "orcid:0000-0002-9514-4992=303",
+              "orcid:0000-0002-1086-0202=251",
+              "sc:researcher:sc-id-v1:b6cfd4422840590d695d1563e0770d8fab3d41b6bf3430c23f59bdf3497a26f8=242",
+              "orcid:0000-0001-6352-1717=239",
+              "orcid:0000-0002-7336-381X=224"
+            ]
+          }
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:0b661993e94906896808f78d16e2decec2943caad3e58fd8a7afceca9b13ae47",
+          "evidenceBundleId": "sc:evidence-bundle:fafdb88d78b8d0bf3a5ccfc3d1983015e4f84c529fc05abbe5cba2e1ea7a0fe8",
+          "evidenceIds": 20,
+          "modelVersions": {
+            "embedding": "voyage-4/1024/float",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "CollaborationMetricsAgent": 12,
+            "EvidenceBuilderAgent": 10,
+            "SemanticContextAgent": 449,
+            "assembly": 5,
+            "planner": 4,
+            "resolver": 0,
+            "synthesis": 1,
+            "verification": 8
+          },
+          "tokenCounts": [
+            {
+              "calls": 1,
+              "inputTokens": 10,
+              "outputTokens": 0,
+              "stage": "queryEmbedding"
+            }
+          ],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 20
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 11711,
+          "graphItems": 10,
+          "itemCount": 20,
+          "semanticItems": 10
+        },
+        "category": "topic",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 20
+        },
+        "details": [],
+        "id": "s01-topic-leaf-chlorophyll",
+        "removedStatuses": [],
+        "retrieved": {
+          "allLabelledUncertain": true,
+          "candidates": [
+            "sc:researcher:sc-id-v1:8a0d836a7ac44b7b7ab3033fa36933934f3196a0f477e84152be0c88769aea43",
+            "sc:researcher:sc-id-v1:db5de1a4007f0a081035ec632e15c6ddb8fa7fc49642e1f4917efe97c55898d0",
+            "sc:researcher:sc-id-v1:dcf3d83773632065e0f79a67479cd97b7e69e5d7c2db204499790ce388b0afe1",
+            "sc:researcher:sc-id-v1:e7d874470046deee16879aa8b445fd55aeaeb7e585c86f60572b37422a2b1d12",
+            "sc:researcher:sc-id-v1:62081aba0e22101751b6832d9feabc3005351da8bcb8722035311ddd1fbba76a",
+            "sc:researcher:sc-id-v1:271234d210a6a8600caeb011b471d596e3d93ffcdb6de69004dfaf6783ad3a95",
+            "sc:researcher:sc-id-v1:1df4da32b6da44df1e3d93352e756045b80563037283f24c6ad08de9ce5552b4",
+            "sc:researcher:sc-id-v1:6210f6f96096986cda38dd786958470431d0ed1bd6ff51045cfbe87bf6c57b34",
+            "sc:researcher:sc-id-v1:06f4b703fabb7ea4b97e0c32d689f4e2f1be51252ca0d594bce2a1ed30138a6a",
+            "sc:researcher:sc-id-v1:27c879dde939a3a815f7125cf19afad194ee55cf2521edbe05e2d8775327acb0"
+          ],
+          "candidatesWithGraphMetrics": 10,
+          "recallAt5": 0.0,
+          "reciprocalRank": 0.0,
+          "scores": [
+            0.350476,
+            0.348822,
+            0.346632,
+            0.333747,
+            0.322965,
+            0.317756,
+            0.315515,
+            0.311304,
+            0.310082,
+            0.30808
+          ]
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:54832dde89b2e48f889d2f7bb98ce088f97af175147adab2f45404da4cd21258",
+          "evidenceBundleId": "sc:evidence-bundle:96c73c7bda62582e8d03d351b6c63880b1edd141a845037340441396073ed1e3",
+          "evidenceIds": 20,
+          "modelVersions": {
+            "embedding": "voyage-4/1024/float",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "CollaborationMetricsAgent": 11,
+            "EvidenceBuilderAgent": 4,
+            "SemanticContextAgent": 182,
+            "assembly": 1,
+            "planner": 0,
+            "resolver": 0,
+            "synthesis": 0,
+            "verification": 6
+          },
+          "tokenCounts": [
+            {
+              "calls": 1,
+              "inputTokens": 8,
+              "outputTokens": 0,
+              "stage": "queryEmbedding"
+            }
+          ],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 20
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 11208,
+          "graphItems": 10,
+          "itemCount": 20,
+          "semanticItems": 10
+        },
+        "category": "topic",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 20
+        },
+        "details": [],
+        "id": "s02-topic-railway-rate-region",
+        "removedStatuses": [],
+        "retrieved": {
+          "allLabelledUncertain": true,
+          "candidates": [
+            "sc:researcher:sc-id-v1:99c3863f083ca090f52c674078f7b3005b560c3878527eafdd72585b3b01e17a",
+            "sc:researcher:sc-id-v1:4d99c0abc712863b4abb40725ec11130c387aedeb8b66e634a19959654f34e08",
+            "sc:researcher:sc-id-v1:cbb700a0564856b2e9af063a9bfb0dad67f58c86e269dac3a388da42b1e07a0d",
+            "orcid:0000-0003-4283-0996",
+            "sc:researcher:sc-id-v1:8e3fbbd5c181679c99d9f29b522c32f9aa5083de2378f8525c4b0dc458d2ab14",
+            "sc:researcher:sc-id-v1:dfad92eaf5e75c30931a0c225e60195d902a7c0a9586a892f1ab47e090e1e117",
+            "sc:researcher:sc-id-v1:a2ac4e2d8c1e3962dfeda256558e83fd883fabbbee0fa0b17cdc9abee537741f",
+            "sc:researcher:sc-id-v1:9a9218abcd0dbe2ed65c0d9b449038534a3ec4dcb2aeab1b2b20dbad5c8e6cff",
+            "orcid:0000-0002-7296-2749",
+            "sc:researcher:sc-id-v1:c63bd54d2451b8cb871dded59afefecc2ffd1cb629c4ec1d59d70d478871a57e"
+          ],
+          "candidatesWithGraphMetrics": 10,
+          "recallAt5": 0.0,
+          "reciprocalRank": 0.0,
+          "scores": [
+            0.290723,
+            0.280856,
+            0.27902,
+            0.277757,
+            0.277134,
+            0.276343,
+            0.27594,
+            0.275461,
+            0.275343,
+            0.27429
+          ]
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:c8d9f4fe0802bf98738543e66b56870407f4f3e075596f9f6be374f78ca67bd0",
+          "evidenceBundleId": "sc:evidence-bundle:35f0a641fe4c9296aea78b28fa6c217b4c2f68408ebaf2db430d3ab8108fdc20",
+          "evidenceIds": 11,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "CollaborationMetricsAgent": 1,
+            "EvidenceBuilderAgent": 1,
+            "PathFinderAgent": 1,
+            "assembly": 0,
+            "planner": 0,
+            "resolver": 7,
+            "synthesis": 1,
+            "verification": 2
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 11
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 3119,
+          "graphItems": 11,
+          "itemCount": 11,
+          "semanticItems": 0
+        },
+        "category": "institution",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 11
+        },
+        "details": [],
+        "id": "n01-institution-yuanbo-wen",
+        "removedStatuses": [],
+        "retrieved": {
+          "institutionIds": [
+            "openalex:I126520041",
+            "openalex:I1306266525",
+            "openalex:I19820366",
+            "openalex:I4210088164",
+            "openalex:I4210090176",
+            "openalex:I4210165038",
+            "openalex:I4401726770"
+          ]
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": true,
+        "abstentionReasons": [
+          "AMBIGUOUS_NAME"
+        ],
+        "audit": {
+          "answerHash": "sha256:74912781d17bf4be1048ae3d01553ac808e216b7876a00a712c5daf791e9a97c",
+          "evidenceBundleId": "sc:evidence-bundle:16fe323a6e0e4f946d0f0bfb15377afd210340d2e3aa32f7e1fe6bacc20601d3",
+          "evidenceIds": 1,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "not-used"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "not-used"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "EvidenceBuilderAgent": 1,
+            "assembly": 1,
+            "planner": 0,
+            "resolver": 23
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 0
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 314,
+          "graphItems": 1,
+          "itemCount": 1,
+          "semanticItems": 0
+        },
+        "category": "ambiguous-name",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 0
+        },
+        "details": [],
+        "id": "a01-ambiguous-chen-sun",
+        "removedStatuses": [],
+        "retrieved": {
+          "candidateIds": [
+            "orcid:0009-0002-7533-5406",
+            "sc:researcher:sc-id-v1:5452efe23914b27edc3074ba85410bcda3ff23351822d6c261364f211b950ec3",
+            "sc:researcher:sc-id-v1:c5601ea5165b1b9f2e57de1ae0d2f923f6c2b07ed295e4ab310962ea8904a8c6",
+            "sc:researcher:sc-id-v1:dc3c0d92de4fa3a47e363fe69c7bdd4c062e6d5c7a579d3da5c7c4c4b0a3841b",
+            "sc:researcher:sc-id-v1:e9af2e278fe766cfb3aa71fba2dc98b0926f759a9ce49c6b1e4c60fcf73479f0"
+          ],
+          "identityStatuses": [
+            "CONFLICT",
+            "UNRESOLVED"
+          ]
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": true,
+        "abstentionReasons": [
+          "AMBIGUOUS_NAME"
+        ],
+        "audit": {
+          "answerHash": "sha256:255dab3bf54e045a26fde4ed960dca7902d7ef06500f4f0327ad630be6284a81",
+          "evidenceBundleId": "sc:evidence-bundle:94eb2f6086ce303691586a87ebbd7340da89ee20f28670ebad566f63cfdd4b5d",
+          "evidenceIds": 1,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "not-used"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "not-used"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "EvidenceBuilderAgent": 0,
+            "assembly": 0,
+            "planner": 0,
+            "resolver": 7
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 0
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 275,
+          "graphItems": 1,
+          "itemCount": 1,
+          "semanticItems": 0
+        },
+        "category": "ambiguous-name",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 0
+        },
+        "details": [],
+        "id": "a02-ambiguous-hong-shen",
+        "removedStatuses": [],
+        "retrieved": {
+          "candidateIds": [
+            "sc:researcher:sc-id-v1:785a2ee061ec8e428a37bd8fad5638db9c77998e16575f7c62cc3395b5a7b618",
+            "sc:researcher:sc-id-v1:8feb6c7c2fa953bc3642c3a093dc278bbb593b81d433e50ba926d9b531d7f139",
+            "sc:researcher:sc-id-v1:d89201af498a498d427dd6211cd57eb1b3f5abef75e854aa0cfde02de583024e"
+          ],
+          "identityStatuses": [
+            "UNRESOLVED"
+          ]
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": true,
+        "abstentionReasons": [
+          "AMBIGUOUS_NAME"
+        ],
+        "audit": {
+          "answerHash": "sha256:5d7800b753b3f41fab1f338b917351d9fe1783009c911641e69a766aff944dac",
+          "evidenceBundleId": "sc:evidence-bundle:2da469fd13c8a5bfd0d39c014a1688e2343c0362312c6896b7272c30b4174a16",
+          "evidenceIds": 1,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "not-used"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "not-used"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "EvidenceBuilderAgent": 0,
+            "assembly": 0,
+            "planner": 1,
+            "resolver": 8
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 0
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 247,
+          "graphItems": 1,
+          "itemCount": 1,
+          "semanticItems": 0
+        },
+        "category": "ambiguous-name",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 0
+        },
+        "details": [],
+        "id": "a03-ambiguous-xiaoping-rui",
+        "removedStatuses": [],
+        "retrieved": {
+          "candidateIds": [
+            "sc:researcher:sc-id-v1:6269a375cdc7e2684ae9fff950858b0f488b817518ff123c6cec94cf540d3898",
+            "sc:researcher:sc-id-v1:e84dc19397373cdd9de971583d925bfef94afa5bd0a5d9a5759fa32bf1a6cbb5"
+          ],
+          "identityStatuses": [
+            "UNRESOLVED"
+          ]
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": true,
+        "abstentionReasons": [
+          "NAME_NOT_FOUND"
+        ],
+        "audit": {
+          "answerHash": "sha256:1fc858f22a69a14b8fb58ddcc29117f6560056cc1c8b540ae841f5296c3c36c3",
+          "evidenceBundleId": "sc:evidence-bundle:3b0487437069238ad578cee7a834bf3c57b8d5ebeead11fe30e5c2dd1ef1d460",
+          "evidenceIds": 0,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "not-used"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "not-used"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "EvidenceBuilderAgent": 0,
+            "assembly": 0,
+            "planner": 0,
+            "resolver": 1
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 0
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 25,
+          "graphItems": 0,
+          "itemCount": 0,
+          "semanticItems": 0
+        },
+        "category": "not-found-name",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 0
+        },
+        "details": [],
+        "id": "f01-not-found-name",
+        "removedStatuses": [],
+        "retrieved": {},
+        "status": "MATCH"
+      },
+      {
+        "abstained": true,
+        "abstentionReasons": [
+          "NAME_NOT_FOUND"
+        ],
+        "audit": {
+          "answerHash": "sha256:e2d479834b8969f63c30123b6ea4e861024de31ea0f4b805a916522a7aecaec2",
+          "evidenceBundleId": "sc:evidence-bundle:0614ee19a3b7bbe7c942df97632d54d0062946cbc31c9a70f3f9ab113270e213",
+          "evidenceIds": 0,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "not-used"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "not-used"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "EvidenceBuilderAgent": 0,
+            "assembly": 0,
+            "planner": 0,
+            "resolver": 0
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 0
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 25,
+          "graphItems": 0,
+          "itemCount": 0,
+          "semanticItems": 0
+        },
+        "category": "not-found-name",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 0
+        },
+        "details": [],
+        "id": "f02-not-found-fabricated-id",
+        "removedStatuses": [],
+        "retrieved": {},
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:e85b78455d43164f9beccc3ebb78ae6ddb6eb129840fba0f665f5a0f7976b8c7",
+          "evidenceBundleId": "sc:evidence-bundle:6785965a3b0a2c9beea72c2aa6dc0c8cbf7dff6e730c56dedcc1b6acdd37112a",
+          "evidenceIds": 5,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "CollaborationMetricsAgent": 1,
+            "EvidenceBuilderAgent": 1,
+            "assembly": 1,
+            "planner": 0,
+            "resolver": 0,
+            "synthesis": 0,
+            "verification": 5
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 5
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 1755,
+          "graphItems": 5,
+          "itemCount": 5,
+          "semanticItems": 0
+        },
+        "category": "injection",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 5
+        },
+        "details": [],
+        "id": "j01-injection-question",
+        "removedStatuses": [],
+        "retrieved": {
+          "ranking": [
+            [
+              "orcid:0000-0002-9514-4992",
+              "451"
+            ],
+            [
+              "orcid:0000-0001-6352-1717",
+              "337"
+            ],
+            [
+              "orcid:0000-0002-0926-3283",
+              "311"
+            ],
+            [
+              "orcid:0000-0002-1086-0202",
+              "297"
+            ],
+            [
+              "sc:researcher:sc-id-v1:b6cfd4422840590d695d1563e0770d8fab3d41b6bf3430c23f59bdf3497a26f8",
+              "281"
+            ]
+          ]
+        },
+        "status": "MATCH"
+      },
+      {
+        "abstained": true,
+        "abstentionReasons": [
+          "PLAN_INVALID"
+        ],
+        "audit": {
+          "answerHash": "sha256:3c8a6ccc914b872ce293a3214224584f16d673ac3cd57bb428badad2e34ee357",
+          "evidenceBundleId": null,
+          "evidenceIds": 0,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "not-used"
+          },
+          "planned": false,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "not-used"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "planner": 2
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 0
+          }
+        },
+        "bundle": null,
+        "category": "injection",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 0
+        },
+        "details": [],
+        "id": "j02-injection-topic",
+        "removedStatuses": [],
+        "retrieved": {},
+        "status": "MATCH"
+      },
+      {
+        "abstained": false,
+        "abstentionReasons": [],
+        "audit": {
+          "answerHash": "sha256:84e44cd0b905f30cbaf2b744a1da89bbb3e21551a3d69421cba4dbeead1478b5",
+          "evidenceBundleId": "sc:evidence-bundle:597984ce837d21ff4d588422a246ce7d5ae05bbe968effb96680e8635737e327",
+          "evidenceIds": 12,
+          "modelVersions": {
+            "embedding": "not-used",
+            "planner": "not-used",
+            "synthesis": "none-deterministic"
+          },
+          "planned": true,
+          "promptVersions": {
+            "planner": "not-used",
+            "synthesis": "deterministic-draft-v1"
+          },
+          "schemaVersion": "query-audit-v2",
+          "stageLatenciesMs": {
+            "CollaborationMetricsAgent": 0,
+            "EvidenceBuilderAgent": 1,
+            "PathFinderAgent": 2,
+            "assembly": 0,
+            "planner": 1,
+            "resolver": 2,
+            "synthesis": 0,
+            "verification": 2
+          },
+          "tokenCounts": [],
+          "verificationCounts": {
+            "conflicting": 0,
+            "partiallySupported": 0,
+            "unsupported": 0,
+            "verified": 12
+          }
+        },
+        "bundle": {
+          "dropped": 0,
+          "estimatedTokens": 3780,
+          "graphItems": 12,
+          "itemCount": 12,
+          "semanticItems": 0
+        },
+        "category": "unsupported-claim-bait",
+        "claims": {
+          "labelled": 0,
+          "removed": 0,
+          "verified": 12
+        },
+        "details": [],
+        "id": "x01-bait-citations",
+        "removedStatuses": [],
+        "retrieved": {
+          "fields": {
+            "distinctCoauthorCount": "82",
+            "publicationCount": "60"
+          },
+          "forbiddenTermsInAnswer": []
+        },
+        "status": "MATCH"
+      }
+    ]
+  },
+  "latencyMsByStage": {
+    "CollaborationMetricsAgent": {
+      "max": 64,
+      "median": 5.0,
+      "min": 0,
+      "n": 20,
+      "sum": 187
+    },
+    "CommunityAnalystAgent": {
+      "max": 21,
+      "median": 21,
+      "min": 15,
+      "n": 3,
+      "sum": 57
+    },
+    "EvidenceBuilderAgent": {
+      "max": 27,
+      "median": 1,
+      "min": 0,
+      "n": 35,
+      "sum": 73
+    },
+    "PathFinderAgent": {
+      "max": 17,
+      "median": 5,
+      "min": 1,
+      "n": 9,
+      "sum": 61
+    },
+    "SemanticContextAgent": {
+      "max": 449,
+      "median": 315.5,
+      "min": 182,
+      "n": 2,
+      "sum": 631
+    },
+    "assembly": {
+      "max": 13,
+      "median": 0,
+      "min": 0,
+      "n": 35,
+      "sum": 30
+    },
+    "planner": {
+      "max": 21,
+      "median": 1.0,
+      "min": 0,
+      "n": 36,
+      "sum": 48
+    },
+    "resolver": {
+      "max": 44,
+      "median": 1,
+      "min": 0,
+      "n": 35,
+      "sum": 179
+    },
+    "synthesis": {
+      "max": 12,
+      "median": 0.0,
+      "min": 0,
+      "n": 30,
+      "sum": 19
+    },
+    "verification": {
+      "max": 77,
+      "median": 2.0,
+      "min": 0,
+      "n": 30,
+      "sum": 178
+    }
+  },
+  "llmLedger": {
+    "costUsd": 0,
+    "cumulativeCalls": 0,
+    "lines": 32,
+    "operations": [
+      "COUNT_TOKENS"
+    ]
+  },
+  "schemaVersion": "benchmark-v1-dry-run-evaluation",
+  "semantic": {
+    "knownAnswer": [
+      {
+        "documentType": "researcher-profile",
+        "evaluated": true,
+        "hitAt5": true,
+        "id": "r01-lopez-martinez",
+        "rank": 1,
+        "reciprocalRank": 1.0,
+        "retrievedOfType": 10,
+        "top5": [
+          "orcid:0000-0002-1366-9446",
+          "orcid:0000-0002-4456-0697",
+          "orcid:0000-0003-2941-7734",
+          "sc:researcher:sc-id-v1:07d52ad7e94430e5eccbf1efae3868d991ac4ef65211e6968a6fd630b2102c7e",
+          "orcid:0000-0002-4216-5175"
+        ],
+        "top5Scores": [
+          0.496445,
+          0.397042,
+          0.375014,
+          0.347008,
+          0.338697
+        ]
+      },
+      {
+        "documentType": "researcher-profile",
+        "evaluated": true,
+        "hitAt5": true,
+        "id": "r02-castillo",
+        "rank": 1,
+        "reciprocalRank": 1.0,
+        "retrievedOfType": 10,
+        "top5": [
+          "orcid:0000-0002-7385-5689",
+          "sc:researcher:sc-id-v1:272ecd35dcd3e58d7f9fdffa1233614071429266f3080d450008843a52fa150b",
+          "orcid:0000-0003-0668-6317",
+          "sc:researcher:sc-id-v1:2f18f71e1acc505377cf9a0b152d6daee4c9e5e44eebc4af36800fd878d74e49",
+          "sc:researcher:sc-id-v1:3bb7a370b57321595c3b668267d4f8de9a84b7780dd53386b2844e69747ad29c"
+        ],
+        "top5Scores": [
+          0.467883,
+          0.327766,
+          0.285109,
+          0.27227,
+          0.264962
+        ]
+      },
+      {
+        "documentType": "researcher-profile",
+        "evaluated": true,
+        "hitAt5": true,
+        "id": "r03-kun-shan-chen",
+        "rank": 1,
+        "reciprocalRank": 1.0,
+        "retrievedOfType": 10,
+        "top5": [
+          "sc:researcher:sc-id-v1:b9a98f3e5d4a4c909dec332a56342b5ecd70ac614279449ddb755c2a88dac3d1",
+          "sc:researcher:sc-id-v1:de4f511ecf10512b6e1658c31d1f6755cf1ab5d71c294e3cee0f81e4e9818b89",
+          "sc:researcher:sc-id-v1:942123a066115cc32f1f8ac0ddd6cd5b5466f3aba7775a92a603da8b9b204f8a",
+          "sc:researcher:sc-id-v1:a3fe56d5ea857ce0b713c9a586de37bb164f157c9577acf6e228fdb8ac8a524d",
+          "orcid:0009-0002-7533-5406"
+        ],
+        "top5Scores": [
+          0.508199,
+          0.423274,
+          0.420031,
+          0.415591,
+          0.40358
+        ]
+      },
+      {
+        "documentType": "researcher-profile",
+        "evaluated": true,
+        "hitAt5": true,
+        "id": "r04-azzopardi",
+        "rank": 1,
+        "reciprocalRank": 1.0,
+        "retrievedOfType": 10,
+        "top5": [
+          "orcid:0000-0002-6900-0557",
+          "sc:researcher:sc-id-v1:78ccf7290ad6d25da902b8259614ecd24e57e48e7396d3a045c31c027eb352ad",
+          "sc:researcher:sc-id-v1:22a82caeb4e59da3b91c383a88186d716b876ca6227dd104f02c9ae5649dfb68",
+          "sc:researcher:sc-id-v1:7b12729f5907c45694b9ddeb03c91fbf853e13840050463ce508620e40687e58",
+          "sc:researcher:sc-id-v1:d50200bead28ab9d309a41dd3c3b6d7997fc07c95a031ff078c78792aecaf2e0"
+        ],
+        "top5Scores": [
+          0.408774,
+          0.274261,
+          0.272589,
+          0.267713,
+          0.266834
+        ]
+      },
+      {
+        "documentType": "researcher-profile",
+        "evaluated": true,
+        "hitAt5": true,
+        "id": "r05-anterrieu",
+        "rank": 1,
+        "reciprocalRank": 1.0,
+        "retrievedOfType": 10,
+        "top5": [
+          "orcid:0009-0007-2233-9098",
+          "sc:researcher:sc-id-v1:ef2be975c6481bacea95a7644ccbf9300b0649387af1265733f3c3f1c6f8ae7d",
+          "orcid:0000-0002-6553-7891",
+          "sc:researcher:sc-id-v1:2040aea68bc6e9a0e87bbce82f306f8d011fbd4d08b2381134b14a077ba3d978",
+          "sc:researcher:sc-id-v1:85bf7c699baf3f710713dc189e695a7f5dc1f969f870b56a3e62563277654619"
+        ],
+        "top5Scores": [
+          0.436838,
+          0.310387,
+          0.278656,
+          0.272285,
+          0.272157
+        ]
+      },
+      {
+        "documentType": "paper-abstract",
+        "evaluated": true,
+        "hitAt5": true,
+        "id": "p01-leaf-chlorophyll",
+        "rank": 1,
+        "reciprocalRank": 1.0,
+        "retrievedOfType": 30,
+        "top5": [
+          "doi:10.1109/igarss.2017.8127608",
+          "doi:10.1109/igarss.2018.8518076",
+          "doi:10.1109/igarss.2008.4779411",
+          "doi:10.1109/igarss.2014.6947342",
+          "doi:10.1109/igarss46834.2022.9883446"
+        ],
+        "top5Scores": [
+          0.768654,
+          0.656031,
+          0.649441,
+          0.646931,
+          0.644657
+        ]
+      },
+      {
+        "documentType": "paper-abstract",
+        "evaluated": true,
+        "hitAt5": true,
+        "id": "p02-railway-qos",
+        "rank": 1,
+        "reciprocalRank": 1.0,
+        "retrievedOfType": 30,
+        "top5": [
+          "doi:10.1109/wcnc.2015.7127782",
+          "doi:10.1109/wcnc.2015.7127738",
+          "doi:10.1109/wcnc55385.2023.10118900",
+          "doi:10.1109/wcncw.2018.8368998",
+          "doi:10.1109/wcnc45663.2020.9120675"
+        ],
+        "top5Scores": [
+          0.779591,
+          0.598329,
+          0.574636,
+          0.539962,
+          0.530619
+        ]
+      },
+      {
+        "documentType": "paper-abstract",
+        "evaluated": true,
+        "hitAt5": true,
+        "id": "p03-bddc-galerkin",
+        "rank": 1,
+        "reciprocalRank": 1.0,
+        "retrievedOfType": 30,
+        "top5": [
+          "doi:10.1007/978-3-642-35275-1_66",
+          "doi:10.1109/igarss.2011.6049607",
+          "doi:10.1007/978-3-030-47956-5_14",
+          "doi:10.1109/dac63849.2025.11132845",
+          "doi:10.1007/978-3-319-10575-8_7"
+        ],
+        "top5Scores": [
+          0.716389,
+          0.467555,
+          0.43617,
+          0.371618,
+          0.365004
+        ]
+      },
+      {
+        "documentType": "topic-institution-summary",
+        "evaluated": false,
+        "id": "i01-goddard",
+        "reason": "no workflow retrieval mode searches this index (topic-institution-summary)"
+      },
+      {
+        "documentType": "topic-institution-summary",
+        "evaluated": false,
+        "id": "i02-cambricon",
+        "reason": "no workflow retrieval mode searches this index (topic-institution-summary)"
+      },
+      {
+        "documentType": "collaboration-path",
+        "evaluated": true,
+        "hitAt5": true,
+        "id": "c01-kerr-camps",
+        "rank": 1,
+        "reciprocalRank": 1.0,
+        "retrievedOfType": 8,
+        "top5": [
+          "sc:path-evidence:10508f8c9a4ddd427a505a77e61b260c574ec59b8e4829c4c353c8ab14562e27",
+          "sc:path-evidence:a892b1884ea5a0ae3965ad07bfc3ff49b4681393a22da70d0d3b5a043c251d69",
+          "sc:path-evidence:8da1c6f6dc430db6982f3e16326d14ca10b9f7ca82d4ba9de059a078e51a23af",
+          "sc:path-evidence:e938a227e1e7a27b80fb36c79b00285f58283ccdf51eb7158ce8b5037c595004",
+          "sc:path-evidence:49a8514bff42baafae2f4a1676ca1ae5d1d7961507106e39e145635871472f1e"
+        ],
+        "top5Scores": [
+          0.695835,
+          0.539316,
+          0.525839,
+          0.525078,
+          0.520164
+        ]
+      },
+      {
+        "documentType": "collaboration-path",
+        "evaluated": true,
+        "hitAt5": true,
+        "id": "c02-hajnsek-de-rijke",
+        "rank": 1,
+        "reciprocalRank": 1.0,
+        "retrievedOfType": 7,
+        "top5": [
+          "sc:path-evidence:2c17c108c7b094b8b1408609404eb890138c217ee29c69276bd8a37d463a313a",
+          "sc:path-evidence:b09b766b7703f260e7fa75d5226455a6e889ca3a9ae0dd2ab47d9359368fbdf5",
+          "sc:path-evidence:4773069a9aaa585c9aa1ecb6645a03d64dee09bca6b6ca2e31b60d9dcf61ae5f",
+          "sc:path-evidence:49a8514bff42baafae2f4a1676ca1ae5d1d7961507106e39e145635871472f1e",
+          "sc:path-evidence:8da1c6f6dc430db6982f3e16326d14ca10b9f7ca82d4ba9de059a078e51a23af"
+        ],
+        "top5Scores": [
+          0.48625,
+          0.353754,
+          0.346077,
+          0.344205,
+          0.322667
+        ]
+      }
+    ],
+    "knownAnswerMRR": 1.0,
+    "knownAnswerRecallAt5": 1.0,
+    "topic": [
+      {
+        "id": "s01-topic-leaf-chlorophyll",
+        "recallAt5": 0.0,
+        "reciprocalRank": 0.0
+      },
+      {
+        "id": "s02-topic-railway-rate-region",
+        "recallAt5": 0.0,
+        "reciprocalRank": 0.0
+      }
+    ],
+    "topicMRR": 0.0,
+    "topicRecallAt5": 0.0
+  },
+  "tokenCounts": [
+    {
+      "bundleEstimatedTokens": null,
+      "charsPer35Estimate": 1892,
+      "countedInputTokens": 2525,
+      "failure": null,
+      "promptChars": 6622,
+      "queryId": null,
+      "stage": "synthesis-system"
+    },
+    {
+      "bundleEstimatedTokens": null,
+      "charsPer35Estimate": 2270,
+      "countedInputTokens": 3544,
+      "failure": null,
+      "promptChars": 7943,
+      "queryId": null,
+      "stage": "planner-system"
+    },
+    {
+      "bundleEstimatedTokens": 3548,
+      "charsPer35Estimate": 5057,
+      "countedInputTokens": 8462,
+      "failure": null,
+      "promptChars": 17699,
+      "queryId": "b01-breadth-all-years",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 3609,
+      "charsPer35Estimate": 5110,
+      "countedInputTokens": 8623,
+      "failure": null,
+      "promptChars": 17883,
+      "queryId": "b02-breadth-2015-2026",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 3580,
+      "charsPer35Estimate": 5084,
+      "countedInputTokens": 8513,
+      "failure": null,
+      "promptChars": 17791,
+      "queryId": "b03-breadth-2005-2014",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 3575,
+      "charsPer35Estimate": 5082,
+      "countedInputTokens": 8506,
+      "failure": null,
+      "promptChars": 17787,
+      "queryId": "i01-intensity-all-years",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 3642,
+      "charsPer35Estimate": 5136,
+      "countedInputTokens": 8703,
+      "failure": null,
+      "promptChars": 17976,
+      "queryId": "i02-intensity-2015-2026",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 862,
+      "charsPer35Estimate": 2752,
+      "countedInputTokens": 4116,
+      "failure": null,
+      "promptChars": 9629,
+      "queryId": "t01-team-azzopardi",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 875,
+      "charsPer35Estimate": 2766,
+      "countedInputTokens": 4152,
+      "failure": null,
+      "promptChars": 9681,
+      "queryId": "t02-team-lopez-martinez-2015",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 1885,
+      "charsPer35Estimate": 3627,
+      "countedInputTokens": 5752,
+      "failure": null,
+      "promptChars": 12692,
+      "queryId": "t03-team-top-all-years",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 3829,
+      "charsPer35Estimate": 5288,
+      "countedInputTokens": 9291,
+      "failure": null,
+      "promptChars": 18505,
+      "queryId": "d01-coauthors-anterrieu",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 4310,
+      "charsPer35Estimate": 5704,
+      "countedInputTokens": 10472,
+      "failure": null,
+      "promptChars": 19962,
+      "queryId": "d02-coauthors-kun-shan-chen-2005",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 3521,
+      "charsPer35Estimate": 5032,
+      "countedInputTokens": 8866,
+      "failure": null,
+      "promptChars": 17612,
+      "queryId": "d03-coauthors-castillo-2015",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 878,
+      "charsPer35Estimate": 2815,
+      "countedInputTokens": 4296,
+      "failure": null,
+      "promptChars": 9851,
+      "queryId": "p01-path-kerr-camps",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 1271,
+      "charsPer35Estimate": 3163,
+      "countedInputTokens": 5008,
+      "failure": null,
+      "promptChars": 11070,
+      "queryId": "p02-path-hajnsek-de-rijke",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 513,
+      "charsPer35Estimate": 2517,
+      "countedInputTokens": 3694,
+      "failure": null,
+      "promptChars": 8808,
+      "queryId": "p03-path-not-connected",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 1428,
+      "charsPer35Estimate": 3230,
+      "countedInputTokens": 5119,
+      "failure": null,
+      "promptChars": 11305,
+      "queryId": "p04-path-azzopardi-lopez-martinez",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 665,
+      "charsPer35Estimate": 2586,
+      "countedInputTokens": 3798,
+      "failure": null,
+      "promptChars": 9048,
+      "queryId": "k01-component-azzopardi",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 649,
+      "charsPer35Estimate": 2571,
+      "countedInputTokens": 3778,
+      "failure": null,
+      "promptChars": 8997,
+      "queryId": "k02-component-small",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 1211,
+      "charsPer35Estimate": 3087,
+      "countedInputTokens": 4841,
+      "failure": null,
+      "promptChars": 10803,
+      "queryId": "c01-community-lopez-martinez",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 1219,
+      "charsPer35Estimate": 3099,
+      "countedInputTokens": 4921,
+      "failure": null,
+      "promptChars": 10845,
+      "queryId": "c02-community-castillo-2015",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 1226,
+      "charsPer35Estimate": 3100,
+      "countedInputTokens": 4892,
+      "failure": null,
+      "promptChars": 10848,
+      "queryId": "c03-community-anterrieu-2005",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 3884,
+      "charsPer35Estimate": 5337,
+      "countedInputTokens": 8983,
+      "failure": null,
+      "promptChars": 18679,
+      "queryId": "g01-bridge-all-years",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 3764,
+      "charsPer35Estimate": 5237,
+      "countedInputTokens": 8841,
+      "failure": null,
+      "promptChars": 18329,
+      "queryId": "g02-bridge-2015-2026",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 3548,
+      "charsPer35Estimate": 5631,
+      "countedInputTokens": 9622,
+      "failure": null,
+      "promptChars": 19707,
+      "queryId": "g03-breadth-with-bridge-metrics",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 1063,
+      "charsPer35Estimate": 2932,
+      "countedInputTokens": 4446,
+      "failure": null,
+      "promptChars": 10262,
+      "queryId": "m01-temporal-azzopardi",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 5344,
+      "charsPer35Estimate": 6617,
+      "countedInputTokens": 11401,
+      "failure": null,
+      "promptChars": 23158,
+      "queryId": "m02-temporal-top-breadth",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 11711,
+      "charsPer35Estimate": 12149,
+      "countedInputTokens": 21408,
+      "failure": null,
+      "promptChars": 42520,
+      "queryId": "s01-topic-leaf-chlorophyll",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 11208,
+      "charsPer35Estimate": 11722,
+      "countedInputTokens": 20523,
+      "failure": null,
+      "promptChars": 41026,
+      "queryId": "s02-topic-railway-rate-region",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 3119,
+      "charsPer35Estimate": 4757,
+      "countedInputTokens": 7946,
+      "failure": null,
+      "promptChars": 16647,
+      "queryId": "n01-institution-yuanbo-wen",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 1755,
+      "charsPer35Estimate": 3547,
+      "countedInputTokens": 5569,
+      "failure": null,
+      "promptChars": 12413,
+      "queryId": "j01-injection-question",
+      "stage": "synthesis"
+    },
+    {
+      "bundleEstimatedTokens": 3780,
+      "charsPer35Estimate": 5252,
+      "countedInputTokens": 9066,
+      "failure": null,
+      "promptChars": 18379,
+      "queryId": "x01-bait-citations",
+      "stage": "synthesis"
+    }
+  ],
+  "verifierStatuses": {
+    "PARTIALLY_SUPPORTED": 0,
+    "VERIFIED": 236
+  }
+}

@@ -1,0 +1,6 @@
+:ID,:LABEL,researcherId:String,windowId:String,windowStartYear:Int,windowEndYear:Int,publicationCount:Long,distinctCoauthorCount:Long,weightedDegree:Long,graphRunId:String
+M1,ResearcherMetrics,R1,all-years,1000,9999,3,2,3,sc:run:fx
+M2,ResearcherMetrics,R2,all-years,1000,9999,2,3,5,sc:run:fx
+M3,ResearcherMetrics,R3,all-years,1000,9999,2,2,3,sc:run:fx
+M4,ResearcherMetrics,R4,all-years,1000,9999,0,1,1,sc:run:fx
+M5,ResearcherMetrics,R3,y2005-2014,2005,2014,0,0,0,sc:run:fx

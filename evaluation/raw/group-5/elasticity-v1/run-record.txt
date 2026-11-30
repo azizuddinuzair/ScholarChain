@@ -1,0 +1,16 @@
+experiment_id=elasticity-v1
+manifest=experiments/elasticity-v1.json
+manifest_sha256=961daaf0cdd322eda3df71ef1ef4c782117ab3d0adb10cc46c6e94ff897399da
+commit=5fe51146a5a519e93d3a120b6b83f037ce05ac9a
+limits={"maxMinutes":50,"loadSeconds":900,"observeMinutes":30,"clockSampleMaxSecondsEach":60,"maxConcurrency":16,"loadGeneratorHardCaps":{"maxConcurrency":64,"maxTotalSeconds":1200,"maxDepth":3,"maxLimit":100,"maxRequestTimeoutSeconds":30},"evidenceGraphApiTasks":{"min":1,"max":4,"cpuUnits":256,"memoryMiB":2048},"llmCalls":0,"maxCostUsd":0.5}
+environment=course
+region=us-east-2
+start_utc=2026-11-26T06:18:49Z
+end_utc=2026-11-26T07:04:13Z
+exit_code=0
+metrics_dashboard=scholarchain-course
+metrics_namespace=ScholarChain/course
+ecs_cluster=scholarchain-course
+log_groups=evidence-graph-api=/scholarchain/course/evidence-graph-api,job-worker=/scholarchain/course/job-worker,query-api=/scholarchain/course/query-api
+metrics_declared=["ECS/ContainerInsights RunningTaskCount Average (ClusterName, ServiceName=evidence-graph-api), 60 s","ECS/ContainerInsights DesiredTaskCount Average (ClusterName, ServiceName=evidence-graph-api), 60 s","AWS/ECS CPUUtilization Average and Maximum (ClusterName, ServiceName=evidence-graph-api), 60 s","AWS/ApplicationELB RequestCountPerTarget Sum (TargetGroup=evidence-graph-api, LoadBalancer), 60 s","AWS/ApplicationELB RequestCount Sum (TargetGroup, LoadBalancer), 60 s","AWS/ApplicationELB TargetResponseTime Average and p95 (TargetGroup, LoadBalancer), 60 s","AWS/ApplicationELB HTTPCode_Target_5XX_Count Sum (TargetGroup, LoadBalancer), 60 s","AWS/ApplicationELB HealthyHostCount Minimum (TargetGroup, LoadBalancer), 60 s","load/requests.csv: one row per request (start_utc, latency_ms, http_status, route, step)","phase-markers.csv: load_start, load_stop, observe_end (UTC, workstation clock)","clock/clock-start.csv and clock/clock-end.csv: workstation-to-AWS clock offset (offset_ms = AWS minus workstation, uncertainty_ms) from the HTTP Date header of https://monitoring.us-east-2.amazonaws.com/, sampled by experiments/bin/clocked-run.sh before the load and after the observation; clock/clock-<phase>-samples.csv per sample","<poll dir>/service.csv and <poll dir>/tasks.csv (optional 5 s poll of running tasks and target health; <poll dir> = target/experiments/elasticity-v1-poll-<UTC stamp>, started before run-experiment.sh creates the run directory)"]
+run_dir=target/experiments/elasticity-v1/20261126T061849Z

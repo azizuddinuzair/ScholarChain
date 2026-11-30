@@ -1,0 +1,15 @@
+metric,value,source
+"stop_utc (human, workstation clock)",2026-11-26T07:07:02Z,evaluation/raw/group-5/failure-recovery-v1/stop-utc.txt
+requests total,355,evaluation/raw/group-5/failure-recovery-v1/requests.csv
+requests before stop / after stop,4/351,evaluation/raw/group-5/failure-recovery-v1/requests.csv
+errors after stop (5xx or no response),16,evaluation/raw/group-5/failure-recovery-v1/requests.csv
+non-2xx after stop,16,evaluation/raw/group-5/failure-recovery-v1/requests.csv
+status counts after stop,200=335;502=2;503=14,evaluation/raw/group-5/failure-recovery-v1/requests.csv
+seconds from stop to last non-2xx,63.125,evaluation/raw/group-5/failure-recovery-v1/requests.csv
+seconds from stop to first 2xx after the last non-2xx,65.680,evaluation/raw/group-5/failure-recovery-v1/requests.csv
+largest gap between request starts (s),5.392,evaluation/raw/group-5/failure-recovery-v1/requests.csv
+max latency of requests after stop (ms),3368.232,evaluation/raw/group-5/failure-recovery-v1/requests.csv
+"CloudWatch running (60 s periods, minute start, AWS clock) around the stop",07:05=1 07:06=1 07:07=0 07:08=1 07:09=1 07:10=1 07:11=1 07:12=1,evaluation/raw/group-5/failure-recovery-v1/metrics.csv
+"CloudWatch desired (60 s periods, minute start, AWS clock) around the stop",07:05=1 07:06=1 07:07=1 07:08=1 07:09=1 07:10=1 07:11=1 07:12=1,evaluation/raw/group-5/failure-recovery-v1/metrics.csv
+"CloudWatch healthy (60 s periods, minute start, AWS clock) around the stop",07:05=1 07:06=1 07:08=1 07:09=1 07:10=1 07:11=1 07:12=1,evaluation/raw/group-5/failure-recovery-v1/metrics.csv
+"CloudWatch target5xx (60 s periods, minute start, AWS clock) around the stop",07:08=2,evaluation/raw/group-5/failure-recovery-v1/metrics.csv

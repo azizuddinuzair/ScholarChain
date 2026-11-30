@@ -1,0 +1,91 @@
+{
+  "schemaVersion": "experiment-manifest-v1",
+  "id": "phase16-evaluation-v1",
+  "workOrder": "docs/agent-runs/phase-16/prompt.md, Step 2 (groups 2-7)",
+  "owner": "experiment-engineer",
+  "commit": "97e82eb99c3f164be17310e6b0c36ee984205011",
+  "workingTree": "dirty: uncommitted Phase 16 files only (Step 1 entity-resolution-llm test sources and evaluation/entity-resolution/**; this step's evaluation/** and experiments/** files). No production code, prompt, configuration, Terraform or script was changed.",
+  "region": "none: every run in this step is local; no AWS call (the account is torn down)",
+  "startedAt": "2026-11-30T03:45:39Z",
+  "finishedAt": "2026-11-30T04:23:19Z",
+  "datasetSnapshot": {
+    "dblpSnapshot": "2026-11-01",
+    "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+    "loadFiles": "target/load-v2/run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11 (load-files-manifest.json sha256 938755eacb04c8e335b7212f7a7b4f0caac30779ac170aee0939f29d37a535f1; neptune-load-v2; all 19 files match their manifest row counts and SHA-256)",
+    "vectorSubset": "target/vector-subset/run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/snapshot",
+    "erRun": "run=21ef5c6dda683d90b9d0b74aa613c47f19a3db02aba4e9c258020c6ff27ac099 (group 1, Step 1)",
+    "localHadoopRun": "target/scholarchain-local/snapshot=dblp-2026-11-01/run=7288987e64eabd36a07f251794f939f494a3f96f28513443304aafcac87c59e8 (not read: Snappy-compressed outputs, no standard-library reader)",
+    "benchmark": "modules/rag/src/test/resources/benchmark/benchmark-v1.json and benchmark-v1-requests.json (36 questions; expected facts from expected_facts.py, checks sha256:9b1b59040c2313fd8577b900ee334fec8760e5cfc08066f73b47a60088cdb076)",
+    "knownAnswerLabels": "modules/rag/src/test/resources/smoke/known-answer-queries-v1.json (12 labelled queries)"
+  },
+  "resourceLimits": {
+    "memory": "one heavy JVM at a time (QueryMain -Xmx3g); stop rule available + swap < 1 GiB never reached (lowest seen 1.5 GiB available + 5.3 GiB swap)",
+    "paidCalls": "only requirement 4c: Anthropic cap 0.50 USD and 40 calls (used 0.0955502 USD, 32 calls); Voyage 18 query tokens (free allowance)",
+    "aws": "none"
+  },
+  "runs": [
+    {"runId": "p16-g3-graph-only (attempt 1)", "result": "REFUSED at start: default load root target/load holds neptune-load-v1 files", "start": "2026-11-30T03:45:39Z", "raw": "evaluation/raw/group-3/p16-g3-graph-only-2/attempt-1-graph-only-run.log"},
+    {"runId": "p16-g3-graph-only-2", "result": "36 queries, 28 answered, 8 abstained, 0:21.74 wall, max RSS 2,054,656 KB, no LLM/Voyage/AWS call", "start": "2026-11-30T03:46:43Z", "raw": "evaluation/raw/group-3/p16-g3-graph-only-2/"},
+    {"runId": "p16-g4c-live-1", "result": "36 queries, 28 answered, 8 abstained, no cap stop, 8:18.19 wall, max RSS 2,048,188 KB", "start": "2026-11-30T04:06:10Z", "manifest": "experiments/phase16-benchmark-live-v1.json", "raw": "evaluation/raw/group-4/p16-g4c-live-1/"},
+    {"runId": "graph-checks run 1", "start": "2026-11-30T03:51:34Z", "end": "2026-11-30T03:52:06Z", "note": "provenance sample judged by rule traced-v1, which wrongly required an EntityLinkCache item for every mention (the cache holds 7.6% of AUTHORED mentions); kept as collected", "raw": "evaluation/raw/group-2/graph-checks.json, evaluation/raw/group-2/provenance-sample.json"},
+    {"runId": "graph-checks run 2", "start": "2026-11-30T03:55:40Z", "end": "2026-11-30T03:56:12Z", "note": "rule traced-v2 plus EntityLinkCache agreement over all AUTHORED rows; every section shared with run 1 is identical", "raw": "evaluation/raw/group-2/run-2/"}
+  ],
+  "groups": {
+    "2-graph-correctness": {
+      "raw": ["evaluation/raw/group-2/run-2/graph-checks.json", "evaluation/raw/group-2/run-2/provenance-sample.json", "evaluation/raw/group-2/graph-checks.json", "evaluation/raw/group-2/provenance-sample.json", "evaluation/raw/group-2/spark-known-graph-tests.json"],
+      "tables": {
+        "evaluation/results/phase-16/group-2-graph-correctness.csv": "python3 evaluation/tools/graph_correctness.py derive --raw evaluation/raw/group-2/run-2/graph-checks.json --sample evaluation/raw/group-2/run-2/provenance-sample.json --out <new file>",
+        "evaluation/results/phase-16/group-2-graph-correctness-run-1.csv": "python3 evaluation/tools/graph_correctness.py derive --raw evaluation/raw/group-2/graph-checks.json --sample evaluation/raw/group-2/provenance-sample.json --out <new file>"
+      },
+      "collect": [
+        "python3 evaluation/tools/graph_correctness.py collect --load-dir target/load-v2/run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11 --out-dir <new dir> --sample 20 --seed 16",
+        "python3 evaluation/tools/graph_correctness.py spark-tests --test-root modules/spark/src/test/scala/scholarchain/spark --sbt-log target/phase16-er-sbt-check.log --out <new file>"
+      ]
+    },
+    "3-retrieval": {
+      "raw": ["evaluation/raw/group-3/p16-g3-graph-only-2/", "evaluation/raw/group-3/p09-step5-benchmark/", "evaluation/raw/group-3/p09-step5-known-answer/"],
+      "run": "SCHOLARCHAIN_LOAD_OUTPUT_ROOT=target/load-v2 SCHOLARCHAIN_ENVIRONMENT=local SCHOLARCHAIN_LLM_MODEL_ID=claude-haiku-5-5 SCHOLARCHAIN_EMBEDDING_MODEL_ID=voyage-4 SCHOLARCHAIN_RAG_BUCKET=scholarchain-rag-uzair-2026 SCHOLARCHAIN_VECTOR_SUBSET_DIR=<vector subset snapshot> java -Xmx3g -cp <sbt export rag/Runtime/fullClasspath> scholarchain.rag.runtime.workflow.QueryMain --dry-run --no-semantic --question-file modules/rag/src/test/resources/benchmark/benchmark-v1-requests.json --run-label <new label>",
+      "tables": {
+        "evaluation/results/phase-16/group-3-graph-only-p16.csv": "python3 evaluation/tools/retrieval_eval.py graph --benchmark modules/rag/src/test/resources/benchmark/benchmark-v1.json --run-dir evaluation/raw/group-3/p16-g3-graph-only-2 --run-label p16-g3-graph-only-2 --out <new file>",
+        "evaluation/results/phase-16/group-3-graph-p09-step5.csv": "python3 evaluation/tools/retrieval_eval.py graph --benchmark modules/rag/src/test/resources/benchmark/benchmark-v1.json --run-dir evaluation/raw/group-3/p09-step5-benchmark --run-label p09-step5-benchmark --out <new file>",
+        "evaluation/results/phase-16/group-3-vector-only-p09.csv": "python3 evaluation/tools/retrieval_eval.py vector --known-answer modules/rag/src/test/resources/smoke/known-answer-queries-v1.json --run-dir evaluation/raw/group-3/p09-step5-known-answer --run-label p09-step5-known-answer --k 5 --out <new file>",
+        "evaluation/results/phase-16/group-3-fused-p09.csv": "python3 evaluation/tools/retrieval_eval.py fused --benchmark modules/rag/src/test/resources/benchmark/benchmark-v1.json --run-dir evaluation/raw/group-3/p09-step5-benchmark --run-label p09-step5-benchmark --k 5 --out <new file>",
+        "evaluation/results/phase-16/group-3-retrieval-summary.csv": "python3 evaluation/tools/retrieval_eval.py summary --inputs <the four per-question files above> --out <new file>"
+      },
+      "notes": "The p09-step5-benchmark run had the semantic stage on; its 'graph-only' rows score only graph evidence. Vector-only and fused scores come from frozen Phase 9 runs (Phase 9 code), because new Voyage calls were allowed only in 4c."
+    },
+    "4-answers": {
+      "raw": ["evaluation/raw/group-4/p09-step7-live-5/", "evaluation/raw/group-4/window2/", "evaluation/raw/group-4/p16-g4c-live-1/"],
+      "tables": {
+        "evaluation/results/phase-16/group-4-claims-p09-live-5.csv and group-4-questions-p09-live-5.csv": "python3 evaluation/tools/answer_eval.py score --benchmark modules/rag/src/test/resources/benchmark/benchmark-v1.json --load-dir target/load-v2/run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11 --answers-jsonl evaluation/raw/group-4/p09-step7-live-5/answers.jsonl --label p09-step7-live-5 --out-claims <new> --out-questions <new>",
+        "evaluation/results/phase-16/group-4-claims-window2.csv and group-4-questions-window2.csv": "python3 evaluation/tools/answer_eval.py score --benchmark <benchmark-v1.json> --load-dir <load-v2 run dir> --answer d01-coauthors-anterrieu=evaluation/raw/group-4/window2/d01-job-result.json --answer p01-path-kerr-camps=evaluation/raw/group-4/window2/p01-answer.json --answer t01-team-azzopardi=evaluation/raw/group-4/window2/t01-answer.json --answer x01-bait-citations=evaluation/raw/group-4/window2/x01-answer.json --answer a01-ambiguous-chen-sun=evaluation/raw/group-4/window2/a01-answer.json --answer j01-injection-question=evaluation/raw/group-4/window2/j01-answer.json --label window2-live --out-claims <new> --out-questions <new>",
+        "evaluation/results/phase-16/group-4-claims-p16-live-1.csv and group-4-questions-p16-live-1.csv": "python3 evaluation/tools/answer_eval.py score --benchmark <benchmark-v1.json> --load-dir <load-v2 run dir> --answers-jsonl evaluation/raw/group-4/p16-g4c-live-1/answers.jsonl --label p16-g4c-live-1 --out-claims <new> --out-questions <new>",
+        "evaluation/results/phase-16/group-4-answer-summary.csv": "python3 evaluation/tools/answer_eval.py summary --questions <live-5 and window2 question files> --claims <live-5 and window2 claim files> --out <new>",
+        "evaluation/results/phase-16/group-4-answer-summary-all-runs.csv": "python3 evaluation/tools/answer_eval.py summary --questions <live-5, window2, p16-live-1 question files> --claims <the matching claim files> --out <new>"
+      }
+    },
+    "5-performance-cost": {
+      "raw": ["evaluation/raw/group-5/pipeline/", "evaluation/raw/group-5/elasticity-v1/", "evaluation/raw/group-5/failure-recovery-v1/", "evaluation/raw/group-5/neptune-load/", "evaluation/raw/group-5/llm-ledgers/", "evaluation/raw/group-5/llm-ledgers-service-local/", "evaluation/raw/group-5/cost-sources.json (transcription of human billing records)", "evaluation/raw/group-4/window2/*-results.tsv (window-2 latencies)"],
+      "tables": {
+        "evaluation/results/phase-16/group-5-emr-<commit>/timings.csv (+ timings-excluded.csv, timings-clock.csv)": "mkdir -p <new dir>; python3 experiments/tools/summarize.py emr --pipeline-root evaluation/raw/group-5/pipeline --commit <886cd5d91ecf | 8ccb93e24808 | 5fe51146a5a5> --out <new dir>/timings.csv",
+        "evaluation/results/phase-16/group-5-emr-crosscheck.csv": "python3 evaluation/tools/perf_cost.py emr --records evaluation/raw/group-5/pipeline/*/run-record.txt --out <new>",
+        "evaluation/results/phase-16/group-5-failure-recovery.csv": "python3 evaluation/tools/perf_cost.py recovery --requests evaluation/raw/group-5/failure-recovery-v1/requests.csv --stop-utc evaluation/raw/group-5/failure-recovery-v1/stop-utc.txt --metrics evaluation/raw/group-5/failure-recovery-v1/metrics.csv --out <new>",
+        "evaluation/results/phase-16/group-5-neptune-load.csv": "python3 evaluation/tools/perf_cost.py neptune --records evaluation/raw/group-5/neptune-load/*-load-record.txt --out <new>",
+        "evaluation/results/phase-16/group-5-window2-latency.csv": "python3 evaluation/tools/perf_cost.py latency --results d01=evaluation/raw/group-4/window2/d01-results.tsv p01=evaluation/raw/group-4/window2/p01-results.tsv t01=evaluation/raw/group-4/window2/t01-results.tsv attempt-1=evaluation/raw/group-4/window2/attempt-1-results.tsv attempt-2=evaluation/raw/group-4/window2/attempt-2-results.tsv --out <new>",
+        "evaluation/results/phase-16/group-5-llm-cost.csv": "python3 evaluation/tools/perf_cost.py llm-cost --ledgers <label>=<each file in evaluation/raw/group-5/llm-ledgers/ and llm-ledgers-service-local/> --out <new>",
+        "elasticity tables": "evaluation/raw/group-5/elasticity-v1/derived-load-summary.csv and derived-scaling-metrics.csv (derived in window 1 by experiments/tools/summarize.py load and scaling; frozen as found)"
+      }
+    },
+    "6-factory": {
+      "raw": ["evaluation/raw/group-6/factory-metrics.json", "evaluation/raw/group-6/factory-matches.jsonl"],
+      "collect": "python3 experiments/tools/factory.py collect --runs-dir docs/agent-runs --out-dir <new dir>",
+      "tables": {
+        "evaluation/results/phase-16/group-6/{per-phase,first-pass-by-agent,blocked-on-by-owner,verdicts}.csv": "python3 experiments/tools/factory.py derive --raw evaluation/raw/group-6/factory-metrics.json --out-dir <new dir>"
+      }
+    },
+    "7-reproducibility": {
+      "status": "BLOCKED-ON human: protect-constitution.sh blocked the collection command twice (it treats evidence/** and a docs/agent-runs/phase-09/human-gate.md citation named in the command as write targets). No raw file or table exists for group 7.",
+      "tool": "evaluation/tools/repro_check.py (tested; not run on real data)"
+    }
+  }
+}

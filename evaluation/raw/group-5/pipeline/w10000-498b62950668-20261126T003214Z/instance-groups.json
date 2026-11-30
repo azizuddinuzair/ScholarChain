@@ -1,0 +1,16 @@
+[
+  {
+    "Name": "primary",
+    "InstanceGroupType": "MASTER",
+    "InstanceType": "m5.large",
+    "InstanceCount": 1,
+    "Market": "ON_DEMAND"
+  },
+  {
+    "Name": "core",
+    "InstanceGroupType": "CORE",
+    "InstanceType": "m5.large",
+    "InstanceCount": 2,
+    "Market": "ON_DEMAND"
+  }
+]

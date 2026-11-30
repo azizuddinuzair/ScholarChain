@@ -1,0 +1,5 @@
+:ID,:START_ID,:END_ID,:TYPE,windowId:String
+H1,R1,M1,HAS_METRICS,all-years
+H2,R2,M2,HAS_METRICS,all-years
+H3,R3,M3,HAS_METRICS,all-years
+H4,R4,M4,HAS_METRICS,all-years

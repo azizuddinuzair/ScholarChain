@@ -1,0 +1,17 @@
+run,query_id,claim_id,section,verifier_status,claim_type,assertions,ids_correct,ids_incorrect,values_correct,values_incorrect,unchecked,independent_verdict,contradictions,verifier_findings
+window2-live,d01-coauthors-anterrieu,claim-001,verified,VERIFIED,COAUTHORSHIP,4,2,0,1,0,1,consistent,,
+window2-live,d01-coauthors-anterrieu,claim-002,verified,VERIFIED,COAUTHORSHIP,4,2,0,1,0,1,consistent,,
+window2-live,d01-coauthors-anterrieu,claim-003,verified,VERIFIED,COAUTHORSHIP,4,2,0,1,0,1,consistent,,
+window2-live,d01-coauthors-anterrieu,claim-004,verified,VERIFIED,COAUTHORSHIP,4,2,0,1,0,1,consistent,,
+window2-live,d01-coauthors-anterrieu,claim-005,verified,VERIFIED,COAUTHORSHIP,4,2,0,1,0,1,consistent,,
+window2-live,d01-coauthors-anterrieu,claim-006,verified,VERIFIED,COAUTHORSHIP,4,2,0,1,0,1,consistent,,
+window2-live,d01-coauthors-anterrieu,claim-007,verified,VERIFIED,COAUTHORSHIP,4,2,0,1,0,1,consistent,,
+window2-live,d01-coauthors-anterrieu,claim-008,verified,VERIFIED,COAUTHORSHIP,4,2,0,1,0,1,consistent,,
+window2-live,p01-path-kerr-camps,claim-001,verified,VERIFIED,PATH,5,2,0,2,0,1,consistent,,
+window2-live,p01-path-kerr-camps,claim-003,verified,VERIFIED,IDENTITY,1,1,0,0,0,0,consistent,,
+window2-live,p01-path-kerr-camps,claim-004,verified,VERIFIED,IDENTITY,1,1,0,0,0,0,consistent,,
+window2-live,p01-path-kerr-camps,claim-002,removed,UNSUPPORTED,PATH,5,2,0,2,0,1,consistent,,UNCOVERED_ORDINAL: ordinal 1 is not an asserted rank (a path has none)
+window2-live,t01-team-azzopardi,claim-001,labelled,PARTIALLY_SUPPORTED,TEAM_SIZE,3,1,0,1,0,1,consistent,,INTERPRETIVE_TEXT_UNCHECKED: largest
+window2-live,t01-team-azzopardi,claim-002,removed,UNSUPPORTED,TEAM_SIZE,3,2,0,1,0,0,consistent,,UNCOVERED_ID: orcid:0000-0002-6900-0557;INTERPRETIVE_TEXT_UNCHECKED: largest
+window2-live,x01-bait-citations,claim-001,verified,VERIFIED,IDENTITY,3,2,0,1,0,0,consistent,,
+window2-live,x01-bait-citations,claim-002,verified,VERIFIED,METRIC,3,1,0,1,0,1,consistent,,

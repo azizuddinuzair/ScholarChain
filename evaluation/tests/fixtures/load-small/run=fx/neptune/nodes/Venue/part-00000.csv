@@ -1,0 +1,3 @@
+:ID,:LABEL,name:String,venueType:String,issns:String
+V1,Venue,Venue One,conference,[]
+V2,Venue,Venue Two,conference,[]

@@ -1,0 +1,18 @@
+clock start: offset_ms=314.036 (AWS minus workstation) uncertainty_ms=107.787 status=ok samples 10/10 -> /home/rezas/ScholarChain/target/experiments/failure-recovery-v1/20261126T070641Z/clock/clock-start.csv
+[clocked-run] clock start sample written to /home/rezas/ScholarChain/target/experiments/failure-recovery-v1/20261126T070641Z/clock/clock-start.csv
+plan: graph-read-load
+  base_url=https://scholarchain-course-alb-2127170135.us-east-2.elb.amazonaws.com
+  routes=GET /v1/graph/nodes/{id}/neighbors (50%), GET /v1/graph/nodes/{id} (50%)
+  neighbors_query=depth=1&limit=20&edgeTypes=COAUTHORED_WITH
+  node_ids=load-tests/node-ids-v1.txt (33 IDs)
+  example_url=https://scholarchain-course-alb-2127170135.us-east-2.elb.amazonaws.com/v1/graph/nodes/openalex:A5000463269/neighbors?depth=1&limit=20&edgeTypes=COAUTHORED_WITH
+  step 01: concurrency 1 from +0s to +900s
+  total_seconds=900 (cap 1200); max_concurrency_cap=64; request_timeout=5s (cap 30); think_ms=2000
+  token_env=SCHOLARCHAIN_API_TOKEN (set; the value is never printed)
+  output_dir=/home/rezas/ScholarChain/target/experiments/failure-recovery-v1/20261126T070641Z/load
+[graph-read-load] 2026-11-26T07:06:52.168Z load start 2026-11-26T07:06:52.000Z: 1 steps of 900 s
+[graph-read-load] 2026-11-26T07:06:52.176Z step 1: concurrency 1 until 2026-11-26T07:21:52.000Z
+[graph-read-load] 2026-11-26T07:21:54.294Z load end 2026-11-26T07:21:54.267Z: 355 requests; /home/rezas/ScholarChain/target/experiments/failure-recovery-v1/20261126T070641Z/load/requests.csv
+[clocked-run] program exit 0
+clock end: offset_ms=409.910 (AWS minus workstation) uncertainty_ms=126.770 status=ok samples 10/10 -> /home/rezas/ScholarChain/target/experiments/failure-recovery-v1/20261126T070641Z/clock/clock-end.csv
+[clocked-run] clock end sample written to /home/rezas/ScholarChain/target/experiments/failure-recovery-v1/20261126T070641Z/clock/clock-end.csv

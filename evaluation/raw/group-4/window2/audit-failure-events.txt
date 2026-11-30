@@ -1,0 +1,2 @@
+{"ts":"2026-11-30T00:16:23.153648959Z","level":"WARN","service":"query-api","event":"workflow-failed","traceId":"24e41c391a184bf3b9071a436be8d8c8","queryId":"qry-80398668-707a-48dc-a4e4-c7a96e2c036a","cause":"AUDIT_RECORD_INVALID","error":"INTERNAL","latencyMs":16081}
+{"ts":"2026-11-30T00:21:02.819389267Z","level":"WARN","service":"query-api","event":"workflow-failed","traceId":"58446b3b14a84988a3ee81e1fd80520c","queryId":"qry-66e76fff-2821-4409-99f0-8beeac3d33d5","cause":"AUDIT_RECORD_INVALID","error":"INTERNAL","latencyMs":23531}

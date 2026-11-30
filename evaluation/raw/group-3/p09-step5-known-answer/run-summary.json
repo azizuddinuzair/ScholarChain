@@ -1,0 +1,8 @@
+{
+  "queries": 10,
+  "answered": 10,
+  "abstained": 0,
+  "audited": 10,
+  "stoppedReason": null,
+  "failures": []
+}

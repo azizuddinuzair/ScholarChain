@@ -1,0 +1,30 @@
+{
+  "files": [
+    {
+      "byteExact": true,
+      "frozenSha256": "7e921ef6b4443c12b7363d4fb69237b02a83f3b6f06c976c2010c06fd78de15e",
+      "maskedTokens": 0,
+      "name": "run-record.txt",
+      "source": "target/pipeline/w50000-5fe51146a5a5-20261126T053943Z/run-record.txt",
+      "sourceBytes": 1647,
+      "sourceSha256": "7e921ef6b4443c12b7363d4fb69237b02a83f3b6f06c976c2010c06fd78de15e"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "58b7a2152111f4b4bfa75d67fa1dd27970b245ef835b4ad60a9cba4d84b9d3bc",
+      "maskedTokens": 0,
+      "name": "instance-groups.json",
+      "source": "target/pipeline/w50000-5fe51146a5a5-20261126T053943Z/instance-groups.json",
+      "sourceBytes": 244,
+      "sourceSha256": "58b7a2152111f4b4bfa75d67fa1dd27970b245ef835b4ad60a9cba4d84b9d3bc"
+    }
+  ],
+  "frozenAt": "2026-11-30T04:11:38Z",
+  "git": {
+    "commit": "97e82eb99c3f164be17310e6b0c36ee984205011",
+    "workingTreeDirty": true
+  },
+  "note": "EMR bounded-pipeline run record from scripts/run-bounded-pipeline.sh (AWS window 1). Timelines in the record come from the EMR API (AWS clock).",
+  "schemaVersion": "phase16-frozen-manifest-v1",
+  "tool": "evaluation/tools/freeze.py"
+}

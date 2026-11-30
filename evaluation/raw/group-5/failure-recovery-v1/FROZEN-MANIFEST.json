@@ -1,0 +1,129 @@
+{
+  "files": [
+    {
+      "byteExact": true,
+      "frozenSha256": "a6066063e345250ea8aa82e08b062edcccd45d838af1c70142ce62bfbed969c0",
+      "maskedTokens": 0,
+      "name": "run-record.txt",
+      "source": "target/experiments/failure-recovery-v1/20261126T070641Z/run-record.txt",
+      "sourceBytes": 2240,
+      "sourceSha256": "a6066063e345250ea8aa82e08b062edcccd45d838af1c70142ce62bfbed969c0"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "1afc6d49f5b4bc614e44f35427e9e64c4e59cc23258698ddad707a395799119f",
+      "maskedTokens": 0,
+      "name": "run.log",
+      "source": "target/experiments/failure-recovery-v1/20261126T070641Z/run.log",
+      "sourceBytes": 1893,
+      "sourceSha256": "1afc6d49f5b4bc614e44f35427e9e64c4e59cc23258698ddad707a395799119f"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "8b433d10e3a75f2f8d188e12d30f1060af848eb5357dae511773bf5a0f136468",
+      "maskedTokens": 0,
+      "name": "requests.csv",
+      "source": "target/experiments/failure-recovery-v1/20261126T070641Z/load/requests.csv",
+      "sourceBytes": 43207,
+      "sourceSha256": "8b433d10e3a75f2f8d188e12d30f1060af848eb5357dae511773bf5a0f136468"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "440603e08a822993d552d266667b342a8d82cdb666b693d3b5a95e4f696b8d9a",
+      "maskedTokens": 0,
+      "name": "steps.csv",
+      "source": "target/experiments/failure-recovery-v1/20261126T070641Z/load/steps.csv",
+      "sourceBytes": 89,
+      "sourceSha256": "440603e08a822993d552d266667b342a8d82cdb666b693d3b5a95e4f696b8d9a"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "4b8870f3f06a40fe7201941a2c0d3b19b8f21adaa4b3a52e4dd98b12951a541e",
+      "maskedTokens": 0,
+      "name": "load-record.txt",
+      "source": "target/experiments/failure-recovery-v1/20261126T070641Z/load/load-record.txt",
+      "sourceBytes": 521,
+      "sourceSha256": "4b8870f3f06a40fe7201941a2c0d3b19b8f21adaa4b3a52e4dd98b12951a541e"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "1fe450295856190d06926099a701db762e52da4a493b3feca717640aa1bb06a5",
+      "maskedTokens": 0,
+      "name": "metrics.csv",
+      "source": "target/experiments/failure-recovery-v1/20261126T070641Z/metrics/metrics.csv",
+      "sourceBytes": 27985,
+      "sourceSha256": "1fe450295856190d06926099a701db762e52da4a493b3feca717640aa1bb06a5"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "9d49fa2d7eb37a6455a15688071c6e3a0b60dbe5bbfffdc6b76f543598b8905e",
+      "maskedTokens": 0,
+      "name": "export-record.txt",
+      "source": "target/experiments/failure-recovery-v1/20261126T070641Z/metrics/export-record.txt",
+      "sourceBytes": 587,
+      "sourceSha256": "9d49fa2d7eb37a6455a15688071c6e3a0b60dbe5bbfffdc6b76f543598b8905e"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "64d816350e09017bf111e03268b695cea7c33f8ca99f248eefff49e10f7edabd",
+      "maskedTokens": 0,
+      "name": "get-metric-data-response.json",
+      "source": "target/experiments/failure-recovery-v1/20261126T070641Z/metrics/get-metric-data-response.json",
+      "sourceBytes": 10769,
+      "sourceSha256": "64d816350e09017bf111e03268b695cea7c33f8ca99f248eefff49e10f7edabd"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "422d17c0de8ff05b439956897329c93bd0c85af468f8b173b87bd1dd5fcd880f",
+      "maskedTokens": 0,
+      "name": "clock-start.csv",
+      "source": "target/experiments/failure-recovery-v1/20261126T070641Z/clock/clock-start.csv",
+      "sourceBytes": 313,
+      "sourceSha256": "422d17c0de8ff05b439956897329c93bd0c85af468f8b173b87bd1dd5fcd880f"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "38b036e418ce8606731f0510f1f760cd2a2df036094a150af4ab1bfb016a50a3",
+      "maskedTokens": 0,
+      "name": "clock-end.csv",
+      "source": "target/experiments/failure-recovery-v1/20261126T070641Z/clock/clock-end.csv",
+      "sourceBytes": 311,
+      "sourceSha256": "38b036e418ce8606731f0510f1f760cd2a2df036094a150af4ab1bfb016a50a3"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "82f439fc729422f59151200866ea4158a8881deef9ba3c24317f87b4a009577c",
+      "maskedTokens": 0,
+      "name": "clock-start-samples.csv",
+      "source": "target/experiments/failure-recovery-v1/20261126T070641Z/clock/clock-start-samples.csv",
+      "sourceBytes": 1439,
+      "sourceSha256": "82f439fc729422f59151200866ea4158a8881deef9ba3c24317f87b4a009577c"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "0e90ea0b0412bd0ca080e4dfda276a5728aac4ef466c59ea99c68e53ccaa06fe",
+      "maskedTokens": 0,
+      "name": "clock-end-samples.csv",
+      "source": "target/experiments/failure-recovery-v1/20261126T070641Z/clock/clock-end-samples.csv",
+      "sourceBytes": 1439,
+      "sourceSha256": "0e90ea0b0412bd0ca080e4dfda276a5728aac4ef466c59ea99c68e53ccaa06fe"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "d41d6899a872019225d4951fbabcb84803138f0018a1e32c1ea8987163998a5f",
+      "maskedTokens": 0,
+      "name": "stop-utc.txt",
+      "source": "target/failure-stop-time.txt",
+      "sourceBytes": 21,
+      "sourceSha256": "d41d6899a872019225d4951fbabcb84803138f0018a1e32c1ea8987163998a5f"
+    }
+  ],
+  "frozenAt": "2026-11-30T04:11:38Z",
+  "git": {
+    "commit": "97e82eb99c3f164be17310e6b0c36ee984205011",
+    "workingTreeDirty": true
+  },
+  "note": "failure-recovery-v1 run 20261126T070641Z (AWS window 1). The 5 s poll (tasks.csv, service.csv) was not run in the window, so derived-recovery.csv was never produced; stop-utc.txt is target/failure-stop-time.txt (human, workstation clock).",
+  "schemaVersion": "phase16-frozen-manifest-v1",
+  "tool": "evaluation/tools/freeze.py"
+}

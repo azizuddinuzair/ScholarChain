@@ -1,0 +1,1 @@
+{"question":"Who are Eric Anterrieu's most frequent coauthors?","mode":"sync","dryRun":false,"structured":{"operations":["DIRECT_COAUTHORS"],"windowId":"all-years","k":10,"researcherNames":["Eric Anterrieu"]}}

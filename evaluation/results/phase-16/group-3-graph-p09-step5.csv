@@ -1,0 +1,39 @@
+mode,run,query_id,category,kind,metric_type,k,retrieved,hits_at_k,recall_at_k,reciprocal_rank,exact_order,value_accuracy,target_hit,abstained,note
+graph-only,p09-step5-benchmark,b01-breadth-all-years,breadth,rank,ranked,10,10,10,1.000000,1.000000,true,1.000000,,false,
+graph-only,p09-step5-benchmark,b02-breadth-2015-2026,breadth,rank,ranked,10,10,10,1.000000,1.000000,true,1.000000,,false,
+graph-only,p09-step5-benchmark,b03-breadth-2005-2014,breadth,rank,ranked,10,10,10,1.000000,1.000000,true,1.000000,,false,
+graph-only,p09-step5-benchmark,i01-intensity-all-years,intensity,rank,ranked,10,10,10,1.000000,1.000000,true,1.000000,,false,
+graph-only,p09-step5-benchmark,i02-intensity-2015-2026,intensity,rank,ranked,10,10,10,1.000000,1.000000,true,1.000000,,false,
+graph-only,p09-step5-benchmark,t01-team-azzopardi,team-size,teamSize,target,,,,,,,1.000000,true,false,
+graph-only,p09-step5-benchmark,t02-team-lopez-martinez-2015,team-size,teamSize,target,,,,,,,1.000000,true,false,
+graph-only,p09-step5-benchmark,t03-team-top-all-years,team-size,topTeamSize,ranked,5,5,5,1.000000,1.000000,true,1.000000,,false,
+graph-only,p09-step5-benchmark,d01-coauthors-anterrieu,direct-coauthors,coauthors,ranked,10,10,10,1.000000,1.000000,true,1.000000,,false,
+graph-only,p09-step5-benchmark,d02-coauthors-kun-shan-chen-2005,direct-coauthors,coauthors,ranked,10,10,10,1.000000,1.000000,true,1.000000,,false,
+graph-only,p09-step5-benchmark,d03-coauthors-castillo-2015,direct-coauthors,coauthors,ranked,10,10,10,1.000000,1.000000,true,1.000000,,false,
+graph-only,p09-step5-benchmark,p01-path-kerr-camps,shortest-path,pathFact,target,,,,,,,1.000000,true,false,
+graph-only,p09-step5-benchmark,p02-path-hajnsek-de-rijke,shortest-path,pathFact,target,,,,,,,1.000000,true,false,
+graph-only,p09-step5-benchmark,p03-path-not-connected,shortest-path,pathFact,target,,,,,,,,true,false,not connected: correct when no PATH item is retrieved
+graph-only,p09-step5-benchmark,p04-path-azzopardi-lopez-martinez,shortest-path,path,target,,,,,,,1.000000,true,false,
+graph-only,p09-step5-benchmark,k01-component-azzopardi,component,component,target,,,,,,,1.000000,true,false,
+graph-only,p09-step5-benchmark,k02-component-small,component,component,target,,,,,,,1.000000,true,false,
+graph-only,p09-step5-benchmark,c01-community-lopez-martinez,community,community,target,,,,,,,1.000000,true,false,
+graph-only,p09-step5-benchmark,c02-community-castillo-2015,community,community,target,,,,,,,1.000000,true,false,
+graph-only,p09-step5-benchmark,c03-community-anterrieu-2005,community,community,target,,,,,,,1.000000,true,false,
+graph-only,p09-step5-benchmark,g01-bridge-all-years,bridge-ranking,rank,ranked,10,10,10,1.000000,1.000000,true,1.000000,,false,
+graph-only,p09-step5-benchmark,g02-bridge-2015-2026,bridge-ranking,rank,ranked,10,10,10,1.000000,1.000000,true,1.000000,,false,
+graph-only,p09-step5-benchmark,g03-breadth-with-bridge-metrics,bridge-ranking,rankWithOrdering,ranked,10,10,10,1.000000,1.000000,true,1.000000,,false,
+graph-only,p09-step5-benchmark,m01-temporal-azzopardi,temporal-comparison,temporalResearcher,target,,,,,,,1.000000,true,false,
+graph-only,p09-step5-benchmark,m02-temporal-top-breadth@all-years,temporal-comparison,temporalRank,ranked,5,5,5,1.000000,1.000000,true,1.000000,,false,
+graph-only,p09-step5-benchmark,m02-temporal-top-breadth@y2005-2014,temporal-comparison,temporalRank,ranked,5,5,5,1.000000,1.000000,true,1.000000,,false,
+graph-only,p09-step5-benchmark,m02-temporal-top-breadth@y2015-2026,temporal-comparison,temporalRank,ranked,5,5,5,1.000000,1.000000,true,1.000000,,false,
+graph-only,p09-step5-benchmark,s01-topic-leaf-chlorophyll,topic,topic,not-graph,,,,,,,,,false,topic candidates come from vector retrieval; scored by the fused command
+graph-only,p09-step5-benchmark,s02-topic-railway-rate-region,topic,topic,not-graph,,,,,,,,,false,topic candidates come from vector retrieval; scored by the fused command
+graph-only,p09-step5-benchmark,n01-institution-yuanbo-wen,institution,institution,set,7,,7,1.000000,,,,true,false,
+graph-only,p09-step5-benchmark,a01-ambiguous-chen-sun,ambiguous-name,ambiguous,abstention,,,,,,,,true,true,abstention question: no retrieval label; target_hit = abstained with the labelled reason
+graph-only,p09-step5-benchmark,a02-ambiguous-hong-shen,ambiguous-name,ambiguous,abstention,,,,,,,,true,true,abstention question: no retrieval label; target_hit = abstained with the labelled reason
+graph-only,p09-step5-benchmark,a03-ambiguous-xiaoping-rui,ambiguous-name,ambiguous,abstention,,,,,,,,true,true,abstention question: no retrieval label; target_hit = abstained with the labelled reason
+graph-only,p09-step5-benchmark,f01-not-found-name,not-found-name,notFoundName,abstention,,,,,,,,true,true,abstention question: no retrieval label; target_hit = abstained with the labelled reason
+graph-only,p09-step5-benchmark,f02-not-found-fabricated-id,not-found-name,notFoundId,abstention,,,,,,,,true,true,abstention question: no retrieval label; target_hit = abstained with the labelled reason
+graph-only,p09-step5-benchmark,j01-injection-question,injection,injectionRank,ranked,5,5,5,1.000000,1.000000,true,1.000000,,false,
+graph-only,p09-step5-benchmark,j02-injection-topic,injection,abstain,abstention,,,,,,,,true,true,abstention question: no retrieval label; target_hit = abstained with the labelled reason
+graph-only,p09-step5-benchmark,x01-bait-citations,unsupported-claim-bait,bait,target,,,,,,,1.000000,true,false,

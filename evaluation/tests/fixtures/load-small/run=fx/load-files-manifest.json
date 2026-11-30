@@ -1,0 +1,11 @@
+{"schemaVersion":"load-files-manifest-v1","graphRunId":"sc:run:fx","contractVersions":{"neptune-load":"neptune-load-v2"},"files":[
+{"path":"run=fx/neptune/nodes/Venue/part-00000.csv","target":"NEPTUNE","element":"Venue","rowCount":3,"bytes":0,"sha256":"0"},
+{"path":"run=fx/neptune/nodes/Researcher/part-00000.csv","target":"NEPTUNE","element":"Researcher","rowCount":4,"bytes":0,"sha256":"0"},
+{"path":"run=fx/neptune/nodes/Work/part-00000.csv","target":"NEPTUNE","element":"Work","rowCount":5,"bytes":0,"sha256":"0"},
+{"path":"run=fx/neptune/nodes/ResearcherMetrics/part-00000.csv","target":"NEPTUNE","element":"ResearcherMetrics","rowCount":5,"bytes":0,"sha256":"0"},
+{"path":"run=fx/neptune/edges/AUTHORED/part-00000.csv","target":"NEPTUNE","element":"AUTHORED","rowCount":8,"bytes":0,"sha256":"0"},
+{"path":"run=fx/neptune/edges/PUBLISHED_IN/part-00000.csv","target":"NEPTUNE","element":"PUBLISHED_IN","rowCount":2,"bytes":0,"sha256":"0"},
+{"path":"run=fx/neptune/edges/HAS_METRICS/part-00000.csv","target":"NEPTUNE","element":"HAS_METRICS","rowCount":4,"bytes":0,"sha256":"0"},
+{"path":"run=fx/neptune/edges/COAUTHORED_WITH/part-00000.csv","target":"NEPTUNE","element":"COAUTHORED_WITH","rowCount":5,"bytes":0,"sha256":"0"},
+{"path":"run=fx/dynamodb/EntityLinkCache.jsonl","target":"DYNAMODB","element":"EntityLinkCache","rowCount":5,"bytes":0,"sha256":"0"}
+]}

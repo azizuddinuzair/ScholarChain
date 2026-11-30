@@ -1,0 +1,4 @@
+
+[smoke-test] STEP 01: preflight
+[smoke-test] question x01-bait-citations is not a known-answer question (bait); choose one whose expected result is an answer with evidence
+[smoke-test] FAIL: --question-id x01-bait-citations cannot be the known-answer query (see above)

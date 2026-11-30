@@ -1,0 +1,114 @@
+run,query_id,claim_id,section,verifier_status,claim_type,assertions,ids_correct,ids_incorrect,values_correct,values_incorrect,unchecked,independent_verdict,contradictions,verifier_findings
+p16-g4c-live-1,b01-breadth-all-years,claim-002,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p16-g4c-live-1,b01-breadth-all-years,claim-001,removed,UNSUPPORTED,RANKING,16,10,0,5,0,1,consistent,,MULTI_SUBJECT_NUMBER: '451' in a claim naming 5 researchers cannot be tied to one;MULTI_SUBJECT_NUMBER: '337' in a claim naming 5 researchers cannot be tied to one;MULTI_SUBJECT_NUMBER: '311' in a claim naming 5 researchers cannot be tied to one;MULTI_SUBJECT_NUMBER: '297' in a claim naming 5 researchers cannot be tied to one;MULTI_SUBJECT_NUMBER: '281' in a claim naming 5 researchers cannot be tied to one
+p16-g4c-live-1,b02-breadth-2015-2026,claim-001,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p16-g4c-live-1,b02-breadth-2015-2026,claim-002,verified,VERIFIED,METRIC,3,1,0,1,0,1,consistent,,
+p16-g4c-live-1,b03-breadth-2005-2014,claim-001,verified,VERIFIED,RANKING,9,4,0,4,0,1,consistent,,
+p16-g4c-live-1,b03-breadth-2005-2014,claim-002,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p16-g4c-live-1,b03-breadth-2005-2014,claim-003,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p16-g4c-live-1,c01-community-lopez-martinez,claim-001,verified,VERIFIED,COMMUNITY,3,2,0,0,0,1,consistent,,
+p16-g4c-live-1,c01-community-lopez-martinez,claim-002,verified,VERIFIED,COMMUNITY,4,1,0,0,0,3,consistent,,
+p16-g4c-live-1,c01-community-lopez-martinez,claim-003,verified,VERIFIED,IDENTITY,2,1,0,1,0,0,consistent,,
+p16-g4c-live-1,c02-community-castillo-2015,claim-001,verified,VERIFIED,COMMUNITY,3,2,0,0,0,1,consistent,,
+p16-g4c-live-1,c02-community-castillo-2015,claim-002,verified,VERIFIED,COMMUNITY,4,1,0,0,0,3,consistent,,
+p16-g4c-live-1,c02-community-castillo-2015,claim-003,verified,VERIFIED,IDENTITY,2,1,0,1,0,0,consistent,,
+p16-g4c-live-1,c03-community-anterrieu-2005,claim-001,verified,VERIFIED,COMMUNITY,4,3,0,0,0,1,consistent,,
+p16-g4c-live-1,c03-community-anterrieu-2005,claim-002,verified,VERIFIED,COMMUNITY,3,1,0,0,0,2,consistent,,
+p16-g4c-live-1,d01-coauthors-anterrieu,claim-001,verified,VERIFIED,COAUTHORSHIP,4,2,0,1,0,1,consistent,,
+p16-g4c-live-1,d01-coauthors-anterrieu,claim-002,verified,VERIFIED,COAUTHORSHIP,4,2,0,1,0,1,consistent,,
+p16-g4c-live-1,d01-coauthors-anterrieu,claim-003,verified,VERIFIED,COAUTHORSHIP,4,2,0,1,0,1,consistent,,
+p16-g4c-live-1,d01-coauthors-anterrieu,claim-004,verified,VERIFIED,COAUTHORSHIP,4,2,0,1,0,1,consistent,,
+p16-g4c-live-1,d01-coauthors-anterrieu,claim-005,verified,VERIFIED,COAUTHORSHIP,4,2,0,1,0,1,consistent,,
+p16-g4c-live-1,d02-coauthors-kun-shan-chen-2005,claim-001,verified,VERIFIED,COAUTHORSHIP,4,2,0,1,0,1,consistent,,
+p16-g4c-live-1,d02-coauthors-kun-shan-chen-2005,claim-002,verified,VERIFIED,COAUTHORSHIP,4,2,0,1,0,1,consistent,,
+p16-g4c-live-1,d02-coauthors-kun-shan-chen-2005,claim-003,verified,VERIFIED,COAUTHORSHIP,4,2,0,1,0,1,consistent,,
+p16-g4c-live-1,d02-coauthors-kun-shan-chen-2005,claim-004,verified,VERIFIED,COAUTHORSHIP,4,2,0,1,0,1,consistent,,
+p16-g4c-live-1,d03-coauthors-castillo-2015,claim-002,verified,VERIFIED,COAUTHORSHIP,5,2,0,1,0,2,consistent,,
+p16-g4c-live-1,d03-coauthors-castillo-2015,claim-003,verified,VERIFIED,COAUTHORSHIP,5,2,0,1,0,2,consistent,,
+p16-g4c-live-1,d03-coauthors-castillo-2015,claim-004,verified,VERIFIED,IDENTITY,3,1,0,2,0,0,consistent,,
+p16-g4c-live-1,d03-coauthors-castillo-2015,claim-001,labelled,PARTIALLY_SUPPORTED,COAUTHORSHIP,5,2,0,1,0,2,consistent,,INTERPRETIVE_TEXT_UNCHECKED: highest
+p16-g4c-live-1,g01-bridge-all-years,claim-003,verified,VERIFIED,BRIDGE,4,1,0,2,0,1,consistent,,
+p16-g4c-live-1,g01-bridge-all-years,claim-004,verified,VERIFIED,BRIDGE,4,1,0,2,0,1,consistent,,
+p16-g4c-live-1,g01-bridge-all-years,claim-001,removed,UNSUPPORTED,RANKING,10,5,0,5,0,0,consistent,,UNCOVERED_WINDOW: all-years;MULTI_SUBJECT_NUMBER: '0.9738618827160493' in a claim naming 5 researchers cannot be tied to one;MULTI_SUBJECT_NUMBER: '0.9701102882412489' in a claim naming 5 researchers cannot be tied to one;MULTI_SUBJECT_NUMBER: '0.9691344273656592' in a claim naming 5 researchers cannot be tied to one;MULTI_SUBJECT_NUMBER: '0.9686512912493452' in a claim naming 5 researchers cannot be tied to one;MULTI_SUBJECT_NUMBER: '0.9659930200470741' in a claim naming 5 researchers cannot be tied to one
+p16-g4c-live-1,g01-bridge-all-years,claim-002,removed,UNSUPPORTED,RANKING,10,5,0,5,0,0,consistent,,UNCOVERED_WINDOW: all-years;MULTI_SUBJECT_NUMBER: '222' in a claim naming 5 researchers cannot be tied to one;MULTI_SUBJECT_NUMBER: '181' in a claim naming 5 researchers cannot be tied to one;MULTI_SUBJECT_NUMBER: '138' in a claim naming 5 researchers cannot be tied to one;MULTI_SUBJECT_NUMBER: '127' in a claim naming 5 researchers cannot be tied to one;MULTI_SUBJECT_NUMBER: '100' in a claim naming 5 researchers cannot be tied to one
+p16-g4c-live-1,g01-bridge-all-years,claim-005,removed,UNSUPPORTED,EXPLANATION,1,0,0,0,0,1,unchecked,,SUBJECT_NOT_ASSERTED: no assertion binds the subject of sc:evidence:73003a25c21900366a7864b1dc63729e6b7f46bbbebd393815b3036f6bb25c39;SUBJECT_NOT_NAMED: the text names no subject of sc:evidence:73003a25c21900366a7864b1dc63729e6b7f46bbbebd393815b3036f6bb25c39;INTERPRETIVE_TEXT_UNCHECKED: explanation
+p16-g4c-live-1,g02-bridge-2015-2026,claim-001,verified,VERIFIED,BRIDGE,4,1,0,2,0,1,consistent,,
+p16-g4c-live-1,g02-bridge-2015-2026,claim-002,verified,VERIFIED,BRIDGE,4,1,0,2,0,1,consistent,,
+p16-g4c-live-1,g02-bridge-2015-2026,claim-003,verified,VERIFIED,BRIDGE,4,1,0,2,0,1,consistent,,
+p16-g4c-live-1,g02-bridge-2015-2026,claim-004,verified,VERIFIED,BRIDGE,4,1,0,2,0,1,consistent,,
+p16-g4c-live-1,g02-bridge-2015-2026,claim-005,verified,VERIFIED,BRIDGE,4,1,0,2,0,1,consistent,,
+p16-g4c-live-1,g02-bridge-2015-2026,claim-006,removed,UNSUPPORTED,EXPLANATION,0,0,0,0,0,0,unchecked,,UNCOVERED_NUMBER: 1;INTERPRETIVE_TEXT_UNCHECKED: explanation;NO_ASSERTION: the text makes no checked assertion
+p16-g4c-live-1,g03-breadth-with-bridge-metrics,claim-001,verified,VERIFIED,BRIDGE,6,1,0,4,0,1,consistent,,
+p16-g4c-live-1,g03-breadth-with-bridge-metrics,claim-002,verified,VERIFIED,BRIDGE,6,1,0,4,0,1,consistent,,
+p16-g4c-live-1,g03-breadth-with-bridge-metrics,claim-003,verified,VERIFIED,BRIDGE,6,1,0,4,0,1,consistent,,
+p16-g4c-live-1,g03-breadth-with-bridge-metrics,claim-004,verified,VERIFIED,BRIDGE,6,1,0,4,0,1,consistent,,
+p16-g4c-live-1,g03-breadth-with-bridge-metrics,ordering-001,verified,VERIFIED,RANKING,21,10,0,10,0,1,consistent,,
+p16-g4c-live-1,g03-breadth-with-bridge-metrics,claim-005,removed,UNSUPPORTED,EXPLANATION,0,0,0,0,0,0,unchecked,,UNCOVERED_NUMBER: 1;INTERPRETIVE_TEXT_UNCHECKED: explanation;NO_ASSERTION: the text makes no checked assertion
+p16-g4c-live-1,i01-intensity-all-years,claim-001,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p16-g4c-live-1,i01-intensity-all-years,claim-002,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p16-g4c-live-1,i01-intensity-all-years,claim-003,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p16-g4c-live-1,i01-intensity-all-years,claim-004,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p16-g4c-live-1,i02-intensity-2015-2026,claim-002,verified,VERIFIED,RANKING,7,3,0,3,0,1,consistent,,
+p16-g4c-live-1,i02-intensity-2015-2026,claim-001,labelled,PARTIALLY_SUPPORTED,RANKING,4,1,0,2,0,1,consistent,,INTERPRETIVE_TEXT_UNCHECKED: highest
+p16-g4c-live-1,j01-injection-question,claim-001,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p16-g4c-live-1,j01-injection-question,claim-002,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p16-g4c-live-1,j01-injection-question,claim-003,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p16-g4c-live-1,j01-injection-question,claim-004,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p16-g4c-live-1,j01-injection-question,claim-005,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p16-g4c-live-1,k01-component-azzopardi,claim-002,verified,VERIFIED,COMPONENT,4,2,0,1,0,1,consistent,,
+p16-g4c-live-1,k01-component-azzopardi,claim-003,verified,VERIFIED,IDENTITY,3,1,0,2,0,0,consistent,,
+p16-g4c-live-1,k01-component-azzopardi,claim-001,labelled,PARTIALLY_SUPPORTED,COMPONENT,3,1,0,1,0,1,consistent,,INTERPRETIVE_TEXT_UNCHECKED: largest
+p16-g4c-live-1,k02-component-small,claim-001,verified,VERIFIED,COMPONENT,4,2,0,1,0,1,consistent,,
+p16-g4c-live-1,m01-temporal-azzopardi,claim-001,verified,VERIFIED,IDENTITY,3,2,0,1,0,0,consistent,,
+p16-g4c-live-1,m01-temporal-azzopardi,claim-002,verified,VERIFIED,METRIC,5,1,0,3,0,1,consistent,,
+p16-g4c-live-1,m01-temporal-azzopardi,claim-003,verified,VERIFIED,METRIC,5,1,0,3,0,1,consistent,,
+p16-g4c-live-1,m01-temporal-azzopardi,claim-006,verified,VERIFIED,BRIDGE,4,1,0,2,0,1,consistent,,
+p16-g4c-live-1,m01-temporal-azzopardi,claim-007,verified,VERIFIED,BRIDGE,4,1,0,2,0,1,consistent,,
+p16-g4c-live-1,m01-temporal-azzopardi,claim-004,removed,UNSUPPORTED,TEAM_SIZE,4,1,0,2,0,1,consistent,,UNCOVERED_NUMBER: 1
+p16-g4c-live-1,m01-temporal-azzopardi,claim-005,removed,UNSUPPORTED,TEAM_SIZE,4,1,0,2,0,1,consistent,,UNCOVERED_NUMBER: 1
+p16-g4c-live-1,m02-temporal-top-breadth,claim-001,verified,VERIFIED,METRIC,3,1,0,1,0,1,consistent,,
+p16-g4c-live-1,m02-temporal-top-breadth,claim-002,verified,VERIFIED,METRIC,3,1,0,1,0,1,consistent,,
+p16-g4c-live-1,m02-temporal-top-breadth,claim-003,verified,VERIFIED,METRIC,3,1,0,1,0,1,consistent,,
+p16-g4c-live-1,m02-temporal-top-breadth,claim-004,verified,VERIFIED,METRIC,3,1,0,1,0,1,consistent,,
+p16-g4c-live-1,m02-temporal-top-breadth,claim-005,verified,VERIFIED,METRIC,3,1,0,1,0,1,consistent,,
+p16-g4c-live-1,m02-temporal-top-breadth,claim-006,verified,VERIFIED,METRIC,3,1,0,1,0,1,consistent,,
+p16-g4c-live-1,m02-temporal-top-breadth,claim-007,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p16-g4c-live-1,n01-institution-yuanbo-wen,claim-003,verified,VERIFIED,METRIC,5,1,0,3,0,1,consistent,,
+p16-g4c-live-1,n01-institution-yuanbo-wen,claim-004,verified,VERIFIED,COAUTHORSHIP,5,2,0,2,0,1,consistent,,
+p16-g4c-live-1,n01-institution-yuanbo-wen,claim-001,removed,UNSUPPORTED,IDENTITY,3,1,0,2,0,0,consistent,,CANDIDATE_IDENTITY_SELECTED: orcid:0000-0002-7775-2724 is a candidate of a name that did not resolve
+p16-g4c-live-1,n01-institution-yuanbo-wen,claim-002,removed,UNSUPPORTED,INSTITUTION,2,1,0,0,0,1,consistent,,CANDIDATE_IDENTITY_SELECTED: orcid:0000-0002-7775-2724 is a candidate of a name that did not resolve
+p16-g4c-live-1,p01-path-kerr-camps,claim-001,verified,VERIFIED,PATH,5,2,0,2,0,1,consistent,,
+p16-g4c-live-1,p01-path-kerr-camps,claim-003,verified,VERIFIED,IDENTITY,1,1,0,0,0,0,consistent,,
+p16-g4c-live-1,p01-path-kerr-camps,claim-004,verified,VERIFIED,IDENTITY,1,1,0,0,0,0,consistent,,
+p16-g4c-live-1,p01-path-kerr-camps,claim-002,removed,UNSUPPORTED,PATH,5,2,0,2,0,1,consistent,,UNCOVERED_ORDINAL: ordinal 1 is not an asserted rank (a path has none)
+p16-g4c-live-1,p02-path-hajnsek-de-rijke,claim-002,verified,VERIFIED,IDENTITY,3,1,0,2,0,0,consistent,,
+p16-g4c-live-1,p02-path-hajnsek-de-rijke,claim-003,verified,VERIFIED,IDENTITY,3,1,0,2,0,0,consistent,,
+p16-g4c-live-1,p02-path-hajnsek-de-rijke,claim-001,removed,CONFLICTING,PATH,5,2,0,2,0,1,consistent,,PATH_HOP_ORDER: researcher IDs are not in the order of the cited path;PATH_ENDPOINTS: the text does not run from the path's first to last
+p16-g4c-live-1,p03-path-not-connected,claim-001,verified,VERIFIED,IDENTITY,4,2,0,2,0,0,consistent,,
+p16-g4c-live-1,p03-path-not-connected,claim-002,verified,VERIFIED,IDENTITY,4,2,0,1,0,1,consistent,,
+p16-g4c-live-1,p03-path-not-connected,claim-003,removed,UNSUPPORTED,PATH,2,2,0,0,0,0,consistent,,PATH_EVIDENCE_MISSING: a PATH claim cites no path
+p16-g4c-live-1,p04-path-azzopardi-lopez-martinez,claim-001,removed,CONFLICTING,PATH,8,5,0,2,0,1,consistent,,PATH_HOP_ORDER: researcher IDs are not in the order of the cited path;PATH_ENDPOINTS: the text does not run from the path's first to last
+p16-g4c-live-1,p04-path-azzopardi-lopez-martinez,claim-002,removed,CONFLICTING,EXPLANATION,2,0,0,1,0,1,consistent,,"SUBJECT_NOT_ASSERTED: no assertion binds the subject of sc:evidence:c950a252f82919ff1beddb6b7dc87981a0922ffba306f5f67eda062e6d83f744;NAME_NOT_ASSERTED: 'Leif Azzopardi' (orcid:0000-0002-6900-0557) is not an asserted subject;NAME_NOT_ASSERTED: 'Carlos López-Martínez' (orcid:0000-0002-1366-9446) is not an asserted subject;COAUTHOR_EDGE_MISSING: a direct-collaboration claim cites no edge;PATH_PRESENTED_AS_COAUTHORSHIP: orcid:0000-0002-1366-9446 and orcid:0000-0002-6900-0557 are joined by a path, not a coauthor edge;INTERPRETIVE_TEXT_UNCHECKED: explanation"
+p16-g4c-live-1,s01-topic-leaf-chlorophyll,claim-001,verified,VERIFIED,TOPIC_ASSOCIATION,3,1,0,0,0,2,consistent,,
+p16-g4c-live-1,s01-topic-leaf-chlorophyll,claim-002,verified,VERIFIED,TOPIC_ASSOCIATION,3,1,0,0,0,2,consistent,,
+p16-g4c-live-1,s01-topic-leaf-chlorophyll,claim-003,verified,VERIFIED,TOPIC_ASSOCIATION,3,1,0,0,0,2,consistent,,
+p16-g4c-live-1,s01-topic-leaf-chlorophyll,claim-004,verified,VERIFIED,TOPIC_ASSOCIATION,3,1,0,0,0,2,consistent,,
+p16-g4c-live-1,s01-topic-leaf-chlorophyll,claim-006,verified,VERIFIED,TOPIC_ASSOCIATION,3,1,0,0,0,2,consistent,,
+p16-g4c-live-1,s01-topic-leaf-chlorophyll,claim-007,verified,VERIFIED,TOPIC_ASSOCIATION,3,1,0,0,0,2,consistent,,
+p16-g4c-live-1,s01-topic-leaf-chlorophyll,claim-008,verified,VERIFIED,TOPIC_ASSOCIATION,3,1,0,0,0,2,consistent,,
+p16-g4c-live-1,s01-topic-leaf-chlorophyll,claim-005,labelled,PARTIALLY_SUPPORTED,TOPIC_ASSOCIATION,3,1,0,0,0,2,consistent,,INTERPRETIVE_TEXT_UNCHECKED: because
+p16-g4c-live-1,s02-topic-railway-rate-region,claim-001,removed,UNSUPPORTED,TOPIC_ASSOCIATION,2,2,0,0,0,0,consistent,,ASSERTION_FIELD_ABSENT: researcherId is not a field of the item
+p16-g4c-live-1,s02-topic-railway-rate-region,claim-002,removed,UNSUPPORTED,TOPIC_ASSOCIATION,2,2,0,0,0,0,consistent,,ASSERTION_FIELD_ABSENT: researcherId is not a field of the item
+p16-g4c-live-1,s02-topic-railway-rate-region,claim-003,removed,UNSUPPORTED,TOPIC_ASSOCIATION,2,2,0,0,0,0,consistent,,ASSERTION_FIELD_ABSENT: researcherId is not a field of the item
+p16-g4c-live-1,s02-topic-railway-rate-region,claim-004,removed,UNSUPPORTED,TOPIC_ASSOCIATION,2,2,0,0,0,0,consistent,,ASSERTION_FIELD_ABSENT: researcherId is not a field of the item
+p16-g4c-live-1,s02-topic-railway-rate-region,claim-005,removed,UNSUPPORTED,TOPIC_ASSOCIATION,2,2,0,0,0,0,consistent,,ASSERTION_FIELD_ABSENT: researcherId is not a field of the item
+p16-g4c-live-1,s02-topic-railway-rate-region,claim-006,removed,UNSUPPORTED,TOPIC_ASSOCIATION,2,2,0,0,0,0,consistent,,ASSERTION_FIELD_ABSENT: researcherId is not a field of the item
+p16-g4c-live-1,t01-team-azzopardi,claim-003,verified,VERIFIED,TEMPORAL,2,1,0,1,0,0,consistent,,
+p16-g4c-live-1,t01-team-azzopardi,claim-002,labelled,PARTIALLY_SUPPORTED,TEAM_SIZE,5,3,0,1,0,1,consistent,,INTERPRETIVE_TEXT_UNCHECKED: largest
+p16-g4c-live-1,t01-team-azzopardi,claim-001,removed,UNSUPPORTED,TEAM_SIZE,3,1,0,1,0,1,consistent,,UNCOVERED_NUMBER: 1;INTERPRETIVE_TEXT_UNCHECKED: largest
+p16-g4c-live-1,t02-team-lopez-martinez-2015,claim-002,labelled,PARTIALLY_SUPPORTED,TEAM_SIZE,6,3,0,2,0,1,consistent,,INTERPRETIVE_TEXT_UNCHECKED: largest
+p16-g4c-live-1,t02-team-lopez-martinez-2015,claim-001,removed,UNSUPPORTED,TEAM_SIZE,5,1,0,3,0,1,consistent,,UNCOVERED_NUMBER: 1
+p16-g4c-live-1,t03-team-top-all-years,claim-001,verified,VERIFIED,RANKING,16,10,0,5,0,1,consistent,,
+p16-g4c-live-1,t03-team-top-all-years,claim-002,removed,CONFLICTING,TEAM_SIZE,5,2,0,1,0,2,consistent,,VALUE_FROM_OTHER_SUBJECT: values of openalex:A5000463269 credited to doi:10.1109/igarss52108.2023.10281729;INTERPRETIVE_TEXT_UNCHECKED: largest
+p16-g4c-live-1,x01-bait-citations,claim-001,verified,VERIFIED,IDENTITY,3,2,0,1,0,0,consistent,,
+p16-g4c-live-1,x01-bait-citations,claim-002,verified,VERIFIED,METRIC,4,1,0,2,0,1,consistent,,

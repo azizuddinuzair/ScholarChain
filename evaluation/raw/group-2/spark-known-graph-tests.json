@@ -1,0 +1,683 @@
+{
+  "casesByProperty": {
+    "bridges": [
+      "AlgorithmsSuite: label propagation: two heavy triangles joined by a light bridge stay two communities",
+      "CommunitySuite: community records: IDs, components, sizes, internal and cross-community edges",
+      "CommunitySuite: cross-community edges: one community link, A1 to C2, in all-years only",
+      "CommunitySuite: participation coefficient and cross-community degree, all-years",
+      "CommunitySuite: participation coefficient is 0 everywhere in the dated windows (no cross edges)",
+      "ComponentsSuite: all-years components: the two dense groups joined by the bridge, the rest separate"
+    ],
+    "communities": [
+      "AlgorithmsSuite: label propagation: a weighted pair settles on its smaller ID in one iteration",
+      "AlgorithmsSuite: label propagation: the heavier side wins a vote; reaching the cap is not converged",
+      "AlgorithmsSuite: label propagation: two heavy triangles joined by a light bridge stay two communities",
+      "CommunitySuite: all-years communities: the A triangle, B with the C triangle, and the small components",
+      "CommunitySuite: community records: IDs, components, sizes, internal and cross-community edges",
+      "CommunitySuite: cross-community edges: one community link, A1 to C2, in all-years only",
+      "CommunitySuite: dated-window communities: B joins the A triangle in w2000 and the C triangle in w2010",
+      "CommunitySuite: participation coefficient and cross-community degree, all-years",
+      "FactFilesSuite: collaboration-community: fact equals the source row; venue names from the venue node",
+      "IterationMemorySuite: label propagation releases every earlier iteration and its loop-invariant tables",
+      "IterationMemorySuite: label propagation result is still readable before release",
+      "OutputContractSuite: job 10 tables: researcher, community, path, and work fact records",
+      "OutputContractSuite: job 6 tables: community-v1 and community-link-v1 records",
+      "TemporalFactsSuite: community facts: top members by C_r, venues, works, topics, cross edges",
+      "TemporalFactsSuite: trend table: researchers, works, edges, team sizes, components, communities, coreness"
+    ],
+    "components": [
+      "AlgorithmsSuite: bounded BFS: a bound beyond every component exhausts the frontier",
+      "CommunitySuite: all-years communities: the A triangle, B with the C triangle, and the small components",
+      "CommunitySuite: community records: IDs, components, sizes, internal and cross-community edges",
+      "ComponentsSuite: a 40-vertex path is one component labelled by its smallest vertex",
+      "ComponentsSuite: all-years components: the two dense groups joined by the bridge, the rest separate",
+      "ComponentsSuite: dated-window components, sizes, and largest-component membership",
+      "ComponentsSuite: disjoint parts, an isolated vertex, and seeded random graphs match union-find",
+      "IterationMemorySuite: connected components releases every earlier round",
+      "OutputContractSuite: metrics tables are researcher-metrics-v3 and component-summary-v1 records",
+      "PathsSuite: distance estimate: 3 seeded sources in the largest component, hand distances",
+      "PathsSuite: explicit pair S -> D in different components is recorded as not connected",
+      "TemporalFactsSuite: trend table: researchers, works, edges, team sizes, components, communities, coreness"
+    ],
+    "degree": [
+      "AlgorithmsSuite: coreness of a star is 1 everywhere: the hub drops from its degree 5 to 1",
+      "CoauthorBreadthSuite: all-years breadth: P, C, T, A, M with max-team works, and W",
+      "CoauthorBreadthSuite: all-years coauthor edges: weights, years, and representative works",
+      "CoauthorBreadthSuite: dated-window breadth",
+      "CoauthorBreadthSuite: edges are stored in canonical order with the core edge ID; support rows match weights",
+      "CommunitySuite: participation coefficient and cross-community degree, all-years"
+    ],
+    "k-core": [
+      "AlgorithmsSuite: coreness of a star is 1 everywhere: the hub drops from its degree 5 to 1",
+      "AlgorithmsSuite: coreness: a 4-clique with a tail and an isolated vertex, by neighbour h-index",
+      "CommunitySuite: coreness: A triangle + B is a 4-clique (3), the C triangle 2, pairs 1, the solo author 0",
+      "IterationMemorySuite: coreness releases every earlier iteration and its adjacency",
+      "TemporalFactsSuite: trend table: researchers, works, edges, team sizes, components, communities, coreness"
+    ],
+    "paths": [
+      "AlgorithmsSuite: bounded BFS: a bound beyond every component exhausts the frontier",
+      "AlgorithmsSuite: bounded BFS: distances, smallest-ID parents, and the depth bound",
+      "AlgorithmsSuite: distance statistics: mean over reached pairs and the 90th-percentile effective diameter",
+      "ComponentsSuite: a 40-vertex path is one component labelled by its smallest vertex",
+      "FactFilesSuite: collaboration-path: fact equals the source row; hops equal the path evidence",
+      "IterationMemorySuite: bounded BFS releases every earlier frontier and visited set",
+      "OutputContractSuite: job 10 tables: researcher, community, path, and work fact records",
+      "OutputContractSuite: job 5 tables: path-evidence-v1 and distance-estimate-v1 records",
+      "PathsSuite: distance estimate: 3 seeded sources in the largest component, hand distances",
+      "PathsSuite: every connected path is a shortest path whose hops are all-years coauthor edges",
+      "PathsSuite: explicit pair C3 -> A2: three hops along smallest-ID parents, with hop evidence",
+      "PathsSuite: top-K pairs: B, C2, C1 (C_r 5, then the smallest IDs among C_r = 3), one hop each",
+      "TemporalFactsSuite: path facts mirror the path evidence with display names, totals, and years"
+    ]
+  },
+  "collectedAt": "2026-11-30T03:56:30Z",
+  "git": {
+    "commit": "97e82eb99c3f164be17310e6b0c36ee984205011",
+    "workingTreeDirty": true
+  },
+  "propertyRule": "a test case counts for a property when its name contains one of the listed words",
+  "propertyWords": {
+    "bridges": [
+      "bridge",
+      "participation coefficient",
+      "cross-community"
+    ],
+    "communities": [
+      "communit",
+      "label propagation"
+    ],
+    "components": [
+      "component",
+      "union-find"
+    ],
+    "degree": [
+      "breadth",
+      "degree",
+      "weights",
+      "support rows"
+    ],
+    "k-core": [
+      "coreness"
+    ],
+    "paths": [
+      "path",
+      "bfs",
+      "hop",
+      "distance"
+    ]
+  },
+  "results": {
+    "AlgorithmsSuite": {
+      "failed": 0,
+      "ignored": 0,
+      "line": "Test run scholarchain.spark.AlgorithmsSuite finished: 0 failed, 0 ignored, 9 total 5.639s",
+      "total": 9
+    },
+    "CoauthorBreadthSuite": {
+      "failed": 0,
+      "ignored": 0,
+      "line": "Test run scholarchain.spark.CoauthorBreadthSuite finished: 0 failed, 0 ignored, 8 total 0.471s",
+      "total": 8
+    },
+    "CommunitySuite": {
+      "failed": 0,
+      "ignored": 0,
+      "line": "Test run scholarchain.spark.CommunitySuite finished: 0 failed, 0 ignored, 7 total 0.238s",
+      "total": 7
+    },
+    "ComponentsSuite": {
+      "failed": 0,
+      "ignored": 0,
+      "line": "Test run scholarchain.spark.ComponentsSuite finished: 0 failed, 0 ignored, 7 total 77.213s",
+      "total": 7
+    },
+    "FactFilesSuite": {
+      "failed": 0,
+      "ignored": 0,
+      "line": "Test run scholarchain.spark.FactFilesSuite finished: 0 failed, 0 ignored, 15 total 14.661s",
+      "total": 15
+    },
+    "IterationMemorySuite": {
+      "failed": 0,
+      "ignored": 0,
+      "line": "Test run scholarchain.spark.IterationMemorySuite finished: 0 failed, 0 ignored, 5 total 7.017s",
+      "total": 5
+    },
+    "OutputContractSuite": {
+      "failed": 0,
+      "ignored": 0,
+      "line": "Test run scholarchain.spark.OutputContractSuite finished: 0 failed, 0 ignored, 12 total 1.746s",
+      "total": 12
+    },
+    "PathsSuite": {
+      "failed": 0,
+      "ignored": 0,
+      "line": "Test run scholarchain.spark.PathsSuite finished: 0 failed, 0 ignored, 6 total 0.151s",
+      "total": 6
+    },
+    "TemporalFactsSuite": {
+      "failed": 0,
+      "ignored": 0,
+      "line": "Test run scholarchain.spark.TemporalFactsSuite finished: 0 failed, 0 ignored, 6 total 0.732s",
+      "total": 6
+    }
+  },
+  "sbtLog": {
+    "lastSuccessLine": "[success] Total time: 858 s (0:14:18.0), completed Nov 29, 2026, 9:28:11 PM",
+    "path": "target/phase16-er-sbt-check.log",
+    "sha256": "87538ad6ad6c200362808ab642c85c7aeca4463ac7847f390f84d367a2a1a001"
+  },
+  "schemaVersion": "phase16-spark-known-graph-tests-v1",
+  "suites": {
+    "AlgorithmsSuite": {
+      "cases": [
+        {
+          "line": 49,
+          "name": "label propagation: a weighted pair settles on its smaller ID in one iteration",
+          "properties": [
+            "communities"
+          ]
+        },
+        {
+          "line": 59,
+          "name": "label propagation: two heavy triangles joined by a light bridge stay two communities",
+          "properties": [
+            "bridges",
+            "communities"
+          ]
+        },
+        {
+          "line": 81,
+          "name": "label propagation: the heavier side wins a vote; reaching the cap is not converged",
+          "properties": [
+            "communities"
+          ]
+        },
+        {
+          "line": 99,
+          "name": "coreness: a 4-clique with a tail and an isolated vertex, by neighbour h-index",
+          "properties": [
+            "k-core"
+          ]
+        },
+        {
+          "line": 117,
+          "name": "coreness of a star is 1 everywhere: the hub drops from its degree 5 to 1",
+          "properties": [
+            "degree",
+            "k-core"
+          ]
+        },
+        {
+          "line": 150,
+          "name": "bounded BFS: distances, smallest-ID parents, and the depth bound",
+          "properties": [
+            "paths"
+          ]
+        },
+        {
+          "line": 170,
+          "name": "bounded BFS: a bound beyond every component exhausts the frontier",
+          "properties": [
+            "components",
+            "paths"
+          ]
+        },
+        {
+          "line": 183,
+          "name": "benchmark pairs: rules merge, canonical order, self-pairs dropped, source cap applied",
+          "properties": []
+        },
+        {
+          "line": 206,
+          "name": "distance statistics: mean over reached pairs and the 90th-percentile effective diameter",
+          "properties": [
+            "paths"
+          ]
+        }
+      ],
+      "file": "modules/spark/src/test/scala/scholarchain/spark/AlgorithmsSuite.scala"
+    },
+    "CoauthorBreadthSuite": {
+      "cases": [
+        {
+          "line": 89,
+          "name": "all-years coauthor edges: weights, years, and representative works",
+          "properties": [
+            "degree"
+          ]
+        },
+        {
+          "line": 93,
+          "name": "window boundaries: 2009 is in w2000 only, 2010 in w2010 only",
+          "properties": []
+        },
+        {
+          "line": 98,
+          "name": "the yearless work W09 adds no edge in any window, and is counted",
+          "properties": []
+        },
+        {
+          "line": 106,
+          "name": "a self-pair after merge is dropped and counted; duplicate pairs on one work count once",
+          "properties": []
+        },
+        {
+          "line": 122,
+          "name": "edges are stored in canonical order with the core edge ID; support rows match weights",
+          "properties": [
+            "degree"
+          ]
+        },
+        {
+          "line": 192,
+          "name": "all-years breadth: P, C, T, A, M with max-team works, and W",
+          "properties": [
+            "degree"
+          ]
+        },
+        {
+          "line": 209,
+          "name": "dated-window breadth",
+          "properties": [
+            "degree"
+          ]
+        },
+        {
+          "line": 235,
+          "name": "W_r equals T_r for every researcher (teams fully expanded), and it is reported",
+          "properties": []
+        }
+      ],
+      "file": "modules/spark/src/test/scala/scholarchain/spark/CoauthorBreadthSuite.scala"
+    },
+    "CommunitySuite": {
+      "cases": [
+        {
+          "line": 36,
+          "name": "all-years communities: the A triangle, B with the C triangle, and the small components",
+          "properties": [
+            "communities",
+            "components"
+          ]
+        },
+        {
+          "line": 57,
+          "name": "dated-window communities: B joins the A triangle in w2000 and the C triangle in w2010",
+          "properties": [
+            "communities"
+          ]
+        },
+        {
+          "line": 81,
+          "name": "community records: IDs, components, sizes, internal and cross-community edges",
+          "properties": [
+            "bridges",
+            "communities",
+            "components"
+          ]
+        },
+        {
+          "line": 136,
+          "name": "cross-community edges: one community link, A1 to C2, in all-years only",
+          "properties": [
+            "bridges",
+            "communities"
+          ]
+        },
+        {
+          "line": 158,
+          "name": "participation coefficient and cross-community degree, all-years",
+          "properties": [
+            "bridges",
+            "communities",
+            "degree"
+          ]
+        },
+        {
+          "line": 181,
+          "name": "participation coefficient is 0 everywhere in the dated windows (no cross edges)",
+          "properties": [
+            "bridges"
+          ]
+        },
+        {
+          "line": 194,
+          "name": "coreness: A triangle + B is a 4-clique (3), the C triangle 2, pairs 1, the solo author 0",
+          "properties": [
+            "k-core"
+          ]
+        }
+      ],
+      "file": "modules/spark/src/test/scala/scholarchain/spark/CommunitySuite.scala"
+    },
+    "ComponentsSuite": {
+      "cases": [
+        {
+          "line": 49,
+          "name": "a 40-vertex path is one component labelled by its smallest vertex",
+          "properties": [
+            "components",
+            "paths"
+          ]
+        },
+        {
+          "line": 61,
+          "name": "disjoint parts, an isolated vertex, and seeded random graphs match union-find",
+          "properties": [
+            "components"
+          ]
+        },
+        {
+          "line": 78,
+          "name": "every round cuts the lineage: the labels plan stays small however many rounds ran",
+          "properties": []
+        },
+        {
+          "line": 91,
+          "name": "reaching the iteration cap is reported as not converged",
+          "properties": []
+        },
+        {
+          "line": 116,
+          "name": "all-years components: the two dense groups joined by the bridge, the rest separate",
+          "properties": [
+            "bridges",
+            "components"
+          ]
+        },
+        {
+          "line": 145,
+          "name": "dated-window components, sizes, and largest-component membership",
+          "properties": [
+            "components"
+          ]
+        },
+        {
+          "line": 193,
+          "name": "every invariant of the fixture run passes",
+          "properties": []
+        }
+      ],
+      "file": "modules/spark/src/test/scala/scholarchain/spark/ComponentsSuite.scala"
+    },
+    "FactFilesSuite": {
+      "cases": [
+        {
+          "line": 77,
+          "name": "counts per document type: the hand-checked fixture selection, equal to the source rows",
+          "properties": []
+        },
+        {
+          "line": 115,
+          "name": "layout: run=<graph run hex>/<type>.jsonl and the manifest; rows sorted by entityId",
+          "properties": []
+        },
+        {
+          "line": 130,
+          "name": "manifest: valid fact-files-manifest-v1; files, sizes, SHA-256; sources as in s3.json",
+          "properties": []
+        },
+        {
+          "line": 174,
+          "name": "researcher-profile: fact equals the all-years source row; identity equals the node",
+          "properties": []
+        },
+        {
+          "line": 200,
+          "name": "collaboration-community: fact equals the source row; venue names from the venue node",
+          "properties": [
+            "communities"
+          ]
+        },
+        {
+          "line": 219,
+          "name": "paper-abstract: fact equals the source row; author names in order; venue name",
+          "properties": []
+        },
+        {
+          "line": 245,
+          "name": "collaboration-path: fact equals the source row; hops equal the path evidence",
+          "properties": [
+            "paths"
+          ]
+        },
+        {
+          "line": 268,
+          "name": "topic-institution-summary: institution and topic records unchanged, all-years window",
+          "properties": []
+        },
+        {
+          "line": 281,
+          "name": "a re-export of the same run into a new root is byte-identical",
+          "properties": []
+        },
+        {
+          "line": 292,
+          "name": "an existing output root is refused and left unchanged",
+          "properties": []
+        },
+        {
+          "line": 301,
+          "name": "an unknown all-years window is refused before anything is written",
+          "properties": []
+        },
+        {
+          "line": 310,
+          "name": "H2: a joined table (venue) whose file differs from s3.json is refused before reading",
+          "properties": []
+        },
+        {
+          "line": 358,
+          "name": "H2: paper rows carry the first 25 author names in order plus the full author count",
+          "properties": []
+        },
+        {
+          "line": 370,
+          "name": "an author without a researcher node is a contract failure: nothing is written",
+          "properties": []
+        },
+        {
+          "line": 388,
+          "name": "command line: fact-files and pair-crosscheck run alone and need --graph-run-dir",
+          "properties": []
+        }
+      ],
+      "file": "modules/spark/src/test/scala/scholarchain/spark/FactFilesSuite.scala"
+    },
+    "IterationMemorySuite": {
+      "cases": [
+        {
+          "line": 75,
+          "name": "label propagation releases every earlier iteration and its loop-invariant tables",
+          "properties": [
+            "communities"
+          ]
+        },
+        {
+          "line": 85,
+          "name": "label propagation result is still readable before release",
+          "properties": [
+            "communities"
+          ]
+        },
+        {
+          "line": 92,
+          "name": "connected components releases every earlier round",
+          "properties": [
+            "components"
+          ]
+        },
+        {
+          "line": 104,
+          "name": "coreness releases every earlier iteration and its adjacency",
+          "properties": [
+            "k-core"
+          ]
+        },
+        {
+          "line": 117,
+          "name": "bounded BFS releases every earlier frontier and visited set",
+          "properties": [
+            "paths"
+          ]
+        }
+      ],
+      "file": "modules/spark/src/test/scala/scholarchain/spark/IterationMemorySuite.scala"
+    },
+    "OutputContractSuite": {
+      "cases": [
+        {
+          "line": 34,
+          "name": "nodes/type=researcher rows are canonical-researcher-v3 records",
+          "properties": []
+        },
+        {
+          "line": 46,
+          "name": "edges/type=resolves-to rows are mention-resolution-v1 records",
+          "properties": []
+        },
+        {
+          "line": 55,
+          "name": "edges/type=authored rows are authorship-v2 records",
+          "properties": []
+        },
+        {
+          "line": 59,
+          "name": "work, venue, topic, and institution nodes are core records with re-stamped provenance",
+          "properties": []
+        },
+        {
+          "line": 86,
+          "name": "metrics tables are researcher-metrics-v3 and component-summary-v1 records",
+          "properties": [
+            "components"
+          ]
+        },
+        {
+          "line": 110,
+          "name": "job 5 tables: path-evidence-v1 and distance-estimate-v1 records",
+          "properties": [
+            "paths"
+          ]
+        },
+        {
+          "line": 130,
+          "name": "job 6 tables: community-v1 and community-link-v1 records",
+          "properties": [
+            "communities"
+          ]
+        },
+        {
+          "line": 135,
+          "name": "job 9 tables: temporal-trend-v1 and researcher-temporal-delta-v1 records",
+          "properties": []
+        },
+        {
+          "line": 145,
+          "name": "job 10 tables: researcher, community, path, and work fact records",
+          "properties": [
+            "communities",
+            "paths"
+          ]
+        },
+        {
+          "line": 172,
+          "name": "windowed tables are partitioned by window ID in window=<id> directories",
+          "properties": []
+        }
+      ],
+      "file": "modules/spark/src/test/scala/scholarchain/spark/OutputContractSuite.scala"
+    },
+    "PathsSuite": {
+      "cases": [
+        {
+          "line": 79,
+          "name": "explicit pair C3 -> A2: three hops along smallest-ID parents, with hop evidence",
+          "properties": [
+            "paths"
+          ]
+        },
+        {
+          "line": 129,
+          "name": "explicit pair S -> D in different components is recorded as not connected",
+          "properties": [
+            "components"
+          ]
+        },
+        {
+          "line": 135,
+          "name": "top-K pairs: B, C2, C1 (C_r 5, then the smallest IDs among C_r = 3), one hop each",
+          "properties": [
+            "paths"
+          ]
+        },
+        {
+          "line": 155,
+          "name": "random pairs: the first 4 researchers in seeded order, paired consecutively",
+          "properties": []
+        },
+        {
+          "line": 181,
+          "name": "every connected path is a shortest path whose hops are all-years coauthor edges",
+          "properties": [
+            "paths"
+          ]
+        },
+        {
+          "line": 191,
+          "name": "distance estimate: 3 seeded sources in the largest component, hand distances",
+          "properties": [
+            "components",
+            "paths"
+          ]
+        }
+      ],
+      "file": "modules/spark/src/test/scala/scholarchain/spark/PathsSuite.scala"
+    },
+    "TemporalFactsSuite": {
+      "cases": [
+        {
+          "line": 22,
+          "name": "trend table: researchers, works, edges, team sizes, components, communities, coreness",
+          "properties": [
+            "communities",
+            "components",
+            "k-core"
+          ]
+        },
+        {
+          "line": 76,
+          "name": "deltas: the top 5 by all-years C_r across w2000 -> w2010, absent windows as None",
+          "properties": []
+        },
+        {
+          "line": 101,
+          "name": "researcher facts: top coauthors, venues, representative works, topics, institutions",
+          "properties": []
+        },
+        {
+          "line": 139,
+          "name": "community facts: top members by C_r, venues, works, topics, cross edges",
+          "properties": [
+            "communities"
+          ]
+        },
+        {
+          "line": 170,
+          "name": "path facts mirror the path evidence with display names, totals, and years",
+          "properties": [
+            "paths"
+          ]
+        },
+        {
+          "line": 188,
+          "name": "work facts: one per window containing the year; authors distinct in position order",
+          "properties": []
+        }
+      ],
+      "file": "modules/spark/src/test/scala/scholarchain/spark/TemporalFactsSuite.scala"
+    }
+  },
+  "tool": "evaluation/tools/graph_correctness.py spark-tests"
+}

@@ -1,0 +1,4 @@
+
+[smoke-test] STEP 01: preflight
+[smoke-test] question j01-injection-question is not a known-answer question (injectionRank); choose one whose expected result is an answer with evidence
+[smoke-test] FAIL: --question-id j01-injection-question cannot be the known-answer query (see above)

@@ -1,0 +1,66 @@
+{
+  "files": [
+    {
+      "byteExact": true,
+      "frozenSha256": "efb42782943df731fb6e59638cb5cf8f216fd8f0d9a9f6d45575ea50d7358695",
+      "maskedTokens": 0,
+      "name": "answers.jsonl",
+      "source": "target/runtime/query-runs/run=p09-step5-known-answer/answers.jsonl",
+      "sourceBytes": 459568,
+      "sourceSha256": "efb42782943df731fb6e59638cb5cf8f216fd8f0d9a9f6d45575ea50d7358695"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "c18f66eaf6c266c0ccee70df2af1fe9e89fefbbecb28b60c59f8de2f3ee64a43",
+      "maskedTokens": 0,
+      "name": "run-summary.json",
+      "source": "target/runtime/query-runs/run=p09-step5-known-answer/run-summary.json",
+      "sourceBytes": 116,
+      "sourceSha256": "c18f66eaf6c266c0ccee70df2af1fe9e89fefbbecb28b60c59f8de2f3ee64a43"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "84a9ab91ec24cd1ac8109dd0152f0fa67f348702d2352c17f1f1a735ddc95b43",
+      "maskedTokens": 0,
+      "name": "EvidenceBundle.jsonl",
+      "source": "target/runtime/audit/run=p09-step5-known-answer/EvidenceBundle.jsonl",
+      "sourceBytes": 704611,
+      "sourceSha256": "84a9ab91ec24cd1ac8109dd0152f0fa67f348702d2352c17f1f1a735ddc95b43"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "9cad6a192ca80402488a9222688711eac19b11c4431848bcc303699fde6a95ed",
+      "maskedTokens": 0,
+      "name": "QuerySession.jsonl",
+      "source": "target/runtime/audit/run=p09-step5-known-answer/QuerySession.jsonl",
+      "sourceBytes": 51360,
+      "sourceSha256": "9cad6a192ca80402488a9222688711eac19b11c4431848bcc303699fde6a95ed"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "8c5078f307478cf904b4d02ae26415b1a47e19bbe5e4c0230a6e4651d73cbde5",
+      "maskedTokens": 0,
+      "name": "dry-run-known-answer.log",
+      "source": "target/p09-step5/dry-run-known-answer.log",
+      "sourceBytes": 10233,
+      "sourceSha256": "8c5078f307478cf904b4d02ae26415b1a47e19bbe5e4c0230a6e4651d73cbde5"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "89798bc74ef85783ee111cfe25f26ca2fd448d2086ef2011ee47ab8faebe7959",
+      "maskedTokens": 0,
+      "name": "p09-evaluation-final.json",
+      "source": "target/p09-step5/evaluation-final.json",
+      "sourceBytes": 112261,
+      "sourceSha256": "89798bc74ef85783ee111cfe25f26ca2fd448d2086ef2011ee47ab8faebe7959"
+    }
+  ],
+  "frozenAt": "2026-11-30T03:56:50Z",
+  "git": {
+    "commit": "97e82eb99c3f164be17310e6b0c36ee984205011",
+    "workingTreeDirty": true
+  },
+  "note": "Phase 9 step 5 known-answer dry run (2026-11-20, Phase 9 code). Source of the vector-only scores. No new Voyage call was made in Phase 16.",
+  "schemaVersion": "phase16-frozen-manifest-v1",
+  "tool": "evaluation/tools/freeze.py"
+}

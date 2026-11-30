@@ -1,0 +1,4 @@
+
+[smoke-test] STEP 01: preflight
+[smoke-test] question a01-ambiguous-chen-sun is not a known-answer question (ambiguous); choose one whose expected result is an answer with evidence
+[smoke-test] FAIL: --question-id a01-ambiguous-chen-sun cannot be the known-answer query (see above)

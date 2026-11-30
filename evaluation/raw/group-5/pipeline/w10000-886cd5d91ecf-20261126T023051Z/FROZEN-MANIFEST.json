@@ -1,0 +1,39 @@
+{
+  "files": [
+    {
+      "byteExact": true,
+      "frozenSha256": "9df9475ac0aad09afb204a2d38c930ff17de0f503f5d6144264cca2e6ff7ddb2",
+      "maskedTokens": 0,
+      "name": "run-record.txt",
+      "source": "target/pipeline/w10000-886cd5d91ecf-20261126T023051Z/run-record.txt",
+      "sourceBytes": 1891,
+      "sourceSha256": "9df9475ac0aad09afb204a2d38c930ff17de0f503f5d6144264cca2e6ff7ddb2"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "58b7a2152111f4b4bfa75d67fa1dd27970b245ef835b4ad60a9cba4d84b9d3bc",
+      "maskedTokens": 0,
+      "name": "instance-groups.json",
+      "source": "target/pipeline/w10000-886cd5d91ecf-20261126T023051Z/instance-groups.json",
+      "sourceBytes": 244,
+      "sourceSha256": "58b7a2152111f4b4bfa75d67fa1dd27970b245ef835b4ad60a9cba4d84b9d3bc"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "2fc13dc5d35e0192d1ec2e1e707bb449684bdff2678a5c00c4720239410265fd",
+      "maskedTokens": 0,
+      "name": "spark-stage-metrics.tsv",
+      "source": "target/pipeline/w10000-886cd5d91ecf-20261126T023051Z/spark/stage-metrics.tsv",
+      "sourceBytes": 75,
+      "sourceSha256": "2fc13dc5d35e0192d1ec2e1e707bb449684bdff2678a5c00c4720239410265fd"
+    }
+  ],
+  "frozenAt": "2026-11-30T04:11:38Z",
+  "git": {
+    "commit": "97e82eb99c3f164be17310e6b0c36ee984205011",
+    "workingTreeDirty": true
+  },
+  "note": "EMR bounded-pipeline run record from scripts/run-bounded-pipeline.sh (AWS window 1). Timelines in the record come from the EMR API (AWS clock).",
+  "schemaVersion": "phase16-frozen-manifest-v1",
+  "tool": "evaluation/tools/freeze.py"
+}

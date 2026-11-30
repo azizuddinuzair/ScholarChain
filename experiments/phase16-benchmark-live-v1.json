@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "experiment-manifest-v1",
+  "id": "phase16-benchmark-live-v1",
+  "workOrder": "docs/agent-runs/phase-16/prompt.md, Step 2, requirement 4c (optional)",
+  "owner": "experiment-engineer",
+  "purpose": "One local benchmark-v1 run on synthesis-v4 with the live LLM, scored afterwards by evaluation/tools/answer_eval.py against the load CSVs and benchmark-v1.json expected facts (never by the prompt under evaluation).",
+  "commit": "97e82eb99c3f164be17310e6b0c36ee984205011",
+  "workingTree": "dirty: uncommitted Phase 16 files only (entity-resolution-llm test sources from Step 1, evaluation/**, experiments/phase16-*); no change under modules/rag, modules/storage, modules/core, prompts/ or config/",
+  "entryPoint": "java -Xmx3g -cp <rag Runtime/fullClasspath exported by sbt> scholarchain.rag.runtime.workflow.QueryMain --run --cap-dollars 0.50 --cap-calls 40 --question-file modules/rag/src/test/resources/benchmark/benchmark-v1-requests.json --run-label p16-g4c-live-1",
+  "entryPointNote": "QueryMain is the rag module's documented local runner (used for Phase 9 step 7). No script under scripts/ covers local runs, and no cloud resource is used.",
+  "environment": {
+    "SCHOLARCHAIN_ENVIRONMENT": "local",
+    "SCHOLARCHAIN_LOAD_OUTPUT_ROOT": "target/load-v2",
+    "SCHOLARCHAIN_LLM_MODEL_ID": "claude-haiku-5-5",
+    "SCHOLARCHAIN_EMBEDDING_MODEL_ID": "voyage-4",
+    "SCHOLARCHAIN_RAG_BUCKET": "scholarchain-rag-uzair-2026 (name only; local mode reads no bucket)",
+    "SCHOLARCHAIN_VECTOR_SUBSET_DIR": "target/vector-subset/run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/snapshot",
+    "keys": "SCHOLARCHAIN_ANTHROPIC_API_KEY and SCHOLARCHAIN_VOYAGE_API_KEY from the human's shell; presence checked only, never printed"
+  },
+  "datasetSnapshot": {
+    "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+    "loadFilesManifestSha256": "computed by evaluation/tools/graph_correctness.py in evaluation/raw/group-2/run-2/graph-checks.json",
+    "benchmark": "modules/rag/src/test/resources/benchmark/benchmark-v1.json (36 questions, labels from expected_facts.py)"
+  },
+  "configuration": {
+    "promptVersions": "planner not used (structured requests); synthesis synthesis-v4 (as configured)",
+    "temperature": "as configured (unchanged)"
+  },
+  "resourceLimits": {
+    "anthropicCapDollars": 0.5,
+    "anthropicCapCalls": 40,
+    "voyage": "query embeddings within the free allowance; phase cap queryEmbedding.tokenCapPerPhase as configured",
+    "jvmHeap": "-Xmx3g; one heavy JVM at a time; stop if available memory plus free swap falls below 1 GiB"
+  },
+  "region": "none (local run; no AWS call)",
+  "stopRule": "The run stops at a cap or at a permanent provider error, with no resume and no rerun in this phase. A stopped or failed run is reported as it is.",
+  "outputs": {
+    "runtime": "target/runtime/query-runs/run=p16-g4c-live-1/ and target/runtime/audit/run=p16-g4c-live-1/",
+    "frozen": "evaluation/raw/group-4/p16-g4c-live-1/",
+    "derived": "evaluation/results/phase-16/group-4-*-p16-live-1.csv"
+  }
+}

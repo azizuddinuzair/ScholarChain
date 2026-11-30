@@ -1,0 +1,8 @@
+package fixture
+
+class ComponentsSuite:
+  test("a 40-vertex path is one component labelled by its smallest vertex") {
+  }
+
+  test("coreness of a star is 1 everywhere") {
+  }

@@ -1,0 +1,3 @@
+mode,run,query_id,category,kind,metric_type,k,retrieved,hits_at_k,recall_at_k,reciprocal_rank,exact_order,value_accuracy,target_hit,abstained,note
+fused,p09-step5-benchmark,s01-topic-leaf-chlorophyll,topic,topic,set,5,10,0,0.000000,0.000000,,,,false,relevant=2 (authors of doi:10.1109/igarss.2017.8127608 in the vector subset); candidates with all-years graph metrics=10/10
+fused,p09-step5-benchmark,s02-topic-railway-rate-region,topic,topic,set,5,10,0,0.000000,0.000000,,,,false,relevant=1 (authors of doi:10.1109/wcnc.2015.7127782 in the vector subset); candidates with all-years graph metrics=10/10

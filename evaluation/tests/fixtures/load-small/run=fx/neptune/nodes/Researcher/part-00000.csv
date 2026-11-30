@@ -1,0 +1,5 @@
+:ID,:LABEL,displayName:String,dblpPersonNames:String,nameKeys:String,externalIds:String,mergeStatus:String,identityStatus:String,identityConfidence:Double,graphRunId:String
+R1,Researcher,Ann One,"[""Ann One""]",ann one,"[{""idType"":""ORCID"",""value"":""0000""}]",UNMERGED,ACCEPTED,1.0,sc:run:fx
+R2,Researcher,Bob Two,"[""Bob Two""]",bob two,[],UNMERGED,ACCEPTED,1.0,sc:run:fx
+R3,Researcher,Cy Three,"[""Cy Three""]",cy three,[],MERGED,ACCEPTED,1.0,sc:run:fx
+R4,Researcher,Di Four,"[""Di Four""]",di four,[],UNMERGED,ACCEPTED,1.0,sc:run:other

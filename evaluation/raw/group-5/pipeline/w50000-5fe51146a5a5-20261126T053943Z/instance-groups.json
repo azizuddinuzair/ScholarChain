@@ -1,0 +1,14 @@
+[
+  {
+    "Name": "primary",
+    "InstanceGroupType": "MASTER",
+    "InstanceType": "m5.xlarge",
+    "InstanceCount": 1
+  },
+  {
+    "Name": "core",
+    "InstanceGroupType": "CORE",
+    "InstanceType": "m5.xlarge",
+    "InstanceCount": 1
+  }
+]

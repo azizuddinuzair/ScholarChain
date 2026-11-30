@@ -1,0 +1,57 @@
+{
+  "files": [
+    {
+      "byteExact": true,
+      "frozenSha256": "02c162e9fe44eacb422459df1eb560deea5c1875c27faeeb5081cfa203a31edc",
+      "maskedTokens": 0,
+      "name": "answers.jsonl",
+      "source": "target/runtime/query-runs/run=p09-step5-benchmark/answers.jsonl",
+      "sourceBytes": 669290,
+      "sourceSha256": "02c162e9fe44eacb422459df1eb560deea5c1875c27faeeb5081cfa203a31edc"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "ccb2798a5221a744e200b20ba1c389a78002d4ff280794ef912f85e5c62c54a5",
+      "maskedTokens": 0,
+      "name": "run-summary.json",
+      "source": "target/runtime/query-runs/run=p09-step5-benchmark/run-summary.json",
+      "sourceBytes": 116,
+      "sourceSha256": "ccb2798a5221a744e200b20ba1c389a78002d4ff280794ef912f85e5c62c54a5"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "4e385987211b3b55e0ffb4d1e56bbaa2b8bcd24a0af7be184813c79cea4365c8",
+      "maskedTokens": 0,
+      "name": "EvidenceBundle.jsonl",
+      "source": "target/runtime/audit/run=p09-step5-benchmark/EvidenceBundle.jsonl",
+      "sourceBytes": 642173,
+      "sourceSha256": "4e385987211b3b55e0ffb4d1e56bbaa2b8bcd24a0af7be184813c79cea4365c8"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "896059d47f4ee4879407b4b15cc0b4d8ccc288591d6e9e3f0b5703067c7c969a",
+      "maskedTokens": 0,
+      "name": "QuerySession.jsonl",
+      "source": "target/runtime/audit/run=p09-step5-benchmark/QuerySession.jsonl",
+      "sourceBytes": 130707,
+      "sourceSha256": "896059d47f4ee4879407b4b15cc0b4d8ccc288591d6e9e3f0b5703067c7c969a"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "f1edb81c67cda530b07d299893c03c087bf653b43c7d10cb35043f5dd8c015ed",
+      "maskedTokens": 0,
+      "name": "dry-run-benchmark.log",
+      "source": "target/p09-step5/dry-run-benchmark.log",
+      "sourceBytes": 14469,
+      "sourceSha256": "f1edb81c67cda530b07d299893c03c087bf653b43c7d10cb35043f5dd8c015ed"
+    }
+  ],
+  "frozenAt": "2026-11-30T03:56:50Z",
+  "git": {
+    "commit": "97e82eb99c3f164be17310e6b0c36ee984205011",
+    "workingTreeDirty": true
+  },
+  "note": "Phase 9 step 5 benchmark dry run (2026-11-20, Phase 9 code before the Phase 14 retrieval repair; semantic stage on, Voyage query embeddings). Source of the fused (topic) scores.",
+  "schemaVersion": "phase16-frozen-manifest-v1",
+  "tool": "evaluation/tools/freeze.py"
+}

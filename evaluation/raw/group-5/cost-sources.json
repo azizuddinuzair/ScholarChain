@@ -1,0 +1,65 @@
+{
+  "schemaVersion": "phase16-cost-sources-v1",
+  "kind": "transcription",
+  "transcribedAt": "2026-11-30",
+  "transcribedBy": "experiment-engineer (Phase 16 Step 2)",
+  "note": "AWS and provider billing totals are NOT measured in Phase 16: the AWS account is torn down, the access key is deleted, and no agent has billing access. The values below are quoted verbatim from human-written gate records, with file and line. LLM costs that ledgers can recompute are in evaluation/results/phase-16/group-5-llm-cost.csv (from evaluation/raw/group-5/llm-ledgers/ and evaluation/raw/group-5/llm-ledgers-service-local/).",
+  "entries": [
+    {
+      "provider": "AWS",
+      "scope": "AWS window 1 (2026-11-25 17:46 CST to 2026-11-26 02:40 CST), November to date",
+      "value": "about $3",
+      "status": "billing console reading by the human; charges can lag up to 24 h",
+      "source": "docs/agent-runs/phase-14/human-gate.md:92",
+      "quote": "Billing console (2026-11-28): AWS $3 for November to date (charges can lag up to 24 h); Anthropic $0.32; Voyage $0 (free allowance). Project total about $3.32 of the $25 budget. Nothing billable running after 02:40 CST"
+    },
+    {
+      "provider": "AWS",
+      "scope": "AWS window 2 (2026-11-29 16:05 to 20:36 CST)",
+      "value": "about $3 (estimate)",
+      "status": "human estimate, not yet confirmed in Billing",
+      "source": "docs/agent-runs/phase-14/human-gate.md:202",
+      "quote": "Cost: window 2 estimated about $3 (Neptune db.r6g.large about 4 h, Fargate, ALB, LLM about $0.10); confirm in Billing."
+    },
+    {
+      "provider": "Anthropic",
+      "scope": "all usage up to 2026-11-28 (Phase 9 live runs and Phase 10 local service run)",
+      "value": "$0.32",
+      "status": "billing console reading by the human",
+      "source": "docs/agent-runs/phase-14/human-gate.md:92",
+      "quote": "Anthropic $0.32"
+    },
+    {
+      "provider": "Anthropic",
+      "scope": "AWS window 2 live queries (service ledgers inside Fargate tasks, deleted at cleanup)",
+      "value": "about $0.10 (estimate)",
+      "status": "human estimate; the service ledgers are not available",
+      "source": "docs/agent-runs/phase-14/human-gate.md:202",
+      "quote": "LLM about $0.10"
+    },
+    {
+      "provider": "Anthropic",
+      "scope": "Phase 9 console balance check",
+      "value": "balance $5.00 before Phase 9 live runs, $4.70 after live-5",
+      "status": "console reading by the human",
+      "source": "docs/agent-runs/phase-09/human-gate.md:205-206",
+      "quote": "Spend: ledgers for live-3, live-4 and live-5 total USD 0.3032614. Anthropic Console balance: USD 5.00 before Phase 9 live runs, USD 4.70 after live-5."
+    },
+    {
+      "provider": "Voyage",
+      "scope": "all usage (document embeddings in Phase 8, query embeddings in Phases 9 and 16)",
+      "value": "$0",
+      "status": "free allowance (human record); the Phase 16 query-embedding ledger shows cumulativeEstimatedDollars 0 after 211 query tokens",
+      "source": "docs/agent-runs/phase-14/human-gate.md:92; evaluation/raw/group-4/p16-g4c-live-1/query-embedding-ledger.jsonl",
+      "quote": "Voyage $0 (free allowance)"
+    },
+    {
+      "provider": "Anthropic",
+      "scope": "Phase 16 requirement 4c (local benchmark run p16-g4c-live-1)",
+      "value": "$0.0955502 over 32 calls (cap $0.50 and 40 calls)",
+      "status": "measured from the run's ledger",
+      "source": "evaluation/raw/group-5/llm-ledgers/p16-g4c-live-1.jsonl",
+      "quote": null
+    }
+  ]
+}

@@ -1,0 +1,147 @@
+{
+  "files": [
+    {
+      "byteExact": true,
+      "frozenSha256": "3ddee97f7a0d895506c3d5c12b43e10baace42b026bfbfbb2a4591e5c443943d",
+      "maskedTokens": 0,
+      "name": "run-record.txt",
+      "source": "target/experiments/elasticity-v1/20261126T061849Z/run-record.txt",
+      "sourceBytes": 2451,
+      "sourceSha256": "3ddee97f7a0d895506c3d5c12b43e10baace42b026bfbfbb2a4591e5c443943d"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "f4c16e765f8f1cbbf6e8c39077c610e3c5cc7d9f0d1d3954c455d602d85cc757",
+      "maskedTokens": 0,
+      "name": "run.log",
+      "source": "target/experiments/elasticity-v1/20261126T061849Z/run.log",
+      "sourceBytes": 4750,
+      "sourceSha256": "f4c16e765f8f1cbbf6e8c39077c610e3c5cc7d9f0d1d3954c455d602d85cc757"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "2c63ad3dba1d66a5258face65e1c21bc6ee2cea87524e845897ae06f1f20b47f",
+      "maskedTokens": 0,
+      "name": "phase-markers.csv",
+      "source": "target/experiments/elasticity-v1/20261126T061849Z/phase-markers.csv",
+      "sourceBytes": 118,
+      "sourceSha256": "2c63ad3dba1d66a5258face65e1c21bc6ee2cea87524e845897ae06f1f20b47f"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "19f890c8da1138eb888b8d230cbbbee3966841ef9c85be93d6f4649f6125685c",
+      "maskedTokens": 0,
+      "name": "requests.csv",
+      "source": "target/experiments/elasticity-v1/20261126T061849Z/load/requests.csv",
+      "sourceBytes": 554060,
+      "sourceSha256": "19f890c8da1138eb888b8d230cbbbee3966841ef9c85be93d6f4649f6125685c"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "96317c31358ffe43fe018093adeed3e8092bec60a640c69ef6f8e68d8c909e9d",
+      "maskedTokens": 0,
+      "name": "steps.csv",
+      "source": "target/experiments/elasticity-v1/20261126T061849Z/load/steps.csv",
+      "sourceBytes": 307,
+      "sourceSha256": "96317c31358ffe43fe018093adeed3e8092bec60a640c69ef6f8e68d8c909e9d"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "519c927d41c9a61e49389ca9a73d3e6bedf036fd95e6e13e795e679de312e2b2",
+      "maskedTokens": 0,
+      "name": "load-record.txt",
+      "source": "target/experiments/elasticity-v1/20261126T061849Z/load/load-record.txt",
+      "sourceBytes": 530,
+      "sourceSha256": "519c927d41c9a61e49389ca9a73d3e6bedf036fd95e6e13e795e679de312e2b2"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "c86666a2d7479f8ea299305ea411e1f55efb930682c2f8dd3438943fd40e8d76",
+      "maskedTokens": 0,
+      "name": "metrics.csv",
+      "source": "target/experiments/elasticity-v1/20261126T061849Z/metrics/metrics.csv",
+      "sourceBytes": 67909,
+      "sourceSha256": "c86666a2d7479f8ea299305ea411e1f55efb930682c2f8dd3438943fd40e8d76"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "eb8007de4f5cc90bbfc11b7fee793fe45203cbeae01cbccb26396669220ad47d",
+      "maskedTokens": 0,
+      "name": "export-record.txt",
+      "source": "target/experiments/elasticity-v1/20261126T061849Z/metrics/export-record.txt",
+      "sourceBytes": 587,
+      "sourceSha256": "eb8007de4f5cc90bbfc11b7fee793fe45203cbeae01cbccb26396669220ad47d"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "130aec40e6fe3d9db42114b76257439b17cd7c871903bb72cbc9ad8b8619cb62",
+      "maskedTokens": 0,
+      "name": "get-metric-data-response.json",
+      "source": "target/experiments/elasticity-v1/20261126T061849Z/metrics/get-metric-data-response.json",
+      "sourceBytes": 23904,
+      "sourceSha256": "130aec40e6fe3d9db42114b76257439b17cd7c871903bb72cbc9ad8b8619cb62"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "165ecb4b3a24510a91b316ce1ec41ce28d8c9674b46cf2d93c6969f124c7239e",
+      "maskedTokens": 0,
+      "name": "clock-start.csv",
+      "source": "target/experiments/elasticity-v1/20261126T061849Z/clock/clock-start.csv",
+      "sourceBytes": 313,
+      "sourceSha256": "165ecb4b3a24510a91b316ce1ec41ce28d8c9674b46cf2d93c6969f124c7239e"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "2e4480e3e48c49764ce9f5033d706698c0a402b7603a3ea8c3e0580ac75505f1",
+      "maskedTokens": 0,
+      "name": "clock-end.csv",
+      "source": "target/experiments/elasticity-v1/20261126T061849Z/clock/clock-end.csv",
+      "sourceBytes": 310,
+      "sourceSha256": "2e4480e3e48c49764ce9f5033d706698c0a402b7603a3ea8c3e0580ac75505f1"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "7e86093e7602d98635e9d3c8832e48ca2629aafeae3ebd397319320d0bc6d891",
+      "maskedTokens": 0,
+      "name": "clock-start-samples.csv",
+      "source": "target/experiments/elasticity-v1/20261126T061849Z/clock/clock-start-samples.csv",
+      "sourceBytes": 1436,
+      "sourceSha256": "7e86093e7602d98635e9d3c8832e48ca2629aafeae3ebd397319320d0bc6d891"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "6da26bafb969a48f638eb24cf1b21d6de19b72d684375d379f6ee64ed234a957",
+      "maskedTokens": 0,
+      "name": "clock-end-samples.csv",
+      "source": "target/experiments/elasticity-v1/20261126T061849Z/clock/clock-end-samples.csv",
+      "sourceBytes": 1441,
+      "sourceSha256": "6da26bafb969a48f638eb24cf1b21d6de19b72d684375d379f6ee64ed234a957"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "6c69ef5da12a7c095a1c8631b358b9b5ab1b2db5fbdf40859115f1021ae7c7ff",
+      "maskedTokens": 0,
+      "name": "derived-load-summary.csv",
+      "source": "target/experiments/elasticity-v1/20261126T061849Z/derived-load-summary.csv",
+      "sourceBytes": 778,
+      "sourceSha256": "6c69ef5da12a7c095a1c8631b358b9b5ab1b2db5fbdf40859115f1021ae7c7ff"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "b147970412213d3806fc2f10ca319a88e4cfa78e78898025cabb99f36046e543",
+      "maskedTokens": 0,
+      "name": "derived-scaling-metrics.csv",
+      "source": "target/experiments/elasticity-v1/20261126T061849Z/derived-scaling-metrics.csv",
+      "sourceBytes": 615,
+      "sourceSha256": "b147970412213d3806fc2f10ca319a88e4cfa78e78898025cabb99f36046e543"
+    }
+  ],
+  "frozenAt": "2026-11-30T04:11:38Z",
+  "git": {
+    "commit": "97e82eb99c3f164be17310e6b0c36ee984205011",
+    "workingTreeDirty": true
+  },
+  "note": "elasticity-v1 run 20261126T061849Z (AWS window 1), Phase 15 manifest experiments/elasticity-v1.json; derived-*.csv were derived in the window by experiments/tools/summarize.py and are frozen as found.",
+  "schemaVersion": "phase16-frozen-manifest-v1",
+  "tool": "evaluation/tools/freeze.py"
+}

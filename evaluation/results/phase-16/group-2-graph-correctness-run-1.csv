@@ -1,0 +1,23 @@
+metric,count,denominator,rate,note
+load files whose row count (and SHA-256) match the manifest,19,19,1.000000,
+node rows with a duplicate :ID,0,639637,0.000000,
+relationship rows with a duplicate :ID,0,1961975,0.000000,
+relationship endpoints missing (dangling references),0,3923950,0.000000,
+relationship endpoints with the wrong node label,0,3923950,0.000000,
+COAUTHORED_WITH rows duplicating a pair in the same window,0,1111186,0.000000,
+COAUTHORED_WITH self-loops,0,1111186,0.000000,
+AUTHORED rows duplicating a researcher-work pair,41,378768,0.000108,
+coauthor edges backed by a shared work in the window (support rate),1111186,1111186,1.000000,
+coauthor edges whose jointPublicationCount equals the shared works,1111186,1111186,1.000000,
+coauthor edges whose first/last year equal the shared works,1111186,1111186,1.000000,
+coauthor edges whose representative works are all shared works,1111186,1111186,1.000000,
+Researcher nodes without AUTHORED (orphan),0,163717,0.000000,
+Researcher nodes without COAUTHORED_WITH,8150,163717,0.049781,solo authors are expected here
+Work nodes without AUTHORED (orphan),11695,123460,0.094727,
+Work nodes with a venueId but without PUBLISHED_IN,0,123460,0.000000,
+Venue nodes without PUBLISHED_IN (orphan),0,160,0.000000,
+ResearcherMetrics nodes without HAS_METRICS (orphan),0,352293,0.000000,
+Institution nodes without AFFILIATED_WITH (orphan),0,7,0.000000,
+metrics rows whose distinctCoauthorCount equals the edge degree,352293,352293,1.000000,
+metrics rows whose weightedDegree equals the edge weight sum,352293,352293,1.000000,
+sampled coauthor edges traced (traced-v1),0,20,0.000000,"reservoir sample of 20 COAUTHORED_WITH edges over all load-file rows, random.Random(16), file order as in the load manifest"

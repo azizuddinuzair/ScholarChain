@@ -1,0 +1,15 @@
+blocked_on_owner,events
+human,15
+test-engineer,9
+domain-engineer,6
+hadoop-engineer,4
+dependency-updater,1
+"domain-engineer (core NeptuneLoadContract: no array types; nameKeys as a delimited String; header and round-trip tests in core). Then spark-engineer (LoadFilesJob StrArray handling and LoadFilesSuite header expectations). Then rerun storage-engineer for R1 (read templates and local backend), R5, R3, and check.sh. If the contract version is bumped, infra-engineer must update load-graph.sh.",1
+entity-resolution-engineer,1
+"entity-resolution-engineer (D1, D2); human ruling first for D2.",1
+"entity-resolution-engineer (ScoringPolicySuite env map); human (memory floor, work-order orchestrator procedure 3)",1
+human (emulator request authentication rejects the static dummy credentials; the emulator credentials file is credential material that agents must not read). Non-blocking route: storage-engineer (AwsClients emulator credentials provider).,1
+human (guard rule: blocked command). This is not a block on the deliverable: the load-graph.sh and README changes are complete and validated.,1
+rag-engineer,1
+"storage-engineer (modules/storage: graphRunFromSubset must support vectorSubset.serving.source = s3); then service-engineer (modules/services: AWS-mode composition readiness test with fakes, and any call-site change)",1
+"test-engineer (step 6b: convert the D1 `.fail` test to a normal test, narrow the D2 scan per ruling 2 and convert that test, then rerun `sbt check`).",1

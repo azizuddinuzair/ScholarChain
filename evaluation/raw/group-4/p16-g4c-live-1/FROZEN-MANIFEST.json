@@ -1,0 +1,84 @@
+{
+  "files": [
+    {
+      "byteExact": true,
+      "frozenSha256": "4c0926e73b2a554a15d8acafa945b68fc82335164482448fb5722c375f90d016",
+      "maskedTokens": 0,
+      "name": "answers.jsonl",
+      "source": "target/runtime/query-runs/run=p16-g4c-live-1/answers.jsonl",
+      "sourceBytes": 181296,
+      "sourceSha256": "4c0926e73b2a554a15d8acafa945b68fc82335164482448fb5722c375f90d016"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "f6f437b2e21309b2a67f08b6239319cdab38f4e223b3e8067656f5a2589d0f25",
+      "maskedTokens": 0,
+      "name": "llm-spend-ledger.jsonl",
+      "source": "target/runtime/query-runs/run=p16-g4c-live-1/llm-spend-ledger.jsonl",
+      "sourceBytes": 15560,
+      "sourceSha256": "f6f437b2e21309b2a67f08b6239319cdab38f4e223b3e8067656f5a2589d0f25"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "66b8c83b89f710a7d70b6773eefc1727ed95c51ef9b03776ebad41c94ac32952",
+      "maskedTokens": 0,
+      "name": "run-summary.json",
+      "source": "target/runtime/query-runs/run=p16-g4c-live-1/run-summary.json",
+      "sourceBytes": 116,
+      "sourceSha256": "66b8c83b89f710a7d70b6773eefc1727ed95c51ef9b03776ebad41c94ac32952"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "ce138e93dd62fa10adc403609c737e0426ffe7534af6c406fb8320100e7e50bd",
+      "maskedTokens": 0,
+      "name": "EvidenceBundle.jsonl",
+      "source": "target/runtime/audit/run=p16-g4c-live-1/EvidenceBundle.jsonl",
+      "sourceBytes": 642169,
+      "sourceSha256": "ce138e93dd62fa10adc403609c737e0426ffe7534af6c406fb8320100e7e50bd"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "7b7cadf12d53cbffb28654a39c9fa19f07c49c45ecec6ab88913db605e953fa5",
+      "maskedTokens": 0,
+      "name": "QuerySession.jsonl",
+      "source": "target/runtime/audit/run=p16-g4c-live-1/QuerySession.jsonl",
+      "sourceBytes": 140522,
+      "sourceSha256": "7b7cadf12d53cbffb28654a39c9fa19f07c49c45ecec6ab88913db605e953fa5"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "e38d657a0c30b5405267e8f6cea1da382f6ac4c963d5cfdfbe8cf8f84582af5d",
+      "maskedTokens": 0,
+      "name": "g4c-live-1-run.log",
+      "source": "target/phase-16-g3/g4c-live-1-run.log",
+      "sourceBytes": 4940,
+      "sourceSha256": "e38d657a0c30b5405267e8f6cea1da382f6ac4c963d5cfdfbe8cf8f84582af5d"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "bc1b9bdc6eed8c8a332eba5addf73ab4c98a62587ba0d80595836d3d77e3a34f",
+      "maskedTokens": 0,
+      "name": "g4c-live-1-start-utc.txt",
+      "source": "target/phase-16-g3/g4c-live-1-start-utc.txt",
+      "sourceBytes": 21,
+      "sourceSha256": "bc1b9bdc6eed8c8a332eba5addf73ab4c98a62587ba0d80595836d3d77e3a34f"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "d5b41c08c6be7afe0e163443798fff53576bffde449a57df6e4aa6b9fad933e2",
+      "maskedTokens": 0,
+      "name": "query-embedding-ledger.jsonl",
+      "source": "target/runtime/query-embedding/query-embedding-ledger.jsonl",
+      "sourceBytes": 8211,
+      "sourceSha256": "d5b41c08c6be7afe0e163443798fff53576bffde449a57df6e4aa6b9fad933e2"
+    }
+  ],
+  "frozenAt": "2026-11-30T04:15:38Z",
+  "git": {
+    "commit": "97e82eb99c3f164be17310e6b0c36ee984205011",
+    "workingTreeDirty": true
+  },
+  "note": "Phase 16 requirement 4c: one local benchmark-v1 live run (manifest experiments/phase16-benchmark-live-v1.json), QueryMain --run --cap-dollars 0.50 --cap-calls 40, claude-haiku-5-5, synthesis-v4, Voyage query embeddings for the semantic stage. query-embedding-ledger.jsonl is the phase-wide ledger copied after the run.",
+  "schemaVersion": "phase16-frozen-manifest-v1",
+  "tool": "evaluation/tools/freeze.py"
+}

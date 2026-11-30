@@ -1,0 +1,66 @@
+{
+  "files": [
+    {
+      "byteExact": true,
+      "frozenSha256": "cb2593c7894e109b423cb056ee4d9441b392834794132140989c9ac982488b32",
+      "maskedTokens": 0,
+      "name": "graph-load-20261126T002015Z-load-record.txt",
+      "source": "target/release/graph-load-20261126T002015Z/load-record.txt",
+      "sourceBytes": 1380,
+      "sourceSha256": "cb2593c7894e109b423cb056ee4d9441b392834794132140989c9ac982488b32"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "7cfc202d73e5d33e120486eca90e8a8388c7ccebba779b92f927e36c9ffc5680",
+      "maskedTokens": 0,
+      "name": "graph-load-20261126T005648Z-load-record.txt",
+      "source": "target/release/graph-load-20261126T005648Z/load-record.txt",
+      "sourceBytes": 1544,
+      "sourceSha256": "7cfc202d73e5d33e120486eca90e8a8388c7ccebba779b92f927e36c9ffc5680"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "109b39754971fa5e54d3d192f336d456df5a32ded03451d9f32b649505a3a049",
+      "maskedTokens": 0,
+      "name": "graph-load-20261126T020303Z-load-record.txt",
+      "source": "target/release/graph-load-20261126T020303Z/load-record.txt",
+      "sourceBytes": 1541,
+      "sourceSha256": "109b39754971fa5e54d3d192f336d456df5a32ded03451d9f32b649505a3a049"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "8b19ba99ea1bc01dfe8e1de73d25be53bfd172996708269711a4afd084dc7f5e",
+      "maskedTokens": 0,
+      "name": "graph-load-20261126T031526Z-load-record.txt",
+      "source": "target/release/graph-load-20261126T031526Z/load-record.txt",
+      "sourceBytes": 1550,
+      "sourceSha256": "8b19ba99ea1bc01dfe8e1de73d25be53bfd172996708269711a4afd084dc7f5e"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "8e207cde8083b25993d2f3c60da49ebe7ea4f8300e880cec02fcd1d8b917c840",
+      "maskedTokens": 0,
+      "name": "graph-load-20261126T053938Z-load-record.txt",
+      "source": "target/release/graph-load-20261126T053938Z/load-record.txt",
+      "sourceBytes": 1517,
+      "sourceSha256": "8e207cde8083b25993d2f3c60da49ebe7ea4f8300e880cec02fcd1d8b917c840"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "dd147629bdb8a0e10f680b034a74db22297cc2be51f8526a8f64f97ba9222369",
+      "maskedTokens": 0,
+      "name": "graph-load-20261129T232418Z-load-record.txt",
+      "source": "target/release/graph-load-20261129T232418Z/load-record.txt",
+      "sourceBytes": 1512,
+      "sourceSha256": "dd147629bdb8a0e10f680b034a74db22297cc2be51f8526a8f64f97ba9222369"
+    }
+  ],
+  "frozenAt": "2026-11-30T04:12:47Z",
+  "git": {
+    "commit": "97e82eb99c3f164be17310e6b0c36ee984205011",
+    "workingTreeDirty": true
+  },
+  "note": "Neptune bulk-load records written by scripts/load-graph.sh: window 1 (2026-11-26, four failed attempts then LOADED on load-v2) and window 2 (2026-11-29/30). totalRecords counts are Neptune loader counts, not CSV rows (Phase 7 risk carried in the logs).",
+  "schemaVersion": "phase16-frozen-manifest-v1",
+  "tool": "evaluation/tools/freeze.py"
+}

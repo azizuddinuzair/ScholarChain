@@ -1,0 +1,60 @@
+
+[smoke-test] STEP 01: preflight
+[smoke-test] base URL: https://scholarchain-course-alb-2050959727.us-east-2.elb.amazonaws.com; evidence-graph-api selector header: X-ScholarChain-Service: evidence-graph-api
+[smoke-test] graph probe: researcher orcid:0000-0002-6900-0557, window all-years
+[smoke-test] RUN: mkdir -p target/smoke/20261130T001554Z
+[smoke-test] question t01-team-azzopardi: What is the largest team Leif Azzopardi has published with, and on which works?
+[smoke-test] idempotency key: smoke-bbe486674ca8-20261130T001556Z
+
+[smoke-test] STEP 02: query-api health
+[smoke-test] PASS: qa-healthz GET /healthz -> 200 (expected 200) trace ee0c207a30eb4cc5ba23ec04c4c484ba
+[smoke-test] PASS: qa-readyz GET /readyz -> 200 (expected 200) trace 3566f6c9b72f4a7791c1c1cfd15d8b29
+
+[smoke-test] STEP 03: evidence-graph-api health (selector header)
+[smoke-test] PASS: eg-healthz GET /healthz -> 200 (expected 200) trace 1d09d95f1eef40459c99e2b99beb4861
+[smoke-test] PASS: eg-readyz GET /readyz -> 200 (expected 200) trace 0d28ba42253c4b9ca97377844f922689
+
+[smoke-test] STEP 04: expected error: query without a token
+[smoke-test] PASS: no-token POST /v1/query -> 401 (expected 401) trace ede38e88b8c048549fb1b935d2d0d587
+
+[smoke-test] STEP 05: query-api metrics before the query
+[smoke-test] PASS: metrics-before GET /metrics -> 200 (expected 200) trace dca9bcbe3eec43198691692d3af1c893
+
+[smoke-test] STEP 06: graph probe for researcher orcid:0000-0002-6900-0557 (no LLM call)
+[smoke-test] PASS: graph-probe GET /v1/query/graph-probe?researcherId=orcid%3A0000-0002-6900-0557&windowId=all-years -> 200 (expected 200) trace c91c5005ca7748378dc6a1a459c17810
+[smoke-test] PASS: graph-probe-reads: OK 10 reads
+
+[smoke-test] STEP 07: one bounded known-answer query (live LLM)
+[smoke-test] FAIL: query POST /v1/query -> 500 (expected 200,202) trace 24e41c391a184bf3b9071a436be8d8c8
+[smoke-test] known-answer check not possible: no answer (query HTTP 500)
+
+[smoke-test] STEP 08: evidence fetch for one verified claim
+[smoke-test] SKIPPED: evidence fetch (no verified evidence ID or no queryId in the answer)
+
+[smoke-test] STEP 09: idempotent repeat (same key, same body)
+[smoke-test] SKIPPED: the query was not accepted (HTTP 500); a repeat would send another live query
+
+[smoke-test] STEP 10: conflicting repeat (same key, different body)
+[smoke-test] SKIPPED: the query was not accepted (HTTP 500); the conflicting body would run a new live query
+
+[smoke-test] STEP 11: query-api metrics after the query
+[smoke-test] PASS: metrics-after GET /metrics -> 200 (expected 200) trace b4293fbf16ce4939ae55b36241c9c9a9
+
+[smoke-test] STEP 12: result
+check              method  path                                                                               expected  status  latency_ms  trace_id                          result
+qa-healthz         GET     /healthz                                                                           200       200     457         ee0c207a30eb4cc5ba23ec04c4c484ba  PASS
+qa-readyz          GET     /readyz                                                                            200       200     121         3566f6c9b72f4a7791c1c1cfd15d8b29  PASS
+eg-healthz         GET     /healthz                                                                           200       200     134         1d09d95f1eef40459c99e2b99beb4861  PASS
+eg-readyz          GET     /readyz                                                                            200       200     108         0d28ba42253c4b9ca97377844f922689  PASS
+no-token           POST    /v1/query                                                                          401       401     263         ede38e88b8c048549fb1b935d2d0d587  PASS
+metrics-before     GET     /metrics                                                                           200       200     130         dca9bcbe3eec43198691692d3af1c893  PASS
+graph-probe        GET     /v1/query/graph-probe?researcherId=orcid%3A0000-0002-6900-0557&windowId=all-years  200       200     9374        c91c5005ca7748378dc6a1a459c17810  PASS
+graph-probe-reads  -       /v1/query/graph-probe                                                              -         -       0           none                              PASS (OK 10 reads)
+query              POST    /v1/query                                                                          200,202   500     16732       24e41c391a184bf3b9071a436be8d8c8  FAIL
+known-answer       -       /v1/query                                                                          -         -       0           none                              SKIPPED (no answer; the query or job failure is counted above)
+evidence           GET     /v1/evidence                                                                       200       none    0           none                              SKIPPED (no verified evidence ID in the answer)
+repeat-same        POST    /v1/query                                                                          200,202   none    0           none                              SKIPPED (query not accepted)
+repeat-conflict    POST    /v1/query                                                                          409       none    0           none                              SKIPPED (query not accepted)
+metrics-after      GET     /metrics                                                                           200       200     105         b4293fbf16ce4939ae55b36241c9c9a9  PASS
+[smoke-test] records: target/smoke/20261130T001554Z/ (results.tsv, bodies, headers, metrics-before.json, metrics-after.json)
+[smoke-test] RESULT: FAIL (1 failed checks)

@@ -1,0 +1,16 @@
+check	method	path	expected	status	latency_ms	trace_id	result
+qa-healthz	GET	/healthz	200	200	369	d7626e07df154b9f862d52aaf758f65a	PASS
+qa-readyz	GET	/readyz	200	200	169	db0754f268a04338bf4d97190256e8b3	PASS
+eg-healthz	GET	/healthz	200	200	260	e9595fea34564a15b685d796d18a22e6	PASS
+eg-readyz	GET	/readyz	200	200	180	b8ae51b447fb47b9b5e6458a61487ad9	PASS
+no-token	POST	/v1/query	401	401	346	25933b8aa25341249221fc5aa3e2cd53	PASS
+metrics-before	GET	/metrics	200	200	171	a215fd235c6e49d4aabaa1cf45da8060	PASS
+graph-probe	GET	/v1/query/graph-probe?researcherId=orcid%3A0009-0007-2233-9098&windowId=all-years	200	200	5488	6c7668608ef54260bd1fded56e55b2a7	PASS
+graph-probe-reads	-	/v1/query/graph-probe	-	-	0	none	PASS (OK 10 reads)
+query	POST	/v1/query	200,202	202	27093	4a083012a84d4bc399e2380f249136a4	PASS
+job-result	GET	/v1/jobs/job-75521b99-d8db-472f-9ff2-7ba3ed16b60a/result	any	200	212	61c288bbba3b46ed8a23bf1cab3d33c8	POLL
+known-answer	-	/v1/query	-	-	0	none	PASS (answered; first verified evidence ID sc:evidence:cc0b9bb3d25075f1b2cea66d37801540b0c06b2995842dd431e26b26eb6dfb49)
+evidence	GET	/v1/evidence/sc%3Aevidence%3Acc0b9bb3d25075f1b2cea66d37801540b0c06b2995842dd431e26b26eb6dfb49?queryId=qry-f1f2d510-fc19-432b-8367-a651f65b88f5	200	200	3984	a6e7eca5f8d64d7fb784322b216fc5b2	PASS
+repeat-same	POST	/v1/query	200,202	202	366	92bc8d2979be4e1f922bb077b456a608	PASS
+repeat-conflict	POST	/v1/query	409	409	360	ad2ebd0d0b7c405db071d889d6e5257b	PASS
+metrics-after	GET	/metrics	200	200	125	4ca811b59e5a4f2c818c513f09719a49	PASS

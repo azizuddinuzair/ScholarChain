@@ -1,0 +1,4 @@
+Test run [36mscholarchain.spark.ComponentsSuite[0m started
+Test run [36mscholarchain.spark.ComponentsSuite[0m finished: 0 failed, 0 ignored, 2 total [90m1.0s[0m
+Test run [36mscholarchain.spark.SettingsSuite[0m finished: 0 failed, 0 ignored, 1 total [90m1.0s[0m
+[success] Total time: 9 s, completed Nov 29, 2026, 9:28:11 PM

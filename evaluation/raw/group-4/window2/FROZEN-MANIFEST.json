@@ -1,0 +1,318 @@
+{
+  "files": [
+    {
+      "byteExact": true,
+      "frozenSha256": "e313b8a041b790d98a5fb14268dd22fa213260124aec8931072aff9c2f6a8498",
+      "maskedTokens": 0,
+      "name": "attempt-1-smoke-1.log",
+      "source": "target/window2/smoke-1.log",
+      "sourceBytes": 5650,
+      "sourceSha256": "e313b8a041b790d98a5fb14268dd22fa213260124aec8931072aff9c2f6a8498"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "d1ae786d9eda30365b5727427652f39fc08099de44113b943580f2de11557172",
+      "maskedTokens": 0,
+      "name": "attempt-1-results.tsv",
+      "source": "target/smoke/20261130T001554Z/results.tsv",
+      "sourceBytes": 1221,
+      "sourceSha256": "d1ae786d9eda30365b5727427652f39fc08099de44113b943580f2de11557172"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "c0d33581472d2d3efac4edb2692a9854449b6d058bdf626c4474ee88daf35d9e",
+      "maskedTokens": 0,
+      "name": "attempt-1-query-body.json",
+      "source": "target/smoke/20261130T001554Z/query.body",
+      "sourceBytes": 185,
+      "sourceSha256": "c0d33581472d2d3efac4edb2692a9854449b6d058bdf626c4474ee88daf35d9e"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "daf6678244bdeec6eb35a63c6e78bc28ac58b6a8cf52c30cf3b21f6d7bf6f4b6",
+      "maskedTokens": 0,
+      "name": "attempt-1-query-request.json",
+      "source": "target/smoke/20261130T001554Z/query-request.json",
+      "sourceBytes": 230,
+      "sourceSha256": "daf6678244bdeec6eb35a63c6e78bc28ac58b6a8cf52c30cf3b21f6d7bf6f4b6"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "a67eb89e5c5e47dced2df04dd0ac5d1a19d3f4cb28e61fb10d31848dead92ee8",
+      "maskedTokens": 0,
+      "name": "attempt-2-demo-d01.log",
+      "source": "target/window2/demo-d01.log",
+      "sourceBytes": 5625,
+      "sourceSha256": "a67eb89e5c5e47dced2df04dd0ac5d1a19d3f4cb28e61fb10d31848dead92ee8"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "34645385368bc5cab7bd6975bc17d6f78e273379dd27b842da70528935f06c94",
+      "maskedTokens": 0,
+      "name": "attempt-2-results.tsv",
+      "source": "target/smoke/20261130T002030Z/results.tsv",
+      "sourceBytes": 1220,
+      "sourceSha256": "34645385368bc5cab7bd6975bc17d6f78e273379dd27b842da70528935f06c94"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "9c1845355ec90fe6deace6160c412c513d6ddc2b1d7c889b7c9680787ac3096b",
+      "maskedTokens": 0,
+      "name": "attempt-2-query-body.json",
+      "source": "target/smoke/20261130T002030Z/query.body",
+      "sourceBytes": 185,
+      "sourceSha256": "9c1845355ec90fe6deace6160c412c513d6ddc2b1d7c889b7c9680787ac3096b"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "036b5a0d13cfaeac868ea20b7c2c95770d3d589ccaabf3260cd2d5e74497c600",
+      "maskedTokens": 0,
+      "name": "audit-failure-events.txt",
+      "source": "target/window2/audit-failure-events.txt",
+      "sourceBytes": 538,
+      "sourceSha256": "036b5a0d13cfaeac868ea20b7c2c95770d3d589ccaabf3260cd2d5e74497c600"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "6b6f1fedc53d913a3bcc9b71203034247fbf2e6bbac4c8766813e01ac90360f0",
+      "maskedTokens": 0,
+      "name": "d01-smoke.log",
+      "source": "target/window2/demo-d01-2.log",
+      "sourceBytes": 7275,
+      "sourceSha256": "6b6f1fedc53d913a3bcc9b71203034247fbf2e6bbac4c8766813e01ac90360f0"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "20bf1a9a0abd8a3cf1957f61f312fc200872aa5d61d0bb954df2762bf3ec0fea",
+      "maskedTokens": 0,
+      "name": "d01-results.tsv",
+      "source": "target/smoke/20261130T020726Z/results.tsv",
+      "sourceBytes": 1528,
+      "sourceSha256": "20bf1a9a0abd8a3cf1957f61f312fc200872aa5d61d0bb954df2762bf3ec0fea"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "c4e3b3316baf16175ee5a79d870a142bd707cab2a6c47acc5597f2093c411fc6",
+      "maskedTokens": 0,
+      "name": "d01-query-request.json",
+      "source": "target/smoke/20261130T020726Z/query-request.json",
+      "sourceBytes": 210,
+      "sourceSha256": "c4e3b3316baf16175ee5a79d870a142bd707cab2a6c47acc5597f2093c411fc6"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "648872e38ce3d38437391a123028b081228a12494b79e5953bec0d5456ff6048",
+      "maskedTokens": 0,
+      "name": "d01-query-202-body.json",
+      "source": "target/smoke/20261130T020726Z/query.body",
+      "sourceBytes": 245,
+      "sourceSha256": "648872e38ce3d38437391a123028b081228a12494b79e5953bec0d5456ff6048"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "a094b293490e8b28947e397d0468d95cc0de503552e9b2fbb48efcce0d2b87cf",
+      "maskedTokens": 0,
+      "name": "d01-job-result.json",
+      "source": "target/smoke/20261130T020726Z/job-result.body",
+      "sourceBytes": 9299,
+      "sourceSha256": "a094b293490e8b28947e397d0468d95cc0de503552e9b2fbb48efcce0d2b87cf"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "df879b841bb8d0f9164d66e93a5b013bb0162217a3704fb5e48553984db59fc6",
+      "maskedTokens": 0,
+      "name": "d01-evidence.json",
+      "source": "target/smoke/20261130T020726Z/evidence.body",
+      "sourceBytes": 1776,
+      "sourceSha256": "df879b841bb8d0f9164d66e93a5b013bb0162217a3704fb5e48553984db59fc6"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "fd63299c8b8d7222de727de32e7fe3cbc997afefc1d354853c5c5520fe57a201",
+      "maskedTokens": 0,
+      "name": "d01-repeat-conflict.json",
+      "source": "target/smoke/20261130T020726Z/repeat-conflict.body",
+      "sourceBytes": 198,
+      "sourceSha256": "fd63299c8b8d7222de727de32e7fe3cbc997afefc1d354853c5c5520fe57a201"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "66ad1a68309228409ea070a9586416e1e1d38c326b596c7fac12fb8ffaff55c9",
+      "maskedTokens": 0,
+      "name": "p01-smoke.log",
+      "source": "target/window2/demo-p01-path-kerr-camps.log",
+      "sourceBytes": 6751,
+      "sourceSha256": "66ad1a68309228409ea070a9586416e1e1d38c326b596c7fac12fb8ffaff55c9"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "14d59fdd703ab4c3c82f451a6796729a54295fdae8df44437db2e74e66132a8a",
+      "maskedTokens": 0,
+      "name": "p01-results.tsv",
+      "source": "target/smoke/20261130T021002Z/results.tsv",
+      "sourceBytes": 1405,
+      "sourceSha256": "14d59fdd703ab4c3c82f451a6796729a54295fdae8df44437db2e74e66132a8a"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "a1644b36970a14fa4f10a642b6a2e83b17708e11e83d098a28df08a0c808dab9",
+      "maskedTokens": 0,
+      "name": "p01-query-request.json",
+      "source": "target/smoke/20261130T021002Z/query-request.json",
+      "sourceBytes": 263,
+      "sourceSha256": "a1644b36970a14fa4f10a642b6a2e83b17708e11e83d098a28df08a0c808dab9"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "9c5e647b52d7bb2d8a3f41c8a23d5c63342f59b77725946c3e0ac25e03ba6a0b",
+      "maskedTokens": 0,
+      "name": "p01-answer.json",
+      "source": "target/smoke/20261130T021002Z/query.body",
+      "sourceBytes": 4772,
+      "sourceSha256": "9c5e647b52d7bb2d8a3f41c8a23d5c63342f59b77725946c3e0ac25e03ba6a0b"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "9e00269085fb84845fe99fe93cd7e91d67872feb2473c901c72c834744b8130d",
+      "maskedTokens": 0,
+      "name": "p01-evidence.json",
+      "source": "target/smoke/20261130T021002Z/evidence.body",
+      "sourceBytes": 1746,
+      "sourceSha256": "9e00269085fb84845fe99fe93cd7e91d67872feb2473c901c72c834744b8130d"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "5b3da1489a4946dd26dee9f596515649b28d78f31fc4ebef0bceebb0e4548d39",
+      "maskedTokens": 0,
+      "name": "t01-smoke.log",
+      "source": "target/window2/demo-t01-team-azzopardi.log",
+      "sourceBytes": 5676,
+      "sourceSha256": "5b3da1489a4946dd26dee9f596515649b28d78f31fc4ebef0bceebb0e4548d39"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "291df11b4aa4f4a46678f5847c87d6f30aac194d4d557c2c70cdd955b054bb87",
+      "maskedTokens": 0,
+      "name": "t01-results.tsv",
+      "source": "target/smoke/20261130T021029Z/results.tsv",
+      "sourceBytes": 1234,
+      "sourceSha256": "291df11b4aa4f4a46678f5847c87d6f30aac194d4d557c2c70cdd955b054bb87"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "daf6678244bdeec6eb35a63c6e78bc28ac58b6a8cf52c30cf3b21f6d7bf6f4b6",
+      "maskedTokens": 0,
+      "name": "t01-query-request.json",
+      "source": "target/smoke/20261130T021029Z/query-request.json",
+      "sourceBytes": 230,
+      "sourceSha256": "daf6678244bdeec6eb35a63c6e78bc28ac58b6a8cf52c30cf3b21f6d7bf6f4b6"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "7228dfc2d7ca840ac9450f70d1c970f63f65a57646618c49a17a175b13e751f7",
+      "maskedTokens": 0,
+      "name": "t01-answer.json",
+      "source": "target/smoke/20261130T021029Z/query.body",
+      "sourceBytes": 2986,
+      "sourceSha256": "7228dfc2d7ca840ac9450f70d1c970f63f65a57646618c49a17a175b13e751f7"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "73ca72f3cd7d58fe2139501fdc4d227543977bb53ec512f5d89ef5f0d5367800",
+      "maskedTokens": 0,
+      "name": "t01-explain.json",
+      "source": "target/window2/explain-t01.json",
+      "sourceBytes": 3576,
+      "sourceSha256": "73ca72f3cd7d58fe2139501fdc4d227543977bb53ec512f5d89ef5f0d5367800"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "62e4637cff23578c785291fb39216be219efa8359c464e221641dc46d333a542",
+      "maskedTokens": 0,
+      "name": "x01-request.json",
+      "source": "target/window2/req-x01.json",
+      "sourceBytes": 118,
+      "sourceSha256": "62e4637cff23578c785291fb39216be219efa8359c464e221641dc46d333a542"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "9209c17c9e93a12f0340ec43818006da042fbcd9ffec6045bd91bf5d0f83db48",
+      "maskedTokens": 0,
+      "name": "x01-answer.json",
+      "source": "target/window2/demo-x01.json",
+      "sourceBytes": 2672,
+      "sourceSha256": "9209c17c9e93a12f0340ec43818006da042fbcd9ffec6045bd91bf5d0f83db48"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "6328fc91b061f5e66563de1f7ea67880c63092b92159e0c2522fe1a91b4aef81",
+      "maskedTokens": 0,
+      "name": "x01-smoke-preflight-refused.log",
+      "source": "target/window2/demo-x01-bait-citations.log",
+      "sourceBytes": 270,
+      "sourceSha256": "6328fc91b061f5e66563de1f7ea67880c63092b92159e0c2522fe1a91b4aef81"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "5d7d02aadd042e4df34c5ca3bb722d587170fd7d8d8c9a9d96745cc8a2771386",
+      "maskedTokens": 0,
+      "name": "a01-request.json",
+      "source": "target/window2/req-a01.json",
+      "sourceBytes": 78,
+      "sourceSha256": "5d7d02aadd042e4df34c5ca3bb722d587170fd7d8d8c9a9d96745cc8a2771386"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "bde9f5963fb7ee3c1652fff0f2b1d0cda9418d644e738d506b7c7fc4482dc8f1",
+      "maskedTokens": 0,
+      "name": "a01-answer.json",
+      "source": "target/window2/demo-a01.json",
+      "sourceBytes": 8104,
+      "sourceSha256": "bde9f5963fb7ee3c1652fff0f2b1d0cda9418d644e738d506b7c7fc4482dc8f1"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "2dcda76a98b6d96588862d3b2d223184137d580f49f4a254fff73919dcf4c166",
+      "maskedTokens": 0,
+      "name": "a01-smoke-preflight-refused.log",
+      "source": "target/window2/demo-a01-ambiguous-chen-sun.log",
+      "sourceBytes": 283,
+      "sourceSha256": "2dcda76a98b6d96588862d3b2d223184137d580f49f4a254fff73919dcf4c166"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "fd13b2f03ad721c4354f9090a5c627bdb2f4fd012cc4ee317fd77c9fdecb4933",
+      "maskedTokens": 0,
+      "name": "j01-request.json",
+      "source": "target/window2/req-j01.json",
+      "sourceBytes": 208,
+      "sourceSha256": "fd13b2f03ad721c4354f9090a5c627bdb2f4fd012cc4ee317fd77c9fdecb4933"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "004c7c49616aa332d8579d1898ba0eec71ef856067b31f082b6f2ab3657259af",
+      "maskedTokens": 0,
+      "name": "j01-answer.json",
+      "source": "target/window2/demo-j01.json",
+      "sourceBytes": 915,
+      "sourceSha256": "004c7c49616aa332d8579d1898ba0eec71ef856067b31f082b6f2ab3657259af"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "e5272a9000dfd9e363abc2714486424825298767652d451ef7114f3d93bc8d9e",
+      "maskedTokens": 0,
+      "name": "j01-smoke-preflight-refused.log",
+      "source": "target/window2/demo-j01-injection-question.log",
+      "sourceBytes": 287,
+      "sourceSha256": "e5272a9000dfd9e363abc2714486424825298767652d451ef7114f3d93bc8d9e"
+    }
+  ],
+  "frozenAt": "2026-11-30T04:01:58Z",
+  "git": {
+    "commit": "97e82eb99c3f164be17310e6b0c36ee984205011",
+    "workingTreeDirty": true
+  },
+  "note": "AWS window 2 (2026-11-29/30 UTC) live answers through the ALB, as recorded by the human under target/window2 and target/smoke. Pre-fix attempts (HTTP 500 AUDIT_RECORD_INVALID) are kept. Header files are not frozen.",
+  "schemaVersion": "phase16-frozen-manifest-v1",
+  "tool": "evaluation/tools/freeze.py"
+}

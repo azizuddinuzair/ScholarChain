@@ -1,0 +1,5 @@
+{"Item":{"mentionId":{"S":"m1"},"researcherId":{"S":"R1"},"workId":{"S":"W1"},"dblpPersonName":{"S":"Ann One"}}}
+{"Item":{"mentionId":{"S":"m3"},"researcherId":{"S":"R1"},"workId":{"S":"W2"},"dblpPersonName":{"S":"Ann One"}}}
+{"Item":{"mentionId":{"S":"m4"},"researcherId":{"S":"R2"},"workId":{"S":"W2"},"dblpPersonName":{"S":"Bob Two"}}}
+{"Item":{"mentionId":{"S":"m5"},"researcherId":{"S":"R1"},"workId":{"S":"W2"},"dblpPersonName":{"S":"Cy Three"}}}
+{"Item":{"mentionId":{"S":"m99"},"researcherId":{"S":"R1"},"workId":{"S":"W9"},"dblpPersonName":{"S":"Nobody"}}}

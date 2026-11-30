@@ -1,0 +1,6 @@
+:ID,:LABEL,title:String,year:Int,venueId:String,doi:String,dblpKey:String
+W1,Work,"Work one, with a comma",2010,V1,,conf/x/W1
+W2,Work,Work two,2012,V1,10.1/w2,conf/x/W2
+W3,Work,Work three (no year),,,,
+W4,Work,Work four,2011,V1,,conf/x/W4
+W1,Work,Work one again,2010,V1,,conf/x/W1

@@ -1,0 +1,16 @@
+experiment_id=failure-recovery-v1
+manifest=experiments/failure-recovery-v1.json
+manifest_sha256=a1b67ed726a828e31c1dbfdeed165717ae5b1b1397ae10b85162ce19ee2842b6
+commit=5fe51146a5a519e93d3a120b6b83f037ce05ac9a
+limits={"maxMinutes":20,"loadSeconds":900,"clockSampleMaxSecondsEach":60,"maxConcurrency":1,"expectedRequestRatePerMinute":"about 25 (1 worker, 2 s pause): far below the rate limit (6000 per minute in the course environment, 60 at the config default) and below the 300 per target per minute scale-out target, so no scale-out interferes","tasksStopped":1,"evidenceGraphApiTasks":{"min":1,"max":4,"cpuUnits":256,"memoryMiB":2048},"llmCalls":0,"maxCostUsd":0.1}
+environment=course
+region=us-east-2
+start_utc=2026-11-26T07:06:41Z
+end_utc=2026-11-26T07:22:07Z
+exit_code=0
+metrics_dashboard=scholarchain-course
+metrics_namespace=ScholarChain/course
+ecs_cluster=scholarchain-course
+log_groups=evidence-graph-api=/scholarchain/course/evidence-graph-api,job-worker=/scholarchain/course/job-worker,query-api=/scholarchain/course/query-api
+metrics_declared=["stop-utc.txt: the UTC time the human ran the stop command (written by the human step below; workstation clock)","<poll dir>/tasks.csv: per 5 s poll, every evidence-graph-api task (task ID, lastStatus, startedAt, private IP, ALB target state); <poll dir> = target/experiments/failure-recovery-v1-poll-<UTC stamp>, started before run-experiment.sh creates the run directory","<poll dir>/service.csv: per 5 s poll, desired, running, pending, and healthy/initial/unhealthy/draining target counts","<poll dir>/service-events.json: ECS service events (account IDs masked)","load/requests.csv: one row per request (start_utc, latency_ms, http_status, route)","clock/clock-start.csv and clock/clock-end.csv: workstation-to-AWS clock offset (offset_ms = AWS minus workstation, uncertainty_ms) from the HTTP Date header of https://monitoring.us-east-2.amazonaws.com/, sampled by experiments/bin/clocked-run.sh before and after the load; clock/clock-<phase>-samples.csv per sample","AWS/ApplicationELB HealthyHostCount Minimum and HTTPCode_Target_5XX_Count Sum, ECS/ContainerInsights RunningTaskCount (collect.py metrics, 60 s)"]
+run_dir=target/experiments/failure-recovery-v1/20261126T070641Z

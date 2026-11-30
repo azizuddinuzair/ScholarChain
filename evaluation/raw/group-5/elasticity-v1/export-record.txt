@@ -1,0 +1,13 @@
+collector=experiments/tools/collect.py metrics
+region=us-east-2
+cluster=scholarchain-course
+service=evidence-graph-api
+load_balancer=app/scholarchain-course-alb/37ac76470ac460f0
+target_group=targetgroup/scholarchain-course-evgraph/29487e031f9b80b8
+start_utc=2026-11-26T06:15:00Z
+end_utc=2026-11-26T07:06:00Z
+period_s=60
+collected_utc=2026-11-26T07:11:12Z
+rows=401
+status=cpu:Complete,cpumax:Complete,desired:Complete,healthy:Complete,reqpertarget:Complete,requests:Complete,resptime:Complete,resptimep95:Complete,running:Complete,target5xx:Complete
+source=aws cloudwatch get-metric-data

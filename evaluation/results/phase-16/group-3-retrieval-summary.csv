@@ -1,0 +1,14 @@
+mode,run,metric_type,questions,mean_recall_at_k,mrr,exact_order_count,mean_value_accuracy,target_hits,per_question_file
+graph-only,p16-g3-graph-only-2,abstention,6,,,,,6/6,evaluation/results/phase-16/group-3-graph-only-p16.csv
+graph-only,p16-g3-graph-only-2,not-graph,2,,,,,,evaluation/results/phase-16/group-3-graph-only-p16.csv
+graph-only,p16-g3-graph-only-2,ranked,16,1.000000,1.000000,16,1.000000,,evaluation/results/phase-16/group-3-graph-only-p16.csv
+graph-only,p16-g3-graph-only-2,set,1,1.000000,,,,1/1,evaluation/results/phase-16/group-3-graph-only-p16.csv
+graph-only,p16-g3-graph-only-2,target,13,,,,1.000000,13/13,evaluation/results/phase-16/group-3-graph-only-p16.csv
+graph-only,p09-step5-benchmark,abstention,6,,,,,6/6,evaluation/results/phase-16/group-3-graph-p09-step5.csv
+graph-only,p09-step5-benchmark,not-graph,2,,,,,,evaluation/results/phase-16/group-3-graph-p09-step5.csv
+graph-only,p09-step5-benchmark,ranked,16,1.000000,1.000000,16,1.000000,,evaluation/results/phase-16/group-3-graph-p09-step5.csv
+graph-only,p09-step5-benchmark,set,1,1.000000,,,,1/1,evaluation/results/phase-16/group-3-graph-p09-step5.csv
+graph-only,p09-step5-benchmark,target,13,,,,1.000000,13/13,evaluation/results/phase-16/group-3-graph-p09-step5.csv
+vector-only,p09-step5-known-answer,not-evaluated,2,,,,,,evaluation/results/phase-16/group-3-vector-only-p09.csv
+vector-only,p09-step5-known-answer,single-label,10,1.000000,1.000000,,,10/10,evaluation/results/phase-16/group-3-vector-only-p09.csv
+fused,p09-step5-benchmark,set,2,0.000000,0.000000,,,,evaluation/results/phase-16/group-3-fused-p09.csv

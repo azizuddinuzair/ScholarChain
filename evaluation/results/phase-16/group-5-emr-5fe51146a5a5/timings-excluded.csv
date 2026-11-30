@@ -1,0 +1,7 @@
+record,label,commit,works,reason
+evaluation/raw/group-5/pipeline/w10000-164188459d2d-20261126T005304Z/run-record.txt,w10000-164188459d2d-20261126T005304Z,164188459d2d35f7d2496c064c6b64508356ea84,10000,not completed: hadoop_result=missing
+evaluation/raw/group-5/pipeline/w10000-498b62950668-20261126T003214Z/run-record.txt,w10000-498b62950668-20261126T003214Z,498b62950668593fdcd9f8ffef065e3b3d3500bd,10000,not completed: hadoop_result=missing
+evaluation/raw/group-5/pipeline/w10000-886cd5d91ecf-20261126T015547Z/run-record.txt,w10000-886cd5d91ecf-20261126T015547Z,886cd5d91ecf6bbe99614a801fe42be502e1e554,10000,not completed: hadoop_result=missing
+evaluation/raw/group-5/pipeline/w10000-886cd5d91ecf-20261126T020314Z/run-record.txt,w10000-886cd5d91ecf-20261126T020314Z,886cd5d91ecf6bbe99614a801fe42be502e1e554,10000,commit 886cd5d91ecf6bbe99614a801fe42be502e1e554 is not the selected commit 5fe51146a5a5
+evaluation/raw/group-5/pipeline/w10000-886cd5d91ecf-20261126T023051Z/run-record.txt,w10000-886cd5d91ecf-20261126T023051Z,886cd5d91ecf6bbe99614a801fe42be502e1e554,10000,not completed: spark_result=FAILED
+evaluation/raw/group-5/pipeline/w10000-8ccb93e24808-20261126T030154Z/run-record.txt,w10000-8ccb93e24808-20261126T030154Z,8ccb93e248082a9059dbc5cfc3ad7e6e9c957bb8,10000,commit 8ccb93e248082a9059dbc5cfc3ad7e6e9c957bb8 is not the selected commit 5fe51146a5a5

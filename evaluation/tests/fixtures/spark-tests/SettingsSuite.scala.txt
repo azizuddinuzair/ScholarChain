@@ -1,0 +1,5 @@
+package fixture
+
+class SettingsSuite:
+  test("settings parse") {
+  }

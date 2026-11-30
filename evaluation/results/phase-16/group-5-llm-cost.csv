@@ -1,0 +1,9 @@
+ledger,messages_calls,input_tokens,output_tokens,cost_usd,statuses,source
+p09-step5-benchmark,0,0,0,0.0000000,,evaluation/raw/group-5/llm-ledgers/p09-step5-benchmark.jsonl
+p09-step7-live,1,0,0,0.0000000,PERMANENT_FAILURE=1,evaluation/raw/group-5/llm-ledgers/p09-step7-live.jsonl
+p09-step7-live-2,1,0,0,0.0000000,PERMANENT_FAILURE=1,evaluation/raw/group-5/llm-ledgers/p09-step7-live-2.jsonl
+p09-step7-live-3,55,502789,130661,0.1156094,MALFORMED_OUTPUT=45;SUCCEEDED=10,evaluation/raw/group-5/llm-ledgers/p09-step7-live-3.jsonl
+p09-step7-live-4,28,260663,119480,0.0858063,MALFORMED_OUTPUT=1;SUCCEEDED=27,evaluation/raw/group-5/llm-ledgers/p09-step7-live-4.jsonl
+p09-step7-live-5,33,309547,141782,0.1018457,MALFORMED_OUTPUT=3;SUCCEEDED=30,evaluation/raw/group-5/llm-ledgers/p09-step7-live-5.jsonl
+p10-service-local,3,19930,12357,0.0081715,SUCCEEDED=3,evaluation/raw/group-5/llm-ledgers-service-local/svc-query-api-20261123T004950Z.jsonl
+p16-g4c-live-1,32,295932,131914,0.0955502,MALFORMED_OUTPUT=2;SUCCEEDED=30,evaluation/raw/group-5/llm-ledgers/p16-g4c-live-1.jsonl

@@ -1,0 +1,17 @@
+label=w10000-886cd5d91ecf-20261126T015547Z
+environment=course
+region=us-east-2
+commit=886cd5d91ecf6bbe99614a801fe42be502e1e554
+halves=hadoop
+start_utc=2026-11-26T01:55:47Z
+dblp_snapshot=2026-11-01
+works=10000
+slice_file=datasets/downloads/dblp/release-2026-11-01/slices/dblp-2026-11-01-works-10000.xml
+slice_sha256=8f957f8becbde95dcef8b090a7073b6a60cb05adb91560e4adf6f13164d5c7a8
+config_sha256=6258bc0d82a268594fdc58a75a111ac8ad270a9f8c8d44372c07f23a81933df3
+attempt=1
+er_run_id=none
+emr_mode=multi-node
+input_root=s3://scholarchain-course-data-uzair-1124/raw/dblp-2026-11-01-works-10000
+hadoop_output_root=s3://scholarchain-course-data-uzair-1124/hadoop
+graph_output_root=s3://scholarchain-course-data-uzair-1124/graph

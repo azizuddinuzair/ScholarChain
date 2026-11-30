@@ -1,0 +1,6 @@
+:ID,:START_ID,:END_ID,:TYPE,windowId:String,jointPublicationCount:Long,firstCollaborationYear:Int,lastCollaborationYear:Int,representativeWorkIds:String,supportRowCount:Long
+E1,R1,R2,COAUTHORED_WITH,all-years,2,2010,2012,"[""W1"",""W2""]",2
+E2,R1,R3,COAUTHORED_WITH,all-years,1,2012,2012,"[""W2""]",1
+E3,R2,R3,COAUTHORED_WITH,all-years,2,2012,2012,"[""W2""]",2
+E4,R2,R4,COAUTHORED_WITH,all-years,1,2011,2011,"[""W4""]",1
+E5,R2,R1,COAUTHORED_WITH,all-years,2,2010,2012,"[""W1"",""W2""]",2

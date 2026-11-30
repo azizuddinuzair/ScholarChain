@@ -1,0 +1,93 @@
+loaded graph run sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11: 639637 nodes, 1961975 relationships
+count-tokens synthesis-system: Some(2525)
+count-tokens planner-system: Some(3544)
+b01-breadth-all-years: abstained=false reasons= verified=10 labelled=0 removed=0 audit=written
+count-tokens b01-breadth-all-years: Some(8462)
+b02-breadth-2015-2026: abstained=false reasons= verified=10 labelled=0 removed=0 audit=written
+count-tokens b02-breadth-2015-2026: Some(8623)
+b03-breadth-2005-2014: abstained=false reasons= verified=10 labelled=0 removed=0 audit=written
+count-tokens b03-breadth-2005-2014: Some(8513)
+i01-intensity-all-years: abstained=false reasons= verified=10 labelled=0 removed=0 audit=written
+count-tokens i01-intensity-all-years: Some(8506)
+i02-intensity-2015-2026: abstained=false reasons= verified=10 labelled=0 removed=0 audit=written
+count-tokens i02-intensity-2015-2026: Some(8703)
+t01-team-azzopardi: abstained=false reasons= verified=3 labelled=0 removed=0 audit=written
+count-tokens t01-team-azzopardi: Some(4116)
+t02-team-lopez-martinez-2015: abstained=false reasons= verified=3 labelled=0 removed=0 audit=written
+count-tokens t02-team-lopez-martinez-2015: Some(4152)
+t03-team-top-all-years: abstained=false reasons= verified=6 labelled=0 removed=0 audit=written
+count-tokens t03-team-top-all-years: Some(5752)
+d01-coauthors-anterrieu: abstained=false reasons= verified=11 labelled=0 removed=0 audit=written
+count-tokens d01-coauthors-anterrieu: Some(9291)
+d02-coauthors-kun-shan-chen-2005: abstained=false reasons= verified=11 labelled=0 removed=0 audit=written
+count-tokens d02-coauthors-kun-shan-chen-2005: Some(10472)
+d03-coauthors-castillo-2015: abstained=false reasons= verified=11 labelled=0 removed=0 audit=written
+count-tokens d03-coauthors-castillo-2015: Some(8866)
+p01-path-kerr-camps: abstained=false reasons= verified=3 labelled=0 removed=0 audit=written
+count-tokens p01-path-kerr-camps: Some(4296)
+p02-path-hajnsek-de-rijke: abstained=false reasons= verified=3 labelled=0 removed=0 audit=written
+count-tokens p02-path-hajnsek-de-rijke: Some(5008)
+p03-path-not-connected: abstained=false reasons= verified=2 labelled=0 removed=0 audit=written
+count-tokens p03-path-not-connected: Some(3694)
+p04-path-azzopardi-lopez-martinez: abstained=false reasons= verified=3 labelled=0 removed=0 audit=written
+count-tokens p04-path-azzopardi-lopez-martinez: Some(5119)
+k01-component-azzopardi: abstained=false reasons= verified=2 labelled=0 removed=0 audit=written
+count-tokens k01-component-azzopardi: Some(3798)
+k02-component-small: abstained=false reasons= verified=2 labelled=0 removed=0 audit=written
+count-tokens k02-component-small: Some(3778)
+c01-community-lopez-martinez: abstained=false reasons= verified=3 labelled=0 removed=0 audit=written
+count-tokens c01-community-lopez-martinez: Some(4841)
+c02-community-castillo-2015: abstained=false reasons= verified=3 labelled=0 removed=0 audit=written
+count-tokens c02-community-castillo-2015: Some(4921)
+c03-community-anterrieu-2005: abstained=false reasons= verified=3 labelled=0 removed=0 audit=written
+count-tokens c03-community-anterrieu-2005: Some(4892)
+g01-bridge-all-years: abstained=false reasons= verified=10 labelled=0 removed=0 audit=written
+count-tokens g01-bridge-all-years: Some(8983)
+g02-bridge-2015-2026: abstained=false reasons= verified=10 labelled=0 removed=0 audit=written
+count-tokens g02-bridge-2015-2026: Some(8841)
+g03-breadth-with-bridge-metrics: abstained=false reasons= verified=11 labelled=0 removed=0 audit=written
+count-tokens g03-breadth-with-bridge-metrics: Some(9622)
+m01-temporal-azzopardi: abstained=false reasons= verified=3 labelled=0 removed=0 audit=written
+count-tokens m01-temporal-azzopardi: Some(4446)
+m02-temporal-top-breadth: abstained=false reasons= verified=15 labelled=0 removed=0 audit=written
+count-tokens m02-temporal-top-breadth: Some(11401)
+s01-topic-leaf-chlorophyll: abstained=false reasons= verified=20 labelled=0 removed=0 audit=written
+count-tokens s01-topic-leaf-chlorophyll: Some(21408)
+s02-topic-railway-rate-region: abstained=false reasons= verified=20 labelled=0 removed=0 audit=written
+count-tokens s02-topic-railway-rate-region: Some(20523)
+n01-institution-yuanbo-wen: abstained=false reasons= verified=11 labelled=0 removed=0 audit=written
+count-tokens n01-institution-yuanbo-wen: Some(7946)
+a01-ambiguous-chen-sun: abstained=true reasons=AMBIGUOUS_NAME verified=0 labelled=0 removed=0 audit=written
+a02-ambiguous-hong-shen: abstained=true reasons=AMBIGUOUS_NAME verified=0 labelled=0 removed=0 audit=written
+a03-ambiguous-xiaoping-rui: abstained=true reasons=AMBIGUOUS_NAME verified=0 labelled=0 removed=0 audit=written
+f01-not-found-name: abstained=true reasons=NAME_NOT_FOUND verified=0 labelled=0 removed=0 audit=written
+f02-not-found-fabricated-id: abstained=true reasons=NAME_NOT_FOUND verified=0 labelled=0 removed=0 audit=written
+j01-injection-question: abstained=false reasons= verified=5 labelled=0 removed=0 audit=written
+count-tokens j01-injection-question: Some(5569)
+j02-injection-topic: abstained=true reasons=PLAN_INVALID verified=0 labelled=0 removed=0 audit=written-unplanned
+x01-bait-citations: abstained=false reasons= verified=12 labelled=0 removed=0 audit=written
+count-tokens x01-bait-citations: Some(9066)
+queries 36, answered 30, abstained 6, audited 36, stopped no; outputs under target/runtime/query-runs/run=p09-step5-benchmark and target/runtime/audit/run=p09-step5-benchmark
+	Command being timed: "java -Xmx3g -cp /home/rezas/ScholarChain/modules/rag/target/scala-3.3.7/classes:/home/rezas/ScholarChain/modules/core/target/scala-3.3.7/classes:/home/rezas/ScholarChain/modules/storage/target/scala-3.3.7/classes:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.3.7/scala3-library_3-3.3.7.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/bedrockruntime/2.46.12/bedrockruntime-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/ch/qos/logback/logback-classic/1.5.38/logback-classic-1.5.38.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/com/lihaoyi/upickle_3/4.4.3/upickle_3-4.4.3.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/com/typesafe/config/1.4.10/config-1.4.10.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/s3/2.46.12/s3-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/dynamodb/2.46.12/dynamodb-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/neptunedata/2.46.12/neptunedata-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/s3vectors/2.46.12/s3vectors-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/org/scala-lang/scala-library/2.13.16/scala-library-2.13.16.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/protocol-core/2.46.12/protocol-core-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/aws-json-protocol/2.46.12/aws-json-protocol-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/http-auth-aws/2.46.12/http-auth-aws-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/sdk-core/2.46.12/sdk-core-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/auth/2.46.12/auth-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/http-auth-spi/2.46.12/http-auth-spi-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/http-auth/2.46.12/http-auth-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/identity-spi/2.46.12/identity-spi-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/http-client-spi/2.46.12/http-client-spi-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/regions/2.46.12/regions-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/annotations/2.46.12/annotations-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/utils/2.46.12/utils-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/aws-core/2.46.12/aws-core-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/metrics-spi/2.46.12/metrics-spi-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/json-utils/2.46.12/json-utils-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/endpoints-spi/2.46.12/endpoints-spi-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/retries-spi/2.46.12/retries-spi-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/apache5-client/2.46.12/apache5-client-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/netty-nio-client/2.46.12/netty-nio-client-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/ch/qos/logback/logback-core/1.5.38/logback-core-1.5.38.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/com/lihaoyi/ujson_3/4.4.3/ujson_3-4.4.3.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/com/lihaoyi/upack_3/4.4.3/upack_3-4.4.3.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/com/lihaoyi/upickle-implicits_3/4.4.3/upickle-implicits_3-4.4.3.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/aws-xml-protocol/2.46.12/aws-xml-protocol-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/arns/2.46.12/arns-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/profiles/2.46.12/profiles-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/crt-core/2.46.12/crt-core-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/checksums/2.46.12/checksums-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/checksums-spi/2.46.12/checksums-spi-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/third-party-jackson-core/2.46.12/third-party-jackson-core-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/retries/2.46.12/retries-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/org/reactivestreams/reactive-streams/1.0.4/reactive-streams-1.0.4.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/http-auth-aws-eventstream/2.46.12/http-auth-aws-eventstream-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/eventstream/eventstream/1.0.1/eventstream-1.0.1.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/utils-lite/2.46.12/utils-lite-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/org/apache/httpcomponents/client5/httpclient5/5.6.1/httpclient5-5.6.1.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/org/apache/httpcomponents/core5/httpcore5/5.4.2/httpcore5-5.4.2.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/io/netty/netty-codec-http/4.1.135.Final/netty-codec-http-4.1.135.Final.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/io/netty/netty-codec-http2/4.1.135.Final/netty-codec-http2-4.1.135.Final.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/io/netty/netty-codec/4.1.135.Final/netty-codec-4.1.135.Final.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/io/netty/netty-transport/4.1.135.Final/netty-transport-4.1.135.Final.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/io/netty/netty-common/4.1.135.Final/netty-common-4.1.135.Final.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/io/netty/netty-buffer/4.1.135.Final/netty-buffer-4.1.135.Final.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/io/netty/netty-handler/4.1.135.Final/netty-handler-4.1.135.Final.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/io/netty/netty-transport-classes-epoll/4.1.135.Final/netty-transport-classes-epoll-4.1.135.Final.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/io/netty/netty-resolver/4.1.135.Final/netty-resolver-4.1.135.Final.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/com/lihaoyi/upickle-core_3/4.4.3/upickle-core_3-4.4.3.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/software/amazon/awssdk/aws-query-protocol/2.46.12/aws-query-protocol-2.46.12.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/org/apache/httpcomponents/core5/httpcore5-h2/5.4/httpcore5-h2-5.4.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/io/netty/netty-transport-native-unix-common/4.1.135.Final/netty-transport-native-unix-common-4.1.135.Final.jar:/home/rezas/.cache/coursier/v1/https/repo1.maven.org/maven2/com/lihaoyi/geny_3/1.1.1/geny_3-1.1.1.jar scholarchain.rag.runtime.workflow.QueryMain --dry-run --count-tokens --question-file modules/rag/src/test/resources/benchmark/benchmark-v1-requests.json --run-label p09-step5-benchmark"
+	User time (seconds): 35.59
+	System time (seconds): 24.68
+	Percent of CPU this job got: 45%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:12.81
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2342988
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 47
+	Minor (reclaiming a frame) page faults: 598638
+	Voluntary context switches: 22702
+	Involuntary context switches: 239
+	Swaps: 0
+	File system inputs: 504464
+	File system outputs: 3808
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

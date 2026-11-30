@@ -1,0 +1,21 @@
+{
+  "files": [
+    {
+      "byteExact": true,
+      "frozenSha256": "7cd3ade3038a42c5b4f8e599137a34bc43bb99c2f850d2672db1c35923fe04ac",
+      "maskedTokens": 0,
+      "name": "svc-query-api-20261123T004950Z.jsonl",
+      "source": "target/runtime/service-llm/run=svc-query-api-20261123T004950Z-406992/llm-spend-ledger.jsonl",
+      "sourceBytes": 1523,
+      "sourceSha256": "7cd3ade3038a42c5b4f8e599137a34bc43bb99c2f850d2672db1c35923fe04ac"
+    }
+  ],
+  "frozenAt": "2026-11-30T04:18:34Z",
+  "git": {
+    "commit": "97e82eb99c3f164be17310e6b0c36ee984205011",
+    "workingTreeDirty": true
+  },
+  "note": "Phase 10 local service run ledger (query-api in local mode, 2026-11-23).",
+  "schemaVersion": "phase16-frozen-manifest-v1",
+  "tool": "evaluation/tools/freeze.py"
+}

@@ -1,0 +1,75 @@
+{
+  "files": [
+    {
+      "byteExact": true,
+      "frozenSha256": "e271d25f9891a67f8ec3270404791194002bde2ba4f485387e98e5028851c856",
+      "maskedTokens": 0,
+      "name": "p09-step5-benchmark.jsonl",
+      "source": "target/runtime/query-runs/run=p09-step5-benchmark/llm-spend-ledger.jsonl",
+      "sourceBytes": 12700,
+      "sourceSha256": "e271d25f9891a67f8ec3270404791194002bde2ba4f485387e98e5028851c856"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "7734663af49eeef68f89204953b0dfea491c8caa5070b5c951285ef90b18cdf2",
+      "maskedTokens": 0,
+      "name": "p09-step7-live.jsonl",
+      "source": "target/runtime/query-runs/run=p09-step7-live/llm-spend-ledger.jsonl",
+      "sourceBytes": 390,
+      "sourceSha256": "7734663af49eeef68f89204953b0dfea491c8caa5070b5c951285ef90b18cdf2"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "0c5f3e73a7467f4aee916bebbfd0d26fff187e499f3f89b4d3d253dd2f2fea10",
+      "maskedTokens": 0,
+      "name": "p09-step7-live-2.jsonl",
+      "source": "target/runtime/query-runs/run=p09-step7-live-2/llm-spend-ledger.jsonl",
+      "sourceBytes": 548,
+      "sourceSha256": "0c5f3e73a7467f4aee916bebbfd0d26fff187e499f3f89b4d3d253dd2f2fea10"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "4be8b8170b16161495bf8dbc97467a679b043784b35f78a4357dfbcfaa9353ba",
+      "maskedTokens": 0,
+      "name": "p09-step7-live-3.jsonl",
+      "source": "target/runtime/query-runs/run=p09-step7-live-3/llm-spend-ledger.jsonl",
+      "sourceBytes": 24344,
+      "sourceSha256": "4be8b8170b16161495bf8dbc97467a679b043784b35f78a4357dfbcfaa9353ba"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "a02a4f9ee97fe17278906a971038d9d864dabee9dacf3bdf450fdd944dbc392b",
+      "maskedTokens": 0,
+      "name": "p09-step7-live-4.jsonl",
+      "source": "target/runtime/query-runs/run=p09-step7-live-4/llm-spend-ledger.jsonl",
+      "sourceBytes": 13427,
+      "sourceSha256": "a02a4f9ee97fe17278906a971038d9d864dabee9dacf3bdf450fdd944dbc392b"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "a34e5026094812d98fa9041b115947375f5e2b2bc48fb8cf9a3de648edb3820a",
+      "maskedTokens": 0,
+      "name": "p09-step7-live-5.jsonl",
+      "source": "target/runtime/query-runs/run=p09-step7-live-5/llm-spend-ledger.jsonl",
+      "sourceBytes": 16325,
+      "sourceSha256": "a34e5026094812d98fa9041b115947375f5e2b2bc48fb8cf9a3de648edb3820a"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "f6f437b2e21309b2a67f08b6239319cdab38f4e223b3e8067656f5a2589d0f25",
+      "maskedTokens": 0,
+      "name": "p16-g4c-live-1.jsonl",
+      "source": "target/runtime/query-runs/run=p16-g4c-live-1/llm-spend-ledger.jsonl",
+      "sourceBytes": 15560,
+      "sourceSha256": "f6f437b2e21309b2a67f08b6239319cdab38f4e223b3e8067656f5a2589d0f25"
+    }
+  ],
+  "frozenAt": "2026-11-30T04:17:36Z",
+  "git": {
+    "commit": "97e82eb99c3f164be17310e6b0c36ee984205011",
+    "workingTreeDirty": true
+  },
+  "note": "Local LLM spend ledgers (Phase 9 step 5 count-tokens, step 7 live runs 1-5, Phase 16 4c). The window-2 service ledgers lived in the Fargate tasks and were deleted at cleanup (not available).",
+  "schemaVersion": "phase16-frozen-manifest-v1",
+  "tool": "evaluation/tools/freeze.py"
+}

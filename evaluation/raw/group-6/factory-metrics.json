@@ -1,0 +1,1308 @@
+{
+  "blockedOn": [
+    {
+      "blockedOn": "human",
+      "file": "docs/agent-runs/phase-02/agent-report.md",
+      "line": 1,
+      "owner": "build-engineer",
+      "phase": "phase-02"
+    },
+    {
+      "blockedOn": "human",
+      "file": "docs/agent-runs/phase-03/agent-report.md",
+      "line": 886,
+      "owner": "dataset-engineer",
+      "phase": "phase-03"
+    },
+    {
+      "blockedOn": "human",
+      "file": "docs/agent-runs/phase-03/agent-report.md",
+      "line": 1195,
+      "owner": "build-engineer",
+      "phase": "phase-03"
+    },
+    {
+      "blockedOn": "human",
+      "file": "docs/agent-runs/phase-03/agent-report.md",
+      "line": 1370,
+      "owner": "domain-engineer",
+      "phase": "phase-03"
+    },
+    {
+      "blockedOn": "domain-engineer",
+      "file": "docs/agent-runs/phase-04/agent-report.md",
+      "line": 2216,
+      "owner": "hadoop-engineer",
+      "phase": "phase-04"
+    },
+    {
+      "blockedOn": "test-engineer",
+      "file": "docs/agent-runs/phase-04/agent-report.md",
+      "line": 2841,
+      "owner": "domain-engineer",
+      "phase": "phase-04"
+    },
+    {
+      "blockedOn": "test-engineer",
+      "file": "docs/agent-runs/phase-04/agent-report.md",
+      "line": 3100,
+      "owner": "entity-resolution-engineer",
+      "phase": "phase-04"
+    },
+    {
+      "blockedOn": "test-engineer",
+      "file": "docs/agent-runs/phase-04/agent-report.md",
+      "line": 3378,
+      "owner": "hadoop-engineer",
+      "phase": "phase-04"
+    },
+    {
+      "blockedOn": "hadoop-engineer",
+      "file": "docs/agent-runs/phase-04/agent-report.md",
+      "line": 3643,
+      "owner": "test-engineer",
+      "phase": "phase-04"
+    },
+    {
+      "blockedOn": "hadoop-engineer",
+      "file": "docs/agent-runs/phase-04/agent-report.md",
+      "line": 3788,
+      "owner": "entity-resolution-engineer",
+      "phase": "phase-04"
+    },
+    {
+      "blockedOn": "test-engineer",
+      "file": "docs/agent-runs/phase-04/agent-report.md",
+      "line": 3861,
+      "owner": "hadoop-engineer",
+      "phase": "phase-04"
+    },
+    {
+      "blockedOn": "hadoop-engineer",
+      "file": "docs/agent-runs/phase-04/agent-report.md",
+      "line": 4251,
+      "owner": "test-engineer",
+      "phase": "phase-04"
+    },
+    {
+      "blockedOn": "test-engineer",
+      "file": "docs/agent-runs/phase-04/agent-report.md",
+      "line": 4345,
+      "owner": "hadoop-engineer",
+      "phase": "phase-04"
+    },
+    {
+      "blockedOn": "human",
+      "file": "docs/agent-runs/phase-05/agent-report.md",
+      "line": 241,
+      "owner": "factory-engineer",
+      "phase": "phase-05"
+    },
+    {
+      "blockedOn": "hadoop-engineer",
+      "file": "docs/agent-runs/phase-05/agent-report.md",
+      "line": 915,
+      "owner": "domain-engineer",
+      "phase": "phase-05"
+    },
+    {
+      "blockedOn": "test-engineer",
+      "file": "docs/agent-runs/phase-05/agent-report.md",
+      "line": 1053,
+      "owner": "hadoop-engineer",
+      "phase": "phase-05"
+    },
+    {
+      "blockedOn": "domain-engineer",
+      "file": "docs/agent-runs/phase-05/agent-report.md",
+      "line": 1631,
+      "owner": "entity-resolution-engineer",
+      "phase": "phase-05"
+    },
+    {
+      "blockedOn": "entity-resolution-engineer",
+      "file": "docs/agent-runs/phase-05/agent-report.md",
+      "line": 1682,
+      "owner": "domain-engineer",
+      "phase": "phase-05"
+    },
+    {
+      "blockedOn": "entity-resolution-engineer (D1, D2); human ruling first for D2.",
+      "file": "docs/agent-runs/phase-05/agent-report.md",
+      "line": 2028,
+      "owner": "test-engineer",
+      "phase": "phase-05"
+    },
+    {
+      "blockedOn": "test-engineer (step 6b: convert the D1 `.fail` test to a normal test, narrow the D2 scan per ruling 2 and convert that test, then rerun `sbt check`).",
+      "file": "docs/agent-runs/phase-05/agent-report.md",
+      "line": 2185,
+      "owner": "entity-resolution-engineer",
+      "phase": "phase-05"
+    },
+    {
+      "blockedOn": "domain-engineer",
+      "file": "docs/agent-runs/phase-06/agent-report.md",
+      "line": 728,
+      "owner": "spark-engineer",
+      "phase": "phase-06"
+    },
+    {
+      "blockedOn": "entity-resolution-engineer (ScoringPolicySuite env map); human (memory floor, work-order orchestrator procedure 3)",
+      "file": "docs/agent-runs/phase-07/agent-report.md",
+      "line": 1,
+      "owner": "domain-engineer",
+      "phase": "phase-07"
+    },
+    {
+      "blockedOn": "dependency-updater",
+      "file": "docs/agent-runs/phase-07/agent-report.md",
+      "line": 359,
+      "owner": "build-engineer",
+      "phase": "phase-07"
+    },
+    {
+      "blockedOn": "human",
+      "file": "docs/agent-runs/phase-08/agent-report.md",
+      "line": 1,
+      "owner": "domain-engineer",
+      "phase": "phase-08"
+    },
+    {
+      "blockedOn": "human",
+      "file": "docs/agent-runs/phase-08/agent-report.md",
+      "line": 360,
+      "owner": "rag-engineer",
+      "phase": "phase-08"
+    },
+    {
+      "blockedOn": "domain-engineer",
+      "file": "docs/agent-runs/phase-09/agent-report.md",
+      "line": 188,
+      "owner": "storage-engineer",
+      "phase": "phase-09"
+    },
+    {
+      "blockedOn": "human",
+      "file": "docs/agent-runs/phase-09/agent-report.md",
+      "line": 1209,
+      "owner": "rag-engineer",
+      "phase": "phase-09"
+    },
+    {
+      "blockedOn": "domain-engineer",
+      "file": "docs/agent-runs/phase-09/agent-report.md",
+      "line": 1276,
+      "owner": "rag-engineer",
+      "phase": "phase-09"
+    },
+    {
+      "blockedOn": "rag-engineer",
+      "file": "docs/agent-runs/phase-09/agent-report.md",
+      "line": 1357,
+      "owner": "domain-engineer",
+      "phase": "phase-09"
+    },
+    {
+      "blockedOn": "human",
+      "file": "docs/agent-runs/phase-09/agent-report.md",
+      "line": 1696,
+      "owner": "rag-engineer",
+      "phase": "phase-09"
+    },
+    {
+      "blockedOn": "human",
+      "file": "docs/agent-runs/phase-09/agent-report.md",
+      "line": 1740,
+      "owner": "rag-engineer",
+      "phase": "phase-09"
+    },
+    {
+      "blockedOn": "human",
+      "file": "docs/agent-runs/phase-09/agent-report.md",
+      "line": 1807,
+      "owner": "rag-engineer",
+      "phase": "phase-09"
+    },
+    {
+      "blockedOn": "human",
+      "file": "docs/agent-runs/phase-09/agent-report.md",
+      "line": 2260,
+      "owner": "rag-engineer",
+      "phase": "phase-09"
+    },
+    {
+      "blockedOn": "test-engineer",
+      "file": "docs/agent-runs/phase-10/agent-report.md",
+      "line": 1299,
+      "owner": "hadoop-engineer",
+      "phase": "phase-10"
+    },
+    {
+      "blockedOn": "test-engineer",
+      "file": "docs/agent-runs/phase-10/agent-report.md",
+      "line": 1370,
+      "owner": "hadoop-engineer",
+      "phase": "phase-10"
+    },
+    {
+      "blockedOn": "human (emulator request authentication rejects the static dummy credentials; the emulator credentials file is credential material that agents must not read). Non-blocking route: storage-engineer (AwsClients emulator credentials provider).",
+      "file": "docs/agent-runs/phase-11/agent-report.md",
+      "line": 140,
+      "owner": "test-engineer",
+      "phase": "phase-11"
+    },
+    {
+      "blockedOn": "human",
+      "file": "docs/agent-runs/phase-12/agent-report.md",
+      "line": 77,
+      "owner": "infra-engineer",
+      "phase": "phase-12"
+    },
+    {
+      "blockedOn": "domain-engineer",
+      "file": "docs/agent-runs/phase-14/agent-report-retrieval-repair.md",
+      "line": 232,
+      "owner": "rag-engineer",
+      "phase": "phase-14"
+    },
+    {
+      "blockedOn": "test-engineer",
+      "file": "docs/agent-runs/phase-14/agent-report-retrieval-repair.md",
+      "line": 390,
+      "owner": "rag-engineer",
+      "phase": "phase-14"
+    },
+    {
+      "blockedOn": "human",
+      "file": "docs/agent-runs/phase-14/agent-report-timeout-prep.md",
+      "line": 1,
+      "owner": "infra-engineer",
+      "phase": "phase-14"
+    },
+    {
+      "blockedOn": "human",
+      "file": "docs/agent-runs/phase-14/agent-report.md",
+      "line": 1,
+      "owner": "dataset-engineer",
+      "phase": "phase-14"
+    },
+    {
+      "blockedOn": "storage-engineer (modules/storage: graphRunFromSubset must support vectorSubset.serving.source = s3); then service-engineer (modules/services: AWS-mode composition readiness test with fakes, and any call-site change)",
+      "file": "docs/agent-runs/phase-14/agent-report.md",
+      "line": 574,
+      "owner": "infra-engineer",
+      "phase": "phase-14"
+    },
+    {
+      "blockedOn": "domain-engineer (core NeptuneLoadContract: no array types; nameKeys as a delimited String; header and round-trip tests in core). Then spark-engineer (LoadFilesJob StrArray handling and LoadFilesSuite header expectations). Then rerun storage-engineer for R1 (read templates and local backend), R5, R3, and check.sh. If the contract version is bumped, infra-engineer must update load-graph.sh.",
+      "file": "docs/agent-runs/phase-14/agent-report.md",
+      "line": 833,
+      "owner": "storage-engineer",
+      "phase": "phase-14"
+    },
+    {
+      "blockedOn": "human (guard rule: blocked command). This is not a block on the deliverable: the load-graph.sh and README changes are complete and validated.",
+      "file": "docs/agent-runs/phase-14/agent-report.md",
+      "line": 1115,
+      "owner": "infra-engineer",
+      "phase": "phase-14"
+    }
+  ],
+  "findingsBySeverity": {
+    "critical": 4,
+    "major": 34,
+    "minor": 108
+  },
+  "firstPass": [
+    {
+      "agent": "main",
+      "file": "docs/agent-runs/phase-00/agent-report.md",
+      "line": 1,
+      "phase": "phase-00",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "factory-engineer",
+      "file": "docs/agent-runs/phase-01/agent-report.md",
+      "line": 1,
+      "phase": "phase-01",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "build-engineer",
+      "file": "docs/agent-runs/phase-02/agent-report.md",
+      "line": 1,
+      "phase": "phase-02",
+      "status": "BLOCKED-ON"
+    },
+    {
+      "agent": "factory-engineer",
+      "file": "docs/agent-runs/phase-03/agent-report.md",
+      "line": 1,
+      "phase": "phase-03",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "dataset-engineer",
+      "file": "docs/agent-runs/phase-03/agent-report.md",
+      "line": 191,
+      "phase": "phase-03",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "build-engineer",
+      "file": "docs/agent-runs/phase-03/agent-report.md",
+      "line": 340,
+      "phase": "phase-03",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "dependency-updater",
+      "file": "docs/agent-runs/phase-03/agent-report.md",
+      "line": 471,
+      "phase": "phase-03",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "domain-engineer",
+      "file": "docs/agent-runs/phase-03/agent-report.md",
+      "line": 643,
+      "phase": "phase-03",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "factory-engineer",
+      "file": "docs/agent-runs/phase-04/agent-report.md",
+      "line": 1,
+      "phase": "phase-04",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "entity-resolution-engineer",
+      "file": "docs/agent-runs/phase-04/agent-report.md",
+      "line": 1916,
+      "phase": "phase-04",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "domain-engineer",
+      "file": "docs/agent-runs/phase-04/agent-report.md",
+      "line": 2107,
+      "phase": "phase-04",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "hadoop-engineer",
+      "file": "docs/agent-runs/phase-04/agent-report.md",
+      "line": 2216,
+      "phase": "phase-04",
+      "status": "BLOCKED-ON"
+    },
+    {
+      "agent": "build-engineer",
+      "file": "docs/agent-runs/phase-04/agent-report.md",
+      "line": 2389,
+      "phase": "phase-04",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "test-engineer",
+      "file": "docs/agent-runs/phase-04/agent-report.md",
+      "line": 2662,
+      "phase": "phase-04",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "infra-engineer",
+      "file": "docs/agent-runs/phase-04/agent-report.md",
+      "line": 2758,
+      "phase": "phase-04",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "factory-engineer",
+      "file": "docs/agent-runs/phase-05/agent-report.md",
+      "line": 1,
+      "phase": "phase-05",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "build-engineer",
+      "file": "docs/agent-runs/phase-05/agent-report.md",
+      "line": 839,
+      "phase": "phase-05",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "domain-engineer",
+      "file": "docs/agent-runs/phase-05/agent-report.md",
+      "line": 915,
+      "phase": "phase-05",
+      "status": "BLOCKED-ON"
+    },
+    {
+      "agent": "hadoop-engineer",
+      "file": "docs/agent-runs/phase-05/agent-report.md",
+      "line": 1053,
+      "phase": "phase-05",
+      "status": "BLOCKED-ON"
+    },
+    {
+      "agent": "test-engineer",
+      "file": "docs/agent-runs/phase-05/agent-report.md",
+      "line": 1211,
+      "phase": "phase-05",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "entity-resolution-engineer",
+      "file": "docs/agent-runs/phase-05/agent-report.md",
+      "line": 1398,
+      "phase": "phase-05",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "domain-engineer",
+      "file": "docs/agent-runs/phase-06/agent-report.md",
+      "line": 1,
+      "phase": "phase-06",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "build-engineer",
+      "file": "docs/agent-runs/phase-06/agent-report.md",
+      "line": 121,
+      "phase": "phase-06",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "spark-engineer",
+      "file": "docs/agent-runs/phase-06/agent-report.md",
+      "line": 190,
+      "phase": "phase-06",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "domain-engineer",
+      "file": "docs/agent-runs/phase-07/agent-report.md",
+      "line": 1,
+      "phase": "phase-07",
+      "status": "BLOCKED-ON"
+    },
+    {
+      "agent": "entity-resolution-engineer",
+      "file": "docs/agent-runs/phase-07/agent-report.md",
+      "line": 147,
+      "phase": "phase-07",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "spark-engineer",
+      "file": "docs/agent-runs/phase-07/agent-report.md",
+      "line": 209,
+      "phase": "phase-07",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "build-engineer",
+      "file": "docs/agent-runs/phase-07/agent-report.md",
+      "line": 359,
+      "phase": "phase-07",
+      "status": "BLOCKED-ON"
+    },
+    {
+      "agent": "dependency-updater",
+      "file": "docs/agent-runs/phase-07/agent-report.md",
+      "line": 390,
+      "phase": "phase-07",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "storage-engineer",
+      "file": "docs/agent-runs/phase-07/agent-report.md",
+      "line": 451,
+      "phase": "phase-07",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "domain-engineer",
+      "file": "docs/agent-runs/phase-08/agent-report.md",
+      "line": 1,
+      "phase": "phase-08",
+      "status": "BLOCKED-ON"
+    },
+    {
+      "agent": "spark-engineer",
+      "file": "docs/agent-runs/phase-08/agent-report.md",
+      "line": 171,
+      "phase": "phase-08",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "storage-engineer",
+      "file": "docs/agent-runs/phase-08/agent-report.md",
+      "line": 243,
+      "phase": "phase-08",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "rag-engineer",
+      "file": "docs/agent-runs/phase-08/agent-report.md",
+      "line": 291,
+      "phase": "phase-08",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "domain-engineer",
+      "file": "docs/agent-runs/phase-09/agent-report.md",
+      "line": 1,
+      "phase": "phase-09",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "build-engineer",
+      "file": "docs/agent-runs/phase-09/agent-report.md",
+      "line": 103,
+      "phase": "phase-09",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "storage-engineer",
+      "file": "docs/agent-runs/phase-09/agent-report.md",
+      "line": 140,
+      "phase": "phase-09",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "rag-engineer",
+      "file": "docs/agent-runs/phase-09/agent-report.md",
+      "line": 331,
+      "phase": "phase-09",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "factory-engineer",
+      "file": "docs/agent-runs/phase-10/agent-report.md",
+      "line": 1,
+      "phase": "phase-10",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "domain-engineer",
+      "file": "docs/agent-runs/phase-10/agent-report.md",
+      "line": 906,
+      "phase": "phase-10",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "build-engineer",
+      "file": "docs/agent-runs/phase-10/agent-report.md",
+      "line": 978,
+      "phase": "phase-10",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "storage-engineer",
+      "file": "docs/agent-runs/phase-10/agent-report.md",
+      "line": 1038,
+      "phase": "phase-10",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "service-engineer",
+      "file": "docs/agent-runs/phase-10/agent-report.md",
+      "line": 1143,
+      "phase": "phase-10",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "hadoop-engineer",
+      "file": "docs/agent-runs/phase-10/agent-report.md",
+      "line": 1299,
+      "phase": "phase-10",
+      "status": "BLOCKED-ON"
+    },
+    {
+      "agent": "test-engineer",
+      "file": "docs/agent-runs/phase-10/agent-report.md",
+      "line": 1394,
+      "phase": "phase-10",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "spark-engineer",
+      "file": "docs/agent-runs/phase-10/agent-report.md",
+      "line": 1532,
+      "phase": "phase-10",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "documentation-engineer",
+      "file": "docs/agent-runs/phase-10/agent-report.md",
+      "line": 1607,
+      "phase": "phase-10",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "rag-engineer",
+      "file": "docs/agent-runs/phase-10/agent-report.md",
+      "line": 1816,
+      "phase": "phase-10",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "test-engineer",
+      "file": "docs/agent-runs/phase-11/agent-report.md",
+      "line": 1,
+      "phase": "phase-11",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "domain-engineer",
+      "file": "docs/agent-runs/phase-11/agent-report.md",
+      "line": 282,
+      "phase": "phase-11",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "rag-engineer",
+      "file": "docs/agent-runs/phase-11/agent-report.md",
+      "line": 348,
+      "phase": "phase-11",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "infra-engineer",
+      "file": "docs/agent-runs/phase-12/agent-report.md",
+      "line": 1,
+      "phase": "phase-12",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "build-engineer",
+      "file": "docs/agent-runs/phase-13/agent-report.md",
+      "line": 1,
+      "phase": "phase-13",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "infra-engineer",
+      "file": "docs/agent-runs/phase-13/agent-report.md",
+      "line": 66,
+      "phase": "phase-13",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "dataset-engineer",
+      "file": "docs/agent-runs/phase-14/agent-report.md",
+      "line": 1,
+      "phase": "phase-14",
+      "status": "BLOCKED-ON"
+    },
+    {
+      "agent": "factory-engineer",
+      "file": "docs/agent-runs/phase-14/agent-report.md",
+      "line": 165,
+      "phase": "phase-14",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "infra-engineer",
+      "file": "docs/agent-runs/phase-14/agent-report.md",
+      "line": 268,
+      "phase": "phase-14",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "build-engineer",
+      "file": "docs/agent-runs/phase-14/agent-report.md",
+      "line": 345,
+      "phase": "phase-14",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "storage-engineer",
+      "file": "docs/agent-runs/phase-14/agent-report.md",
+      "line": 651,
+      "phase": "phase-14",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "service-engineer",
+      "file": "docs/agent-runs/phase-14/agent-report.md",
+      "line": 698,
+      "phase": "phase-14",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "domain-engineer",
+      "file": "docs/agent-runs/phase-14/agent-report.md",
+      "line": 884,
+      "phase": "phase-14",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "spark-engineer",
+      "file": "docs/agent-runs/phase-14/agent-report.md",
+      "line": 964,
+      "phase": "phase-14",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "rag-engineer",
+      "file": "docs/agent-runs/phase-14/agent-report.md",
+      "line": 1049,
+      "phase": "phase-14",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "test-engineer",
+      "file": "docs/agent-runs/phase-14/agent-report-retrieval-repair.md",
+      "line": 503,
+      "phase": "phase-14",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "code-reviewer",
+      "file": "docs/agent-runs/phase-14/agent-report-runtime-dir-fix.md",
+      "line": 40,
+      "phase": "phase-14",
+      "status": "COMPLETE"
+    },
+    {
+      "agent": "experiment-engineer",
+      "file": "docs/agent-runs/phase-15/agent-report.md",
+      "line": 1,
+      "phase": "phase-15",
+      "status": "COMPLETE"
+    }
+  ],
+  "firstRoundVerdictByPhase": {
+    "phase-01": "REQUEST_CHANGES",
+    "phase-02": "APPROVE",
+    "phase-03": "APPROVE",
+    "phase-04": "REQUEST_CHANGES",
+    "phase-05": "REQUEST_CHANGES",
+    "phase-06": "APPROVE",
+    "phase-07": "APPROVE",
+    "phase-08": "APPROVE",
+    "phase-09": "REQUEST_CHANGES",
+    "phase-10": "REQUEST_CHANGES",
+    "phase-11": "APPROVE",
+    "phase-12": "APPROVE",
+    "phase-13": "APPROVE",
+    "phase-14": "APPROVE",
+    "phase-15": "REQUEST_CHANGES"
+  },
+  "matchCountsByRule": {
+    "finding": 146,
+    "hook_block": 34,
+    "human_rewrite": 59,
+    "incident": 161,
+    "manual_intervention": 27,
+    "ownership": 22,
+    "stop_hook_warning": 15
+  },
+  "matchesFile": "evaluation/raw/group-6/factory-matches.jsonl",
+  "ownershipMentions": {
+    "negated": 15,
+    "total": 22
+  },
+  "perPhase": {
+    "phase-00": {
+      "repairFiles": [
+        "repair-01.md"
+      ],
+      "repairIterations": 1
+    },
+    "phase-01": {
+      "repairFiles": [
+        "repair-01.md",
+        "repair-02.md",
+        "repair-03.md",
+        "repair-04.md",
+        "repair-05.md",
+        "repair-06.md"
+      ],
+      "repairIterations": 6
+    },
+    "phase-02": {
+      "repairFiles": [
+        "repair-01.md",
+        "repair-02.md"
+      ],
+      "repairIterations": 2
+    },
+    "phase-03": {
+      "repairFiles": [
+        "repair-01.md",
+        "repair-02.md"
+      ],
+      "repairIterations": 2
+    },
+    "phase-04": {
+      "repairFiles": [
+        "repair-01.md",
+        "repair-02.md",
+        "repair-03.md",
+        "repair-04.md"
+      ],
+      "repairIterations": 4
+    },
+    "phase-05": {
+      "repairFiles": [
+        "repair-01.md",
+        "repair-02.md",
+        "repair-03.md",
+        "repair-04.md",
+        "repair-05.md"
+      ],
+      "repairIterations": 5
+    },
+    "phase-06": {
+      "repairFiles": [
+        "repair-01.md"
+      ],
+      "repairIterations": 1
+    },
+    "phase-07": {
+      "repairFiles": [
+        "repair-01.md"
+      ],
+      "repairIterations": 1
+    },
+    "phase-08": {
+      "repairFiles": [
+        "repair-01.md"
+      ],
+      "repairIterations": 1
+    },
+    "phase-09": {
+      "repairFiles": [
+        "repair-01.md",
+        "repair-02.md",
+        "repair-03.md",
+        "repair-04.md",
+        "repair-05.md"
+      ],
+      "repairIterations": 5
+    },
+    "phase-10": {
+      "repairFiles": [
+        "repair-01.md",
+        "repair-02.md"
+      ],
+      "repairIterations": 2
+    },
+    "phase-11": {
+      "repairFiles": [],
+      "repairIterations": 0
+    },
+    "phase-12": {
+      "repairFiles": [
+        "repair-01.md",
+        "resume-01.md"
+      ],
+      "repairIterations": 2
+    },
+    "phase-13": {
+      "repairFiles": [],
+      "repairIterations": 0
+    },
+    "phase-14": {
+      "repairFiles": [
+        "repair-01.md",
+        "repair-02.md",
+        "repair-03.md",
+        "repair-04.md",
+        "repair-05.md",
+        "repair-retrieval-01.md"
+      ],
+      "repairIterations": 6
+    },
+    "phase-15": {
+      "repairFiles": [],
+      "repairIterations": 0
+    },
+    "phase-16": {
+      "repairFiles": [],
+      "repairIterations": 0
+    },
+    "phase-17": {
+      "repairFiles": [],
+      "repairIterations": 0
+    }
+  },
+  "phases": [
+    "phase-00",
+    "phase-01",
+    "phase-02",
+    "phase-03",
+    "phase-04",
+    "phase-05",
+    "phase-06",
+    "phase-07",
+    "phase-08",
+    "phase-09",
+    "phase-10",
+    "phase-11",
+    "phase-12",
+    "phase-13",
+    "phase-14",
+    "phase-15",
+    "phase-16",
+    "phase-17"
+  ],
+  "rules": {
+    "block": "a report block ends at a line starting 'NEXT GATE:'",
+    "blocked_on": "blocks whose STATUS is BLOCKED-ON, counted by the 'BLOCKED-ON OWNER:' value",
+    "finding": "an ID such as M1, m3, C2, Q1, m-R1 directly followed by '(critical|major|minor' in a review-report*.md or test-report.md line; deduplicated per (file, block, ID, severity)",
+    "first_pass": "an agent's first block in a phase's agent-report*.md files (file order, then line order); first-pass accepted = that block's STATUS is COMPLETE",
+    "first_round_verdict": "the verdict of the first block of review-report.md in a phase",
+    "hook_block": "human-gate.md lines that name a guard or hook (guard, hook, guard-dangerous.sh, protect-constitution.sh) within 60 characters of 'block', 'blocked' or 'blocks'",
+    "human_rewrite": "lines in any phase record matching 'rewrote', 'rewritten', 'recorded verbatim by the human', 'hand edit' or 'hand-edit'",
+    "incident": "lines in any phase record containing the word 'incident' (any case)",
+    "manual_intervention": "human-gate.md lines matching 'by hand', 'human operational action', 'human-run', 'the human ran', 'finished by hand', 'manually'",
+    "owner": "first line in a block matching '^OWNER: <agent>'",
+    "ownership": "lines containing 'ownership violation' or 'ownership violations'; negated when the line also says no/none/not/zero/without before it",
+    "repair_iterations": "files named repair-*.md, repair-retrieval-*.md or resume-*.md in the phase directory (human-written repair work orders)",
+    "status": "first line in a block matching '^STATUS: (COMPLETE|BLOCKED-ON|FAILED)'",
+    "stop_hook_warning": "lines in any phase record containing 'stop-hook warning'",
+    "verdict": "first line in a review-report*.md block matching 'verdict' followed within 6 non-word characters by APPROVE or REQUEST_CHANGES (any case, bold allowed)"
+  },
+  "runsDir": "docs/agent-runs",
+  "schemaVersion": "phase16-factory-metrics-v1",
+  "tool": "experiments/tools/factory.py collect",
+  "verdicts": [
+    {
+      "block": 0,
+      "file": "docs/agent-runs/phase-01/review-report.md",
+      "line": 1,
+      "phase": "phase-01",
+      "verdict": "REQUEST_CHANGES"
+    },
+    {
+      "block": 1,
+      "file": "docs/agent-runs/phase-01/review-report.md",
+      "line": 190,
+      "phase": "phase-01",
+      "verdict": "REQUEST_CHANGES"
+    },
+    {
+      "block": 0,
+      "file": "docs/agent-runs/phase-02/review-report.md",
+      "line": 1,
+      "phase": "phase-02",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 1,
+      "file": "docs/agent-runs/phase-02/review-report.md",
+      "line": 117,
+      "phase": "phase-02",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 0,
+      "file": "docs/agent-runs/phase-03/review-report.md",
+      "line": 1,
+      "phase": "phase-03",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 1,
+      "file": "docs/agent-runs/phase-03/review-report.md",
+      "line": 69,
+      "phase": "phase-03",
+      "verdict": "REQUEST_CHANGES"
+    },
+    {
+      "block": 2,
+      "file": "docs/agent-runs/phase-03/review-report.md",
+      "line": 215,
+      "phase": "phase-03",
+      "verdict": "REQUEST_CHANGES"
+    },
+    {
+      "block": 3,
+      "file": "docs/agent-runs/phase-03/review-report.md",
+      "line": 312,
+      "phase": "phase-03",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 0,
+      "file": "docs/agent-runs/phase-04/review-report.md",
+      "line": 1,
+      "phase": "phase-04",
+      "verdict": "REQUEST_CHANGES"
+    },
+    {
+      "block": 1,
+      "file": "docs/agent-runs/phase-04/review-report.md",
+      "line": 115,
+      "phase": "phase-04",
+      "verdict": "REQUEST_CHANGES"
+    },
+    {
+      "block": 2,
+      "file": "docs/agent-runs/phase-04/review-report.md",
+      "line": 200,
+      "phase": "phase-04",
+      "verdict": "REQUEST_CHANGES"
+    },
+    {
+      "block": 3,
+      "file": "docs/agent-runs/phase-04/review-report.md",
+      "line": 292,
+      "phase": "phase-04",
+      "verdict": "REQUEST_CHANGES"
+    },
+    {
+      "block": 4,
+      "file": "docs/agent-runs/phase-04/review-report.md",
+      "line": 425,
+      "phase": "phase-04",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 0,
+      "file": "docs/agent-runs/phase-05/review-report.md",
+      "line": 1,
+      "phase": "phase-05",
+      "verdict": "REQUEST_CHANGES"
+    },
+    {
+      "block": 1,
+      "file": "docs/agent-runs/phase-05/review-report.md",
+      "line": 81,
+      "phase": "phase-05",
+      "verdict": "REQUEST_CHANGES"
+    },
+    {
+      "block": 2,
+      "file": "docs/agent-runs/phase-05/review-report.md",
+      "line": 165,
+      "phase": "phase-05",
+      "verdict": "REQUEST_CHANGES"
+    },
+    {
+      "block": 3,
+      "file": "docs/agent-runs/phase-05/review-report.md",
+      "line": 197,
+      "phase": "phase-05",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 4,
+      "file": "docs/agent-runs/phase-05/review-report.md",
+      "line": 294,
+      "phase": "phase-05",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 5,
+      "file": "docs/agent-runs/phase-05/review-report.md",
+      "line": 340,
+      "phase": "phase-05",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 6,
+      "file": "docs/agent-runs/phase-05/review-report.md",
+      "line": 453,
+      "phase": "phase-05",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 0,
+      "file": "docs/agent-runs/phase-06/review-report.md",
+      "line": 1,
+      "phase": "phase-06",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 1,
+      "file": "docs/agent-runs/phase-06/review-report.md",
+      "line": 79,
+      "phase": "phase-06",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 0,
+      "file": "docs/agent-runs/phase-07/review-report.md",
+      "line": 1,
+      "phase": "phase-07",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 0,
+      "file": "docs/agent-runs/phase-08/review-report.md",
+      "line": 1,
+      "phase": "phase-08",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 0,
+      "file": "docs/agent-runs/phase-09/review-report.md",
+      "line": 1,
+      "phase": "phase-09",
+      "verdict": "REQUEST_CHANGES"
+    },
+    {
+      "block": 1,
+      "file": "docs/agent-runs/phase-09/review-report.md",
+      "line": 96,
+      "phase": "phase-09",
+      "verdict": "REQUEST_CHANGES"
+    },
+    {
+      "block": 2,
+      "file": "docs/agent-runs/phase-09/review-report.md",
+      "line": 195,
+      "phase": "phase-09",
+      "verdict": "REQUEST_CHANGES"
+    },
+    {
+      "block": 0,
+      "file": "docs/agent-runs/phase-10/review-report.md",
+      "line": 1,
+      "phase": "phase-10",
+      "verdict": "REQUEST_CHANGES"
+    },
+    {
+      "block": 1,
+      "file": "docs/agent-runs/phase-10/review-report.md",
+      "line": 90,
+      "phase": "phase-10",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 2,
+      "file": "docs/agent-runs/phase-10/review-report.md",
+      "line": 134,
+      "phase": "phase-10",
+      "verdict": "REQUEST_CHANGES"
+    },
+    {
+      "block": 3,
+      "file": "docs/agent-runs/phase-10/review-report.md",
+      "line": 249,
+      "phase": "phase-10",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 0,
+      "file": "docs/agent-runs/phase-11/review-report.md",
+      "line": 1,
+      "phase": "phase-11",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 1,
+      "file": "docs/agent-runs/phase-12/review-report.md",
+      "line": 136,
+      "phase": "phase-12",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 1,
+      "file": "docs/agent-runs/phase-13/review-report.md",
+      "line": 136,
+      "phase": "phase-13",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 0,
+      "file": "docs/agent-runs/phase-14/review-report-audit-fix.md",
+      "line": 1,
+      "phase": "phase-14",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 1,
+      "file": "docs/agent-runs/phase-14/review-report-retrieval-repair.md",
+      "line": 80,
+      "phase": "phase-14",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 0,
+      "file": "docs/agent-runs/phase-14/review-report-subset-upload.md",
+      "line": 1,
+      "phase": "phase-14",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 0,
+      "file": "docs/agent-runs/phase-14/review-report.md",
+      "line": 1,
+      "phase": "phase-14",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 1,
+      "file": "docs/agent-runs/phase-14/review-report.md",
+      "line": 114,
+      "phase": "phase-14",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 2,
+      "file": "docs/agent-runs/phase-14/review-report.md",
+      "line": 168,
+      "phase": "phase-14",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 3,
+      "file": "docs/agent-runs/phase-14/review-report.md",
+      "line": 315,
+      "phase": "phase-14",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 4,
+      "file": "docs/agent-runs/phase-14/review-report.md",
+      "line": 384,
+      "phase": "phase-14",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 5,
+      "file": "docs/agent-runs/phase-14/review-report.md",
+      "line": 438,
+      "phase": "phase-14",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 6,
+      "file": "docs/agent-runs/phase-14/review-report.md",
+      "line": 538,
+      "phase": "phase-14",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 7,
+      "file": "docs/agent-runs/phase-14/review-report.md",
+      "line": 598,
+      "phase": "phase-14",
+      "verdict": "APPROVE"
+    },
+    {
+      "block": 0,
+      "file": "docs/agent-runs/phase-15/review-report.md",
+      "line": 1,
+      "phase": "phase-15",
+      "verdict": "REQUEST_CHANGES"
+    },
+    {
+      "block": 1,
+      "file": "docs/agent-runs/phase-15/review-report.md",
+      "line": 94,
+      "phase": "phase-15",
+      "verdict": "APPROVE"
+    }
+  ]
+}

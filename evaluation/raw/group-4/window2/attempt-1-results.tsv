@@ -1,0 +1,15 @@
+check	method	path	expected	status	latency_ms	trace_id	result
+qa-healthz	GET	/healthz	200	200	457	ee0c207a30eb4cc5ba23ec04c4c484ba	PASS
+qa-readyz	GET	/readyz	200	200	121	3566f6c9b72f4a7791c1c1cfd15d8b29	PASS
+eg-healthz	GET	/healthz	200	200	134	1d09d95f1eef40459c99e2b99beb4861	PASS
+eg-readyz	GET	/readyz	200	200	108	0d28ba42253c4b9ca97377844f922689	PASS
+no-token	POST	/v1/query	401	401	263	ede38e88b8c048549fb1b935d2d0d587	PASS
+metrics-before	GET	/metrics	200	200	130	dca9bcbe3eec43198691692d3af1c893	PASS
+graph-probe	GET	/v1/query/graph-probe?researcherId=orcid%3A0000-0002-6900-0557&windowId=all-years	200	200	9374	c91c5005ca7748378dc6a1a459c17810	PASS
+graph-probe-reads	-	/v1/query/graph-probe	-	-	0	none	PASS (OK 10 reads)
+query	POST	/v1/query	200,202	500	16732	24e41c391a184bf3b9071a436be8d8c8	FAIL
+known-answer	-	/v1/query	-	-	0	none	SKIPPED (no answer; the query or job failure is counted above)
+evidence	GET	/v1/evidence	200	none	0	none	SKIPPED (no verified evidence ID in the answer)
+repeat-same	POST	/v1/query	200,202	none	0	none	SKIPPED (query not accepted)
+repeat-conflict	POST	/v1/query	409	none	0	none	SKIPPED (query not accepted)
+metrics-after	GET	/metrics	200	200	105	b4293fbf16ce4939ae55b36241c9c9a9	PASS

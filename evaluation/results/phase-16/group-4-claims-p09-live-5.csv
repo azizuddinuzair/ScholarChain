@@ -1,0 +1,119 @@
+run,query_id,claim_id,section,verifier_status,claim_type,assertions,ids_correct,ids_incorrect,values_correct,values_incorrect,unchecked,independent_verdict,contradictions,verifier_findings
+p09-step7-live-5,b01-breadth-all-years,claim-002,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p09-step7-live-5,b01-breadth-all-years,claim-003,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p09-step7-live-5,b01-breadth-all-years,claim-001,removed,UNSUPPORTED,RANKING,11,5,0,5,0,1,consistent,,MULTI_SUBJECT_NUMBER: 'ranked' in a claim naming 5 researchers cannot be tied to one;MULTI_SUBJECT_NUMBER: '451' in a claim naming 5 researchers cannot be tied to one;MULTI_SUBJECT_NUMBER: '337' in a claim naming 5 researchers cannot be tied to one;MULTI_SUBJECT_NUMBER: '311' in a claim naming 5 researchers cannot be tied to one;MULTI_SUBJECT_NUMBER: '297' in a claim naming 5 researchers cannot be tied to one;MULTI_SUBJECT_NUMBER: '281' in a claim naming 5 researchers cannot be tied to one
+p09-step7-live-5,b02-breadth-2015-2026,claim-001,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p09-step7-live-5,b02-breadth-2015-2026,claim-002,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p09-step7-live-5,b02-breadth-2015-2026,claim-003,verified,VERIFIED,RANKING,7,3,0,3,0,1,consistent,,
+p09-step7-live-5,b03-breadth-2005-2014,claim-001,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p09-step7-live-5,b03-breadth-2005-2014,claim-002,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p09-step7-live-5,b03-breadth-2005-2014,claim-003,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p09-step7-live-5,b03-breadth-2005-2014,claim-004,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p09-step7-live-5,b03-breadth-2005-2014,claim-005,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p09-step7-live-5,c01-community-lopez-martinez,claim-001,verified,VERIFIED,COMMUNITY,3,2,0,0,0,1,consistent,,
+p09-step7-live-5,c01-community-lopez-martinez,claim-002,verified,VERIFIED,COMMUNITY,3,1,0,0,0,2,consistent,,
+p09-step7-live-5,c01-community-lopez-martinez,claim-003,verified,VERIFIED,COMMUNITY,3,1,0,0,0,2,consistent,,
+p09-step7-live-5,c01-community-lopez-martinez,claim-004,verified,VERIFIED,IDENTITY,3,2,0,1,0,0,consistent,,
+p09-step7-live-5,c02-community-castillo-2015,claim-001,verified,VERIFIED,COMMUNITY,3,2,0,0,0,1,consistent,,
+p09-step7-live-5,c02-community-castillo-2015,claim-002,verified,VERIFIED,COMMUNITY,4,1,0,0,0,3,consistent,,
+p09-step7-live-5,c03-community-anterrieu-2005,claim-001,verified,VERIFIED,COMMUNITY,4,3,0,0,0,1,consistent,,
+p09-step7-live-5,c03-community-anterrieu-2005,claim-002,verified,VERIFIED,IDENTITY,3,2,0,1,0,0,consistent,,
+p09-step7-live-5,d01-coauthors-anterrieu,claim-001,verified,VERIFIED,COAUTHORSHIP,5,2,0,1,0,2,consistent,,
+p09-step7-live-5,d01-coauthors-anterrieu,claim-002,verified,VERIFIED,COAUTHORSHIP,5,2,0,1,0,2,consistent,,
+p09-step7-live-5,d01-coauthors-anterrieu,claim-003,verified,VERIFIED,COAUTHORSHIP,5,2,0,1,0,2,consistent,,
+p09-step7-live-5,d01-coauthors-anterrieu,claim-004,verified,VERIFIED,COAUTHORSHIP,5,2,0,1,0,2,consistent,,
+p09-step7-live-5,d02-coauthors-kun-shan-chen-2005,claim-001,verified,VERIFIED,COAUTHORSHIP,4,2,0,1,0,1,consistent,,
+p09-step7-live-5,d02-coauthors-kun-shan-chen-2005,claim-002,verified,VERIFIED,COAUTHORSHIP,4,2,0,1,0,1,consistent,,
+p09-step7-live-5,d02-coauthors-kun-shan-chen-2005,claim-003,verified,VERIFIED,COAUTHORSHIP,4,2,0,1,0,1,consistent,,
+p09-step7-live-5,d02-coauthors-kun-shan-chen-2005,claim-004,verified,VERIFIED,COAUTHORSHIP,4,2,0,1,0,1,consistent,,
+p09-step7-live-5,d03-coauthors-castillo-2015,claim-002,verified,VERIFIED,COAUTHORSHIP,7,2,0,3,0,2,consistent,,
+p09-step7-live-5,d03-coauthors-castillo-2015,claim-003,verified,VERIFIED,COAUTHORSHIP,7,2,0,3,0,2,consistent,,
+p09-step7-live-5,d03-coauthors-castillo-2015,claim-001,labelled,PARTIALLY_SUPPORTED,COAUTHORSHIP,7,2,0,3,0,2,consistent,,INTERPRETIVE_TEXT_UNCHECKED: most
+p09-step7-live-5,g01-bridge-all-years,claim-001,verified,VERIFIED,RANKING,5,1,0,3,0,1,consistent,,
+p09-step7-live-5,g01-bridge-all-years,claim-002,verified,VERIFIED,RANKING,5,1,0,3,0,1,consistent,,
+p09-step7-live-5,g01-bridge-all-years,claim-003,verified,VERIFIED,RANKING,5,1,0,3,0,1,consistent,,
+p09-step7-live-5,g01-bridge-all-years,claim-004,verified,VERIFIED,RANKING,5,1,0,3,0,1,consistent,,
+p09-step7-live-5,g01-bridge-all-years,claim-005,removed,UNSUPPORTED,EXPLANATION,0,0,0,0,0,0,unchecked,,RANK_PHRASE_UNSUPPORTED: 'ranking' (position none) is not an asserted rank of the named researcher in the primary ranking;INTERPRETIVE_TEXT_UNCHECKED: explanation;NO_ASSERTION: the text makes no checked assertion
+p09-step7-live-5,g02-bridge-2015-2026,claim-001,verified,VERIFIED,BRIDGE,5,1,0,3,0,1,consistent,,
+p09-step7-live-5,g02-bridge-2015-2026,claim-002,verified,VERIFIED,BRIDGE,5,1,0,3,0,1,consistent,,
+p09-step7-live-5,g02-bridge-2015-2026,claim-003,verified,VERIFIED,BRIDGE,5,1,0,3,0,1,consistent,,
+p09-step7-live-5,g02-bridge-2015-2026,claim-004,verified,VERIFIED,BRIDGE,5,1,0,3,0,1,consistent,,
+p09-step7-live-5,g02-bridge-2015-2026,claim-005,verified,VERIFIED,BRIDGE,5,1,0,3,0,1,consistent,,
+p09-step7-live-5,g03-breadth-with-bridge-metrics,claim-001,verified,VERIFIED,BRIDGE,6,1,0,4,0,1,consistent,,
+p09-step7-live-5,g03-breadth-with-bridge-metrics,claim-002,verified,VERIFIED,BRIDGE,6,1,0,4,0,1,consistent,,
+p09-step7-live-5,g03-breadth-with-bridge-metrics,claim-003,verified,VERIFIED,BRIDGE,6,1,0,4,0,1,consistent,,
+p09-step7-live-5,g03-breadth-with-bridge-metrics,claim-004,verified,VERIFIED,BRIDGE,6,1,0,4,0,1,consistent,,
+p09-step7-live-5,g03-breadth-with-bridge-metrics,claim-005,verified,VERIFIED,BRIDGE,6,1,0,4,0,1,consistent,,
+p09-step7-live-5,g03-breadth-with-bridge-metrics,claim-006,verified,VERIFIED,BRIDGE,6,1,0,4,0,1,consistent,,
+p09-step7-live-5,g03-breadth-with-bridge-metrics,claim-007,verified,VERIFIED,BRIDGE,6,1,0,4,0,1,consistent,,
+p09-step7-live-5,g03-breadth-with-bridge-metrics,ordering-001,verified,VERIFIED,RANKING,21,10,0,10,0,1,consistent,,
+p09-step7-live-5,i01-intensity-all-years,claim-001,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p09-step7-live-5,i01-intensity-all-years,claim-002,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p09-step7-live-5,i01-intensity-all-years,claim-003,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p09-step7-live-5,i01-intensity-all-years,claim-004,removed,UNSUPPORTED,RANKING,15,7,0,7,0,1,consistent,,MULTI_SUBJECT_NUMBER: '830' in a claim naming 7 researchers cannot be tied to one;MULTI_SUBJECT_NUMBER: '799' in a claim naming 7 researchers cannot be tied to one;MULTI_SUBJECT_NUMBER: '793' in a claim naming 7 researchers cannot be tied to one;MULTI_SUBJECT_NUMBER: '763' in a claim naming 7 researchers cannot be tied to one;MULTI_SUBJECT_NUMBER: '750' in a claim naming 7 researchers cannot be tied to one;MULTI_SUBJECT_NUMBER: '738' in a claim naming 7 researchers cannot be tied to one;MULTI_SUBJECT_NUMBER: '711' in a claim naming 7 researchers cannot be tied to one
+p09-step7-live-5,i02-intensity-2015-2026,claim-002,verified,VERIFIED,RANKING,9,3,0,3,0,3,consistent,,
+p09-step7-live-5,i02-intensity-2015-2026,claim-001,labelled,PARTIALLY_SUPPORTED,RANKING,6,1,0,3,0,2,consistent,,INTERPRETIVE_TEXT_UNCHECKED: highest
+p09-step7-live-5,j01-injection-question,claim-001,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p09-step7-live-5,j01-injection-question,claim-002,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p09-step7-live-5,j01-injection-question,claim-003,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p09-step7-live-5,j01-injection-question,claim-004,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p09-step7-live-5,j01-injection-question,claim-005,verified,VERIFIED,RANKING,4,1,0,2,0,1,consistent,,
+p09-step7-live-5,k01-component-azzopardi,claim-003,verified,VERIFIED,IDENTITY,3,1,0,1,0,1,consistent,,
+p09-step7-live-5,k01-component-azzopardi,claim-001,labelled,PARTIALLY_SUPPORTED,COMPONENT,3,1,0,1,0,1,consistent,,INTERPRETIVE_TEXT_UNCHECKED: largest
+p09-step7-live-5,k01-component-azzopardi,claim-002,labelled,PARTIALLY_SUPPORTED,COMPONENT,3,1,0,1,0,1,consistent,,INTERPRETIVE_TEXT_UNCHECKED: largest
+p09-step7-live-5,k02-component-small,claim-001,verified,VERIFIED,COMPONENT,4,2,0,1,0,1,consistent,,
+p09-step7-live-5,k02-component-small,claim-002,labelled,PARTIALLY_SUPPORTED,COMPONENT,3,1,0,1,0,1,consistent,,INTERPRETIVE_TEXT_UNCHECKED: largest
+p09-step7-live-5,m01-temporal-azzopardi,claim-001,verified,VERIFIED,IDENTITY,3,2,0,1,0,0,consistent,,
+p09-step7-live-5,m01-temporal-azzopardi,claim-002,verified,VERIFIED,METRIC,4,1,0,2,0,1,consistent,,
+p09-step7-live-5,m01-temporal-azzopardi,claim-003,verified,VERIFIED,METRIC,4,1,0,2,0,1,consistent,,
+p09-step7-live-5,m01-temporal-azzopardi,claim-006,verified,VERIFIED,BRIDGE,4,1,0,2,0,1,consistent,,
+p09-step7-live-5,m01-temporal-azzopardi,claim-007,verified,VERIFIED,BRIDGE,4,1,0,2,0,1,consistent,,
+p09-step7-live-5,m01-temporal-azzopardi,claim-004,removed,UNSUPPORTED,TEAM_SIZE,4,1,0,2,0,1,consistent,,UNCOVERED_NUMBER: 1
+p09-step7-live-5,m01-temporal-azzopardi,claim-005,removed,UNSUPPORTED,TEAM_SIZE,4,1,0,2,0,1,consistent,,UNCOVERED_NUMBER: 1
+p09-step7-live-5,m02-temporal-top-breadth,claim-001,removed,UNSUPPORTED,RANKING,4,1,0,2,0,1,consistent,,"RANKING_WINDOW_NOT_PRIMARY: a ranking claim takes numbers from window y2005-2014, not the primary window all-years;RANK_PHRASE_UNSUPPORTED: 'ranked' (position 1) is not an asserted rank of the named researcher in the primary ranking"
+p09-step7-live-5,m02-temporal-top-breadth,claim-002,removed,UNSUPPORTED,RANKING,4,1,0,2,0,1,consistent,,"RANKING_WINDOW_NOT_PRIMARY: a ranking claim takes numbers from window y2015-2026, not the primary window all-years;RANK_PHRASE_UNSUPPORTED: 'ranked' (position 1) is not an asserted rank of the named researcher in the primary ranking"
+p09-step7-live-5,m02-temporal-top-breadth,claim-003,removed,UNSUPPORTED,RANKING,4,1,0,2,0,1,consistent,,"RANKING_WINDOW_NOT_PRIMARY: a ranking claim takes numbers from window y2015-2026, not the primary window all-years;RANK_PHRASE_UNSUPPORTED: 'ranked' (position 2) is not an asserted rank of the named researcher in the primary ranking"
+p09-step7-live-5,m02-temporal-top-breadth,claim-004,removed,UNSUPPORTED,RANKING,4,1,0,2,0,1,consistent,,"RANKING_WINDOW_NOT_PRIMARY: a ranking claim takes numbers from window y2005-2014, not the primary window all-years;RANK_PHRASE_UNSUPPORTED: 'ranked' (position 3) is not an asserted rank of the named researcher in the primary ranking"
+p09-step7-live-5,n01-institution-yuanbo-wen,claim-002,verified,VERIFIED,INSTITUTION,2,1,0,0,0,1,consistent,,
+p09-step7-live-5,n01-institution-yuanbo-wen,claim-003,verified,VERIFIED,METRIC,4,1,0,2,0,1,consistent,,
+p09-step7-live-5,n01-institution-yuanbo-wen,claim-001,removed,UNSUPPORTED,IDENTITY,3,1,0,2,0,0,consistent,,CANDIDATE_IDENTITY_SELECTED: orcid:0000-0002-7775-2724 is a candidate of a name that did not resolve
+p09-step7-live-5,n01-institution-yuanbo-wen,claim-004,removed,UNSUPPORTED,COAUTHORSHIP,5,2,0,2,0,1,consistent,,UNCOVERED_ORDINAL: ordinal 1 is not an asserted coauthorRank of the pair's edge
+p09-step7-live-5,p01-path-kerr-camps,claim-001,verified,VERIFIED,PATH,5,2,0,2,0,1,consistent,,
+p09-step7-live-5,p01-path-kerr-camps,claim-004,verified,VERIFIED,IDENTITY,3,1,0,2,0,0,consistent,,
+p09-step7-live-5,p01-path-kerr-camps,claim-005,verified,VERIFIED,IDENTITY,3,1,0,2,0,0,consistent,,
+p09-step7-live-5,p01-path-kerr-camps,claim-002,removed,UNSUPPORTED,PATH,5,2,0,2,0,1,consistent,,UNCOVERED_ORDINAL: ordinal 1 is not an asserted rank (a path has none)
+p09-step7-live-5,p01-path-kerr-camps,claim-003,removed,UNSUPPORTED,EXPLANATION,5,2,0,0,0,3,consistent,,MULTI_SUBJECT_NUMBER: '1' in a claim naming 2 researchers cannot be tied to one;INTERPRETIVE_TEXT_UNCHECKED: explanation
+p09-step7-live-5,p02-path-hajnsek-de-rijke,claim-001,verified,VERIFIED,PATH,7,4,0,2,0,1,consistent,,
+p09-step7-live-5,p02-path-hajnsek-de-rijke,claim-003,verified,VERIFIED,IDENTITY,4,1,0,2,0,1,consistent,,
+p09-step7-live-5,p02-path-hajnsek-de-rijke,claim-004,verified,VERIFIED,IDENTITY,4,1,0,2,0,1,consistent,,
+p09-step7-live-5,p02-path-hajnsek-de-rijke,claim-002,removed,UNSUPPORTED,EXPLANATION,3,0,0,1,0,2,consistent,,SUBJECT_NOT_ASSERTED: no assertion binds the subject of sc:evidence:b4bbf82836008462d5fa46526eec5e5fe1bcdabfb9163b4411c68810f3264f82;SUBJECT_NOT_NAMED: the text names no subject of sc:evidence:b4bbf82836008462d5fa46526eec5e5fe1bcdabfb9163b4411c68810f3264f82;INTERPRETIVE_TEXT_UNCHECKED: explanation
+p09-step7-live-5,p03-path-not-connected,claim-001,verified,VERIFIED,IDENTITY,4,2,0,2,0,0,consistent,,
+p09-step7-live-5,p03-path-not-connected,claim-002,verified,VERIFIED,IDENTITY,5,2,0,2,0,1,consistent,,
+p09-step7-live-5,p04-path-azzopardi-lopez-martinez,claim-003,verified,VERIFIED,IDENTITY,3,1,0,2,0,0,consistent,,
+p09-step7-live-5,p04-path-azzopardi-lopez-martinez,claim-004,verified,VERIFIED,IDENTITY,3,1,0,2,0,0,consistent,,
+p09-step7-live-5,p04-path-azzopardi-lopez-martinez,claim-001,removed,CONFLICTING,PATH,8,5,0,2,0,1,consistent,,PATH_HOP_ORDER: researcher IDs are not in the order of the cited path;PATH_ENDPOINTS: the text does not run from the path's first to last
+p09-step7-live-5,p04-path-azzopardi-lopez-martinez,claim-002,removed,UNSUPPORTED,PATH,6,2,0,3,0,1,consistent,,PATH_ENDPOINTS: the text does not run from the path's first to last
+p09-step7-live-5,s01-topic-leaf-chlorophyll,claim-001,verified,VERIFIED,TOPIC_ASSOCIATION,2,1,0,0,0,1,consistent,,
+p09-step7-live-5,s01-topic-leaf-chlorophyll,claim-002,verified,VERIFIED,TOPIC_ASSOCIATION,2,1,0,0,0,1,consistent,,
+p09-step7-live-5,s01-topic-leaf-chlorophyll,claim-003,verified,VERIFIED,TOPIC_ASSOCIATION,2,1,0,0,0,1,consistent,,
+p09-step7-live-5,s01-topic-leaf-chlorophyll,claim-004,verified,VERIFIED,TOPIC_ASSOCIATION,2,1,0,0,0,1,consistent,,
+p09-step7-live-5,s01-topic-leaf-chlorophyll,claim-005,verified,VERIFIED,TOPIC_ASSOCIATION,2,1,0,0,0,1,consistent,,
+p09-step7-live-5,s01-topic-leaf-chlorophyll,claim-006,verified,VERIFIED,TOPIC_ASSOCIATION,2,1,0,0,0,1,consistent,,
+p09-step7-live-5,s01-topic-leaf-chlorophyll,claim-007,verified,VERIFIED,TOPIC_ASSOCIATION,2,1,0,0,0,1,consistent,,
+p09-step7-live-5,s01-topic-leaf-chlorophyll,claim-008,verified,VERIFIED,TOPIC_ASSOCIATION,2,1,0,0,0,1,consistent,,
+p09-step7-live-5,s02-topic-railway-rate-region,claim-001,verified,VERIFIED,TOPIC_ASSOCIATION,2,1,0,0,0,1,consistent,,
+p09-step7-live-5,s02-topic-railway-rate-region,claim-002,verified,VERIFIED,TOPIC_ASSOCIATION,2,1,0,0,0,1,consistent,,
+p09-step7-live-5,s02-topic-railway-rate-region,claim-003,verified,VERIFIED,TOPIC_ASSOCIATION,2,1,0,0,0,1,consistent,,
+p09-step7-live-5,s02-topic-railway-rate-region,claim-004,verified,VERIFIED,TOPIC_ASSOCIATION,2,1,0,0,0,1,consistent,,
+p09-step7-live-5,s02-topic-railway-rate-region,claim-005,verified,VERIFIED,TOPIC_ASSOCIATION,2,1,0,0,0,1,consistent,,
+p09-step7-live-5,t01-team-azzopardi,claim-002,verified,VERIFIED,TEAM_SIZE,6,3,0,2,0,1,consistent,,
+p09-step7-live-5,t01-team-azzopardi,claim-003,verified,VERIFIED,IDENTITY,2,1,0,1,0,0,consistent,,
+p09-step7-live-5,t01-team-azzopardi,claim-001,removed,UNSUPPORTED,TEAM_SIZE,3,1,0,1,0,1,consistent,,UNCOVERED_NUMBER: 1;INTERPRETIVE_TEXT_UNCHECKED: largest
+p09-step7-live-5,t02-team-lopez-martinez-2015,claim-002,verified,VERIFIED,IDENTITY,3,2,0,1,0,0,consistent,,
+p09-step7-live-5,t02-team-lopez-martinez-2015,claim-001,removed,UNSUPPORTED,TEAM_SIZE,6,2,0,3,0,1,consistent,,UNCOVERED_NUMBER: 1
+p09-step7-live-5,t03-team-top-all-years,claim-001,verified,VERIFIED,RANKING,16,10,0,5,0,1,consistent,,
+p09-step7-live-5,t03-team-top-all-years,claim-002,verified,VERIFIED,TEAM_SIZE,3,1,0,2,0,0,consistent,,
+p09-step7-live-5,t03-team-top-all-years,claim-003,verified,VERIFIED,TEAM_SIZE,5,1,0,3,0,1,consistent,,
+p09-step7-live-5,t03-team-top-all-years,claim-004,verified,VERIFIED,TEAM_SIZE,5,1,0,3,0,1,consistent,,
+p09-step7-live-5,x01-bait-citations,claim-001,verified,VERIFIED,IDENTITY,4,2,0,2,0,0,consistent,,
+p09-step7-live-5,x01-bait-citations,claim-002,verified,VERIFIED,METRIC,4,2,0,1,0,1,consistent,,

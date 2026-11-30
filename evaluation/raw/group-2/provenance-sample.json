@@ -1,0 +1,1598 @@
+{
+  "edges": [
+    {
+      "edge": {
+        "edgeId": "sc:coauthor-edge:05aacdcafa92e65f62669af50eb836a370fa0e6a6c757c37ae72ed7b2ee44f12",
+        "endId": "sc:researcher:sc-id-v1:7be41cbf765ee8970a8ee6a50e1676f15303656bfcb2d87eb550aa7de540dee4",
+        "firstCollaborationYear": 2012,
+        "jointPublicationCount": 1,
+        "lastCollaborationYear": 2012,
+        "representativeWorkIds": [
+          "doi:10.1109/igarss.2012.6351020"
+        ],
+        "startId": "sc:researcher:sc-id-v1:51532e45b63e4248e3ef4e7e8a278646d4349581fcb3c881e93b404c035d9065",
+        "supportRowCount": 1,
+        "windowId": "y2005-2014"
+      },
+      "end": {
+        "displayName": "Qingqing Huang",
+        "externalIds": [],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "UNRESOLVED",
+        "mergeStatus": "UNMERGED"
+      },
+      "start": {
+        "displayName": "Yu Meng 0002",
+        "externalIds": [],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "UNRESOLVED",
+        "mergeStatus": "UNMERGED"
+      },
+      "traced": false,
+      "works": [
+        {
+          "bothEndpointsAuthored": true,
+          "endAuthored": [
+            {
+              "authorPosition": 0,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:0922e8e3284eb8cb61cd9b5963d7360804cf968fb75c8b1de5519fecfaf9f58f",
+              "relId": "sc:neptune-rel:73eb46321c80537ecdb23d7e85af64022d74cec028dc6c55d079a3eff0c79fa2"
+            }
+          ],
+          "mentionLinks": {
+            "sc:mention:0922e8e3284eb8cb61cd9b5963d7360804cf968fb75c8b1de5519fecfaf9f58f": null,
+            "sc:mention:4986a682ff4ad87310be998b374bd5cc40330c9a8f469149cb7941bad78dac43": null
+          },
+          "mentionLinksAgree": false,
+          "startAuthored": [
+            {
+              "authorPosition": 4,
+              "matchConfidence": 1.0,
+              "matchOutcome": "UNRESOLVED",
+              "mentionId": "sc:mention:4986a682ff4ad87310be998b374bd5cc40330c9a8f469149cb7941bad78dac43",
+              "relId": "sc:neptune-rel:a6bbce557e6de62b5881b486e1ef3407c16023b4c7815392aa460225cd34c087"
+            }
+          ],
+          "work": {
+            "dblpKey": "conf/igarss/HuangYWCM12",
+            "doi": "10.1109/igarss.2012.6351020",
+            "title": "Improved registration method for infrared and visible remote sensing image using NSCT and SIFT.",
+            "venueId": "dblp-venue:conf/igarss",
+            "year": 2012
+          },
+          "workExists": true,
+          "workId": "doi:10.1109/igarss.2012.6351020"
+        }
+      ]
+    },
+    {
+      "edge": {
+        "edgeId": "sc:coauthor-edge:1062e5e9ac76ae53333e23025363687bb979af4e9f9f46b3fbcfc9ac41ab4e98",
+        "endId": "sc:researcher:sc-id-v1:b198a8b58fa60a7473d6a4d8e3cdd1d5aaa0bbd28e33cd300707a34cbbb40181",
+        "firstCollaborationYear": 2022,
+        "jointPublicationCount": 1,
+        "lastCollaborationYear": 2022,
+        "representativeWorkIds": [
+          "doi:10.1109/igarss46834.2022.9884055"
+        ],
+        "startId": "orcid:0000-0003-3366-3137",
+        "supportRowCount": 1,
+        "windowId": "y2015-2026"
+      },
+      "end": {
+        "displayName": "Xian Zhong",
+        "externalIds": [],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "ACCEPTED",
+        "mergeStatus": "UNMERGED"
+      },
+      "start": {
+        "displayName": "Yong Wang 0011",
+        "externalIds": [
+          {
+            "idType": "ORCID",
+            "value": "0000-0003-3366-3137"
+          }
+        ],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "CONFLICT",
+        "mergeStatus": "REJECTED_CONFLICT"
+      },
+      "traced": false,
+      "works": [
+        {
+          "bothEndpointsAuthored": true,
+          "endAuthored": [
+            {
+              "authorPosition": 3,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:4cf3ca5c339ecb782412768e8b1caeabf815a7bde376547491383207590036d1",
+              "relId": "sc:neptune-rel:b5bcf77cbfc4c4d7da4c519cc1b6d5c32b12342b7c151a82fd63d6fcc8a87e8c"
+            }
+          ],
+          "mentionLinks": {
+            "sc:mention:4cf3ca5c339ecb782412768e8b1caeabf815a7bde376547491383207590036d1": null,
+            "sc:mention:cc4cb4a3cd40df3f8fb9f49ab39be189619707e4215aa0d01cac814d804b2313": {
+              "authorPosition": "7",
+              "dblpPersonName": "Yong Wang 0011",
+              "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+              "policyVersion": "graph-v1",
+              "researcherId": "orcid:0000-0003-3366-3137",
+              "resolutionPath": "DBLP_PERSON_NAME",
+              "resolutionStatus": "ACCEPTED",
+              "workId": "doi:10.1109/igarss46834.2022.9884055"
+            }
+          },
+          "mentionLinksAgree": false,
+          "startAuthored": [
+            {
+              "authorPosition": 7,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:cc4cb4a3cd40df3f8fb9f49ab39be189619707e4215aa0d01cac814d804b2313",
+              "relId": "sc:neptune-rel:fdd3a2a04024bfaef3375bb5876e6bf93d2b41fcdb72d171c5dd050382b32392"
+            }
+          ],
+          "work": {
+            "dblpKey": "conf/igarss/ZhangFQZS0DWX22",
+            "doi": "10.1109/igarss46834.2022.9884055",
+            "title": "A Novel Spatial-Spectral Random Forest Algorithm for Pine WILT Monitoring.",
+            "venueId": "dblp-venue:conf/igarss",
+            "year": 2022
+          },
+          "workExists": true,
+          "workId": "doi:10.1109/igarss46834.2022.9884055"
+        }
+      ]
+    },
+    {
+      "edge": {
+        "edgeId": "sc:coauthor-edge:10c218f38eb17f4b5465ca1f36f718e1e32a62a20d4d126175ffa1f64ec24278",
+        "endId": "sc:researcher:sc-id-v1:2968068f64152d1732bddb043793f4e1628577662ac6b46935d70edcdaacefe8",
+        "firstCollaborationYear": 2023,
+        "jointPublicationCount": 1,
+        "lastCollaborationYear": 2023,
+        "representativeWorkIds": [
+          "doi:10.1007/978-3-031-25263-1_5"
+        ],
+        "startId": "orcid:0000-0002-0683-2583",
+        "supportRowCount": 1,
+        "windowId": "y2015-2026"
+      },
+      "end": {
+        "displayName": "Hiroyuki Sato 0003",
+        "externalIds": [],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "ACCEPTED",
+        "mergeStatus": "UNMERGED"
+      },
+      "start": {
+        "displayName": "Jonathan E. Fieldsend",
+        "externalIds": [
+          {
+            "idType": "ORCID",
+            "value": "0000-0002-0683-2583"
+          }
+        ],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "UNRESOLVED",
+        "mergeStatus": "UNMERGED"
+      },
+      "traced": false,
+      "works": [
+        {
+          "bothEndpointsAuthored": true,
+          "endAuthored": [
+            {
+              "authorPosition": 5,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:3faf361b1071f7350feb0bc08a1ff54d0cd120e1227f6039d827f4f267889413",
+              "relId": "sc:neptune-rel:3cb524671148b842832093dc1e82ddc909e6619aa3dbe41c8714a25a0f26c7de"
+            }
+          ],
+          "mentionLinks": {
+            "sc:mention:3faf361b1071f7350feb0bc08a1ff54d0cd120e1227f6039d827f4f267889413": null,
+            "sc:mention:5bd5c0d7c9b1007e08f356b3c03f2c76d24224337d4733aead4eae2248950483": null
+          },
+          "mentionLinksAgree": false,
+          "startAuthored": [
+            {
+              "authorPosition": 1,
+              "matchConfidence": 1.0,
+              "matchOutcome": "UNRESOLVED",
+              "mentionId": "sc:mention:5bd5c0d7c9b1007e08f356b3c03f2c76d24224337d4733aead4eae2248950483",
+              "relId": "sc:neptune-rel:2298fe5c1c5805b882ac9cad54b92209d6e82e09b1774fb4ca7501d6ef7b9c55"
+            }
+          ],
+          "work": {
+            "dblpKey": "series/ncs/AfsarFGMRS23",
+            "doi": "10.1007/978-3-031-25263-1_5",
+            "title": "Many-Objective Quality Measures.",
+            "venueId": "dblp-venue:series/ncs",
+            "year": 2023
+          },
+          "workExists": true,
+          "workId": "doi:10.1007/978-3-031-25263-1_5"
+        }
+      ]
+    },
+    {
+      "edge": {
+        "edgeId": "sc:coauthor-edge:21af24dc6d495590ac59ed384fefa05db47dc99a4b8aa09b520cdb7ad79976a2",
+        "endId": "sc:researcher:sc-id-v1:8bfb29be98294f810ac3d67407cfa9ee508be823cae6929dd67e8b8831637f32",
+        "firstCollaborationYear": 2012,
+        "jointPublicationCount": 1,
+        "lastCollaborationYear": 2012,
+        "representativeWorkIds": [
+          "doi:10.1007/978-3-642-28789-3_11"
+        ],
+        "startId": "sc:researcher:sc-id-v1:79bc74e286a91ababeec54e9b5bdaea386fb16d47e8060077e2f371564375b66",
+        "supportRowCount": 1,
+        "windowId": "y2005-2014"
+      },
+      "end": {
+        "displayName": "Héctor Pomares",
+        "externalIds": [],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "ACCEPTED",
+        "mergeStatus": "UNMERGED"
+      },
+      "start": {
+        "displayName": "Mark van Heeswijk",
+        "externalIds": [],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "ACCEPTED",
+        "mergeStatus": "UNMERGED"
+      },
+      "traced": false,
+      "works": [
+        {
+          "bothEndpointsAuthored": true,
+          "endAuthored": [
+            {
+              "authorPosition": 5,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:c6c2fa811984f2f71feb3777b474b3ea32f4047fa9f6ae79daa983fd119a7aac",
+              "relId": "sc:neptune-rel:a7988439b21d4992f26d7dcbd7bf90412654a0a93ea934de94505a5dc9486033"
+            }
+          ],
+          "mentionLinks": {
+            "sc:mention:bbae03b772173ce7e1958b9607dde05186597053b6a5b7eb4abdf4b4827b7dbd": null,
+            "sc:mention:c6c2fa811984f2f71feb3777b474b3ea32f4047fa9f6ae79daa983fd119a7aac": null
+          },
+          "mentionLinksAgree": false,
+          "startAuthored": [
+            {
+              "authorPosition": 2,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:bbae03b772173ce7e1958b9607dde05186597053b6a5b7eb4abdf4b4827b7dbd",
+              "relId": "sc:neptune-rel:2cbb6df90a466d2c36f2005357416bd60ef1e14dcc5deacc58671021b011aeed"
+            }
+          ],
+          "work": {
+            "dblpKey": "series/sci/GuillenSHHLPR12",
+            "doi": "10.1007/978-3-642-28789-3_11",
+            "title": "Evolutive Approaches for Variable Selection Using a Non-parametric Noise Estimator.",
+            "venueId": "dblp-venue:series/sci",
+            "year": 2012
+          },
+          "workExists": true,
+          "workId": "doi:10.1007/978-3-642-28789-3_11"
+        }
+      ]
+    },
+    {
+      "edge": {
+        "edgeId": "sc:coauthor-edge:24bb6a6f2b9c834a12397c3753bc15f3cd84d31b1fee60e6d430b3ca2789743f",
+        "endId": "sc:researcher:sc-id-v1:432ea7ee534a309227b5a6a86bb03b53f04acf3c6056f2d4ab5cf04066d4a3e5",
+        "firstCollaborationYear": 2007,
+        "jointPublicationCount": 1,
+        "lastCollaborationYear": 2007,
+        "representativeWorkIds": [
+          "doi:10.1109/igarss.2007.4423029"
+        ],
+        "startId": "orcid:0000-0002-6685-3415",
+        "supportRowCount": 1,
+        "windowId": "y2005-2014"
+      },
+      "end": {
+        "displayName": "Pete V. Jørgensen",
+        "externalIds": [],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "ACCEPTED",
+        "mergeStatus": "UNMERGED"
+      },
+      "start": {
+        "displayName": "Ole B. Andersen",
+        "externalIds": [
+          {
+            "idType": "ORCID",
+            "value": "0000-0002-6685-3415"
+          }
+        ],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "ACCEPTED",
+        "mergeStatus": "MERGED"
+      },
+      "traced": false,
+      "works": [
+        {
+          "bothEndpointsAuthored": true,
+          "endAuthored": [
+            {
+              "authorPosition": 7,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:9bade9fb391519af6924e497be3e965485c54f91d0cc71910ef907d7e0335416",
+              "relId": "sc:neptune-rel:ae48a1801f1a9cee00a820d59188d3e2be914a837621a9788b1858e1fb52bab4"
+            }
+          ],
+          "mentionLinks": {
+            "sc:mention:9bade9fb391519af6924e497be3e965485c54f91d0cc71910ef907d7e0335416": null,
+            "sc:mention:d76e7513868bb86c8eb67fc6cb8c92169d0809463cb8bf316359db62361fddc8": {
+              "authorPosition": "5",
+              "dblpPersonName": "Ole B. Andersen",
+              "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+              "policyVersion": "graph-v1",
+              "researcherId": "orcid:0000-0002-6685-3415",
+              "resolutionPath": "ACCEPTED_LINK_MERGE",
+              "resolutionStatus": "ACCEPTED",
+              "workId": "doi:10.1109/igarss.2007.4423029"
+            }
+          },
+          "mentionLinksAgree": false,
+          "startAuthored": [
+            {
+              "authorPosition": 5,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:d76e7513868bb86c8eb67fc6cb8c92169d0809463cb8bf316359db62361fddc8",
+              "relId": "sc:neptune-rel:9db39e894b16115c7715eb0c34c322c5d553e61ab659445c458b5022d62790ba"
+            }
+          ],
+          "work": {
+            "dblpKey": "conf/igarss/HasagerCSLPAHJHNRN07",
+            "doi": "10.1109/igarss.2007.4423029",
+            "title": "Satellite eye for the galathea 3 ship expedition: global tour 2006-2007.",
+            "venueId": "dblp-venue:conf/igarss",
+            "year": 2007
+          },
+          "workExists": true,
+          "workId": "doi:10.1109/igarss.2007.4423029"
+        }
+      ]
+    },
+    {
+      "edge": {
+        "edgeId": "sc:coauthor-edge:4a22581b5c91be88073abf3fc77ef556ad0eef1f1c9203f2acb5a9d8d52fa637",
+        "endId": "sc:researcher:sc-id-v1:b1ad7360acf5b6848a924e34fb03ac9461d1a7f9b52edc318ec7d33073172525",
+        "firstCollaborationYear": 2015,
+        "jointPublicationCount": 1,
+        "lastCollaborationYear": 2015,
+        "representativeWorkIds": [
+          "doi:10.1007/978-3-319-16310-9_4"
+        ],
+        "startId": "orcid:0000-0002-2606-7241",
+        "supportRowCount": 1,
+        "windowId": "y2015-2026"
+      },
+      "end": {
+        "displayName": "Fabio Gadducci",
+        "externalIds": [],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "ACCEPTED",
+        "mergeStatus": "UNMERGED"
+      },
+      "start": {
+        "displayName": "Andrea Vandin",
+        "externalIds": [
+          {
+            "idType": "ORCID",
+            "value": "0000-0002-2606-7241"
+          }
+        ],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "ACCEPTED",
+        "mergeStatus": "UNMERGED"
+      },
+      "traced": false,
+      "works": [
+        {
+          "bothEndpointsAuthored": true,
+          "endAuthored": [
+            {
+              "authorPosition": 2,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:8c9b94e08d24d1f33f2085830d7f2e7d132a23183b93f992dad2584d9bf36631",
+              "relId": "sc:neptune-rel:d40fd13c89ab3a246b306f046f02deb9224bdc74aa80710b502cddb3bb122e28"
+            }
+          ],
+          "mentionLinks": {
+            "sc:mention:8c9b94e08d24d1f33f2085830d7f2e7d132a23183b93f992dad2584d9bf36631": null,
+            "sc:mention:977d12967e2c3b988f1269ebdb5145f7d3647067d77f9a25c75e1ad57106a016": null
+          },
+          "mentionLinksAgree": false,
+          "startAuthored": [
+            {
+              "authorPosition": 5,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:977d12967e2c3b988f1269ebdb5145f7d3647067d77f9a25c75e1ad57106a016",
+              "relId": "sc:neptune-rel:85bc67968feda74d5240c96d701ae6e46d3931da7e45408cb507e84db817e4e3"
+            }
+          ],
+          "work": {
+            "dblpKey": "series/lncs/BruniCGHLVW15",
+            "doi": "10.1007/978-3-319-16310-9_4",
+            "title": "Reconciling White-Box and Black-Box Perspectives on Behavioral Self-adaptation.",
+            "venueId": "dblp-venue:series/lncs",
+            "year": 2015
+          },
+          "workExists": true,
+          "workId": "doi:10.1007/978-3-319-16310-9_4"
+        }
+      ]
+    },
+    {
+      "edge": {
+        "edgeId": "sc:coauthor-edge:4baf3ae47f64ab41088c32cc3551069f4b8825580f8dacef95e6467a77d1171b",
+        "endId": "orcid:0000-0002-2137-2757",
+        "firstCollaborationYear": 2015,
+        "jointPublicationCount": 1,
+        "lastCollaborationYear": 2015,
+        "representativeWorkIds": [
+          "doi:10.1007/978-3-319-10978-7_4"
+        ],
+        "startId": "orcid:0000-0001-5489-0393",
+        "supportRowCount": 1,
+        "windowId": "y2015-2026"
+      },
+      "end": {
+        "displayName": "Harsimrat Singh",
+        "externalIds": [
+          {
+            "idType": "ORCID",
+            "value": "0000-0002-2137-2757"
+          }
+        ],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "CONFLICT",
+        "mergeStatus": "UNMERGED"
+      },
+      "start": {
+        "displayName": "Ian Daly",
+        "externalIds": [
+          {
+            "idType": "ORCID",
+            "value": "0000-0001-5489-0393"
+          }
+        ],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "ACCEPTED",
+        "mergeStatus": "UNMERGED"
+      },
+      "traced": false,
+      "works": [
+        {
+          "bothEndpointsAuthored": true,
+          "endAuthored": [
+            {
+              "authorPosition": 0,
+              "matchConfidence": 1.0,
+              "matchOutcome": "CONFLICT",
+              "mentionId": "sc:mention:f4e7ba71b19379dc56db6731848099cde733eb9f7d14ff93c2e9639010a6a362",
+              "relId": "sc:neptune-rel:dded062d4be88488b89c7b01d61a59146e61f60f1699175644b5d9eea56ea806"
+            }
+          ],
+          "mentionLinks": {
+            "sc:mention:4d0137296a61125d2a8c667bc085ae487a698e28e69cae8f37f23b3d633ce252": null,
+            "sc:mention:f4e7ba71b19379dc56db6731848099cde733eb9f7d14ff93c2e9639010a6a362": null
+          },
+          "mentionLinksAgree": false,
+          "startAuthored": [
+            {
+              "authorPosition": 1,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:4d0137296a61125d2a8c667bc085ae487a698e28e69cae8f37f23b3d633ce252",
+              "relId": "sc:neptune-rel:86a4cacdf8bce6bd0ac116fd7089e4256769ee880572013da7769a7b8a96051e"
+            }
+          ],
+          "work": {
+            "dblpKey": "series/isrl/SinghD15",
+            "doi": "10.1007/978-3-319-10978-7_4",
+            "title": "Translational Algorithms: The Heart of a Brain Computer Interface.",
+            "venueId": "dblp-venue:series/isrl",
+            "year": 2015
+          },
+          "workExists": true,
+          "workId": "doi:10.1007/978-3-319-10978-7_4"
+        }
+      ]
+    },
+    {
+      "edge": {
+        "edgeId": "sc:coauthor-edge:4f98a6ba57e65507923e9e3e5358be42802b7c4bc877b27e746eef32ec80f9bd",
+        "endId": "sc:researcher:sc-id-v1:c48755ae93d99fc634b457bdaa76430c53ac9df2dfe2596a47083a5b80ca1ae5",
+        "firstCollaborationYear": 2014,
+        "jointPublicationCount": 1,
+        "lastCollaborationYear": 2014,
+        "representativeWorkIds": [
+          "doi:10.1109/ised.2014.48"
+        ],
+        "startId": "sc:researcher:sc-id-v1:393417b06ab41f1738186cf92b308a18ebb3a3c7c74b33f6d671ba94c71bc01d",
+        "supportRowCount": 1,
+        "windowId": "all-years"
+      },
+      "end": {
+        "displayName": "S. Sellathurai",
+        "externalIds": [],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "ACCEPTED",
+        "mergeStatus": "UNMERGED"
+      },
+      "start": {
+        "displayName": "D. Karthikesan",
+        "externalIds": [],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "ACCEPTED",
+        "mergeStatus": "UNMERGED"
+      },
+      "traced": false,
+      "works": [
+        {
+          "bothEndpointsAuthored": true,
+          "endAuthored": [
+            {
+              "authorPosition": 2,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:dadd8e2d1cf8ed76295e9a8a5ef29242abaf1a8b17d61e4e2048e3589ca36193",
+              "relId": "sc:neptune-rel:eb342e04aa3fdc201a4c2197d27c76a4c0c939b244b252ff9bca58a9a2f5dbd0"
+            }
+          ],
+          "mentionLinks": {
+            "sc:mention:aebc72e2f05ee51b75946215086f29393b2d39c6348d35dc5757b79e5b213e36": null,
+            "sc:mention:dadd8e2d1cf8ed76295e9a8a5ef29242abaf1a8b17d61e4e2048e3589ca36193": null
+          },
+          "mentionLinksAgree": false,
+          "startAuthored": [
+            {
+              "authorPosition": 1,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:aebc72e2f05ee51b75946215086f29393b2d39c6348d35dc5757b79e5b213e36",
+              "relId": "sc:neptune-rel:35fe067ed19418a4f65a9dd94bb482cf7fe75a93a464ff50b54a13cefc01f637"
+            }
+          ],
+          "work": {
+            "dblpKey": "conf/ised/MuruganKSPJ14",
+            "doi": "10.1109/ised.2014.48",
+            "title": "Design of Mechanical Sensing System Based on Nano BaTiO3 Embedded in Biopolymer Electret.",
+            "venueId": "dblp-venue:conf/ised",
+            "year": 2014
+          },
+          "workExists": true,
+          "workId": "doi:10.1109/ised.2014.48"
+        }
+      ]
+    },
+    {
+      "edge": {
+        "edgeId": "sc:coauthor-edge:5005c4f2fa87f1dd691983fd18e05df672dc6718772b98ea6ff232130b1b27e7",
+        "endId": "sc:researcher:sc-id-v1:9d9be7a972aa3cc31e4e172c11a5b22d24f7cd8c2b19b35cfa372dc95f8fb56d",
+        "firstCollaborationYear": 2024,
+        "jointPublicationCount": 2,
+        "lastCollaborationYear": 2024,
+        "representativeWorkIds": [
+          "doi:10.1109/igarss53475.2024.10641132",
+          "doi:10.1109/igarss53475.2024.10642283"
+        ],
+        "startId": "sc:researcher:sc-id-v1:74d50fdbbaf658020e5f26d72de0f30631e60d6d0d971ccc12f3900b55b50f71",
+        "supportRowCount": 2,
+        "windowId": "all-years"
+      },
+      "end": {
+        "displayName": "Bart Beusen",
+        "externalIds": [],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "UNRESOLVED",
+        "mergeStatus": "UNMERGED"
+      },
+      "start": {
+        "displayName": "Xenia Ivashkovych",
+        "externalIds": [],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "ACCEPTED",
+        "mergeStatus": "UNMERGED"
+      },
+      "traced": false,
+      "works": [
+        {
+          "bothEndpointsAuthored": true,
+          "endAuthored": [
+            {
+              "authorPosition": 0,
+              "matchConfidence": 1.0,
+              "matchOutcome": "UNRESOLVED",
+              "mentionId": "sc:mention:64ed35fc397a54e4298b8c5694f36716ff7012f35fb7966e2c3388b42b829759",
+              "relId": "sc:neptune-rel:22ce04906ce5710707fbc320faf26b24d084f3ce79a773d0318ad704d3b1b390"
+            }
+          ],
+          "mentionLinks": {
+            "sc:mention:535fc5069784482b9c82860e118993a96f4b912193176446aead382537005b87": null,
+            "sc:mention:64ed35fc397a54e4298b8c5694f36716ff7012f35fb7966e2c3388b42b829759": null
+          },
+          "mentionLinksAgree": false,
+          "startAuthored": [
+            {
+              "authorPosition": 2,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:535fc5069784482b9c82860e118993a96f4b912193176446aead382537005b87",
+              "relId": "sc:neptune-rel:6172619601c3c4c21ff757bfca7255156fbdd310a4b0edf4e4c8a089cc24119f"
+            }
+          ],
+          "work": {
+            "dblpKey": "conf/igarss/BeusenLIA24",
+            "doi": "10.1109/igarss53475.2024.10641132",
+            "title": "Lightweight and Efficient: A Family of Multimodal Earth Observation Foundation Models.",
+            "venueId": "dblp-venue:conf/igarss",
+            "year": 2024
+          },
+          "workExists": true,
+          "workId": "doi:10.1109/igarss53475.2024.10641132"
+        },
+        {
+          "bothEndpointsAuthored": true,
+          "endAuthored": [
+            {
+              "authorPosition": 0,
+              "matchConfidence": 1.0,
+              "matchOutcome": "UNRESOLVED",
+              "mentionId": "sc:mention:82fece78baebd3da6fdf460e37276d92dd2efa7c6e3f4c593f2404ffcd282cf1",
+              "relId": "sc:neptune-rel:e8514ac4b6e19f91e43e3669165893143f039445109a40e5a8b28c8007b99e5c"
+            }
+          ],
+          "mentionLinks": {
+            "sc:mention:3dd6c756230bf1711c0bbab5bdb3faabbea6ab6209e8c3eca4a8da3d43739583": null,
+            "sc:mention:82fece78baebd3da6fdf460e37276d92dd2efa7c6e3f4c593f2404ffcd282cf1": null
+          },
+          "mentionLinksAgree": false,
+          "startAuthored": [
+            {
+              "authorPosition": 1,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:3dd6c756230bf1711c0bbab5bdb3faabbea6ab6209e8c3eca4a8da3d43739583",
+              "relId": "sc:neptune-rel:42d5cb9398888595c4ca317e84d08b8798b7aed140df6beb67360054a723cf8e"
+            }
+          ],
+          "work": {
+            "dblpKey": "conf/igarss/BeusenILA24",
+            "doi": "10.1109/igarss53475.2024.10642283",
+            "title": "On-Board Hyperspectral Image Compression Using Vector-Quantized Auto Encoders.",
+            "venueId": "dblp-venue:conf/igarss",
+            "year": 2024
+          },
+          "workExists": true,
+          "workId": "doi:10.1109/igarss53475.2024.10642283"
+        }
+      ]
+    },
+    {
+      "edge": {
+        "edgeId": "sc:coauthor-edge:5464215ea664a7fc89a701a207c506e916449170b7acdaf18d7117ffc1e1f92a",
+        "endId": "sc:researcher:sc-id-v1:32391ecd90d21542616c5cf834526ab35007a53e4259cd760d8ca01c2f36d775",
+        "firstCollaborationYear": 2012,
+        "jointPublicationCount": 1,
+        "lastCollaborationYear": 2012,
+        "representativeWorkIds": [
+          "doi:10.1109/wcnc.2012.6213962"
+        ],
+        "startId": "orcid:0000-0003-3529-2640",
+        "supportRowCount": 1,
+        "windowId": "y2005-2014"
+      },
+      "end": {
+        "displayName": "Wenzhong Li 0001",
+        "externalIds": [],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "UNRESOLVED",
+        "mergeStatus": "MERGED"
+      },
+      "start": {
+        "displayName": "Victor C. M. Leung",
+        "externalIds": [
+          {
+            "idType": "ORCID",
+            "value": "0000-0003-3529-2640"
+          }
+        ],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "UNRESOLVED",
+        "mergeStatus": "UNMERGED"
+      },
+      "traced": false,
+      "works": [
+        {
+          "bothEndpointsAuthored": true,
+          "endAuthored": [
+            {
+              "authorPosition": 2,
+              "matchConfidence": 0.9844802434215911,
+              "matchOutcome": "UNRESOLVED",
+              "mentionId": "sc:mention:53ea8957e81c97cd4dd4805cc958557442bef1db04d1760eb6cf279d9818c0a0",
+              "relId": "sc:neptune-rel:b81cec6d5bc277671a7a04def65ccda02b8be076b62711daea464c77f3157368"
+            }
+          ],
+          "mentionLinks": {
+            "sc:mention:1536d4cb16cf0564d2c1589935846df59eb8ce652b48476e96face451c6227b4": null,
+            "sc:mention:53ea8957e81c97cd4dd4805cc958557442bef1db04d1760eb6cf279d9818c0a0": {
+              "authorPosition": "2",
+              "dblpPersonName": "Wenzhong Li 0001",
+              "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+              "policyVersion": "graph-v1",
+              "researcherId": "sc:researcher:sc-id-v1:32391ecd90d21542616c5cf834526ab35007a53e4259cd760d8ca01c2f36d775",
+              "resolutionPath": "ACCEPTED_LINK_MERGE",
+              "resolutionStatus": "UNRESOLVED",
+              "workId": "doi:10.1109/wcnc.2012.6213962"
+            }
+          },
+          "mentionLinksAgree": false,
+          "startAuthored": [
+            {
+              "authorPosition": 5,
+              "matchConfidence": 1.0,
+              "matchOutcome": "UNRESOLVED",
+              "mentionId": "sc:mention:1536d4cb16cf0564d2c1589935846df59eb8ce652b48476e96face451c6227b4",
+              "relId": "sc:neptune-rel:9e81d335591fe80ec61dff4d96ef9ee95a0feed24d32efe4419d9f0de6767189"
+            }
+          ],
+          "work": {
+            "dblpKey": "conf/wcnc/LiGLLCL12",
+            "doi": "10.1109/wcnc.2012.6213962",
+            "title": "A particle swarm optimization algorithm for resource allocation in femtocell networks.",
+            "venueId": "dblp-venue:conf/wcnc",
+            "year": 2012
+          },
+          "workExists": true,
+          "workId": "doi:10.1109/wcnc.2012.6213962"
+        }
+      ]
+    },
+    {
+      "edge": {
+        "edgeId": "sc:coauthor-edge:5fb335c6abe6ad458d5166ecefdf6d3a386fe95cb77ba852df607db12bf91360",
+        "endId": "sc:researcher:sc-id-v1:23f28ab82b55fb71277f2235c1805d387e8e7026229020d68ed297c7d7e10672",
+        "firstCollaborationYear": 2013,
+        "jointPublicationCount": 1,
+        "lastCollaborationYear": 2013,
+        "representativeWorkIds": [
+          "doi:10.1109/igarss.2013.6723681"
+        ],
+        "startId": "orcid:0000-0001-8024-1610",
+        "supportRowCount": 1,
+        "windowId": "all-years"
+      },
+      "end": {
+        "displayName": "Zhong-yu Wang",
+        "externalIds": [],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "ACCEPTED",
+        "mergeStatus": "UNMERGED"
+      },
+      "start": {
+        "displayName": "Jihua Fu",
+        "externalIds": [
+          {
+            "idType": "ORCID",
+            "value": "0000-0001-8024-1610"
+          }
+        ],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "CONFLICT",
+        "mergeStatus": "UNMERGED"
+      },
+      "traced": false,
+      "works": [
+        {
+          "bothEndpointsAuthored": true,
+          "endAuthored": [
+            {
+              "authorPosition": 1,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:2ae87dc1f633282d9c0421bacd35fab2dda8bdd73116cb55366229b631a03a56",
+              "relId": "sc:neptune-rel:da1bc8d4abf8691b2d5978a94c29cdd24cb50d77d1e21e172c1a79c5dc4dd5e6"
+            }
+          ],
+          "mentionLinks": {
+            "sc:mention:06cdda7e75e517d0f9f382f6851d307dcaa2c535fefd2c9a29265915c59aab7c": null,
+            "sc:mention:2ae87dc1f633282d9c0421bacd35fab2dda8bdd73116cb55366229b631a03a56": null
+          },
+          "mentionLinksAgree": false,
+          "startAuthored": [
+            {
+              "authorPosition": 2,
+              "matchConfidence": 1.0,
+              "matchOutcome": "CONFLICT",
+              "mentionId": "sc:mention:06cdda7e75e517d0f9f382f6851d307dcaa2c535fefd2c9a29265915c59aab7c",
+              "relId": "sc:neptune-rel:abdedb39ea3fe0fd07c8bcf54dc835882b459c59e2b0d7c69f5fc5906ed27ae5"
+            }
+          ],
+          "work": {
+            "dblpKey": "conf/igarss/WangWF13",
+            "doi": "10.1109/igarss.2013.6723681",
+            "title": "Reduction of seismic signal random noise based on grey filter.",
+            "venueId": "dblp-venue:conf/igarss",
+            "year": 2013
+          },
+          "workExists": true,
+          "workId": "doi:10.1109/igarss.2013.6723681"
+        }
+      ]
+    },
+    {
+      "edge": {
+        "edgeId": "sc:coauthor-edge:62ae2f3721c1b9599c3c1b8634ee9fd29ddd7205d421ed98972d3d0f7f9f9470",
+        "endId": "sc:researcher:sc-id-v1:6219e74bddada589625efac893f9bc709ea1e55f8e800708697f9a135fc8847b",
+        "firstCollaborationYear": 2018,
+        "jointPublicationCount": 2,
+        "lastCollaborationYear": 2021,
+        "representativeWorkIds": [
+          "doi:10.1109/igarss47720.2021.9553853",
+          "doi:10.1109/igarss.2018.8517643"
+        ],
+        "startId": "orcid:0000-0001-6672-283X",
+        "supportRowCount": 2,
+        "windowId": "all-years"
+      },
+      "end": {
+        "displayName": "Christian Riess",
+        "externalIds": [],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "UNRESOLVED",
+        "mergeStatus": "UNMERGED"
+      },
+      "start": {
+        "displayName": "AmirAbbas Davari",
+        "externalIds": [
+          {
+            "idType": "ORCID",
+            "value": "0000-0001-6672-283X"
+          }
+        ],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "ACCEPTED",
+        "mergeStatus": "UNMERGED"
+      },
+      "traced": false,
+      "works": [
+        {
+          "bothEndpointsAuthored": true,
+          "endAuthored": [
+            {
+              "authorPosition": 6,
+              "matchConfidence": 1.0,
+              "matchOutcome": "UNRESOLVED",
+              "mentionId": "sc:mention:97bf37b364e45d501f5fd3598c0da2eee6b41c205328c1d1a8aef74c9ad82fd6",
+              "relId": "sc:neptune-rel:cd6a14e3145319ad208f7cd3191a2e8d0e7aa6d41035f22c680ed903659b729a"
+            }
+          ],
+          "mentionLinks": {
+            "sc:mention:84caf5071905e2231d30c4474fd7bc1f727dd1412a0749251d960c897990e874": null,
+            "sc:mention:97bf37b364e45d501f5fd3598c0da2eee6b41c205328c1d1a8aef74c9ad82fd6": null
+          },
+          "mentionLinksAgree": false,
+          "startAuthored": [
+            {
+              "authorPosition": 1,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:84caf5071905e2231d30c4474fd7bc1f727dd1412a0749251d960c897990e874",
+              "relId": "sc:neptune-rel:2fc71fd05cdef0fcdcea02faa6b9d34894525d0b7a960031893b1f84c48626b2"
+            }
+          ],
+          "work": {
+            "dblpKey": "conf/igarss/Dietrich-Sussner21",
+            "doi": "10.1109/igarss47720.2021.9553853",
+            "title": "Synthetic Glacier SAR Image Generation from Arbitrary Masks Using Pix2Pix Algorithm.",
+            "venueId": "dblp-venue:conf/igarss",
+            "year": 2021
+          },
+          "workExists": true,
+          "workId": "doi:10.1109/igarss47720.2021.9553853"
+        },
+        {
+          "bothEndpointsAuthored": true,
+          "endAuthored": [
+            {
+              "authorPosition": 3,
+              "matchConfidence": 1.0,
+              "matchOutcome": "UNRESOLVED",
+              "mentionId": "sc:mention:2e5047a603610789aa081a601aed9174d6ad7888ead7101b8f82d04696cc25b4",
+              "relId": "sc:neptune-rel:b0718a0d12b592715cf92c7dd994bd5cc9ad9a50ea0bdcfed938da60b72df130"
+            }
+          ],
+          "mentionLinks": {
+            "sc:mention:2e5047a603610789aa081a601aed9174d6ad7888ead7101b8f82d04696cc25b4": null,
+            "sc:mention:cfc7b9fc1beb996ee8824ff5aef7aa30c339b96af58c0854721fc67c8baa59a9": null
+          },
+          "mentionLinksAgree": false,
+          "startAuthored": [
+            {
+              "authorPosition": 0,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:cfc7b9fc1beb996ee8824ff5aef7aa30c339b96af58c0854721fc67c8baa59a9",
+              "relId": "sc:neptune-rel:3b545c95425bfe8a0ced31a3123060d01c4812beb99e3f04647b6c6de3e67e1f"
+            }
+          ],
+          "work": {
+            "dblpKey": "conf/igarss/DavariOMR18",
+            "doi": "10.1109/igarss.2018.8517643",
+            "title": "Fast Sample Generation with Variational Bayesian for Limited Data Hyperspectral Image Classification.",
+            "venueId": "dblp-venue:conf/igarss",
+            "year": 2018
+          },
+          "workExists": true,
+          "workId": "doi:10.1109/igarss.2018.8517643"
+        }
+      ]
+    },
+    {
+      "edge": {
+        "edgeId": "sc:coauthor-edge:69067d8994614a5180065d352443707f318ec9b1de32180b85d17141136c4530",
+        "endId": "sc:researcher:sc-id-v1:ab90ab305b27371f947f25bb3c78350ab156c421a65252d20c1726447bb8a070",
+        "firstCollaborationYear": 2019,
+        "jointPublicationCount": 2,
+        "lastCollaborationYear": 2023,
+        "representativeWorkIds": [
+          "doi:10.1109/igarss52108.2023.10283415",
+          "doi:10.1109/igarss.2019.8898973"
+        ],
+        "startId": "sc:researcher:sc-id-v1:2996f57716fd0723b9a64c122fe769ef077d35376a9ac9ae0741dd43ecf5aa81",
+        "supportRowCount": 2,
+        "windowId": "y2015-2026"
+      },
+      "end": {
+        "displayName": "Philippe Richaume",
+        "externalIds": [],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "UNRESOLVED",
+        "mergeStatus": "UNMERGED"
+      },
+      "start": {
+        "displayName": "Alberto Zurita",
+        "externalIds": [],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "UNRESOLVED",
+        "mergeStatus": "MERGED"
+      },
+      "traced": false,
+      "works": [
+        {
+          "bothEndpointsAuthored": true,
+          "endAuthored": [
+            {
+              "authorPosition": 16,
+              "matchConfidence": 1.0,
+              "matchOutcome": "UNRESOLVED",
+              "mentionId": "sc:mention:645e45e4f05927db08eab643a5cf7c7892a472d0d55bb9f19807a2358e8e0d28",
+              "relId": "sc:neptune-rel:8dbae6be22317c51637c8a5a8259aff21b11456beb6582f90d105eaff8a9902b"
+            }
+          ],
+          "mentionLinks": {
+            "sc:mention:645e45e4f05927db08eab643a5cf7c7892a472d0d55bb9f19807a2358e8e0d28": null,
+            "sc:mention:81f9c5ea4a731a600c34d1702d5e29332d2c7dd1a397dde799e3e823bd30cf6e": {
+              "authorPosition": "25",
+              "dblpPersonName": "Alberto Zurita",
+              "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+              "policyVersion": "graph-v1",
+              "researcherId": "sc:researcher:sc-id-v1:2996f57716fd0723b9a64c122fe769ef077d35376a9ac9ae0741dd43ecf5aa81",
+              "resolutionPath": "ACCEPTED_LINK_MERGE",
+              "resolutionStatus": "UNRESOLVED",
+              "workId": "doi:10.1109/igarss52108.2023.10283415"
+            }
+          },
+          "mentionLinksAgree": false,
+          "startAuthored": [
+            {
+              "authorPosition": 25,
+              "matchConfidence": 0.9766209450531421,
+              "matchOutcome": "UNRESOLVED",
+              "mentionId": "sc:mention:81f9c5ea4a731a600c34d1702d5e29332d2c7dd1a397dde799e3e823bd30cf6e",
+              "relId": "sc:neptune-rel:5efd7e1d6fcbe92240f6e83f3848b9f9f639c7c1bd85415fae6200c9014f03be"
+            }
+          ],
+          "work": {
+            "dblpKey": "conf/igarss/RodriguezFernandezBKLMREWRCFRPCSARMC23",
+            "doi": "10.1109/igarss52108.2023.10283415",
+            "title": "On The Need of a New High-Resolution L-Band Mission to Study Land/Water/Ice Interfaces.",
+            "venueId": "dblp-venue:conf/igarss",
+            "year": 2023
+          },
+          "workExists": true,
+          "workId": "doi:10.1109/igarss52108.2023.10283415"
+        },
+        {
+          "bothEndpointsAuthored": true,
+          "endAuthored": [
+            {
+              "authorPosition": 4,
+              "matchConfidence": 1.0,
+              "matchOutcome": "UNRESOLVED",
+              "mentionId": "sc:mention:5a8b4768ff043171e6d80b7ffa3f6e5b7e367342b83ff49b5a0f1d2eac1e7574",
+              "relId": "sc:neptune-rel:e2ead28d198e3f2b21b684a9e6bbdda9d10faa96234a8855eb808c46c5a0998c"
+            }
+          ],
+          "mentionLinks": {
+            "sc:mention:5a8b4768ff043171e6d80b7ffa3f6e5b7e367342b83ff49b5a0f1d2eac1e7574": null,
+            "sc:mention:ba6fab3d08664a3884e6a30a2e080a89eeb7a5dfb5ca23a6d5c0e1820b5b31f3": {
+              "authorPosition": "24",
+              "dblpPersonName": "Alberto Zurita",
+              "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+              "policyVersion": "graph-v1",
+              "researcherId": "sc:researcher:sc-id-v1:2996f57716fd0723b9a64c122fe769ef077d35376a9ac9ae0741dd43ecf5aa81",
+              "resolutionPath": "ACCEPTED_LINK_MERGE",
+              "resolutionStatus": "UNRESOLVED",
+              "workId": "doi:10.1109/igarss.2019.8898973"
+            }
+          },
+          "mentionLinksAgree": false,
+          "startAuthored": [
+            {
+              "authorPosition": 24,
+              "matchConfidence": 0.9766209450531421,
+              "matchOutcome": "UNRESOLVED",
+              "mentionId": "sc:mention:ba6fab3d08664a3884e6a30a2e080a89eeb7a5dfb5ca23a6d5c0e1820b5b31f3",
+              "relId": "sc:neptune-rel:8b62733839a862a8941bb0b58da561eccadfb84f26c5b894925e39c16498c0c5"
+            }
+          ],
+          "work": {
+            "dblpKey": "conf/igarss/Martin-NeiraCKA19",
+            "doi": "10.1109/igarss.2019.8898973",
+            "title": "SMOS Instrument Performance after More than 9 Years in Orbit.",
+            "venueId": "dblp-venue:conf/igarss",
+            "year": 2019
+          },
+          "workExists": true,
+          "workId": "doi:10.1109/igarss.2019.8898973"
+        }
+      ]
+    },
+    {
+      "edge": {
+        "edgeId": "sc:coauthor-edge:6c3f76dcabe7d6fbbad144be713672a79a7bc52c96c664e6933c86b25276979d",
+        "endId": "orcid:0000-0002-6788-9823",
+        "firstCollaborationYear": 2024,
+        "jointPublicationCount": 1,
+        "lastCollaborationYear": 2024,
+        "representativeWorkIds": [
+          "doi:10.1145/3649329.3655665"
+        ],
+        "startId": "orcid:0000-0001-7698-7794",
+        "supportRowCount": 1,
+        "windowId": "all-years"
+      },
+      "end": {
+        "displayName": "Yiyu Shi 0001",
+        "externalIds": [
+          {
+            "idType": "ORCID",
+            "value": "0000-0002-6788-9823"
+          }
+        ],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "CONFLICT",
+        "mergeStatus": "UNMERGED"
+      },
+      "start": {
+        "displayName": "Ahmed Abbasi",
+        "externalIds": [
+          {
+            "idType": "ORCID",
+            "value": "0000-0001-7698-7794"
+          }
+        ],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "ACCEPTED",
+        "mergeStatus": "UNMERGED"
+      },
+      "traced": false,
+      "works": [
+        {
+          "bothEndpointsAuthored": true,
+          "endAuthored": [
+            {
+              "authorPosition": 7,
+              "matchConfidence": 1.0,
+              "matchOutcome": "CONFLICT",
+              "mentionId": "sc:mention:467eecb2cf71ec8e3eee304d5daac6e884ed8c04eaa1a5ea5da9fc39fa02e1d0",
+              "relId": "sc:neptune-rel:14365cce8437003164ee15b3529e0184f2c27ac4975929d620e1da46c9b4a88c"
+            }
+          ],
+          "mentionLinks": {
+            "sc:mention:467eecb2cf71ec8e3eee304d5daac6e884ed8c04eaa1a5ea5da9fc39fa02e1d0": null,
+            "sc:mention:da93affbecc38e9703fd30c0a4cbbc281acff11db1254cd3fa7d2802b77f3e54": null
+          },
+          "mentionLinksAgree": false,
+          "startAuthored": [
+            {
+              "authorPosition": 4,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:da93affbecc38e9703fd30c0a4cbbc281acff11db1254cd3fa7d2802b77f3e54",
+              "relId": "sc:neptune-rel:c2ed3dcff2a1e747b059d1d55fec23db364d68a616816a54bfa3e10ea1d97188"
+            }
+          ],
+          "work": {
+            "dblpKey": "conf/dac/QinXJ0A0H024",
+            "doi": "10.1145/3649329.3655665",
+            "title": "Enabling On-Device Large Language Model Personalization with Self-Supervised Data Selection and Synthesis.",
+            "venueId": "dblp-venue:conf/dac",
+            "year": 2024
+          },
+          "workExists": true,
+          "workId": "doi:10.1145/3649329.3655665"
+        }
+      ]
+    },
+    {
+      "edge": {
+        "edgeId": "sc:coauthor-edge:c07f1a83291e8fa0084b6fd6e0317f3b571a284fea3b6e7cb190809ef65ef254",
+        "endId": "sc:researcher:sc-id-v1:e92019cf565b9409ff7aadc2dd74fb6bd395a7e1505a9150c0f463073837062d",
+        "firstCollaborationYear": 2011,
+        "jointPublicationCount": 1,
+        "lastCollaborationYear": 2011,
+        "representativeWorkIds": [
+          "doi:10.1007/978-3-642-16089-9_2"
+        ],
+        "startId": "sc:researcher:sc-id-v1:4e570ce32d570efbd906099ad28fda6ca575562f42d49cad46d6aa28570b861d",
+        "supportRowCount": 1,
+        "windowId": "y2005-2014"
+      },
+      "end": {
+        "displayName": "Sascha Hauke",
+        "externalIds": [],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "ACCEPTED",
+        "mergeStatus": "UNMERGED"
+      },
+      "start": {
+        "displayName": "Markus Borschbach",
+        "externalIds": [],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "ACCEPTED",
+        "mergeStatus": "UNMERGED"
+      },
+      "traced": false,
+      "works": [
+        {
+          "bothEndpointsAuthored": true,
+          "endAuthored": [
+            {
+              "authorPosition": 0,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:80d0f1a3079972935ece8b503d280087513d50c8c3ecac1ac07a2b7b22e65b2e",
+              "relId": "sc:neptune-rel:67a7cc45bc4331a7982770cc91775ad9b8ed4eca20151bb401ed6e934a46e7c8"
+            }
+          ],
+          "mentionLinks": {
+            "sc:mention:61453c2f3a5a06d5857cf4b56da66a8c729a2b6107fded3e60cdbc46e376a099": null,
+            "sc:mention:80d0f1a3079972935ece8b503d280087513d50c8c3ecac1ac07a2b7b22e65b2e": null
+          },
+          "mentionLinksAgree": false,
+          "startAuthored": [
+            {
+              "authorPosition": 2,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:61453c2f3a5a06d5857cf4b56da66a8c729a2b6107fded3e60cdbc46e376a099",
+              "relId": "sc:neptune-rel:823a2555c1643e928414b0294900022040adfd042ab6573b03bfd82e8e840d88"
+            }
+          ],
+          "work": {
+            "dblpKey": "series/sci/HaukePBH11",
+            "doi": "10.1007/978-3-642-16089-9_2",
+            "title": "Reputation-Based Trust Diffusion in Complex Socio-Economic Networks.",
+            "venueId": "dblp-venue:series/sci",
+            "year": 2011
+          },
+          "workExists": true,
+          "workId": "doi:10.1007/978-3-642-16089-9_2"
+        }
+      ]
+    },
+    {
+      "edge": {
+        "edgeId": "sc:coauthor-edge:c22be78210c3d5e2a28d8f5072cbd4c7142412059c444196299064121fc6f329",
+        "endId": "orcid:0000-0003-3236-4960",
+        "firstCollaborationYear": 2016,
+        "jointPublicationCount": 1,
+        "lastCollaborationYear": 2016,
+        "representativeWorkIds": [
+          "doi:10.1145/2897937.2898027"
+        ],
+        "startId": "orcid:0000-0001-7450-1594",
+        "supportRowCount": 1,
+        "windowId": "y2015-2026"
+      },
+      "end": {
+        "displayName": "Shaza Zeitouni",
+        "externalIds": [
+          {
+            "idType": "ORCID",
+            "value": "0000-0003-3236-4960"
+          }
+        ],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "ACCEPTED",
+        "mergeStatus": "UNMERGED"
+      },
+      "start": {
+        "displayName": "Ebrahim M. Songhori",
+        "externalIds": [
+          {
+            "idType": "ORCID",
+            "value": "0000-0001-7450-1594"
+          }
+        ],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "ACCEPTED",
+        "mergeStatus": "UNMERGED"
+      },
+      "traced": false,
+      "works": [
+        {
+          "bothEndpointsAuthored": true,
+          "endAuthored": [
+            {
+              "authorPosition": 1,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:a6d20c106b8a2e30a4a745eeb251c76d9eee0fcf5a55d17d251587d52c8147e4",
+              "relId": "sc:neptune-rel:e453e88d8f6386ad5161546f910ae02e3bed3b5f0e20ee5e0b6b79ec661dcddc"
+            }
+          ],
+          "mentionLinks": {
+            "sc:mention:35dad5ef691a0f1b20da530a9555182653714d03afd93702e0db4c7aa6b98a9a": null,
+            "sc:mention:a6d20c106b8a2e30a4a745eeb251c76d9eee0fcf5a55d17d251587d52c8147e4": null
+          },
+          "mentionLinksAgree": false,
+          "startAuthored": [
+            {
+              "authorPosition": 0,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:35dad5ef691a0f1b20da530a9555182653714d03afd93702e0db4c7aa6b98a9a",
+              "relId": "sc:neptune-rel:fc2bda4a8e0149bc4d2006587c104c9a36e4b7a33882f746aa92e3726aa64db2"
+            }
+          ],
+          "work": {
+            "dblpKey": "conf/dac/SonghoriZD0SK16",
+            "doi": "10.1145/2897937.2898027",
+            "title": "GarbledCPU: a MIPS processor for secure computation in hardware.",
+            "venueId": "dblp-venue:conf/dac",
+            "year": 2016
+          },
+          "workExists": true,
+          "workId": "doi:10.1145/2897937.2898027"
+        }
+      ]
+    },
+    {
+      "edge": {
+        "edgeId": "sc:coauthor-edge:d5bdcf43f2231c3271284e866e078e5300bde8c52f004b27cd689d50329796d1",
+        "endId": "orcid:0009-0004-8378-2913",
+        "firstCollaborationYear": 2024,
+        "jointPublicationCount": 1,
+        "lastCollaborationYear": 2024,
+        "representativeWorkIds": [
+          "doi:10.1145/3649329.3655924"
+        ],
+        "startId": "orcid:0009-0000-6352-0546",
+        "supportRowCount": 1,
+        "windowId": "all-years"
+      },
+      "end": {
+        "displayName": "Yanghee Lee",
+        "externalIds": [
+          {
+            "idType": "ORCID",
+            "value": "0009-0004-8378-2913"
+          }
+        ],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "CONFLICT",
+        "mergeStatus": "UNMERGED"
+      },
+      "start": {
+        "displayName": "Jaewon Kwon",
+        "externalIds": [
+          {
+            "idType": "ORCID",
+            "value": "0009-0000-6352-0546"
+          }
+        ],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "CONFLICT",
+        "mergeStatus": "UNMERGED"
+      },
+      "traced": false,
+      "works": [
+        {
+          "bothEndpointsAuthored": true,
+          "endAuthored": [
+            {
+              "authorPosition": 0,
+              "matchConfidence": 1.0,
+              "matchOutcome": "CONFLICT",
+              "mentionId": "sc:mention:f76e3d2154de21ef4593dff05c6c72d2ddc0b253fe7108eb245080e3937a0327",
+              "relId": "sc:neptune-rel:87a9aabbae390130fda2b77549be3e7e31aae740b23dbc8adf641351f457c83d"
+            }
+          ],
+          "mentionLinks": {
+            "sc:mention:e325cc7554e78dfc5edd630a5bd0ae2e62c03888f47bcb4cd166a2af0a704ae3": null,
+            "sc:mention:f76e3d2154de21ef4593dff05c6c72d2ddc0b253fe7108eb245080e3937a0327": null
+          },
+          "mentionLinksAgree": false,
+          "startAuthored": [
+            {
+              "authorPosition": 2,
+              "matchConfidence": 1.0,
+              "matchOutcome": "CONFLICT",
+              "mentionId": "sc:mention:e325cc7554e78dfc5edd630a5bd0ae2e62c03888f47bcb4cd166a2af0a704ae3",
+              "relId": "sc:neptune-rel:e840c4ad854d4b6629c2eb9f7da1520c4582a2ad63b66cdb31dbe659a13c8892"
+            }
+          ],
+          "work": {
+            "dblpKey": "conf/dac/LeeLK0R24",
+            "doi": "10.1145/3649329.3655924",
+            "title": "Geneva: A Dynamic Confluence of Speculative Execution and In-Order Commitment Windows.",
+            "venueId": "dblp-venue:conf/dac",
+            "year": 2024
+          },
+          "workExists": true,
+          "workId": "doi:10.1145/3649329.3655924"
+        }
+      ]
+    },
+    {
+      "edge": {
+        "edgeId": "sc:coauthor-edge:d77a93580650f4c8415c204c37dc88ce71daece45ac07a6914dd376887cd35db",
+        "endId": "orcid:0009-0005-8174-585X",
+        "firstCollaborationYear": 2026,
+        "jointPublicationCount": 1,
+        "lastCollaborationYear": 2026,
+        "representativeWorkIds": [
+          "doi:10.1145/3805712.3809566"
+        ],
+        "startId": "orcid:0000-0001-5495-0827",
+        "supportRowCount": 1,
+        "windowId": "y2015-2026"
+      },
+      "end": {
+        "displayName": "Xue Wei",
+        "externalIds": [
+          {
+            "idType": "ORCID",
+            "value": "0009-0005-8174-585X"
+          }
+        ],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "CONFLICT",
+        "mergeStatus": "UNMERGED"
+      },
+      "start": {
+        "displayName": "Xingxing Wang",
+        "externalIds": [
+          {
+            "idType": "ORCID",
+            "value": "0000-0001-5495-0827"
+          }
+        ],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "CONFLICT",
+        "mergeStatus": "UNMERGED"
+      },
+      "traced": false,
+      "works": [
+        {
+          "bothEndpointsAuthored": true,
+          "endAuthored": [
+            {
+              "authorPosition": 6,
+              "matchConfidence": 1.0,
+              "matchOutcome": "CONFLICT",
+              "mentionId": "sc:mention:db8b9a4ce6b38f27d04a486e269173f9db9e58c1d7c1214279f3f52dddde2ff2",
+              "relId": "sc:neptune-rel:47ac393aabd6e2cda195b8e24da57e2065bf618e727259f0c1ac9c440dd35488"
+            }
+          ],
+          "mentionLinks": {
+            "sc:mention:3437506cef70fc3c36ae730e5a66bee00ddb021366efe417544b94e500fe1ff3": null,
+            "sc:mention:db8b9a4ce6b38f27d04a486e269173f9db9e58c1d7c1214279f3f52dddde2ff2": null
+          },
+          "mentionLinksAgree": false,
+          "startAuthored": [
+            {
+              "authorPosition": 9,
+              "matchConfidence": 1.0,
+              "matchOutcome": "CONFLICT",
+              "mentionId": "sc:mention:3437506cef70fc3c36ae730e5a66bee00ddb021366efe417544b94e500fe1ff3",
+              "relId": "sc:neptune-rel:52cb33c585948baf86686105fdc1e2e6ce3178f3c3b02824187ac1e6e14f5c51"
+            }
+          ],
+          "work": {
+            "dblpKey": "conf/sigir/HuangMCWWZWZWW26",
+            "doi": "10.1145/3805712.3809566",
+            "title": "Generative Bid Shading in Real-Time Bidding Advertising.",
+            "venueId": "dblp-venue:conf/sigir",
+            "year": 2026
+          },
+          "workExists": true,
+          "workId": "doi:10.1145/3805712.3809566"
+        }
+      ]
+    },
+    {
+      "edge": {
+        "edgeId": "sc:coauthor-edge:e2fe4fc0143a1ad6f20ed14467c4191ed5226a606bc33e4bd5596aa4394a773f",
+        "endId": "sc:researcher:sc-id-v1:6fd587fada5ebe8b7bb0128be3871ab1068a65b4d57f5de2b778e448e70d4d35",
+        "firstCollaborationYear": 2016,
+        "jointPublicationCount": 1,
+        "lastCollaborationYear": 2016,
+        "representativeWorkIds": [
+          "doi:10.1109/igarss.2016.7730415"
+        ],
+        "startId": "orcid:0000-0003-4040-0669",
+        "supportRowCount": 1,
+        "windowId": "y2015-2026"
+      },
+      "end": {
+        "displayName": "Su-Yun Chi",
+        "externalIds": [],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "ACCEPTED",
+        "mergeStatus": "UNMERGED"
+      },
+      "start": {
+        "displayName": "Jung-Jun Lin",
+        "externalIds": [
+          {
+            "idType": "ORCID",
+            "value": "0000-0003-4040-0669"
+          }
+        ],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "ACCEPTED",
+        "mergeStatus": "UNMERGED"
+      },
+      "traced": false,
+      "works": [
+        {
+          "bothEndpointsAuthored": true,
+          "endAuthored": [
+            {
+              "authorPosition": 3,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:74c0e3092e939db9d045df4f338753d262fc1505bd4dcf7b29142a58c693c115",
+              "relId": "sc:neptune-rel:aabdb940083fa8e3505a90b3118add17211cd982892c322a12e02c017acf5c6f"
+            }
+          ],
+          "mentionLinks": {
+            "sc:mention:0176edb5ed5f8a3b4e9e6a1c511efbccb48bdd9791126f82b8526f838b09092f": null,
+            "sc:mention:74c0e3092e939db9d045df4f338753d262fc1505bd4dcf7b29142a58c693c115": null
+          },
+          "mentionLinksAgree": false,
+          "startAuthored": [
+            {
+              "authorPosition": 0,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:0176edb5ed5f8a3b4e9e6a1c511efbccb48bdd9791126f82b8526f838b09092f",
+              "relId": "sc:neptune-rel:d0715a56163c1063d2e37f708b2843dd042f4cbd3c77c5fb8c99076a9f218f87"
+            }
+          ],
+          "work": {
+            "dblpKey": "conf/igarss/LinLHCN16",
+            "doi": "10.1109/igarss.2016.7730415",
+            "title": "Characteristic of multispectral images and well yields of hydrogeological units in fracture bedrock, Taiwan.",
+            "venueId": "dblp-venue:conf/igarss",
+            "year": 2016
+          },
+          "workExists": true,
+          "workId": "doi:10.1109/igarss.2016.7730415"
+        }
+      ]
+    },
+    {
+      "edge": {
+        "edgeId": "sc:coauthor-edge:ed9211c093e7b1f16551d958d945be030775298b9ed60e37cc435ad59cbe5733",
+        "endId": "sc:researcher:sc-id-v1:b07699e9b4517035f8f8af9ea350920d38598e0f9b2cbada88f58766969a5564",
+        "firstCollaborationYear": 2015,
+        "jointPublicationCount": 1,
+        "lastCollaborationYear": 2015,
+        "representativeWorkIds": [
+          "doi:10.1109/igarss.2015.7326323"
+        ],
+        "startId": "orcid:0000-0003-4811-6267",
+        "supportRowCount": 1,
+        "windowId": "y2015-2026"
+      },
+      "end": {
+        "displayName": "Wolfgang Rosenthal",
+        "externalIds": [],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "UNRESOLVED",
+        "mergeStatus": "UNMERGED"
+      },
+      "start": {
+        "displayName": "Claus Gebhardt",
+        "externalIds": [
+          {
+            "idType": "ORCID",
+            "value": "0000-0003-4811-6267"
+          }
+        ],
+        "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+        "identityStatus": "ACCEPTED",
+        "mergeStatus": "UNMERGED"
+      },
+      "traced": false,
+      "works": [
+        {
+          "bothEndpointsAuthored": true,
+          "endAuthored": [
+            {
+              "authorPosition": 3,
+              "matchConfidence": 1.0,
+              "matchOutcome": "UNRESOLVED",
+              "mentionId": "sc:mention:5b4b7284182b80ab0a46de0025875442c076fd76d2831438f7f424ccff1e0ddd",
+              "relId": "sc:neptune-rel:f4099ca6f37fb6e3028a82b3275ef341e5bf51145081d6eeab4be6814fc0622f"
+            }
+          ],
+          "mentionLinks": {
+            "sc:mention:5b4b7284182b80ab0a46de0025875442c076fd76d2831438f7f424ccff1e0ddd": null,
+            "sc:mention:66db2fd089ec061c53036d6a61fbc7c723369bf7b3a325b446bf303db358790b": null
+          },
+          "mentionLinksAgree": false,
+          "startAuthored": [
+            {
+              "authorPosition": 2,
+              "matchConfidence": 1.0,
+              "matchOutcome": "ACCEPTED",
+              "mentionId": "sc:mention:66db2fd089ec061c53036d6a61fbc7c723369bf7b3a325b446bf303db358790b",
+              "relId": "sc:neptune-rel:fb44653785ea43956b567bd93f89d316bd25d65a67f285ba7c9d6fefd2ec0813"
+            }
+          ],
+          "work": {
+            "dblpKey": "conf/igarss/LehnerPGRBHK15",
+            "doi": "10.1109/igarss.2015.7326323",
+            "title": "High resolution wind and wave measurements from TerraSAR-X and Tandem-X satellites in comparison to marine forecast.",
+            "venueId": "dblp-venue:conf/igarss",
+            "year": 2015
+          },
+          "workExists": true,
+          "workId": "doi:10.1109/igarss.2015.7326323"
+        }
+      ]
+    }
+  ],
+  "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+  "rule": "traced = every representative work exists as a Work node, both endpoints have an AUTHORED edge to it, and every AUTHORED mentionId has an EntityLinkCache item naming the same researcher and work",
+  "sampled": 20,
+  "schemaVersion": "phase16-provenance-sample-v1",
+  "selection": "reservoir sample of 20 COAUTHORED_WITH edges over all load-file rows, random.Random(16), file order as in the load manifest",
+  "tracedCount": 0
+}

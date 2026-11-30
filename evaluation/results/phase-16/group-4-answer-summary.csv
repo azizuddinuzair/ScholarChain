@@ -1,0 +1,21 @@
+run,metric,value,denominator,rate,source_file
+p09-step7-live-5,questions,36,,,evaluation/results/phase-16/group-4-questions-p09-live-5.csv
+p09-step7-live-5,claims verified / labelled / removed,95/5/18,,,evaluation/results/phase-16/group-4-claims-p09-live-5.csv
+p09-step7-live-5,claim support rate (verified / all claims),95,118,0.805085,evaluation/results/phase-16/group-4-claims-p09-live-5.csv
+p09-step7-live-5,identifier accuracy (shown claims),152,152,1.000000,evaluation/results/phase-16/group-4-claims-p09-live-5.csv
+p09-step7-live-5,numerical accuracy (shown claims),183,183,1.000000,evaluation/results/phase-16/group-4-claims-p09-live-5.csv
+p09-step7-live-5,contradiction rate (shown claims contradicting ground truth),0,100,0.000000,evaluation/results/phase-16/group-4-claims-p09-live-5.csv
+p09-step7-live-5,shown claims with no checkable assertion,0,100,,evaluation/results/phase-16/group-4-claims-p09-live-5.csv
+p09-step7-live-5,removed claims consistent with ground truth (over-removal),17,18,0.944444,evaluation/results/phase-16/group-4-claims-p09-live-5.csv
+p09-step7-live-5,abstention outcomes,answered=29; correct-abstain=6; false-abstain=1,,,evaluation/results/phase-16/group-4-questions-p09-live-5.csv
+p09-step7-live-5,abstention accuracy (correct-abstain + answered) / questions,35,36,0.972222,evaluation/results/phase-16/group-4-questions-p09-live-5.csv
+window2-live,questions,6,,,evaluation/results/phase-16/group-4-questions-window2.csv
+window2-live,claims verified / labelled / removed,13/1/2,,,evaluation/results/phase-16/group-4-claims-window2.csv
+window2-live,claim support rate (verified / all claims),13,16,0.812500,evaluation/results/phase-16/group-4-claims-window2.csv
+window2-live,identifier accuracy (shown claims),24,24,1.000000,evaluation/results/phase-16/group-4-claims-window2.csv
+window2-live,numerical accuracy (shown claims),13,13,1.000000,evaluation/results/phase-16/group-4-claims-window2.csv
+window2-live,contradiction rate (shown claims contradicting ground truth),0,14,0.000000,evaluation/results/phase-16/group-4-claims-window2.csv
+window2-live,shown claims with no checkable assertion,0,14,,evaluation/results/phase-16/group-4-claims-window2.csv
+window2-live,removed claims consistent with ground truth (over-removal),2,2,1.000000,evaluation/results/phase-16/group-4-claims-window2.csv
+window2-live,abstention outcomes,answered=4; correct-abstain=1; false-abstain=1,,,evaluation/results/phase-16/group-4-questions-window2.csv
+window2-live,abstention accuracy (correct-abstain + answered) / questions,5,6,0.833333,evaluation/results/phase-16/group-4-questions-window2.csv

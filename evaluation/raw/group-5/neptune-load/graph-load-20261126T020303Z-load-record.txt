@@ -1,0 +1,33 @@
+created_utc=2026-11-26T02:06:08Z
+started_utc=2026-11-26T02:03:03Z
+environment=course
+region=us-east-2
+graph_run_id=sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11
+run_dir=target/load/run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11
+manifest_sha256=1fc919864c37971819fe28cd********7816e655a66fbbe32dc8d5e7e7d2acb4
+neptune_files=19
+expected_node_rows=639637
+expected_relationship_rows=1961975
+nodes_source=s3://scholarchain-course-data-uzair-1124/neptune-load/run_id=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/neptune/nodes/
+edges_source=s3://scholarchain-course-data-uzair-1124/neptune-load/run_id=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/neptune/edges/
+loader_options=format opencypher, mode RESUME, failOnError, parallelism LOW, queueRequest, userProvidedEdgeIds
+nodes_load_id=46712669-0c32-44de-8666-73d5c69367b3
+nodes_status=LOAD_CANCELLED_DUE_TO_ERRORS
+nodes_total_records=30504
+nodes_duplicates=0
+nodes_parsing_errors=0
+nodes_datatype_errors=0
+nodes_insert_errors=1
+nodes_seconds=33
+edges_load_id=9a569f18-987d-43d3-a314-442434b74e23
+edges_status=LOAD_FAILED_BECAUSE_DEPENDENCY_NOT_SATISFIED
+edges_total_records=0
+edges_duplicates=0
+edges_parsing_errors=0
+edges_datatype_errors=0
+edges_insert_errors=0
+edges_seconds=0
+task=arn:aws:ecs:us-east-2:********4838:task/scholarchain-course/83848fa9c3cc4b28ade8f53b772fd41c
+task_exit_code=6
+task_stopped_reason=Essential container in task exited
+log=target/release/graph-load-20261126T020303Z/loader.log

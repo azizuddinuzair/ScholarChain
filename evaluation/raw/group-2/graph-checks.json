@@ -1,0 +1,300 @@
+{
+  "coauthorSupport": {
+    "edges": 1111186,
+    "jointCountEqualsSharedWorks": 1111186,
+    "representativeCountAtMostJoint": 1111186,
+    "representativeWorksAllExist": 1111186,
+    "representativeWorksAllShared": 1111186,
+    "supportRowCountEqualsJoint": 1111186,
+    "supportedBySharedWork": 1111186,
+    "yearsEqualSharedWorks": 1111186
+  },
+  "definitions": {
+    "degreeAgreement": "ResearcherMetrics distinctCoauthorCount (weightedDegree) equals the number of COAUTHORED_WITH edges (sum of jointPublicationCount) at that researcher in that window",
+    "duplicatePairInWindow": "two COAUTHORED_WITH rows for the same unordered researcher pair and window",
+    "jointCountEqualsSharedWorks": "jointPublicationCount equals the number of such shared works",
+    "orphan": "node with no incident relationship of the named type in the load files",
+    "supportedBySharedWork": "COAUTHORED_WITH edge whose two endpoints both have an AUTHORED edge to at least one Work whose year lies in the edge's window",
+    "yearlessWorks": "works without a year support no edge in any window (Spark rule, CoauthorBreadthSuite)",
+    "yearsEqualSharedWorks": "first/lastCollaborationYear equal the min/max year of the shared works"
+  },
+  "degreeAgreement": {
+    "distinctCoauthorCountEqualsEdgeDegree": 352293,
+    "metricsRows": 352293,
+    "researcherWindowsWithEdgesButNoMetricsRow": 0,
+    "weightedDegreeEqualsEdgeWeightSum": 352293
+  },
+  "edges": {
+    "AFFILIATED_WITH": {
+      "rows": 7
+    },
+    "AUTHORED": {
+      "duplicateResearcherWorkPair": 41,
+      "matchOutcome=ACCEPTED": 189736,
+      "matchOutcome=CONFLICT": 22837,
+      "matchOutcome=UNRESOLVED": 166195,
+      "rows": 378768
+    },
+    "COAUTHORED_WITH": {
+      "rows": 1111186
+    },
+    "HAS_METRICS": {
+      "rows": 352293
+    },
+    "HAS_TOPIC": {},
+    "PUBLISHED_IN": {
+      "rows": 119721
+    }
+  },
+  "examples": {
+    "duplicateAuthoredPair": [
+      "sc:neptune-rel:3de17b98da67cfa1a5113ae4c1e2415befec787db6f801a206f294c53931e510",
+      "sc:neptune-rel:3e1eb649fb8818571c4d34063f09110279840facb5100cc780edd0a02e739b99",
+      "sc:neptune-rel:581b9df344730806bc29cc4515476083d518d12346c53d41fcbb7c56170175b7",
+      "sc:neptune-rel:5ee54500f256867e89368d48c74d2443d765f721cddb0f9c065a21be56de2af3",
+      "sc:neptune-rel:647ac54dd632b5252a83d6e63d96d74107651fe1bbbcb86b289d58724ccecd69",
+      "sc:neptune-rel:68a89869768560f554aa197139fd43ca6664ba1136eb93a40e12d574c1e21fa7",
+      "sc:neptune-rel:6a1fb4bcd9918e334acff485c888c0f111e20a72ec2359dd8176c7d4e5f20c22",
+      "sc:neptune-rel:7071a3b857d87214dc2735faeb2e4871c73bc0c50d8690207f521b000cc10fad",
+      "sc:neptune-rel:70f1c7d847a62065560c0a2746ab34b040676e28c03e8edf5b681ba25fc44cdf",
+      "sc:neptune-rel:714133796309a6811f7d6db019d75ebb7c373d885ec943dd1a758cb463278dde"
+    ]
+  },
+  "files": [
+    {
+      "countedRows": 7,
+      "element": "Institution",
+      "manifestRowCount": 7,
+      "path": "run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/neptune/nodes/Institution/part-00000.csv",
+      "rowCountMatches": true,
+      "sha256Matches": true
+    },
+    {
+      "countedRows": 0,
+      "element": "Topic",
+      "manifestRowCount": 0,
+      "path": "run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/neptune/nodes/Topic/part-00000.csv",
+      "rowCountMatches": true,
+      "sha256Matches": true
+    },
+    {
+      "countedRows": 160,
+      "element": "Venue",
+      "manifestRowCount": 160,
+      "path": "run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/neptune/nodes/Venue/part-00000.csv",
+      "rowCountMatches": true,
+      "sha256Matches": true
+    },
+    {
+      "countedRows": 163717,
+      "element": "Researcher",
+      "manifestRowCount": 163717,
+      "path": "run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/neptune/nodes/Researcher/part-00000.csv",
+      "rowCountMatches": true,
+      "sha256Matches": true
+    },
+    {
+      "countedRows": 123460,
+      "element": "Work",
+      "manifestRowCount": 123460,
+      "path": "run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/neptune/nodes/Work/part-00000.csv",
+      "rowCountMatches": true,
+      "sha256Matches": true
+    },
+    {
+      "countedRows": 153167,
+      "element": "ResearcherMetrics",
+      "manifestRowCount": 153167,
+      "path": "run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/neptune/nodes/ResearcherMetrics/part-00000.csv",
+      "rowCountMatches": true,
+      "sha256Matches": true
+    },
+    {
+      "countedRows": 199126,
+      "element": "ResearcherMetrics",
+      "manifestRowCount": 199126,
+      "path": "run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/neptune/nodes/ResearcherMetrics/part-00001.csv",
+      "rowCountMatches": true,
+      "sha256Matches": true
+    },
+    {
+      "countedRows": 178470,
+      "element": "AUTHORED",
+      "manifestRowCount": 178470,
+      "path": "run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/neptune/edges/AUTHORED/part-00000.csv",
+      "rowCountMatches": true,
+      "sha256Matches": true
+    },
+    {
+      "countedRows": 200298,
+      "element": "AUTHORED",
+      "manifestRowCount": 200298,
+      "path": "run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/neptune/edges/AUTHORED/part-00001.csv",
+      "rowCountMatches": true,
+      "sha256Matches": true
+    },
+    {
+      "countedRows": 119721,
+      "element": "PUBLISHED_IN",
+      "manifestRowCount": 119721,
+      "path": "run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/neptune/edges/PUBLISHED_IN/part-00000.csv",
+      "rowCountMatches": true,
+      "sha256Matches": true
+    },
+    {
+      "countedRows": 7,
+      "element": "AFFILIATED_WITH",
+      "manifestRowCount": 7,
+      "path": "run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/neptune/edges/AFFILIATED_WITH/part-00000.csv",
+      "rowCountMatches": true,
+      "sha256Matches": true
+    },
+    {
+      "countedRows": 161838,
+      "element": "HAS_METRICS",
+      "manifestRowCount": 161838,
+      "path": "run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/neptune/edges/HAS_METRICS/part-00000.csv",
+      "rowCountMatches": true,
+      "sha256Matches": true
+    },
+    {
+      "countedRows": 190455,
+      "element": "HAS_METRICS",
+      "manifestRowCount": 190455,
+      "path": "run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/neptune/edges/HAS_METRICS/part-00001.csv",
+      "rowCountMatches": true,
+      "sha256Matches": true
+    },
+    {
+      "countedRows": 0,
+      "element": "HAS_TOPIC",
+      "manifestRowCount": 0,
+      "path": "run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/neptune/edges/HAS_TOPIC/part-00000.csv",
+      "rowCountMatches": true,
+      "sha256Matches": true
+    },
+    {
+      "countedRows": 245593,
+      "element": "COAUTHORED_WITH",
+      "manifestRowCount": 245593,
+      "path": "run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/neptune/edges/COAUTHORED_WITH/part-00000.csv",
+      "rowCountMatches": true,
+      "sha256Matches": true
+    },
+    {
+      "countedRows": 211077,
+      "element": "COAUTHORED_WITH",
+      "manifestRowCount": 211077,
+      "path": "run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/neptune/edges/COAUTHORED_WITH/part-00001.csv",
+      "rowCountMatches": true,
+      "sha256Matches": true
+    },
+    {
+      "countedRows": 202861,
+      "element": "COAUTHORED_WITH",
+      "manifestRowCount": 202861,
+      "path": "run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/neptune/edges/COAUTHORED_WITH/part-00002.csv",
+      "rowCountMatches": true,
+      "sha256Matches": true
+    },
+    {
+      "countedRows": 259234,
+      "element": "COAUTHORED_WITH",
+      "manifestRowCount": 259234,
+      "path": "run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/neptune/edges/COAUTHORED_WITH/part-00003.csv",
+      "rowCountMatches": true,
+      "sha256Matches": true
+    },
+    {
+      "countedRows": 192421,
+      "element": "COAUTHORED_WITH",
+      "manifestRowCount": 192421,
+      "path": "run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/neptune/edges/COAUTHORED_WITH/part-00004.csv",
+      "rowCountMatches": true,
+      "sha256Matches": true
+    }
+  ],
+  "finishedAt": "2026-11-30T03:52:06Z",
+  "git": {
+    "commit": "97e82eb99c3f164be17310e6b0c36ee984205011",
+    "workingTreeDirty": true
+  },
+  "graphRunId": "sc:run:e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+  "loadDir": "target/load-v2/run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11",
+  "loadManifest": {
+    "contractVersions": {
+      "dynamodb-items": "dynamodb-items-v1",
+      "name-key": "name-key-v1",
+      "neptune-load": "neptune-load-v2",
+      "s3-layout": "s3-layout-v1",
+      "s3-vectors-metadata": "s3-vectors-metadata-v1"
+    },
+    "path": "target/load-v2/run=e45b5aeecdf05168954d210a9569d0265f8c64292dee4b56b5848cfb161dcb11/load-files-manifest.json",
+    "sha256": "938755eacb04c8e335b7212f7a7b4f0caac30779ac170aee0939f29d37a535f1"
+  },
+  "nodes": {
+    "Institution": {
+      "rows": 7
+    },
+    "Researcher": {
+      "identityStatus=ACCEPTED": 120035,
+      "identityStatus=CONFLICT": 11075,
+      "identityStatus=UNRESOLVED": 32607,
+      "mergeStatus=MERGED": 1852,
+      "mergeStatus=REJECTED_CONFLICT": 209,
+      "mergeStatus=REJECTED_HOMONYM": 391,
+      "mergeStatus=REJECTED_ID_CONFLICT": 296,
+      "mergeStatus=REJECTED_OVERSIZE": 27,
+      "mergeStatus=UNMERGED": 160942,
+      "noExternalIds": 127793,
+      "rows": 163717
+    },
+    "ResearcherMetrics": {
+      "rows": 352293
+    },
+    "Topic": {},
+    "Venue": {
+      "rows": 160
+    },
+    "Work": {
+      "noVenueId": 3739,
+      "noYear": 2,
+      "rows": 123460
+    }
+  },
+  "orphans": {
+    "institutionWithoutAffiliatedWith": 0,
+    "researcherMetricsWithoutHasMetrics": 0,
+    "researcherWithoutAuthored": 0,
+    "researcherWithoutCoauthorEdge": 8150,
+    "researcherWithoutHasMetrics": 0,
+    "topicNodes": 0,
+    "venueWithoutPublishedIn": 0,
+    "workWithVenueIdWithoutPublishedIn": 0,
+    "workWithoutAuthored": 11695
+  },
+  "sampleSize": 20,
+  "schemaVersion": "phase16-graph-checks-v1",
+  "seed": 16,
+  "startedAt": "2026-11-30T03:51:34Z",
+  "tool": "evaluation/tools/graph_correctness.py collect",
+  "windowBoundConflicts": [],
+  "windows": {
+    "all-years": [
+      1000,
+      9999
+    ],
+    "y1900-2004": [
+      1900,
+      2004
+    ],
+    "y2005-2014": [
+      2005,
+      2014
+    ],
+    "y2015-2026": [
+      2015,
+      2026
+    ]
+  }
+}

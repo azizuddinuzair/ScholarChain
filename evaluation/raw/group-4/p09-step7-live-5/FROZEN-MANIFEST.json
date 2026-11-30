@@ -1,0 +1,66 @@
+{
+  "files": [
+    {
+      "byteExact": true,
+      "frozenSha256": "29e95478723d2fd7dd589b5c50773b00da8b077df0d7c4ed3cf3599b14efc9de",
+      "maskedTokens": 0,
+      "name": "answers.jsonl",
+      "source": "target/runtime/query-runs/run=p09-step7-live-5/answers.jsonl",
+      "sourceBytes": 189634,
+      "sourceSha256": "29e95478723d2fd7dd589b5c50773b00da8b077df0d7c4ed3cf3599b14efc9de"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "a34e5026094812d98fa9041b115947375f5e2b2bc48fb8cf9a3de648edb3820a",
+      "maskedTokens": 0,
+      "name": "llm-spend-ledger.jsonl",
+      "source": "target/runtime/query-runs/run=p09-step7-live-5/llm-spend-ledger.jsonl",
+      "sourceBytes": 16325,
+      "sourceSha256": "a34e5026094812d98fa9041b115947375f5e2b2bc48fb8cf9a3de648edb3820a"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "f4d89151ae5447ab96df1a3ed95b55a0a7e04a36db145a21ae98551127ca80b9",
+      "maskedTokens": 0,
+      "name": "run-summary.json",
+      "source": "target/runtime/query-runs/run=p09-step7-live-5/run-summary.json",
+      "sourceBytes": 116,
+      "sourceSha256": "f4d89151ae5447ab96df1a3ed95b55a0a7e04a36db145a21ae98551127ca80b9"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "a82f1667709e4b7e609e9aca035b569aebfe6a1ae31aeae0ac156fda395aaf9e",
+      "maskedTokens": 0,
+      "name": "EvidenceBundle.jsonl",
+      "source": "target/runtime/audit/run=p09-step7-live-5/EvidenceBundle.jsonl",
+      "sourceBytes": 642169,
+      "sourceSha256": "a82f1667709e4b7e609e9aca035b569aebfe6a1ae31aeae0ac156fda395aaf9e"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "e92d98748f47e40d8f73faee6c06e2f74b2d72246362b575e543d0566333bf24",
+      "maskedTokens": 0,
+      "name": "QuerySession.jsonl",
+      "source": "target/runtime/audit/run=p09-step7-live-5/QuerySession.jsonl",
+      "sourceBytes": 139063,
+      "sourceSha256": "e92d98748f47e40d8f73faee6c06e2f74b2d72246362b575e543d0566333bf24"
+    },
+    {
+      "byteExact": true,
+      "frozenSha256": "b468e0d2a6a21d5c6c12c266a324f8e6b5dd32d62e9a97b2b4901d309e6288a7",
+      "maskedTokens": 0,
+      "name": "p09-step7-live-5-run.log",
+      "source": "target/p09-step7-live-5-run.log",
+      "sourceBytes": 12888,
+      "sourceSha256": "b468e0d2a6a21d5c6c12c266a324f8e6b5dd32d62e9a97b2b4901d309e6288a7"
+    }
+  ],
+  "frozenAt": "2026-11-30T04:01:58Z",
+  "git": {
+    "commit": "97e82eb99c3f164be17310e6b0c36ee984205011",
+    "workingTreeDirty": true
+  },
+  "note": "Phase 9 accepted live benchmark run p09-step7-live-5 (2026-11-22, local mode, claude-haiku-5-5, synthesis-v4, caps 1.00 USD / 200 calls). Frozen copy for the 4a baseline; no new call.",
+  "schemaVersion": "phase16-frozen-manifest-v1",
+  "tool": "evaluation/tools/freeze.py"
+}
