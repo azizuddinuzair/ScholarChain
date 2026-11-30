@@ -34,7 +34,16 @@ WORKDIR /opt/scholarchain
 # <working directory>/config/scholarchain.conf).
 COPY --chown=0:0 ${SERVICES_JAR} /opt/scholarchain/lib/scholarchain-services.jar
 COPY --chown=0:0 config/scholarchain.conf /opt/scholarchain/config/scholarchain.conf
-RUN chmod -R a-w,a+rX /opt/scholarchain
+# Writable runtime directory (Phase 14 runtime-dir fix): ECS mounts an empty Fargate bind-mount
+# volume "tmp" at /tmp, created by root with mode 0755. Because VOLUME below declares exactly that
+# containerPath, ECS copies the image's /tmp content and ownership into the volume, so the
+# runtime user owns /tmp/scholarchain and /tmp itself is world-writable with the sticky bit (the
+# JVM and TMPDIR also write there). Done in the same layer as the chmod above, before USER.
+RUN chmod -R a-w,a+rX /opt/scholarchain \
+ && mkdir -p /tmp/scholarchain/runtime \
+ && chown -R ${APP_UID}:${APP_GID} /tmp/scholarchain \
+ && chmod 1777 /tmp
+VOLUME ["/tmp"]
 
 # Heap sized from the container memory limit, never a fixed -Xmx. JAVA_TOOL_OPTIONS is read by the
 # JVM itself; the ECS task definition sets its own value, which replaces this default.
