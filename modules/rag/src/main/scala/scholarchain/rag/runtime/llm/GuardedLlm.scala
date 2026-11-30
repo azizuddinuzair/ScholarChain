@@ -81,6 +81,13 @@ object LlmGuardSettings:
   *      reason, so a stage can tell a reply cut off at `max_tokens` from other invalid output.
   *   1. Run caps, AFTER the response: if the ledger passes a cap the run stops, every later call is
   *      refused, and this call's result is withheld (RefusedByCap).
+  *   1. Ledger write failure (Phase 14 audit fix): when a line cannot be written to disk, the
+  *      ledger still accounts it in memory, the run stops the same way (every later call is refused
+  *      before it is sent, so no further spend goes unrecorded), and a successful result is
+  *      withheld (RefusedByCap naming the exception class). A provider failure keeps its own
+  *      failure, so the audit's `llmFailures` names it from the in-memory line. Before this fix the
+  *      guard returned a Permanent failure with no recorded request, which made the audit invalid
+  *      (AUDIT_RECORD_INVALID, window 2).
   *
   * No retry happens here (malformed-output retries belong to the calling stage). Failure reasons
   * never contain a key or a response text.
@@ -102,6 +109,22 @@ final class GuardedLlm(
   /** Why the run is stopped, once a cap was reached. */
   def stoppedReason: Option[String] = synchronized(stopped)
 
+  /** Stops the run because the spend of a call could not be recorded on disk, and returns the
+    * refusal that withholds the call's result. The reason names the exception class only.
+    */
+  private def stopForLedger(why: String): LlmFailure.RefusedByCap =
+    val reason = s"the LLM spend ledger could not be written ($why), so LLM calls are stopped"
+    if stopped.isEmpty then stopped = Some(reason)
+    LlmFailure.RefusedByCap(stopped.getOrElse(reason))
+
+  /** Appends one ledger line. Phase 14 audit fix: a ledger that cannot record a call never turns it
+    * into a provider failure with no recorded request.
+    *   - Durable: the line is on disk.
+    *   - NotPersisted: the line is accounted in memory (the caps and the audit see it), the run is
+    *     stopped (every later call is refused before it is sent), and `stop` is the refusal that
+    *     withholds a successful result.
+    *   - Invalid: the line could not be built; the run is stopped the same way.
+    */
   private def record(
       operation: LlmOperation,
       request: LlmRequest,
@@ -111,25 +134,26 @@ final class GuardedLlm(
       failure: Option[LlmFailureDetail] = None,
       stopReason: Option[String] = None,
       rejectionReason: Option[String] = None
-  ): Either[LlmFailure, Unit] =
-    ledger
-      .append(
-        now(),
-        provider,
-        model,
-        operation,
-        request.stage,
-        request.queryId,
-        in,
-        out,
-        status,
-        failure,
-        stopReason,
-        rejectionReason
-      )
-      .left
-      .map(e => LlmFailure.Permanent(e))
-      .map(_ => ())
+  ): Recorded =
+    ledger.append(
+      now(),
+      provider,
+      model,
+      operation,
+      request.stage,
+      request.queryId,
+      in,
+      out,
+      status,
+      failure,
+      stopReason,
+      rejectionReason
+    ) match
+      case Right(_)                                              => Recorded.Durable
+      case Left(LlmSpendLedger.AppendError.NotPersisted(_, cls)) =>
+        Recorded.NotPersisted(stopForLedger(cls))
+      case Left(LlmSpendLedger.AppendError.Invalid(_)) =>
+        Recorded.Invalid(stopForLedger("invalid ledger line"))
 
   /** The ledger status and stored detail of a provider failure, and the failure returned to the
     * stage (carrying the same detail). An adapter failure without a detail gets a CLIENT_EXCEPTION
@@ -220,15 +244,19 @@ final class GuardedLlm(
         case None      =>
           capBefore(request) match
             case Some(why) =>
-              record(LlmOperation.MESSAGES, request, 0L, 0L, LlmCallStatus.REFUSED_BY_CAP)
-                .flatMap(_ => Left(LlmFailure.RefusedByCap(why)))
+              record(LlmOperation.MESSAGES, request, 0L, 0L, LlmCallStatus.REFUSED_BY_CAP) match
+                case Recorded.Invalid(stop) => Left(stop)
+                case _                      => Left(LlmFailure.RefusedByCap(why))
             case None =>
               throttle()
               val result = client.send(request) match
                 case Left(f) =>
                   val (status, detail, returned) = failureOf(f, request)
-                  record(LlmOperation.MESSAGES, request, 0L, 0L, status, Some(detail))
-                    .flatMap(_ => Left(returned))
+                  // An accounted (durable or in-memory) failure line keeps the provider failure,
+                  // so the audit's llmFailures names it; an invalid line refuses instead.
+                  record(LlmOperation.MESSAGES, request, 0L, 0L, status, Some(detail)) match
+                    case Recorded.Invalid(stop) => Left(stop)
+                    case _                      => Left(returned)
                 case Right(resp) =>
                   // Repair 05: the provider's stop reason goes on every line of a sent request
                   // that got a response, and the redacted parser reason on a MALFORMED_OUTPUT line.
@@ -248,8 +276,11 @@ final class GuardedLlm(
                         None,
                         stop,
                         Some(stored)
-                      ).flatMap(_ => Left(LlmFailure.Malformed(why, stop)))
+                      ) match
+                        case Recorded.Invalid(refusal) => Left(refusal)
+                        case _                         => Left(LlmFailure.Malformed(why, stop))
                     case Right(a) =>
+                      // A reply whose spend is not on disk is withheld (the run stops).
                       record(
                         LlmOperation.MESSAGES,
                         request,
@@ -258,7 +289,10 @@ final class GuardedLlm(
                         LlmCallStatus.SUCCEEDED,
                         None,
                         stop
-                      ).map(_ => a)
+                      ) match
+                        case Recorded.Durable               => Right(a)
+                        case Recorded.NotPersisted(refusal) => Left(refusal)
+                        case Recorded.Invalid(refusal)      => Left(refusal)
               capAfter() match
                 case Some(why) =>
                   stopped = Some(why)
@@ -275,8 +309,17 @@ final class GuardedLlm(
         client.countTokens(request) match
           case Left(f)  => Left(f)
           case Right(n) =>
-            record(LlmOperation.COUNT_TOKENS, request, n, 0L, LlmCallStatus.SUCCEEDED).map(_ => n)
+            record(LlmOperation.COUNT_TOKENS, request, n, 0L, LlmCallStatus.SUCCEEDED) match
+              case Recorded.Durable               => Right(n)
+              case Recorded.NotPersisted(refusal) => Left(refusal)
+              case Recorded.Invalid(refusal)      => Left(refusal)
   }
+
+/** The outcome of one ledger append inside the guard (see `GuardedLlm.record`). */
+private enum Recorded:
+  case Durable
+  case NotPersisted(stop: LlmFailure.RefusedByCap)
+  case Invalid(stop: LlmFailure.RefusedByCap)
 
 object GuardedLlm:
   /** A guard over the system clock and `Thread.sleep`. */

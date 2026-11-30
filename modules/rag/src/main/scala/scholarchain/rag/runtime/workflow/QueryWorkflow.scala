@@ -28,6 +28,7 @@ import scholarchain.core.runtime.{
   LlmOperation,
   LlmSpendLedgerLine
 }
+import scholarchain.core.validation.ValidationError
 import scholarchain.core.wire.SchemaVersions
 import scholarchain.rag.runtime.answer.*
 import scholarchain.rag.runtime.evidence.{EvidenceBuilderAgent, EvidenceRenderer}
@@ -215,6 +216,17 @@ final class QueryWorkflow(
     s"the $what request failed at the LLM provider${codes.getOrElse("")}; the failed request " +
       s"was not retried, so $outcome"
 
+  /** The note on an LLM_CAP_REACHED abstention of `during` (Phase 14 audit fix): when the spend
+    * ledger could not be written, the note says so (the exception class only), because the run was
+    * stopped for that reason, not because a configured cap was reached.
+    */
+  private def capNote(during: String, outcome: String): String =
+    llmLedger.flatMap(_.writeFailure) match
+      case Some(cls) =>
+        s"the LLM spend could not be recorded ($cls), so LLM calls are stopped and the reply " +
+          s"was not used $during; $outcome"
+      case None => s"an LLM run cap was reached $during; $outcome"
+
   private def plannerNotes(po: PlannerOutcome): Vector[String] =
     val reasons = po.abstentionReasons.map {
       case AbstentionReason.WINDOW_NOT_MATERIALIZED => windowNote
@@ -229,7 +241,8 @@ final class QueryWorkflow(
           "planner",
           "the query is not planned or answered"
         )
-      case AbstentionReason.LLM_CAP_REACHED        => "an LLM run cap was reached during planning"
+      case AbstentionReason.LLM_CAP_REACHED =>
+        capNote("during planning", "the query is not planned or answered")
       case AbstentionReason.UNSUPPORTED_CONSTRAINT =>
         "venue filters are not supported (the graph has no venue filter), so the query is not " +
           "answered"
@@ -461,9 +474,8 @@ final class QueryWorkflow(
       bundle: Option[QueryEvidenceBundle]
   ): Either[String, (QueryAuditRecord, QueryAuditWrite)] =
     QueryAuditRecord.validate(record) match
-      case es if es.nonEmpty =>
-        Left("audit record is invalid: " + es.map(_.message).mkString("; "))
-      case _ =>
+      case es if es.nonEmpty => Left(invalidAuditMessage(record, es))
+      case _                 =>
         val w = auditStore.record(record, bundle)
         if !w.complete then
           Left("audit write is incomplete: " + (w.problems :+ w.toString).mkString("; "))
@@ -674,7 +686,7 @@ final class QueryWorkflow(
           case SynthesisOutcome.Abstained(reason, issues, _) =>
             val note = reason match
               case AbstentionReason.LLM_CAP_REACHED =>
-                "an LLM run cap was reached before the answer was written; no claim is shown"
+                capNote("before the answer was written", "no claim is shown")
               case AbstentionReason.LLM_PROVIDER_ERROR =>
                 providerNote(plan.queryId, "synthesis", "answer writer", "no claim is shown")
               case AbstentionReason.INVALID_LLM_OUTPUT =>
@@ -770,6 +782,45 @@ object QueryWorkflow:
   /** Recorded for a stage that did not run, or a version that does not apply (the core constant).
     */
   val NotUsed: String = QueryAuditRecord.NotUsed
+
+  /** At most this many failed audit rules are named in an invalid-audit message. */
+  val MaxNamedAuditRules: Int = 10
+
+  /** A quoted value inside a validation message (core quotes the values it echoes). */
+  private val QuotedValue = "'[^']*'".r
+
+  /** One failed audit rule as field and rule, never a value (Phase 14 audit fix): values that core
+    * puts in a message are dropped by error shape, and any quoted value left inside a nested
+    * message is replaced by `'<value>'`.
+    */
+  private[rag] def ruleOf(e: ValidationError): String =
+    import ValidationError.*
+    val text = e match
+      case UnsupportedSchemaVersion(t, _, _) => s"$t: unsupported schemaVersion"
+      case SchemaVersionMismatch(t, _, _)    => s"$t: provenance schemaVersion mismatch"
+      case ConfidenceOutOfRange(f, _)        => s"$f: confidence outside [0, 1]"
+      case MalformedStableId(f, _, expected) => s"$f: not a well-formed $expected"
+      case StableIdMismatch(f, _, _)         => s"$f: does not match the computed stable ID"
+      case NonCanonicalPairOrder(f, _, _)    => s"$f: pair not in canonical order"
+      case SelfPair(f, _)                    => s"$f: self-pair"
+      case InvalidTimeWindow(f, _, _)        => s"$f: start year after end year"
+      case other                             => other.message
+    QuotedValue.replaceAllIn(text, "'<value>'")
+
+  /** The workflow's Left for an audit record that fails validation. It keeps the prefix "audit
+    * record is invalid" (the services map it to AUDIT_RECORD_INVALID), names every failed rule by
+    * field and rule (at most [[MaxNamedAuditRules]]), and gives the sizes of the record's lists and
+    * its abstention reason codes; never a value, an ID, a hash, or a message from a store.
+    */
+  private[rag] def invalidAuditMessage(r: QueryAuditRecord, es: Vector[ValidationError]): String =
+    def size(v: Iterable[?]): String = Option(v).fold("null")(_.size.toString)
+    val rules = es.take(MaxNamedAuditRules).map(ruleOf)
+    val more = Option.when(es.size > MaxNamedAuditRules)(s"; ${es.size - MaxNamedAuditRules} more")
+    val reasons = Option(r.abstentionReasons).fold("null")(_.map(_.toString).mkString(","))
+    s"audit record is invalid (${es.size} rules): ${rules.mkString("; ")}${more.getOrElse("")} " +
+      s"[sizes: evidenceIds ${size(r.evidenceIds)}, llmFailures ${size(r.llmFailures)}, " +
+      s"llmCalls ${size(r.llmCalls)}, tokenCounts ${size(r.tokenCounts)}; " +
+      s"abstentionReasons $reasons]"
 
   /** Recorded as the synthesis model of the deterministic dry-run draft. */
   val NoModel: String = "none-deterministic"

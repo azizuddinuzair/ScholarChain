@@ -23,6 +23,15 @@ import scholarchain.core.wire.{SchemaVersions, Wire}
   * configured prices and the provider-reported usage tokens. Times never go backwards. Existing
   * lines are checked as a whole ledger when the file is opened, so a resumed ledger keeps its
   * running sums (the run caps are enforced over the whole ledger).
+  *
+  * Write failures (Phase 14 audit fix): a valid line whose disk write fails is still accounted in
+  * memory ([[lines]], the running sums, and so the run caps count it), and the append returns
+  * [[LlmSpendLedger.AppendError.NotPersisted]] with the exception class. From then on the ledger
+  * writes nothing more to disk (a later successful write would leave a sequence gap that a resumed
+  * ledger refuses); every later valid line is accounted in memory and also returns NotPersisted.
+  * [[writeFailure]] names the exception class of the first failure, and [[unpersistedLines]] counts
+  * the lines held only in memory. An invalid line is never accounted
+  * ([[LlmSpendLedger.AppendError.Invalid]]).
   */
 final class LlmSpendLedger private (
     val path: Path,
@@ -30,9 +39,23 @@ final class LlmSpendLedger private (
     prices: LlmPrices,
     initial: Vector[LlmSpendLedgerLine]
 ):
-  private val buffer = ArrayBuffer.from(initial)
+  import LlmSpendLedger.AppendError
 
+  private val buffer = ArrayBuffer.from(initial)
+  private var failedWrite: Option[String] = None
+  private var notPersisted: Int = 0
+
+  /** Every accounted line: the lines on disk, then any held only in memory after a write failure.
+    */
   def lines: Vector[LlmSpendLedgerLine] = synchronized(buffer.toVector)
+
+  /** The exception class (simple name) of the first failed disk write, if any. Never a path or a
+    * message.
+    */
+  def writeFailure: Option[String] = synchronized(failedWrite)
+
+  /** The number of accounted lines that are held only in memory (not on disk). */
+  def unpersistedLines: Int = synchronized(notPersisted)
 
   /** MESSAGES requests actually sent (what the call cap counts). */
   def cumulativeCalls: Long = synchronized(buffer.lastOption.map(_.cumulativeCalls).getOrElse(0L))
@@ -58,7 +81,7 @@ final class LlmSpendLedger private (
       failure: Option[LlmFailureDetail],
       stopReason: Option[String],
       rejectionReason: Option[String]
-  ): Either[String, LlmSpendLedgerLine] = synchronized {
+  ): Either[AppendError, LlmSpendLedgerLine] = synchronized {
     val last = buffer.lastOption.map(l => Instant.parse(l.time))
     val at = last.filter(_.isAfter(time)).getOrElse(time)
     val sentNow = operation == LlmOperation.MESSAGES && status != LlmCallStatus.REFUSED_BY_CAP
@@ -97,28 +120,58 @@ final class LlmSpendLedger private (
       safeRejection
     )
     Wire.encode(line) match
-      case Left(es)    => Left("LLM ledger line is invalid: " + es.map(_.message).mkString("; "))
+      case Left(es) =>
+        Left(AppendError.Invalid("LLM ledger line is invalid: " + es.map(_.message).mkString("; ")))
       case Right(json) =>
-        try
-          Option(path.getParent).foreach(Files.createDirectories(_))
-          Using.resource(
-            FileChannel.open(
-              path,
-              StandardOpenOption.CREATE,
-              StandardOpenOption.WRITE,
-              StandardOpenOption.APPEND
-            )
-          ) { ch =>
-            val buf = ByteBuffer.wrap((json + "\n").getBytes(StandardCharsets.UTF_8))
-            while buf.hasRemaining do ch.write(buf)
-            ch.force(false)
-          }
-          buffer += line
-          Right(line)
-        catch case NonFatal(e) => Left(s"LLM ledger write failed: ${e.getClass.getSimpleName}")
+        failedWrite match
+          case Some(cls) =>
+            // A disk write already failed: account in memory only (no sequence gap on disk).
+            buffer += line
+            notPersisted += 1
+            Left(AppendError.NotPersisted(line, cls))
+          case None =>
+            try
+              Option(path.getParent).foreach(Files.createDirectories(_))
+              Using.resource(
+                FileChannel.open(
+                  path,
+                  StandardOpenOption.CREATE,
+                  StandardOpenOption.WRITE,
+                  StandardOpenOption.APPEND
+                )
+              ) { ch =>
+                val buf = ByteBuffer.wrap((json + "\n").getBytes(StandardCharsets.UTF_8))
+                while buf.hasRemaining do ch.write(buf)
+                ch.force(false)
+              }
+              buffer += line
+              Right(line)
+            catch
+              case NonFatal(e) =>
+                val cls = e.getClass.getSimpleName
+                failedWrite = Some(cls)
+                buffer += line
+                notPersisted += 1
+                Left(AppendError.NotPersisted(line, cls))
   }
 
 object LlmSpendLedger:
+  /** Why an append did not write its line to disk. Messages name a rule or an exception class,
+    * never a path, a prompt, or a response.
+    */
+  enum AppendError:
+    /** The line failed validation; it is not accounted. */
+    case Invalid(reason: String)
+
+    /** The line is valid and accounted in memory, but it is not on disk (`exceptionClass`: the
+      * simple class name of the first failed write).
+      */
+    case NotPersisted(line: LlmSpendLedgerLine, exceptionClass: String)
+
+    def message: String = this match
+      case Invalid(r)           => r
+      case NotPersisted(_, cls) => s"LLM ledger write failed: $cls"
+
   /** Reads a ledger file; an absent file is empty. An incomplete last line is refused. */
   def read(path: Path): Either[String, Vector[LlmSpendLedgerLine]] =
     if !Files.exists(path) then Right(Vector.empty)
