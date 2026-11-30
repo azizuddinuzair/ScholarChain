@@ -70,3 +70,10 @@ commit recorded below, with the rulings, incidents and limitations recorded in t
 
 ## Accepted commit
 4df5d200b907e9550f596a3e34a1be4be8572ed8 (also in commit.txt).
+
+## Incident note (2026-11-29 23:35 CST, human-written)
+After the repository was made public, a check found the 12-digit AWS account ID 36 times in plan-human.txt (the
+human-saved Terraform plan output, committed in c11a77a). Masked to its last four digits in the current file. History
+was not rewritten, because the gates and commit.txt files refer to the existing commit hashes; the ID remains in
+c11a77a. An account ID is not a credential; the course account's only access key was deleted on 2026-11-29 and all
+resources were torn down. Control: plan outputs are saved only through scripts/plan.sh records, which mask the ID.
