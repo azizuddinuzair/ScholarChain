@@ -1,0 +1,37 @@
+]633;E;echo "# Fresh-clone verification (human-run, 2026-11-30)";66360ea9-4d4e-4fca-9280-d1428c6f1330]633;C# Fresh-clone verification (human-run, 2026-11-30)
+git clone https://github.com/azizuddinuzair/ScholarChain.git at 7abc4c1; bash scripts/check.sh
+
+[check] STEP 01: prepare (log directory target/check/20261130T060749Z)
+[check] STEP 02: agent-file validation
+[check] PASS: agent-file validation
+[check] STEP 03: JSON parse of the settings
+[check] PASS: settings JSON parse
+[check] STEP 04: bash -n on hooks and scripts
+[check] PASS: bash -n
+[check] STEP 05: hook test suite
+[check] PASS: hook tests
+[check] STEP 06: script test suite
+[check] PASS: script tests
+[check] STEP 07: scalafmt check
+[check] PASS: scalafmt check
+[check] STEP 08: sbt check
+[check] PASS: sbt check
+[check] STEP 09: terraform fmt -check
+[check] PASS: terraform fmt -check
+[check] STEP 10: terraform validate (init -backend=false)
+[check] PASS: terraform validate
+[check] STEP 11: shellcheck (if installed)
+[check] PASS: shellcheck scripts
+[check] STEP 12: summary
+[check] RESULT: PASS
+
+[info] Passed: Total 91, Failed 0, Errors 0, Passed 91
+[info] Passed: Total 344, Failed 0, Errors 0, Passed 344, Ignored 1
+[info] Passed: Total 339, Failed 0, Errors 0, Passed 339
+[info] Passed: Total 101, Failed 0, Errors 0, Passed 101
+[info] Passed: Total 69, Failed 0, Errors 0, Passed 69
+[info] Passed: Total 515, Failed 0, Errors 0, Passed 515
+[info] Passed: Total 183, Failed 0, Errors 0, Passed 183
+[info] Passed: Total 140, Failed 0, Errors 0, Passed 140
+[info] Passed: Total 171, Failed 0, Errors 0, Passed 171, Ignored 1
+[success] Total time: 1098 s (0:18:18.0), completed Nov 30, 2026, 12:30:08 AM

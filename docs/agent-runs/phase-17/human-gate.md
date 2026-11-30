@@ -24,3 +24,13 @@ plan output was masked (see phase-12 gate).
 Pending at the time of writing: fresh-clone verification and the video link (addendum below).
 Decision: ACCEPTED. Accepted commit: see commit.txt (last phase-17 agent commit).
 Uzair Azizuddin, 2026-11-30.
+
+## Addendum (2026-11-30 01:55 CST, human-written)
+Fresh-clone verification: PASS. git clone of the public repository at 7abc4c1, then `bash scripts/check.sh`:
+RESULT: PASS, sbt check 1098 s with 0 failures in every module (docs/agent-runs/phase-17/fresh-clone-check.txt). A first
+attempt crashed because the clone folder was deleted and re-cloned while it ran (human error); the second run is the
+recorded one. Group 7 outputs were produced by the human running experiment-engineer's repro_check.py (committed
+c254408). Human text edits to documentation-engineer files, recorded here: README.md limitation 8,
+docs/evaluation.md pending list and docs/demo-script.md row 17 now state the fresh-clone check as done with PASS.
+V1 1.0.8 rerun: only E02 and E03 fail (explained in docs/autograder-response.md); secret checks clean.
+Remaining: the demonstration video link in submission-links.md (2026-11-30 morning).

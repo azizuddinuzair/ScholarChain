@@ -377,7 +377,8 @@ What is recorded elsewhere, with its source, and is not re-verified here:
 - Deployments from approved plans: the Step 2 report lists two plans in each AWS window, all with a clean working tree. The sources are the `target/deploy*.log` and `target/window2/*.log` files,
   and the evidence manifests `evidence/20261126T072326Z/SUMMARY.txt` and `evidence/20261130T021338Z/SUMMARY.txt`. They were not collected into a raw file.
 - Smoke results from those manifests as reported in Step 2: window 1 9 of 11 PASS, window 2 11 of 14 PASS.
-- Pending: fresh-clone verification, PLANNED for the human on 2026-11-30 (not yet done; no result recorded); window-2 billing confirmation; EMR cluster and step JSON; performance-v1 local timings; the failure-recovery 5 s poll.
+- Done after this document was written: fresh-clone verification, PASS on 2026-11-30 (docs/agent-runs/phase-17/fresh-clone-check.txt).
+- Pending: window-2 billing confirmation; EMR cluster and step JSON; performance-v1 local timings; the failure-recovery 5 s poll.
 
 ## Command replay status
 
