@@ -1,0 +1,21 @@
+item,status,evidence,source
+sbt-check-phase16-step1,verified,"[success] Total time: 4 s, completed Nov 29, 2026, 9:13:50 PM | [success] Total time: 0 s, completed Nov 29, 2026, 9:13:51 PM | [success] Total time: 1 s, completed Nov 29, 2026, 9:13:52 PM | [success] Total time: 1 s, completed Nov 29, 2026, 9:13:53 PM | [success] Total time: 0 s, completed Nov 29, 2026, 9:13:53 PM | [info] markTestRun: updated /home/rezas/ScholarChain/.claude/.last-test-run | [success] Total time: 858 s (0:14:18.0), completed Nov 29, 2026, 9:28:11 PM",target/phase16-er-sbt-check.log (sha256 87538ad6ad6c2003)
+window1-deploy-full,verified,"Apply complete! Resources: 173 added, 3 changed, 0 destroyed.",target/deploy-full.log (sha256 48274866f7305309)
+window1-deploy-repair02,verified,"Apply complete! Resources: 4 added, 3 changed, 3 destroyed.",target/deploy-repair02.log (sha256 93f4548eef18dea6)
+window1-deploy-repair03,verified,"Apply complete! Resources: 3 added, 3 changed, 3 destroyed.",target/deploy-repair03.log (sha256 e1d98c12826162a8)
+window1-deploy-repair04,verified,"Apply complete! Resources: 3 added, 4 changed, 3 destroyed. | commit=8ccb93e248082a9059dbc5cfc3ad7e6e9c957bb8 | [deploy] RESULT: DEPLOYED plan b16aea891c7b9707f4b2529bd01a69048a25aeb6ed23236f41f0d9289fcb2dbe at commit 8ccb93e248082a9059dbc5cfc3ad7e6e9c957bb8. Record: target/release/deploy-20261126T030142Z",target/deploy-repair04.log (sha256 f923012c6c1c05b7)
+window1-deploy-repair05,verified,"Apply complete! Resources: 3 added, 3 changed, 3 destroyed. | commit=5fe51146a5a519e93d3a120b6b83f037ce05ac9a | [deploy] RESULT: DEPLOYED plan ecfa59b59178894558aa35155c7f8d35064176d1897d4b3555cb63c466f26555 at commit 5fe51146a5a519e93d3a120b6b83f037ce05ac9a. Record: target/release/deploy-20261126T053930Z",target/deploy-repair05.log (sha256 bd6a77783ab04b9c)
+window2-deploy-registries,verified,"Apply complete! Resources: 6 added, 0 changed, 0 destroyed. | commit=bbe486674ca824d24d3dde643415723d7843ddab | [deploy] RESULT: DEPLOYED plan 1451a89b50269ff6f630401c5de9a849c3d89a881df8a162b8632146a2383b0e at commit bbe486674ca824d24d3dde643415723d7843ddab. Record: target/release/deploy-20261129T220534Z",target/window2/deploy-registries.log (sha256 f7da668991f05523)
+window2-deploy-full-attempt-1,not shown,,target/window2/deploy-full.log (sha256 6264320ec2b9bcbe)
+window2-deploy-full-2,verified,"Apply complete! Resources: 49 added, 0 changed, 0 destroyed.",target/window2/deploy-full-2.log (sha256 6da0a0037b92033e)
+window2-deploy-3,verified,"Apply complete! Resources: 3 added, 3 changed, 3 destroyed. | commit=45453216a9e0a1644c4131565482bac67c14758e | [deploy] RESULT: DEPLOYED plan 7dffb904e9bcb90636a7e28645e8e4cf92c357d6c2de26b1610e6af27ab74248 at commit 45453216a9e0a1644c4131565482bac67c14758e. Record: target/release/deploy-20261130T020050Z",target/window2/deploy-3.log (sha256 6ec09a6325d6db1e)
+evidence-window1,verified,commit=5fe51146a5a519e93d3a120b6b83f037ce05ac9a | latest_plan_sha256=ecfa59b59178894558aa35155c7f8d35064176d1897d4b3555cb63c466f26555,evidence/20261126T072326Z/SUMMARY.txt (sha256 f59f604a77abad8e)
+evidence-window2,verified,commit=45453216a9e0a1644c4131565482bac67c14758e | latest_plan_sha256=7dffb904e9bcb90636a7e28645e8e4cf92c357d6c2de26b1610e6af27ab74248,evidence/20261130T021338Z/SUMMARY.txt (sha256 97226715573c081c)
+reproduction: graph-checks,differs,"{""differingSections"": [""edges""]}",evaluation/raw/group-2/graph-checks.json; evaluation/raw/group-2/run-2/graph-checks.json
+reproduction: retrieval,differs,"{""differingQuestions"": [""s01-topic-leaf-chlorophyll"", ""s02-topic-railway-rate-region""]}",evaluation/results/phase-16/group-3-graph-only-p16.csv; evaluation/results/phase-16/group-3-graph-p09-step5.csv
+reproduction: ledger-sum,verified,"{""quoted"": 0.3032614, ""quotedSource"": ""docs/agent-runs/phase-09/human-gate.md:205"", ""sum"": 0.3032614}",evaluation/raw/group-5/llm-ledgers/p09-step7-live-3.jsonl; evaluation/raw/group-5/llm-ledgers/p09-step7-live-4.jsonl; evaluation/raw/group-5/llm-ledgers/p09-step7-live-5.jsonl
+fresh-clone verification,pending,PASS on 2026-11-30 (scripts/check.sh in a fresh clone at 7abc4c1),
+EMR cluster and step JSON,pending,never collected in window 1,
+performance-v1 local timings,pending,never run,
+failure-recovery 5 s poll,pending,not run in window 1,
+window-2 AWS billing,pending,estimate only,
