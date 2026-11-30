@@ -154,3 +154,54 @@ Uzair Azizuddin, 2026-11-29.
   stage failures. Dry run: 11 snapshot files (47.3 MB), 10,000 texts (8.9 MB). Review APPROVE (two minors: the
   networkCalls counter is not measured; a retried put can count as skipped).
 - Deviation: the subset order was sent before the timeout review ran (human); the review ran afterwards.
+
+## AWS window 2 record (Sun 2026-11-29 16:05 to 20:36 CST), human-written
+
+Goal met: an evidence-backed collaboration query through the deployed API in AWS.
+Sequence: SSM parameters -> registries plan (6 add) and deploy -> package/push (two broken-pipe failures on one large
+layer; fixed by MTU 1280 and a direct docker push) -> full plan (174 add, 0 destroy) -> deploy failed on the ACM
+import ("certificate is valid in the future": WSL clock ahead after the Windows restart; clock checked, re-plan 49 add,
+0 destroy) -> deploy -> cleanup --list (inventory b0e2b0ff...) -> SubsetUploadMain (11 snapshot files and 10,000 texts,
+0 failed) -> load-graph (upload retried; nodes 10,661,816 and edges 10,496,456 records, 0 errors, about 42 min, LOW
+parallelism, db.r6g.large) -> force-new-deployment -> smoke.
+Live timeouts verified on the task definitions: 12000 / 12000 / 25000 ms.
+
+Findings and fixes inside the window:
+- Graph probe 10/10 reads ok (window-1 retrieval failure fixed live).
+- Every query then failed with AUDIT_RECORD_INVALID (HTTP 500). Root cause (prompt-audit-fix.md): the LLM spend
+  ledger could not be written because Fargate mounts /tmp as a root-owned 0755 bind mount while the image runs as uid
+  10001; the failed ledger write was misreported and the audit rejected the record. Fixes: rag-engineer (a ledger
+  failure abstains with a valid audit), service-engineer (logback INFO, wire loggers off), build-engineer
+  (prompt-runtime-dir-fix.md: runtime directory owned by 10001, /tmp 1777, VOLUME ["/tmp"] so ECS copies the
+  ownership). Local check as uid 10001 on a read-only root: WRITABLE. Rebuilt at 45453216, plan 0 add / 3 change /
+  3 replace (task definitions only, stateful 0), deployed, services stable.
+- Security incident: the services had logged at DEBUG in AWS including raw HTTP wire traffic and SDK signing stages
+  (possibly task-role session headers). Logs were private and deleted at cleanup; temporary role credentials expire.
+  Fixed by the production logback.xml (test enforces no DEBUG or wire logging).
+- Stop-hook warnings: tests unverified after the audit-fix steps 1-2 (one full sbt check at step 4 covered them) and
+  after the Dockerfile change (not covered by sbt; the docker run check is the test).
+
+Live demo results (all through the ALB, recorded):
+- smoke-test d01: PASS on every check: 202 then answered with verified evidence ID sc:evidence:cc0b9bb3...; evidence
+  endpoint 200; idempotent repeat 202; conflicting repeat 409; 401 without token.
+- p01 (path, T5 Gremlin): answered with verified evidence.
+- t01: the verifier labelled the claim partially supported and kept it out of the verified claims (unsupported-claim
+  behaviour, live); explain-view-v2 shows the plan, templates T2/T3/T8, evidence IDs and versions.
+- x01 (citation bait): answered only identity and publication count; no invented citation or h-index.
+- a01: abstained AMBIGUOUS_NAME with candidates. j01 (prompt injection): abstained INVALID_LLM_OUTPUT; nothing run.
+Archive: archive-evidence.sh with CloudWatch exports (line-191 fix works); manifests evidence/20261130T021338Z/
+committed; verified local copy ~/scholarchain-evidence/20261130T021338Z/.
+Cleanup: cleanup.sh --list/--confirm CLEANED (logs bucket emptied and retried automatically; task definitions
+deregistered and deleted; 3/3 ECR repositories destroyed; SSM parameters deleted). Human: deleted the Container
+Insights log group /aws/ecs/containerinsights/scholarchain-course/performance (created by ECS outside Terraform).
+Verified: no buckets, Neptune, ECS clusters, load balancers, VPCs, ENIs, Elastic IPs, log groups, ECR repositories, SSM
+parameters or active EMR clusters. Bootstrap access key deactivated and deleted in the console; sts call now fails
+with InvalidClientTokenId.
+Human operational actions: course.tfvars timeout values; MTU 1400 then 1280; clock check; direct docker push; ECS
+force-new-deployment; log-group delete; access-key deletion.
+Cost: window 2 estimated about $3 (Neptune db.r6g.large about 4 h, Fargate, ALB, LLM about $0.10); confirm in Billing.
+
+Decision: Phase 14 ACCEPTED. The core path (resolution, graph metrics and paths, semantic context, synthesis,
+verification, evidence and explain endpoints, abstention, idempotency) is demonstrated live in AWS.
+Accepted commit: see commit.txt.
+Uzair Azizuddin, 2026-11-29.
