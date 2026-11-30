@@ -1,0 +1,297 @@
+{
+  "format": "er-error-analysis-v1",
+  "phase": "16 (group 1)",
+  "erRunId": "sc:run:21ef5c6dda683d90b9d0b74aa613c47f19a3db02aba4e9c258020c6ff27ac099",
+  "configHash": "sha256:f01f0d80b2994778501b95bd344ca5f8181e6f5fad76e72068437321004604d5",
+  "policyVersion": "er-v1",
+  "scoringRulesVersion": "er-rules-2",
+  "model": "qwen2.5:3b@357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+  "promptVersion": "adjudicate-v1",
+  "splitSeed": "20261116",
+  "statement": "No parameter was chosen or changed. The test split was used once for reported metrics in Phase 5 (evaluation/entity-resolution/results/test-split-use.md); this analysis recomputes those numbers and classifies errors on both splits after that use. The gold set stays closed to tuning.",
+  "reportedMetrics": {
+    "dev": "evaluation/entity-resolution/results/phase-05-metrics-dev.json",
+    "test": "evaluation/entity-resolution/results/phase-05-metrics-test.json",
+    "recomputedEqual": true
+  },
+  "pooledDevAndTest": {
+    "note": "Descriptive only. The reported metrics are the test-split ones.",
+    "beforeLlm": {
+      "pairs": 200,
+      "match": 89,
+      "nonMatch": 70,
+      "unsure": 41,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 43,
+          "REJECTED": 5,
+          "CONFLICT": 11,
+          "UNRESOLVED": 30
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 31,
+          "CONFLICT": 11,
+          "UNRESOLVED": 28
+        },
+        "UNSURE": {
+          "ACCEPTED": 2,
+          "REJECTED": 7,
+          "CONFLICT": 12,
+          "UNRESOLVED": 20
+        }
+      },
+      "tp": 43,
+      "fp": 0,
+      "fn": 16,
+      "tn": 42,
+      "precision": 1,
+      "recall": 0.7288135593220338,
+      "f1": 0.8431372549019608,
+      "endToEndRecall": 0.48314606741573035,
+      "coverage": 0.6352201257861635,
+      "coverageIncludingUnsure": 0.61
+    },
+    "afterLlm": {
+      "pairs": 200,
+      "match": 89,
+      "nonMatch": 70,
+      "unsure": 41,
+      "matrix": {
+        "MATCH": {
+          "ACCEPTED": 44,
+          "REJECTED": 21,
+          "CONFLICT": 11,
+          "UNRESOLVED": 13
+        },
+        "NON_MATCH": {
+          "ACCEPTED": 0,
+          "REJECTED": 31,
+          "CONFLICT": 11,
+          "UNRESOLVED": 28
+        },
+        "UNSURE": {
+          "ACCEPTED": 2,
+          "REJECTED": 7,
+          "CONFLICT": 12,
+          "UNRESOLVED": 20
+        }
+      },
+      "tp": 44,
+      "fp": 0,
+      "fn": 32,
+      "tn": 42,
+      "precision": 1,
+      "recall": 0.5789473684210527,
+      "f1": 0.7333333333333334,
+      "endToEndRecall": 0.4943820224719101,
+      "coverage": 0.7421383647798742,
+      "coverageIncludingUnsure": 0.695
+    }
+  },
+  "classRules": "See ErrorAnalysis.scala. Errors: decisive label decided wrongly after LLM adjudication. Coverage gaps: decisive label left UNRESOLVED. UNSURE labels and correct decisions get no class.",
+  "errorClasses": [
+    {
+      "class": "MATCH_REJECTED_BY_LLM",
+      "count": 16,
+      "dev": 7,
+      "test": 9,
+      "examples": [
+        "er-pair:0dc1df92e8e5bcac12599f28ee1d61e8ecebfc50cf31b63e84b85f91268b6338",
+        "er-pair:2f2b5916940f448f91b20fcdc21b9a9a959165d0f5d16e7e994c0efea29dff9a",
+        "er-pair:4bdd57287baa0e9a3016822a2db5e223e71efc67236cdd8078db1953cbaf93a3"
+      ]
+    },
+    {
+      "class": "MATCH_CONFLICT_ID:DBLP_RECORD",
+      "count": 6,
+      "dev": 2,
+      "test": 4,
+      "examples": [
+        "er-pair:1dd3222cb1756708f216f4946322ed6af672db01069d1cbd9f714312875c09fa",
+        "er-pair:3529a20752dae5424771c5ecfb98b36e43962a454d4cda1067c8acc816cdda63",
+        "er-pair:39b5f6a403ef8f5819d77c33937e417be6e852bc508cdd8cc05e1f492da15984"
+      ]
+    },
+    {
+      "class": "MATCH_CONFLICT_ID:DOI",
+      "count": 4,
+      "dev": 0,
+      "test": 4,
+      "examples": [
+        "er-pair:58c23b890245451f0391cccdb072fcc8551ec0a60fc75b415dd508d686b8a1cc",
+        "er-pair:73f4b174159ed554698440c827cfcca747f9119b851c855b08958f23c6a50d96",
+        "er-pair:908a988eb1a091b4c3f9b47efb88add2f19f96dcba59be22b0d40e52dc6bfc6b"
+      ]
+    },
+    {
+      "class": "MATCH_REJECTED_PROBABILISTIC",
+      "count": 3,
+      "dev": 0,
+      "test": 3,
+      "examples": [
+        "er-pair:029fe81d8fa010bf89304e238911b144dda7bad792aea94c2b06abeadfa7d6ce",
+        "er-pair:0c95b67097417416a66222391047a1bd488786622859e1ce0683d4bf5f084c9a",
+        "er-pair:0e4b58d1fcd7e31374795811b7f773359433e2a099f6b76a94ce02b2a58d2b4c"
+      ]
+    },
+    {
+      "class": "MATCH_REJECTED_PROBABILISTIC:NAME_ONLY",
+      "count": 2,
+      "dev": 1,
+      "test": 1,
+      "examples": [
+        "er-pair:3440eb88dae5a8b453370f1c4637b489d24db9bdccaad99783d609613f07e53a",
+        "er-pair:89427ef45ef872603c61c6e7f9dc258ef0305a96efef7c038869e78de60f6713"
+      ]
+    },
+    {
+      "class": "MATCH_CONFLICT_ID:ORCID",
+      "count": 1,
+      "dev": 1,
+      "test": 0,
+      "examples": [
+        "er-pair:e7f0f01ed36734de61e4edec22a90fa726db2ac38d5e8a14d7bf086a319d6782"
+      ]
+    }
+  ],
+  "coverageGapClasses": [
+    {
+      "class": "NON_MATCH_UNRESOLVED:OUTSIDE_LLM_BAND",
+      "count": 14,
+      "dev": 9,
+      "test": 5,
+      "examples": [
+        "er-pair:26ffacf3955126fbcea4150019e8dd6d3b62922e4b11c40b851228f8f8760cb0",
+        "er-pair:522f8f3cb9f38900898a7beb05652468ed0eaa4cf3099226c3cd2d12a5f62303",
+        "er-pair:54faa4d12db2408296b5f8c3afd5cfdf8cdec5c96df0b4a8907a2ba2899b889b"
+      ]
+    },
+    {
+      "class": "NON_MATCH_UNRESOLVED:ID_DISAGREEMENT_BLOCKS_MERGE",
+      "count": 13,
+      "dev": 9,
+      "test": 4,
+      "examples": [
+        "er-pair:0e2bbc7669aeeec3e6c3582eb54a17b2979a6be07084f213dbac4a56ff4e1980",
+        "er-pair:162e698da73849c7934709ec64c4d4db89803d0ca43631f0df90436ac9f54b2c",
+        "er-pair:1f1d44380ed9ac4c139d00e4eff0baab8551a980e0d97b3d214e51a0a7fd0759"
+      ]
+    },
+    {
+      "class": "MATCH_UNRESOLVED:OUTSIDE_LLM_BAND",
+      "count": 5,
+      "dev": 2,
+      "test": 3,
+      "examples": [
+        "er-pair:10427d267321fffdf81d7a08e42cb91be1b506da9f2cf757da64faeb448d450a",
+        "er-pair:5cb9089f5d47d631e2907c5a0ab78cede54374035ebf9d4a29f2a7fa17a5566d",
+        "er-pair:6eafdd3b59dd4256cb09f34f14906ff255bc56ab8f09e074f000e4a55d289d7f"
+      ]
+    },
+    {
+      "class": "MATCH_UNRESOLVED:ID_DISAGREEMENT_BLOCKS_MERGE",
+      "count": 3,
+      "dev": 2,
+      "test": 1,
+      "examples": [
+        "er-pair:30fe18f1ec1028db2b148193ece660f971146774849da6021c3559ddc4eb4f7e",
+        "er-pair:9c584ae0c3408aeeb7006b577b8ebba66ce132ea9b710bd3d867982dc1ea0e86",
+        "er-pair:b217cc5bc2b26aac8cb8e74ab8103298ee7517a01e1c0fe720fb3b7230b0766a"
+      ]
+    },
+    {
+      "class": "MATCH_UNRESOLVED:LLM_ABSTAIN",
+      "count": 3,
+      "dev": 3,
+      "test": 0,
+      "examples": [
+        "er-pair:6b45ba3bf461af9a015c89e5a4a7ed22aae4082196d247c645fa663c5db27b2d",
+        "er-pair:ba35841dea9c823ca7744f296d86162d642d1e152187582af9697923399b42f7",
+        "er-pair:f4d2a02a82955190c67c16cffbdf0112ddf0f38ba2286b72a07a1fe67e170529"
+      ]
+    },
+    {
+      "class": "MATCH_UNRESOLVED:LLM_INVALID",
+      "count": 2,
+      "dev": 2,
+      "test": 0,
+      "examples": [
+        "er-pair:ae4acd095d6557684a14060d9d6d1559ff269d2a68f2f0258a2d016c745266c6",
+        "er-pair:f2e6f10e445f0cbeebbdc4b092ae349bbbbcda2552aa49a089e4a52a6f5660fe"
+      ]
+    },
+    {
+      "class": "NON_MATCH_UNRESOLVED:LLM_ABSTAIN",
+      "count": 1,
+      "dev": 0,
+      "test": 1,
+      "examples": [
+        "er-pair:894ff5da4272d7043218c89268f81ce8d0f872c6b9256f82c744db8d4401b071"
+      ]
+    }
+  ],
+  "runLevel": {
+    "source": "target/er-decisions/run=21ef5c6dda683d90b9d0b74aa613c47f19a3db02aba4e9c258020c6ff27ac099/counts.json",
+    "note": "Population counts of every candidate pair in the ER run, before LLM adjudication (the run made no LLM calls). No label is used.",
+    "total": 4988001,
+    "unresolved": 861094,
+    "unresolvedRate": 0.17263308487708803,
+    "decidedRate": 0.8273669151229119,
+    "byEntityKind": {
+      "RESEARCHER": {
+        "total": 4986791,
+        "byOutcome": {
+          "ACCEPTED": 1036493,
+          "CONFLICT": 101312,
+          "REJECTED": 2987934,
+          "UNRESOLVED": 861052
+        },
+        "unresolvedRate": 0.17266655049309265,
+        "decidedRate": 0.8273334495069073,
+        "llmEligible": 819990,
+        "byMatchPath": {
+          "DETERMINISTIC_BIBLIOGRAPHIC": {
+            "total": 204991,
+            "unresolved": 0,
+            "unresolvedRate": 0
+          },
+          "EXACT_ID": {
+            "total": 500606,
+            "unresolved": 0,
+            "unresolvedRate": 0
+          },
+          "PROBABILISTIC": {
+            "total": 4281194,
+            "unresolved": 861052,
+            "unresolvedRate": 0.20112426580061543
+          }
+        }
+      },
+      "WORK": {
+        "total": 1210,
+        "byOutcome": {
+          "ACCEPTED": 24,
+          "CONFLICT": 1069,
+          "REJECTED": 75,
+          "UNRESOLVED": 42
+        },
+        "unresolvedRate": 0.03471074380165289,
+        "decidedRate": 0.9652892561983472,
+        "llmEligible": 0,
+        "byMatchPath": {
+          "EXACT_ID": {
+            "total": 1080,
+            "unresolved": 0,
+            "unresolvedRate": 0
+          },
+          "PROBABILISTIC": {
+            "total": 130,
+            "unresolved": 42,
+            "unresolvedRate": 0.3230769230769231
+          }
+        }
+      }
+    }
+  }
+}
