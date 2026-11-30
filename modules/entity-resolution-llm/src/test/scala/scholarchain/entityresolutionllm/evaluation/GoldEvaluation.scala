@@ -62,6 +62,11 @@ import scholarchain.entityresolutionllm.runner.{AdjudicationInputs, DecisionRunn
   *   - `evaluate --split dev|test`: metrics for one split, with LLM outcomes recomputed from the
   *     cache only (no network port). `test` needs `--single-test-use confirmed` and the dev metrics
   *     written first.
+  *   - `errors [--examples <n>]` (Phase 16 group 1): recomputes both splits from the cache only,
+  *     checks them against the committed Phase 5 metrics, and writes error classes
+  *     (`ErrorAnalysis`), classified rows, and run-level counts to `target/phase-16-eval/` (copied
+  *     to `evaluation/entity-resolution/raw/group-1/` by the owner with the Write tool). Runs only
+  *     after the single test use is recorded; chooses no parameter.
   */
 object GoldEvaluation:
 
@@ -514,12 +519,15 @@ object GoldEvaluation:
         .sortBy(_._1)
     )
 
-  def evaluateMode(ctx: Context, split: String, singleTestUse: Boolean): Unit =
-    if !Set("dev", "test").contains(split) then fail("--split must be dev or test")
-    if split == "test" then
-      if !singleTestUse then fail("the test split needs --single-test-use confirmed")
-      if !Files.exists(ctx.root.resolve(OutDir).resolve("metrics-dev.json")) then
-        fail("evaluate the dev split first")
+  final case class SplitRows(
+      gold: Vector[GoldRow],
+      rows: Vector[EvalRow],
+      cacheHits: Int,
+      cacheMisses: Int
+  )
+
+  /** The evaluated rows of one split, LLM outcomes recomputed from the cache only. */
+  def splitRows(ctx: Context, split: String): SplitRows =
     val committed = Split.parse(read(ctx.root, SplitFile)).fold(fail, identity)
     val recomputed =
       Split.assign(Split.Seed, ctx.gold.map(g => (g.pairId, ctx.mapping(g.pairId)("entity_kind"))))
@@ -564,6 +572,17 @@ object GoldEvaluation:
             g.label
           )
     }
+    SplitRows(gold, rows, port.cacheHits, port.cacheMisses)
+
+  def evaluateMode(ctx: Context, split: String, singleTestUse: Boolean): Unit =
+    if !Set("dev", "test").contains(split) then fail("--split must be dev or test")
+    if split == "test" then
+      if !singleTestUse then fail("the test split needs --single-test-use confirmed")
+      if !Files.exists(ctx.root.resolve(OutDir).resolve("metrics-dev.json")) then
+        fail("evaluate the dev split first")
+    val SplitRows(gold, rows, hits, misses) = splitRows(ctx, split)
+    final class Hits(val cacheHits: Int, val cacheMisses: Int)
+    val port = new Hits(hits, misses)
     val notes = gold.map(g => g.pairId -> g.notes).toMap
 
     def groupJson(after: Boolean) =
@@ -760,6 +779,165 @@ object GoldEvaluation:
       }).mkString("", "\n", "\n")
     )
 
+  // ---- Phase 16 error analysis ----------------------------------------------------------------
+
+  val Phase16OutDir = "target/phase-16-eval"
+  val TestUseRecord = "evaluation/entity-resolution/results/test-split-use.md"
+  val ResultsDir = "evaluation/entity-resolution/results"
+
+  private def runCounts(ctx: Context): ujson.Obj =
+    val c = ujson.read(Files.readString(ctx.erRunDir.resolve("counts.json")))
+    def rate(a: Double, b: Double): ujson.Value = if b > 0 then ujson.Num(a / b) else ujson.Null
+    val kinds = c("byEntityKind").obj.toVector.sortBy(_._1).map { (k, v) =>
+      val total = v("total").num
+      val by = v("byOutcome").obj
+      val unresolved = by.get("UNRESOLVED").fold(0.0)(_.num)
+      val paths = v("byMatchPathAndOutcome").obj.toVector
+        .map((po, n) => (po.takeWhile(_ != '/'), po.dropWhile(_ != '/').drop(1), n.num))
+        .groupBy(_._1)
+        .toVector
+        .sortBy(_._1)
+        .map { (p, xs) =>
+          val t = xs.map(_._3).sum
+          val u = xs.filter(_._2 == "UNRESOLVED").map(_._3).sum
+          p -> ujson.Obj("total" -> t, "unresolved" -> u, "unresolvedRate" -> rate(u, t))
+        }
+      k -> ujson.Obj(
+        "total" -> total,
+        "byOutcome" -> v("byOutcome"),
+        "unresolvedRate" -> rate(unresolved, total),
+        "decidedRate" -> rate(total - unresolved, total),
+        "llmEligible" -> v("llmEligible"),
+        "byMatchPath" -> ujson.Obj.from(paths)
+      )
+    }
+    val total = c("total").num
+    val unresolved = kinds.map(_._2("byOutcome").obj.get("UNRESOLVED").fold(0.0)(_.num)).sum
+    ujson.Obj(
+      "source" -> s"target/er-decisions/${ctx.erRunDir.getFileName}/counts.json",
+      "note" -> ("Population counts of every candidate pair in the ER run, before LLM " +
+        "adjudication (the run made no LLM calls). No label is used."),
+      "total" -> total,
+      "unresolved" -> unresolved,
+      "unresolvedRate" -> rate(unresolved, total),
+      "decidedRate" -> rate(total - unresolved, total),
+      "byEntityKind" -> ujson.Obj.from(kinds)
+    )
+
+  /** Phase 16 group 1: error classes over both splits, after the test split's single reported use.
+    * Recomputes the rows from the committed labels, split, cache, and ER run (no network port),
+    * checks that the recomputed before/after metrics equal the committed Phase 5 results, and
+    * writes the classified rows and the error analysis. It chooses and changes no parameter.
+    */
+  def errorsMode(ctx: Context, examples: Int): Unit =
+    if !Files.exists(ctx.root.resolve(TestUseRecord)) then
+      fail(s"$TestUseRecord missing: error analysis runs only after the single test use")
+    val splits = Vector("dev", "test").map(s => s -> splitRows(ctx, s))
+    for (s, sr) <- splits do
+      val committed = ujson.read(read(ctx.root, s"$ResultsDir/phase-05-metrics-$s.json"))
+      for (view, after) <- Vector("beforeLlm" -> false, "afterLlm" -> true) do
+        val now = ujson.Obj.from(Metrics.groups(sr.rows, after).map((k, c) => k -> c.json))
+        if now != committed(view) then
+          fail(s"$s $view recomputed metrics differ from $ResultsDir/phase-05-metrics-$s.json")
+      say(s"$s: recomputed before/after metrics equal $ResultsDir/phase-05-metrics-$s.json")
+    val tagged =
+      splits.flatMap((s, sr) => sr.rows.map(r => (s, r, ctx.mapping(r.pairId)("reason_codes"))))
+    val classes = tagged.map((s, r, rc) => (s, r, rc, ErrorAnalysis.classify(r, rc)))
+    val all = ErrorAnalysis.classifyAll(tagged.map((_, r, rc) => r -> rc))
+    val splitOf = tagged.map((s, r, _) => r.pairId -> s).toMap
+
+    def topJson(kind: ErrorAnalysis.Kind) =
+      ujson.Arr.from(ErrorAnalysis.top(all, kind, examples).map { (c, n, ids) =>
+        val bySplit =
+          all.filter(x => x.kind == kind && x.errorClass == c).groupBy(x => splitOf(x.row.pairId))
+        ujson.Obj(
+          "class" -> c,
+          "count" -> n,
+          "dev" -> bySplit.get("dev").fold(0)(_.size),
+          "test" -> bySplit.get("test").fold(0)(_.size),
+          "examples" -> ujson.Arr.from(ids)
+        )
+      })
+
+    def confusion(rows: Seq[EvalRow], after: Boolean) = Metrics.confusion(rows, after).json
+    val pooled = splits.flatMap(_._2.rows)
+    val json = ujson.Obj(
+      "format" -> "er-error-analysis-v1",
+      "phase" -> "16 (group 1)",
+      "erRunId" -> ctx.erRunId,
+      "configHash" -> ctx.configHash,
+      "policyVersion" -> ctx.policy.policyVersion,
+      "scoringRulesVersion" -> ScoringRules.Version,
+      "model" -> s"${ctx.config.entityResolution.llm.model}@${ctx.config.entityResolution.llm.modelDigest}",
+      "promptVersion" -> AdjudicationPrompt.PromptVersion,
+      "splitSeed" -> Split.Seed,
+      "statement" -> ("No parameter was chosen or changed. The test split was used once for " +
+        s"reported metrics in Phase 5 ($TestUseRecord); this analysis recomputes those numbers " +
+        "and classifies errors on both splits after that use. The gold set stays closed to tuning."),
+      "reportedMetrics" -> ujson.Obj(
+        "dev" -> s"$ResultsDir/phase-05-metrics-dev.json",
+        "test" -> s"$ResultsDir/phase-05-metrics-test.json",
+        "recomputedEqual" -> true
+      ),
+      "pooledDevAndTest" -> ujson.Obj(
+        "note" -> "Descriptive only. The reported metrics are the test-split ones.",
+        "beforeLlm" -> confusion(pooled, after = false),
+        "afterLlm" -> confusion(pooled, after = true)
+      ),
+      "classRules" -> ("See ErrorAnalysis.scala. Errors: decisive label decided wrongly after LLM " +
+        "adjudication. Coverage gaps: decisive label left UNRESOLVED. UNSURE labels and correct " +
+        "decisions get no class."),
+      "errorClasses" -> topJson(ErrorAnalysis.Kind.ERROR),
+      "coverageGapClasses" -> topJson(ErrorAnalysis.Kind.COVERAGE_GAP),
+      "runLevel" -> runCounts(ctx)
+    )
+    val p16 = ctx.root.resolve(Phase16OutDir)
+    def write(name: String, text: String): Unit =
+      val p = p16.resolve(name)
+      Files.createDirectories(p.getParent)
+      Files.writeString(p, text, StandardCharsets.UTF_8)
+      say(s"wrote $p")
+    write("er-error-analysis.json", json.render(indent = 2) + "\n")
+    val header = Vector(
+      "candidate_pair_id",
+      "entity_kind",
+      "split",
+      "path_before",
+      "outcome_before",
+      "llm_status",
+      "path_after",
+      "outcome_after",
+      "label",
+      "reason_codes",
+      "error_kind",
+      "error_class"
+    )
+    write(
+      "er-classified-examples.csv",
+      (Csv.row(header) +: classes.sortBy(x => (x._1, x._2.pairId)).map { (s, r, rc, c) =>
+        Csv.row(
+          Vector(
+            r.pairId,
+            r.entityKind,
+            s,
+            r.pathBefore,
+            r.outcomeBefore.toString,
+            r.llm.fold("")(_.status),
+            r.pathAfter,
+            r.outcomeAfter.toString,
+            r.label.toString,
+            rc,
+            c.fold("")(_._1.toString),
+            c.fold("")(_._2)
+          )
+        )
+      }).mkString("", "\n", "\n")
+    )
+    for k <- ErrorAnalysis.Kind.values do
+      ErrorAnalysis
+        .top(all, k, examples)
+        .foreach((c, n, ids) => say(s"  $k $c: $n; e.g. ${ids.mkString(", ")}"))
+
   // ---- command line ---------------------------------------------------------------------------
 
   def main(args: Array[String]): Unit =
@@ -785,4 +963,6 @@ object GoldEvaluation:
           m.getOrElse("split", fail("missing --split")),
           m.get("single-test-use").contains("confirmed")
         )
+      case "errors" =>
+        errorsMode(ctx, m.get("examples").flatMap(_.toIntOption).getOrElse(3))
       case other => fail(s"unknown mode $other")
