@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Runtime logging of the ScholarChain services (query-api, evidence-graph-api, job-worker), local
+  and AWS mode alike (Phase 14 audit fix, work order step 3). Without this file Logback falls back
+  to its built-in default (root DEBUG), which logged raw HTTP wire traffic and AWS SDK signing
+  stages in the ECS task.
+
+  Scope: this file governs only the libraries that log through SLF4J (AWS SDK, Apache HttpClient,
+  Netty). The services' own structured lines (event=workflow, workflow-failed, ...) are written by
+  scholarchain.services.http.JsonLog straight to stdout, one JSON object per line, and do not pass
+  through Logback, so their format is unchanged.
+
+  Rules (asserted by modules/services/src/test/.../LoggingConfigSuite.scala):
+  - root INFO; no logger is ever DEBUG, TRACE, or ALL;
+  - wire and header loggers OFF (they print raw requests, including the Authorization header);
+  - org.apache.hc, org.apache.http, software.amazon.awssdk, io.netty at WARN;
+  - no scan, no include, no level taken from a variable or the environment;
+  - library lines are JSON (one object per line on stdout, like JsonLog) with the message template
+    only: arguments and the formatted message are left out, so argument values are never logged.
+-->
+<configuration>
+  <appender name="STDOUT_JSON" class="ch.qos.logback.core.ConsoleAppender">
+    <target>System.out</target>
+    <encoder class="ch.qos.logback.classic.encoder.JsonEncoder">
+      <withSequenceNumber>false</withSequenceNumber>
+      <withNanoseconds>false</withNanoseconds>
+      <withContext>false</withContext>
+      <withMDC>false</withMDC>
+      <withKVPList>false</withKVPList>
+      <withMarkers>false</withMarkers>
+      <withArguments>false</withArguments>
+      <withFormattedMessage>false</withFormattedMessage>
+      <withMessage>true</withMessage>
+      <withThrowable>true</withThrowable>
+    </encoder>
+  </appender>
+
+  <!-- Raw HTTP traffic and headers: never logged. -->
+  <logger name="org.apache.hc.client5.http.wire" level="OFF"/>
+  <logger name="org.apache.hc.client5.http.headers" level="OFF"/>
+  <logger name="org.apache.http.wire" level="OFF"/>
+  <logger name="org.apache.http.headers" level="OFF"/>
+
+  <!-- HTTP clients, AWS SDK (including request signing), Netty: warnings and errors only. -->
+  <logger name="org.apache.hc" level="WARN"/>
+  <logger name="org.apache.http" level="WARN"/>
+  <logger name="software.amazon.awssdk" level="WARN"/>
+  <logger name="io.netty" level="WARN"/>
+
+  <root level="INFO">
+    <appender-ref ref="STDOUT_JSON"/>
+  </root>
+</configuration>

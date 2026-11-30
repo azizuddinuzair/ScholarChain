@@ -58,11 +58,12 @@ final class WorkflowEngine(
     * the trace ID of the response header (Phase 10 Session B repair 02, ruling R1). Left only for
     * the workflow's Left (typed by [[WorkflowFailure.classify]]: a store that failed is 502
     * DOWNSTREAM_FAILURE, retryable; a record the store refused, a conflicting or differing stored
-    * record, or an assembly failure is 500 INTERNAL; the cause category, never its text, is logged
-    * as `workflow-failed`), a trace ID that is not a valid workflow trace ID (500; the HTTP layer
-    * and the job-message contract only produce valid ones), or an unexpected exception (500). Every
-    * abstention is a Right answer with its reason codes; a failed retrieval stage is also counted
-    * (`workflow.stageFailures`) and named on the `workflow` log line.
+    * record, or an assembly failure is 500 INTERNAL; the cause category is logged as
+    * `workflow-failed`, never its text, except the value-free detail of AUDIT_RECORD_INVALID,
+    * [[WorkflowFailure.logDetail]]), a trace ID that is not a valid workflow trace ID (500; the
+    * HTTP layer and the job-message contract only produce valid ones), or an unexpected exception
+    * (500). Every abstention is a Right answer with its reason codes; a failed retrieval stage is
+    * also counted (`workflow.stageFailures`) and named on the `workflow` log line.
     */
   def run(queryId: String, r: QueryRequest, traceId: String): Either[ApiProblem, AnswerResponse] =
     val wf = if r.dryRun then Some(workflows.dry) else workflows.live
@@ -89,10 +90,12 @@ final class WorkflowEngine(
               log.warn(
                 traceId,
                 "workflow-failed",
-                "queryId" -> queryId,
-                "cause" -> f.category.toString,
-                "error" -> f.problem.code.toString,
-                "latencyMs" -> ((System.nanoTime() - t0) / 1000000L).toDouble
+                WorkflowFailure.logFields(
+                  queryId,
+                  f,
+                  cause,
+                  (System.nanoTime() - t0) / 1000000L
+                )*
               )
               Left(f.problem)
             case Right(result) =>
@@ -168,7 +171,8 @@ object WorkflowEngine:
   * free-text message that may hold store messages, so the service keeps only one of these
   * categories: it is logged (`workflow-failed`, field `cause`), counted
   * (`workflow.failures.<category>`), and decides the typed API error. The text itself is never
-  * logged or returned.
+  * returned, and never logged except the value-free rule and size detail of AUDIT_RECORD_INVALID
+  * (`WorkflowFailure.logDetail`, Phase 14 audit fix).
   */
 enum WorkflowFailureCategory:
   /** The run's trace context was refused before any stage ran. */
@@ -250,3 +254,46 @@ object WorkflowFailure:
   def classify(message: String): WorkflowFailure =
     val c = categoryOf(message)
     WorkflowFailure(c, problemOf(c))
+
+  /** The workflow Left prefix of [[AUDIT_RECORD_INVALID]]. */
+  val AuditRecordInvalidPrefix: String = "audit record is invalid"
+
+  /** Upper bound on the `detail` field of a `workflow-failed` line (a log-safety bound, not a
+    * tunable: the rag message names at most `QueryWorkflow.MaxNamedAuditRules` rules plus sizes).
+    */
+  val MaxDetailChars: Int = 1024
+
+  /** The logged detail of a workflow Left (Phase 14 audit fix, work order step 2: the
+    * `workflow-failed` log names the failed rule and the sizes or field names involved, never
+    * values). Only [[AUDIT_RECORD_INVALID]] has one: its text after the prefix is value-free by
+    * construction (`QueryWorkflow.invalidAuditMessage` names each rule by field and rule, list
+    * sizes, and abstention reason codes; never an ID, hash, trace ID, or store message). Every
+    * other category's text may hold store messages or values, so it is never logged (None). The
+    * detail is stripped of control characters and bounded to [[MaxDetailChars]].
+    */
+  def logDetail(category: WorkflowFailureCategory, message: String): Option[String] =
+    category match
+      case AUDIT_RECORD_INVALID =>
+        Option(message)
+          .filter(_.startsWith(AuditRecordInvalidPrefix))
+          .map(_.drop(AuditRecordInvalidPrefix.length).dropWhile(c => c == ':' || c == ' '))
+          .map(_.map(c => if Character.isISOControl(c) then ' ' else c).trim)
+          .filter(_.nonEmpty)
+          .map(d => if d.length > MaxDetailChars then d.take(MaxDetailChars) + "..." else d)
+      case _ => None
+
+  /** The fields of one `workflow-failed` log line: queryId, cause category, API error code,
+    * latency, and, only where [[logDetail]] gives one, `detail`.
+    */
+  def logFields(
+      queryId: String,
+      f: WorkflowFailure,
+      message: String,
+      latencyMs: Long
+  ): Seq[(String, ujson.Value)] =
+    Seq[(String, ujson.Value)](
+      "queryId" -> queryId,
+      "cause" -> f.category.toString,
+      "error" -> f.problem.code.toString,
+      "latencyMs" -> latencyMs.toDouble
+    ) ++ logDetail(f.category, message).map(d => "detail" -> ujson.Str(d)).toSeq
