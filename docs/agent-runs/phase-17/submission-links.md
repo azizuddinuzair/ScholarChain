@@ -2,7 +2,7 @@
 
 Student: Uzair Azizuddin (uaziz2@uic.edu). Repository: https://github.com/azizuddinuzair/ScholarChain (public).
 
-- Demonstration video (unlisted YouTube): VIDEO_URL_ADDED_2026-11-30
+- Demonstration video (unlisted YouTube): https://drive.google.com/file/d/1TCXzdr5-RWjFfEeAi4Ni_L7C5cwIH6wr/view?usp=sharing
 - Final report: docs/report.md (canonical); identical copy reports/final-report.md
 - Evaluation: docs/evaluation.md; raw outputs evaluation/raw/
 - Archived evidence manifests: evidence/ (window 1 and window 2, 20261130T021338Z); verified local bulk copy kept by
